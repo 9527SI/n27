@@ -8,11 +8,11 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.14/n27-inspect-0.1.0-alpha.14.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.15/n27-inspect-0.1.0-alpha.15.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.14.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.14.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.15.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.15.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)

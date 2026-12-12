@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.15
 
 - Check size, link count and timestamps when an audit observes the same hard-linked file ID again, including in metadata-only reports and the store.
 
