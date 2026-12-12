@@ -86,7 +86,7 @@ n27 scan ./work --duplicates --progress --json
 
 还可以让助手对比每个项目的[外部硬链接](../audit.md#which-files-still-have-links-elsewhere)。例如，一个 4 KiB 的文件只出现在一个项目里，但仓库里仍有一条硬链接。此时 `onlyHereBytes` 为 4 KiB，`onlyHereLinks.alsoOutsideBytes` 也为 4 KiB，`withinScanBytes` 为零。未找到外部链接也不能证明文件可以安全删除。
 
-- **部署包里有构建工具。** 可在新的目录里[离线生成生产依赖](../migration.md#prepare-an-offline-runtime)，保留原有构建目录。
+- **部署包里有构建工具。** 从 alpha.19 起，在可信的独立 pnpm 项目中，先用 [`n27 runtime ../service --check --json`](../migration.md#check-a-runtime-before-installing) 只读检查。它不会创建目录，也无法确认离线包已齐备。只有在你要求安装生产依赖时，才用 `n27 runtime ../service --report-size --json` 新建目录并对比体积。安装成功但返回 `size: null` 时，只需重新测量。
 - **多个项目有相同的独立副本。** 可在全新副本里[验证迁移](../migration.md#preview-then-decide)。先确保程序和测试都通过。已有 pnpm 项目也可以[只检查一个包](../audit.md#look-up-a-package-in-a-large-store)。
 - **准备整理一个旧项目。** 先核对实际路径、本地改动、锁文件、离线依赖和可恢复的备份。检查结果正常也无法证明可以安全删除。扫描器和技能安装器都不会移除依赖、备份或仓库。
 

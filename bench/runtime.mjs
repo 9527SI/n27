@@ -41,7 +41,19 @@ async function stageRuntime(run, build, store, lock) {
   const folder = method => join(root, method + '-runtime');
   for (const method of methods) {
     const path = folder(method);
-    summaries.set(method, run('runtime', path, '--import-method', method, '--report-size'));
+    const args = ['runtime', path, '--import-method', method];
+    const plan = JSON.parse(run(...args, '--check', '--json'));
+    assert.equal(plan.mode, 'check');
+    assert.equal(plan.requestedImportMethod, method);
+    assert.equal(plan.store.targetVolume, 'same');
+    assert.equal(plan.packagesVerified, false);
+    assert(!existsSync(path));
+    const output = run(...args, '--report-size', '--json');
+    assert(!output.includes(root) && !output.includes('typescript') && !output.includes('is-odd'));
+    const installed = JSON.parse(output);
+    assert.equal(installed.mode, 'installed');
+    assert(installed.size);
+    summaries.set(method, installed.size);
     const entry = join(path, 'package.json');
     assert.equal(readFileSync(entry, 'utf8'), manifest);
     assert.equal(readFileSync(join(path, 'pnpm-lock.yaml'), 'utf8'), lock);
@@ -55,12 +67,14 @@ async function stageRuntime(run, build, store, lock) {
     const path = folder(method);
     const report = await audit([build, path], { ...options, projectSharing: true, includeStore: store });
     const runtime = report.projects[1].sharing;
-    const output = summaries.get(method);
-    assert(!output.includes(root));
-    assert(output.includes('Runtime: ' + runtime.uniqueFileBytes + ' B'));
-    assert(output.includes('Shared by build and runtime: ' + runtime.sharedBytes + ' B'));
-    assert(output.includes('Runtime only: ' + runtime.onlyHereBytes + ' B'));
-    assert(output.includes('Combined: ' + report.uniqueFileBytes + ' B'));
+    const size = summaries.get(method);
+    assert.equal(size.combinedUniqueFileBytes, report.uniqueFileBytes);
+    for (const field of ['uniqueFileBytes', 'sharedBytes', 'onlyHereBytes']) {
+      assert.equal(size.runtime[field], runtime[field]);
+      assert.equal(size.build[field], report.projects[0].sharing[field]);
+    }
+    assert.equal(BigInt(size.runtime.onlyHereBytes) + BigInt(size.build.uniqueFileBytes),
+      BigInt(size.combinedUniqueFileBytes));
     const extra = BigInt(report.store.combinedUniqueFileBytes) - BigInt(result.buildAndStoreBytes);
     assert.equal(report.store.uniqueFileBytes, baseline.store.uniqueFileBytes);
     assert.equal(extra, BigInt(runtime.onlyHereBytes) - BigInt(runtime.onlyHereStoreSharedBytes));

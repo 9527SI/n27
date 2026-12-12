@@ -116,6 +116,20 @@ The second command is an example for a project that needs TypeScript only at bui
 - To test a smaller runtime, pass [`--no-optional`](#optional-dependencies). To request hard links, keep the destination and store on the same volume and pass [`--import-method hardlink`](#choose-how-dependencies-are-shared). Treat installed files as read-only.
 - If installation fails, keep the incomplete directory and any `.n27-migration.lock` inside it for inspection. Never deploy it. Correct the cause and retry with a **new** destination. N27 does not remove a partial runtime or trim the source tree.
 
+### Check a runtime before installing
+
+From alpha.19, the full CLI can check a trusted build and a proposed destination without creating the directory, running pnpm or loading project settings. Start in the build directory. The destination must be new and its parent must already exist.
+
+```sh
+n27 runtime ../service --check --json
+```
+
+- `mode: "check"` reports the requested options and the number of direct declarations in each manifest section. A name in two sections counts in each. These counts say nothing about transitive dependencies.
+- With an explicit `N27_STORE_DIR`, N27 checks the store layout and compares the destination volume with the store and its files directory. `--import-method hardlink` rejects a volume mismatch. With an engine-selected store, `store.targetVolume` stays `"unknown"`.
+- `packagesVerified: false` means the offline install still has to verify the frozen lockfile against the manifest and find the packages. A successful check reserves no names. The install checks the inputs again.
+
+Omit `--json` for a text preview. Keep `--check` for any read-only request. The separate `--report-size` command below **installs dependencies**.
+
 ### Compare runtime and build sizes
 
 From alpha.15, run `n27 runtime ../runtime --report-size` with a **new** destination. Once the offline installation completes, N27 compares the two `node_modules` directories in one read-only pass. The report shows byte counts without paths or package names. It uses file metadata and does not walk the store.
@@ -128,6 +142,8 @@ From alpha.15, run `n27 runtime ../runtime --report-size` with a **new** destina
 | Combined | Build + Runtime only, counting shared IDs once |
 
 The breakdown under **Runtime only** distinguishes IDs with all links in the tree, links elsewhere and unknown link scope. A file can be absent from the build and still have a link in the store. The report excludes application code outside the dependency trees and does not predict allocated disk blocks or deployment archive size.
+
+For automation, `n27 runtime ../service --report-size --json` (alpha.19+) returns `mode: "installed"` and a `size` object. Both `size.build` and `size.runtime` include `uniqueFileBytes`, `sharedBytes`, `onlyHereBytes` and `onlyHereLinks`. Byte counts are decimal strings. With a build tree, `size.combinedUniqueFileBytes` equals the build's unique bytes plus runtime-only bytes. A missing build tree gives `size.build: null`. A failed measurement after a successful install gives `size: null`, a warning on stderr and exit code 0. Never retry installation just to obtain the report.
 
 If the source has no installed tree, the report covers just the runtime. If the measurement fails, the completed installation stays in place. Check the source and runtime paths before repeating the measurement with `n27 audit --links-only --project-sharing --link-scope --redact . ../runtime`. There is no need to install again.
 

@@ -73,6 +73,9 @@ test('all CLI topics have examples and translated explanations in every advertis
       }
       if (command === 'runtime') {
         assert.match(topics[locale][command], /--report-size/);
+        assert.match(topics[locale][command], /--check/);
+        assert.match(topics[locale][command], /--json/);
+        assert(examples[command].some(line => line.includes('--check --json')));
         assert(examples[command].some(line => line.includes('--report-size')));
       }
       if (command === 'install' || command === 'add') {

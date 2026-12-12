@@ -86,7 +86,7 @@ If the user has supplied a local pnpm 10 store and approved a content comparison
 
 A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.
 
-- For a deployment, [stage only production dependencies](migration.md#prepare-an-offline-runtime) beside a tested build.
+- For a deployment preview in a trusted pnpm build, ask for [a read-only check](migration.md#check-a-runtime-before-installing) with `n27 runtime ../service --check --json`. The directory must stay absent. Offline availability remains unverified. When you request an actual production install, `n27 runtime ../service --report-size --json` creates the new directory and compares it with the build. If installation succeeds with `size: null`, repeat only the measurement.
 - For an existing npm project, [test migration in a separate copy](migration.md#preview-then-decide). Keep the original and validate application behavior.
 - For an old checkout, verify the exact location, uncommitted changes, required local inputs and recovery plan before deciding what to retain. Neither the scanner nor the installer removes dependency trees, backups or stores.
 

@@ -41,11 +41,7 @@ export async function main(argv = process.argv.slice(2)) {
     const { runDemo } = await import('./demo.mjs');
     return runDemo(input);
   }
-  if (command === 'runtime') {
-    await runRuntime(process.cwd(), input);
-    console.log('Runtime dependencies installed offline. Add your built application files and test before deployment.');
-    return;
-  }
+  if (command === 'runtime') return runRuntime(process.cwd(), input);
   if (command === 'lock') {
     process.exitCode = runLock(process.cwd(), input);
     if (!process.exitCode) console.log('Created pnpm-lock.yaml without installing dependencies. Review it before a frozen install.');

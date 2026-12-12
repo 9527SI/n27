@@ -77,7 +77,23 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
     write(source, 'package.json', JSON.stringify({ private: true, scripts: { postinstall: 'node missing.cjs' } }));
     write(source, '.env', 'private-test');
     run(source, ['lock', '--offline'], 0, offlineStore);
-    run(source, ['runtime', stage, '--no-optional'], 0, offlineStore);
+    const args = ['runtime', stage, '--no-optional'];
+    if (!revision || Number(revision[1]) >= 19) {
+      assert.match(run(root, ['runtime', invalid, '--check'], 1), /registry packages/);
+      assert(!existsSync(invalid));
+      const preview = JSON.parse(run(source, [...args, '--check', '--json'], 0, offlineStore));
+      assert.equal(preview.mode, 'check');
+      assert.equal(preview.store.targetVolume, 'same');
+      assert.equal(preview.packagesVerified, false);
+      assert.equal(preview.omitOptional, true);
+      assert(!existsSync(stage));
+      const report = JSON.parse(run(source, [...args, '--report-size', '--json'], 0, offlineStore));
+      assert.equal(report.mode, 'installed');
+      assert.equal(report.size.build, null);
+      assert.equal(report.size.runtime.uniqueFileBytes, report.size.combinedUniqueFileBytes);
+    } else {
+      run(source, args, 0, offlineStore);
+    }
     assert.deepEqual(readdirSync(stage).sort(), ['.gitignore', '.npmignore', 'node_modules', 'package.json', 'pnpm-lock.yaml']);
     for (const file of ['package.json', 'pnpm-lock.yaml']) assert.equal(read(stage, file), read(source, file));
     assert.deepEqual(JSON.parse(read(stage, 'node_modules/.modules.yaml')).included,

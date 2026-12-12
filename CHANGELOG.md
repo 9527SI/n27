@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preview an offline production install with `runtime --check` without creating a destination or invoking pnpm. Add `--json` to this check or to a requested `runtime --report-size` install for anonymous counts. Check the store files volume before requesting hard links.
+
 - Check a 4 KiB middle sample along with both 8 KiB ends of large files. Full digests still decide every duplicate match.
 - Reduce repeated markup in offline reports while keeping the compact and exact byte views. The public examples now show overlapping copy counts for both installation methods.
 - Compress help and report translations together in the Inspect download. The builder verifies both tables in all eight languages.

@@ -43,7 +43,7 @@ export async function reportReuse(root, store) {
 
 // Compare the two installed trees in one metadata pass. Sharing with the
 // store alone does not count as sharing with the build.
-export async function runtimeSize(root, target) {
+export async function measureRuntime(root, target) {
   const build = info(join(root, 'node_modules'));
   const roots = build ? [root, target] : [target];
   const dirs = roots.map(path => localDirectory(join(path, 'node_modules')));
@@ -54,16 +54,29 @@ export async function runtimeSize(root, target) {
   if (result.projects.length !== roots.length ||
       roots.some((path, i) => !sameEntry(dirs[i], localDirectory(join(path, 'node_modules')))) ||
       (!build && info(join(root, 'node_modules')))) throw new Error('Dependency directories changed.');
-  const runtime = result.projects.at(-1).sharing;
+  // Only return anonymous byte counts. The source and target paths are
+  // deliberately excluded even when the caller asks for JSON.
+  const project = ({ sharing: row }) => ({
+    uniqueFileBytes: row.uniqueFileBytes,
+    sharedBytes: row.sharedBytes,
+    onlyHereBytes: row.onlyHereBytes,
+    onlyHereLinks: row.onlyHereLinks,
+  });
+  return {
+    runtime: project(result.projects.at(-1)), build: build ? project(result.projects[0]) : null,
+    combinedUniqueFileBytes: result.uniqueFileBytes,
+  };
+}
+
+export function formatRuntimeSize({ runtime, build, combinedUniqueFileBytes }) {
   const lines = ['N27 runtime · node_modules by file ID', '  Runtime: ' + bytes(runtime.uniqueFileBytes)];
   if (build) {
-    const source = result.projects[0].sharing;
-    lines.push('  Build: ' + bytes(source.uniqueFileBytes),
+    lines.push('  Build: ' + bytes(build.uniqueFileBytes),
       '  Shared by build and runtime: ' + bytes(runtime.sharedBytes),
-      '  Build only: ' + bytes(source.onlyHereBytes),
+      '  Build only: ' + bytes(build.onlyHereBytes),
       '  Runtime only: ' + bytes(runtime.onlyHereBytes),
       '    ' + linkSummary(runtime.onlyHereLinks),
-      '  Combined: ' + bytes(result.uniqueFileBytes));
+      '  Combined: ' + bytes(combinedUniqueFileBytes));
   } else {
     lines.push('  No build node_modules to compare.', '  ' + linkSummary(runtime.onlyHereLinks));
   }

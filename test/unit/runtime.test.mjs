@@ -4,7 +4,7 @@ import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync,
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runtimeSize } from '../../src/cli/reuse.mjs';
+import { formatRuntimeSize, measureRuntime } from '../../src/cli/reuse.mjs';
 import { runtimeInputs, runtimeTarget } from '../../src/runtime-inputs.mjs';
 import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { createScratch } from '../../src/scratch.mjs';
@@ -28,17 +28,21 @@ function setup(t) {
   for (const folder of ['files', 'index']) mkdirSync(join(store, 'v10', folder), { recursive: true });
   write('package.json', manifest);
   write('pnpm-lock.yaml', lock);
-  const run = (code, args, extra = {}) => {
-    const result = spawnSync(process.execPath, [cli, 'runtime', ...args], {
+  const capture = (code, args, extra = {}, flags = []) => {
+    const result = spawnSync(process.execPath, [...flags, cli, 'runtime', ...args], {
       cwd: root, env: { ...env, ...extra }, timeout: 30000, windowsHide: true, encoding: 'utf8',
     });
     if (result.error) throw result.error;
     const output = result.stdout + result.stderr;
     assert.equal(result.status, code, output);
     assert.doesNotMatch(output, /private-|n27-offline-runtime-|sensitive-value|example\.invalid/);
-    return output;
+    return result;
   };
-  return { dir, root, store, target, file, write, run };
+  const run = (...args) => {
+    const { stdout, stderr } = capture(...args);
+    return stdout + stderr;
+  };
+  return { dir, root, store, target, file, write, run, capture };
 }
 
 test('runtime copies only the two source inputs into a new private directory', t => {
@@ -66,6 +70,66 @@ test('runtime copies only the two source inputs into a new private directory', t
   assert.equal(read('pnpm-lock.yaml'), lock);
 });
 
+test('runtime checks inputs without writing files, running pnpm or disclosing declarations', t => {
+  const { dir, target, write, capture } = setup(t);
+  const flag = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+  const readOnly = [flag, '--allow-fs-read=*'];
+  write('package.json', JSON.stringify({
+    name: 'private-service', dependencies: { 'private-a': '1.2.3' },
+    devDependencies: { 'private-b': '2', 'private-c': '3' },
+    optionalDependencies: { 'private-d': '4' }, peerDependencies: { 'private-e': '5' },
+  }));
+  write('.npmrc', 'store-dir=./private-wrong\n');
+  write('.pnpmfile.cjs', 'throw Error("sensitive-value")');
+  const before = readdirSync(dir, { recursive: true }).sort();
+  const params = ['--check', target, '--json', '--no-optional', '--import-method', 'hardlink'];
+  const checked = JSON.parse(capture(0, params, {}, readOnly).stdout);
+  // An empty store and an unrelated lock can pass structural checks. The
+  // preview must not imply that the engine verified them offline.
+  assert.deepEqual(checked, {
+    mode: 'check', production: true, omitOptional: true, requestedImportMethod: 'hardlink',
+    declarations: { dependencies: 1, devDependencies: 2, optionalDependencies: 1, peerDependencies: 1 },
+    store: { source: 'N27_STORE_DIR', targetVolume: 'same' }, packagesVerified: false,
+  });
+  const unset = { N27_STORE_DIR: '' };
+  const pending = JSON.parse(capture(0, [target, '--check', '--json'], unset, readOnly).stdout);
+  assert.deepEqual(pending.store, { source: 'engine', targetVolume: 'unknown' });
+  assert.equal(pending.requestedImportMethod, null);
+  const printed = capture(0, [target, '--check'], unset, readOnly).stdout;
+  assert.match(printed, /Read-only check/);
+  assert.match(printed, /store unchecked/);
+  assert.doesNotMatch(printed, /installed offline/);
+  assert.deepEqual(readdirSync(dir, { recursive: true }).sort(), before);
+  assert(!existsSync(target));
+});
+
+test('runtime checks stop on unsafe paths, missing stores and conflicting switches', t => {
+  const { dir, store, target, run, write } = setup(t);
+  for (const args of [
+    [target, '--json'], [target, '--check', '--check'], [target, '--check', '--report-size'],
+    ['--check', target, '--json', '--json'], ['--check'], [target, '--check=true'], [store, '--check'],
+    [join(store, 'v10', 'private-target'), '--check', '--json'],
+  ]) run(1, args);
+  run(1, [target, '--check'], { N27_STORE_DIR: join(dir, 'private-missing') });
+  run(1, [target, '--check', '--json'], { N27_STORE_DIR: 'relative' });
+  write(marker, 'private-state');
+  run(1, [target, '--check']);
+  assert(!existsSync(target));
+  assert(!existsSync(join(dir, 'private-missing')));
+});
+
+test('runtime JSON distinguishes installation from a check, even without a build tree', t => {
+  const { target, capture } = setup(t);
+  const result = capture(0, [target, '--report-size', '--no-optional', '--json']);
+  const { mode, production, omitOptional, size } = JSON.parse(result.stdout);
+  assert.equal(mode, 'installed');
+  assert(production && omitOptional);
+  assert.equal(size.build, null);
+  assert.equal(size.runtime.uniqueFileBytes, size.combinedUniqueFileBytes);
+  assert(BigInt(size.runtime.uniqueFileBytes) > 0n);
+  assert(!existsSync(join(target, marker)));
+});
+
 test('optional size report counts shared and distinct IDs without summing shared bytes twice', async t => {
   const { root, target, dir } = setup(t);
   const build = join(root, 'node_modules');
@@ -81,7 +145,13 @@ test('optional size report counts shared and distinct IDs without summing shared
   const external = join(dir, 'private-store-file');
   writeFileSync(external, '12345');
   linkSync(external, join(runtime, 'from-store'));
-  const output = await runtimeSize(root, target);
+  const size = await measureRuntime(root, target);
+  assert.equal(size.combinedUniqueFileBytes, '22');
+  assert.equal(size.build.onlyHereBytes, '7');
+  assert.equal(size.runtime.sharedBytes, '6');
+  assert.equal(size.runtime.onlyHereLinks.withinScanBytes, '4');
+  assert.doesNotMatch(JSON.stringify(size), /private|dev-only|from-store|n27-offline-runtime/);
+  const output = formatRuntimeSize(size);
   assert.match(output, /Runtime: 15 B/);
   assert.match(output, /Build: 13 B/);
   assert.match(output, /Shared by build and runtime: 6 B/);
@@ -90,7 +160,7 @@ test('optional size report counts shared and distinct IDs without summing shared
   assert.match(output, /all links here: 4 B.*linked outside: 5 B/);
   assert.match(output, /Combined: 22 B/);
   assert.doesNotMatch(output, /private|dev-only|from-store|n27-offline-runtime/);
-  await assert.rejects(runtimeSize(root, root), /directories changed/);
+  await assert.rejects(measureRuntime(root, root), /directories changed/);
   assert.equal(readFileSync(id, 'utf8'), 'shared');
 });
 
@@ -107,7 +177,7 @@ test('size reporting works without a build tree and defaults to no extra measure
 });
 
 test('a redirected build tree prevents reporting and leaves the completed runtime untouched', t => {
-  const { dir, root, target, run } = setup(t);
+  const { dir, root, target, run, capture } = setup(t);
   const other = join(dir, 'private-data');
   mkdirSync(other);
   writeFileSync(join(other, 'keep'), 'sensitive-value');
@@ -116,6 +186,14 @@ test('a redirected build tree prevents reporting and leaves the completed runtim
   assert.match(output, /Runtime size unavailable/);
   assert.match(output, /installed offline/);
   assert.doesNotMatch(output, /N27 runtime ·|Combined:/);
+  const extra = join(dir, 'new destination');
+  const result = capture(0, [extra, '--report-size', '--json']);
+  assert.match(result.stderr, /Runtime size unavailable/);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    mode: 'installed', production: true, omitOptional: false, size: null,
+  });
+  assert.equal(readFileSync(join(extra, 'pnpm-lock.yaml'), 'utf8'), lock);
+  assert(!existsSync(join(extra, marker)));
   assert(!existsSync(join(target, marker)));
   assert.equal(readFileSync(join(target, 'pnpm-lock.yaml'), 'utf8'), lock);
   assert.equal(readFileSync(join(other, 'keep'), 'utf8'), 'sensitive-value');
@@ -201,11 +279,13 @@ test('runtime refuses changed sources, linked input files and interrupted operat
   write('pnpm-lock.yaml', lock);
   assert.throws(() => plan.verify(), /changed/);
   write(marker, 'preserve');
+  assert.match(run(1, [target, '--check', '--json']), /operation marker/);
   assert.match(run(1, [target]), /operation marker/);
   assert.equal(readFileSync(file(marker), 'utf8'), 'preserve');
   assert(!existsSync(target));
   linkSync(file('package.json'), join(dir, 'saved-manifest'));
   assert.throws(() => runtimeInputs(root), /unlinked regular file/);
+  assert.match(run(1, [target, '--check']), /unlinked regular files/);
   assert.match(run(1, [target]), /unlinked regular files/);
   assert(!existsSync(target));
 });

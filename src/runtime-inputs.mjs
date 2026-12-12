@@ -114,9 +114,17 @@ export function runtimeTarget(root, input, { configuredStore = false } = {}) {
     throw new Error('Choose a new runtime directory outside the source, node_modules, .git and migration backups.');
   }
   checkStandalone(parent, {});
+  const check = created => {
+    checkStandalone(parent, {});
+    if (!sameEntry(directory, localDirectory(parent)) ||
+        (created ? !sameEntry(created, localDirectory(path)) : info(path))) {
+      throw new Error('The runtime destination changed or overlaps the store.');
+    }
+  };
   let snapshot;
   return {
     path,
+    check,
     verify(store, method, created) {
       const data = versionedStore(store);
       let entries, base;
@@ -133,14 +141,14 @@ export function runtimeTarget(root, input, { configuredStore = false } = {}) {
         throw new Error('The offline store changed. Review the store and retry.');
       }
       snapshot = entries;
-      checkStandalone(parent, {});
-      if (!sameEntry(directory, localDirectory(parent)) || contains(base, physical) ||
-          (created ? !sameEntry(created, localDirectory(path)) : info(path))) {
-        throw new Error('The runtime destination changed or overlaps the store.');
-      }
-      if (method === 'hardlink' && entries[0].dev !== directory.dev) {
+      check(created);
+      if (contains(base, physical)) throw new Error('The runtime destination changed or overlaps the store.');
+      // The files directory can itself be a mount. Its files supply the links.
+      const sameVolume = entries[0].dev === directory.dev && entries[1].dev === directory.dev;
+      if (method === 'hardlink' && !sameVolume) {
         throw new Error('Hard links require the runtime directory and store on the same volume.');
       }
+      return sameVolume ? 'same' : 'different';
     },
   };
 }

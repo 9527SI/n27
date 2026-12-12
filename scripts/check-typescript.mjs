@@ -442,6 +442,12 @@ try {
   // Use the compiled output in a fresh runtime directory. The compiler is
   // needed by the build checkout only and the shared store remains intact.
   const runtime = join(work, 'runtime');
+  const preview = JSON.parse(run(original, [cli, 'runtime', runtime, '--import-method', 'hardlink', '--check', '--json']));
+  assert.equal(preview.mode, 'check');
+  assert.equal(preview.store.targetVolume, 'same');
+  assert.equal(preview.declarations.devDependencies, 1);
+  assert.equal(preview.packagesVerified, false);
+  assert(!existsSync(runtime));
   const runtimeReport = run(original, [cli, 'runtime', runtime, '--import-method', 'hardlink', '--report-size']);
   const buildOnly = BigInt(runtimeReport.match(/Build only: (\d+) B/)[1]);
   assert(buildOnly >= BigInt(fromNpm.logicalBytes));

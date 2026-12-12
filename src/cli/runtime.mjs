@@ -8,21 +8,26 @@ import { withProjectLock } from '../operation-lock.mjs';
 import { localDirectory, sameContents, sameEntry } from '../project.mjs';
 import { runtimeInputs, runtimeTarget } from '../runtime-inputs.mjs';
 import { createScratch } from '../scratch.mjs';
-import { runtimeSize } from './reuse.mjs';
+import { storeLocation } from '../store.mjs';
+import { formatRuntimeSize, measureRuntime } from './reuse.mjs';
 import { splitImportMethod } from './import-method.mjs';
 
-export const runtimeUsage = 'n27 runtime <new-directory> [--no-optional] [--import-method MODE] [--report-size]';
+export const runtimeUsage = 'n27 runtime <new-directory> [--no-optional] [--import-method MODE] [--check [--json] | --report-size [--json]]';
 
 function parse(input) {
   const { args, method } = splitImportMethod(input);
   const omitOptional = args.includes('--no-optional');
   const reportSize = args.includes('--report-size');
-  const paths = args.filter(arg => arg !== '--no-optional' && arg !== '--report-size');
+  const check = args.includes('--check');
+  const json = args.includes('--json');
+  const flags = ['--no-optional', '--report-size', '--check', '--json'];
+  const paths = args.filter(arg => !flags.includes(arg));
   if (paths.length !== 1 || !paths[0].trim() || paths[0].startsWith('-') ||
-      /[\x00-\x1f\x7f]/.test(paths[0]) || args.length !== 1 + Number(omitOptional) + Number(reportSize)) {
+      /[\x00-\x1f\x7f]/.test(paths[0]) || (check && reportSize) || (json && !check && !reportSize) ||
+      flags.some(flag => args.indexOf(flag) !== args.lastIndexOf(flag))) {
     throw new Error('Usage: ' + runtimeUsage);
   }
-  return { destination: paths[0], omitOptional, method, reportSize };
+  return { destination: paths[0], omitOptional, method, reportSize, check, json };
 }
 
 function install(target, store, env, method, selection) {
@@ -49,9 +54,42 @@ function failureReason(error) {
   return 'Check the lockfile, offline store and permissions.';
 }
 
+// Read only the manifest and lockfile already checked by runtimeInputs.
+// Resolving the default store would invoke pnpm and load project settings.
+function checkRuntime(root, source, target, method, omitOptional) {
+  const store = process.env.N27_STORE_DIR;
+  const { source: origin } = storeLocation(root, store);
+  let targetVolume = 'unknown';
+  if (store) targetVolume = target.verify(store, method);
+  else target.check();
+  source.verify();
+  const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+  const declarations = Object.fromEntries(sections.map(key => [key, Object.keys(source.pkg[key] ?? {}).length]));
+  return {
+    mode: 'check', production: true, omitOptional, requestedImportMethod: method ?? null, declarations,
+    store: { source: origin, targetVolume }, packagesVerified: false,
+  };
+}
+
+function describeCheck(plan) {
+  const { declarations: d, store } = plan;
+  return [
+    'N27 runtime · Read-only check. No files created. No package manager ran.',
+    '  Registry declarations: ' + d.dependencies + ' runtime, ' + d.devDependencies + ' development, ' +
+      d.optionalDependencies + ' optional, ' + d.peerDependencies + ' peer.',
+    '  Selection: production' + (plan.omitOptional ? ' without optional dependencies.' : ' with optional dependencies.'),
+    store.targetVolume === 'unknown' ? '  Engine-selected store unchecked. Set an explicit N27_STORE_DIR to check its layout.' :
+      '  N27_STORE_DIR layout checked. ' + (store.targetVolume === 'same'
+        ? 'Store and destination on the same volume.'
+        : 'Store and destination span volumes. Hard links cannot cross volumes.'),
+    'The offline install must still verify the frozen lockfile and package availability.',
+  ].join('\n');
+}
+
 export async function runRuntime(root, input) {
+  const options = parse(input);
   let report;
-  try { report = prepareRuntime(root, input); }
+  try { report = prepareRuntime(root, options); }
   catch (error) {
     // Preflight filesystem errors often include absolute source paths.
     if (error.syscall || error.path) {
@@ -59,25 +97,36 @@ export async function runRuntime(root, input) {
     }
     throw error;
   }
+  if (report?.plan) {
+    console.log(options.json ? JSON.stringify(report.plan, null, 2) : describeCheck(report.plan));
+    return;
+  }
   // The optional measurement starts only after the lock and the temporary
   // home have been released. A reporting problem never retries the install.
   if (report) {
+    let size = null;
     try {
       report.verify();
-      const summary = await runtimeSize(root, report.path);
+      const result = await measureRuntime(root, report.path);
       report.verify();
-      console.log(summary);
+      size = result;
     } catch {
       console.error('Runtime size unavailable. Installation succeeded. Check access and run n27 audit --links-only --project-sharing --redact on the two directories.');
     }
+    if (options.json) {
+      console.log(JSON.stringify({ mode: 'installed', production: true, omitOptional: options.omitOptional, size }, null, 2));
+      return;
+    }
+    if (size) console.log(formatRuntimeSize(size));
   }
+  console.log('Runtime dependencies installed offline. Add your built application files and test before deployment.');
 }
 
-function prepareRuntime(root, input) {
-  const { destination, method, omitOptional, reportSize } = parse(input);
+function prepareRuntime(root, { destination, method, omitOptional, reportSize, check }) {
   const target = runtimeTarget(root, destination, { configuredStore: !process.env.N27_STORE_DIR });
   const source = runtimeInputs(root);
   source.verify();
+  if (check) return { plan: checkRuntime(root, source, target, method, omitOptional) };
   const { store } = prepareWrite(root);
   target.verify(store, method);
   const scratch = createScratch('n27-runtime-home-');
