@@ -68,6 +68,7 @@ Node выведет `true`, затем появится результат ан�
 | `n27 install --import-method clone-or-copy` | Использовать независимые файлы в чистой копии проекта. |
 | `n27 audit --links-only ../web ../api` | Подсчитать жёсткие ссылки без чтения содержимого файлов. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | В версии из исходного кода покажет самые крупные пакеты. Каждый ID файла учитывается один раз. |
+| `n27 audit --links-only --project-sharing ../web ../api` | В версии из исходного кода [сравнить общие файлы](../audit.md#compare-sharing-across-projects) и объём данных, встречающихся только в одном проекте. |
 | `n27 audit --links-only --link-scope ../web` | Показать файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Подсчитать размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
 | `n27 audit --redact --json ../web ../api` | Экспортировать отчёт без путей к проектам и файлам. |

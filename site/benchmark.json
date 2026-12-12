@@ -13,23 +13,42 @@
       {
         "root": "project-1",
         "files": 153,
-        "logicalBytes": "23660926"
+        "logicalBytes": "23660926",
+        "sharing": {
+          "uniqueFileBytes": "23660926",
+          "sharedBytes": "0",
+          "onlyHereBytes": "23660926"
+        }
       },
       {
         "root": "project-2",
         "files": 153,
-        "logicalBytes": "23660926"
+        "logicalBytes": "23660926",
+        "sharing": {
+          "uniqueFileBytes": "23660926",
+          "sharedBytes": "0",
+          "onlyHereBytes": "23660926"
+        }
       },
       {
         "root": "project-3",
         "files": 153,
-        "logicalBytes": "23660926"
+        "logicalBytes": "23660926",
+        "sharing": {
+          "uniqueFileBytes": "23660926",
+          "sharedBytes": "0",
+          "onlyHereBytes": "23660926"
+        }
       }
     ],
     "logicalBytes": "70982778",
     "uniqueFileBytes": "70982778",
     "hardlinkReuseBytes": "0",
     "sameVolumeDuplicateBytes": "47302682",
+    "sharedAcrossProjects": {
+      "files": 0,
+      "bytes": "0"
+    },
     "store": {
       "files": 148,
       "logicalBytes": "23677591",
@@ -120,23 +139,42 @@
       {
         "root": "project-1",
         "files": 153,
-        "logicalBytes": "23661074"
+        "logicalBytes": "23661074",
+        "sharing": {
+          "uniqueFileBytes": "23661074",
+          "sharedBytes": "23650151",
+          "onlyHereBytes": "10923"
+        }
       },
       {
         "root": "project-2",
         "files": 153,
-        "logicalBytes": "23661074"
+        "logicalBytes": "23661074",
+        "sharing": {
+          "uniqueFileBytes": "23661074",
+          "sharedBytes": "23650151",
+          "onlyHereBytes": "10923"
+        }
       },
       {
         "root": "project-3",
         "files": 153,
-        "logicalBytes": "23661074"
+        "logicalBytes": "23661074",
+        "sharing": {
+          "uniqueFileBytes": "23661074",
+          "sharedBytes": "23650151",
+          "onlyHereBytes": "10923"
+        }
       }
     ],
     "logicalBytes": "70983222",
     "uniqueFileBytes": "23682920",
     "hardlinkReuseBytes": "47300302",
     "sameVolumeDuplicateBytes": "2380",
+    "sharedAcrossProjects": {
+      "files": 144,
+      "bytes": "23650151"
+    },
     "store": {
       "files": 148,
       "logicalBytes": "23677591",

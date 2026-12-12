@@ -107,7 +107,7 @@ try {
     copyFileSync(join(dirname(cli), '..', file), join(installed, file));
   }
   writeFileSync(join(consumer, 'example.mts'), [
-    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope } from 'n27'",
+    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope, type ProjectSharing } from 'n27'",
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
     "const mode: true | undefined = status.production",
@@ -116,7 +116,10 @@ try {
     "const folders: number | undefined = result.matchedFolders",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
-    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5 })",
+    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5, projectSharing: true })",
+    "const project: ProjectSharing | undefined = full.projects[0]?.sharing",
+    "const across: bigint = BigInt(full.sharedAcrossProjects?.bytes ?? 0)",
+    "const here: bigint = BigInt(project?.onlyHereBytes ?? 0)",
     "const bytes: bigint = BigInt(full.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
@@ -173,6 +176,18 @@ try {
   assert.equal(independent.linkScope.withinScan.bytes, independent.uniqueFileBytes);
   console.log('TypeScript files also hard-linked outside each single-project scan: ' +
     shared.linkScope.alsoOutside.files + ' with hardlink, ' + independent.linkScope.alsoOutside.files + ' with clone-or-copy.');
+  const three = JSON.parse(run(original, [
+    cli, 'audit', '--project-sharing', '--package', 'typescript', '--links-only', '--redact', '--json',
+    original, isolated, second,
+  ]));
+  const linked = { uniqueFileBytes: shared.uniqueFileBytes, sharedBytes: shared.uniqueFileBytes, onlyHereBytes: '0' };
+  const independentCopy = { uniqueFileBytes: shared.uniqueFileBytes, sharedBytes: '0', onlyHereBytes: shared.uniqueFileBytes };
+  assert.deepEqual(three.projects.map(p => p.sharing), [linked, independentCopy, linked]);
+  assert.deepEqual(three.sharedAcrossProjects, shared.linkScope.alsoOutside);
+  assert.equal(three.uniqueFileBytes, separate.uniqueFileBytes);
+  assert.equal(three.sameVolumeDuplicateBytes, null);
+  console.log('TypeScript bytes shared by two projects: ' + three.sharedAcrossProjects.bytes +
+    '. Bytes unique to the third installation: ' + three.projects[1].sharing.onlyHereBytes);
   const inStore = root => JSON.parse(run(root, [
     cli, 'audit', '--package', 'typescript', '--links-only', '--include-store', join(work, 'pnpm-store'), '--redact', '--json',
   ])).store;

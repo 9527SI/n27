@@ -133,12 +133,18 @@ try {
   }
   const installedLocal = await run(b, ['-p', "require('node:path').dirname(require.resolve('n27-local-fixture'))"]);
   await assert.rejects(stat(join(installedLocal, 'SCRIPT_RAN')), { code: 'ENOENT' });
-  const audit = JSON.parse(await run(a, [cli, 'audit', '--json', a, b, c]));
+  const audit = JSON.parse(await run(a, [cli, 'audit', '--project-sharing', '--json', a, b, c]));
   assert(BigInt(audit.hardlinkReuseBytes) > 0n);
   const measured = JSON.parse(await run(a, [
-    cli, 'audit', '--links-only', '--include-store', join(scratch, 'store'), '--json', '--redact', a, b, c,
+    cli, 'audit', '--links-only', '--project-sharing', '--include-store', join(scratch, 'store'), '--json', '--redact', a, b, c,
   ]));
   assert.equal(measured.uniqueFileBytes, audit.uniqueFileBytes);
+  assert.deepEqual(measured.sharedAcrossProjects, audit.sharedAcrossProjects);
+  assert.deepEqual(measured.projects.map(p => p.sharing), audit.projects.map(p => p.sharing));
+  assert(BigInt(measured.sharedAcrossProjects.bytes) > 0n);
+  assert(measured.projects.every(p => BigInt(p.sharing.sharedBytes) > 0n));
+  assert.equal(measured.projects.reduce((n, p) => n + BigInt(p.sharing.onlyHereBytes),
+    BigInt(measured.sharedAcrossProjects.bytes)), BigInt(measured.uniqueFileBytes));
   assert(BigInt(measured.store.sharedBytes) > 0n);
   assert.equal(BigInt(measured.store.combinedUniqueFileBytes),
     BigInt(measured.uniqueFileBytes) + BigInt(measured.store.uniqueFileBytes) - BigInt(measured.store.sharedBytes));

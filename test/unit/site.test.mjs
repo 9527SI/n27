@@ -108,10 +108,18 @@ test('benchmark examples balance exactly and expose only numbered projects and g
     assert.equal(group.projects.reduce((s, p) => s + p.files, 0), group.files);
     assert.equal(group.projects.reduce((s, p) => s + BigInt(p.logicalBytes), 0n), BigInt(group.logicalBytes));
     assert.equal(BigInt(group.uniqueFileBytes) + BigInt(group.hardlinkReuseBytes), BigInt(group.logicalBytes));
+    assert.deepEqual(Object.keys(group.sharedAcrossProjects).sort(), ['bytes', 'files']);
+    let exclusive = 0n;
     for (const [i, project] of group.projects.entries()) {
       assert.equal(project.root, 'project-' + (i + 1));
-      assert.deepEqual(Object.keys(project).sort(), ['files', 'logicalBytes', 'root']);
+      assert.deepEqual(Object.keys(project).sort(), ['files', 'logicalBytes', 'root', 'sharing']);
+      const row = project.sharing;
+      assert.deepEqual(Object.keys(row).sort(), ['onlyHereBytes', 'sharedBytes', 'uniqueFileBytes']);
+      assert.equal(BigInt(row.sharedBytes) + BigInt(row.onlyHereBytes), BigInt(row.uniqueFileBytes));
+      assert(BigInt(row.sharedBytes) <= BigInt(group.sharedAcrossProjects.bytes));
+      exclusive += BigInt(row.onlyHereBytes);
     }
+    assert.equal(exclusive + BigInt(group.sharedAcrossProjects.bytes), BigInt(group.uniqueFileBytes));
     for (const entry of group.topDuplicates) {
       assert.deepEqual(Object.keys(entry).sort(), ['copies', 'duplicateBytes', 'fileBytes']);
       assert.equal(BigInt(entry.fileBytes) * BigInt(entry.copies - 1), BigInt(entry.duplicateBytes));
@@ -166,6 +174,12 @@ test('the store comparison counts each shared ID once across the table, reports 
     assert(guide.includes(bytes(delta)));
     for (const mode of ['copy', 'hardlink']) {
       const report = files.get(prefix + mode + '.html');
+      assert(report.includes('id="project-sharing"'));
+      const sharing = report.split('id="project-sharing"')[1].split('</section>')[0];
+      assert(sharing.includes(data[mode].sharedAcrossProjects.bytes + ' B'));
+      for (const { sharing: row } of data[mode].projects) {
+        for (const n of Object.values(row)) assert(sharing.includes(n + ' B'));
+      }
       assert(report.includes('id="store-summary"'));
       assert(report.includes('id="largest-packages"'));
       const sizes = report.split('id="largest-packages"')[1].split('</section>')[0];

@@ -37,6 +37,10 @@ Windows x64, NTFS, Node.js 26.13.0, pnpm 10.34.10. Each group had 459 file paths
 
 The difference by unique file ID was **47,299,858 bytes (45.11 MiB)**. The logical totals differ slightly because generated files can include paths and configuration. Physical free space also depends on allocation, external stores, compression and copy-on-write behavior. N27 leaves the default import method on auto unless configured. Results depend on filesystem support and project overlap.
 
+### Which project has a separate copy?
+
+The [per-project comparison](audit.md#compare-sharing-across-projects) found no common file IDs in the copy group. In the hard-link group, all three projects shared 144 files totaling 23,650,151 bytes. Each project also had 10,923 bytes seen in that project alone. Count the shared files once and add the three individual amounts to get 23,682,920 bytes.
+
 ### Including the store
 
 ~~~sh

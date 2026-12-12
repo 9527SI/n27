@@ -25,12 +25,12 @@ cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
 node bin/n27.mjs audit --links-only --largest-packages 5 ../web ../api
 node bin/n27.mjs audit --top-packages 5 ../web ../api
-node bin/n27.mjs audit --package typescript ../web ../api
+node bin/n27.mjs audit --links-only --project-sharing --package typescript ../web ../api
 ~~~
 
 **没有重复，为什么依赖还是很大？** 一份编译器就可能占去几十 MiB。源码版用 [`--links-only --largest-packages 5`](../audit.md#find-the-largest-packages) 按文件 ID 去重后给包排序，无需读取文件内容。想找相同内容的多份副本，用 [`--top-packages 5`](../audit.md#rank-packages)，alpha.8 下载版也支持。加上 `--redact` 可隐藏包名。
 
-- `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
+- **哪些项目在共用 TypeScript？** 源码版加 [`--project-sharing`](../audit.md#compare-sharing-across-projects) 就能逐个项目查看。三个项目通过硬链接共用一份 4 KiB 文件时，共享部分为 4 KiB，少了两份额外副本。
 - [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
 - 可以生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。

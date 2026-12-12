@@ -2,7 +2,7 @@ import { lstat, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
 import { Candidates } from './candidates.mjs';
-import { linkKey, LinkScope } from './links.mjs';
+import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
 import { walk } from './walk.mjs';
@@ -121,14 +121,15 @@ export function validateRankings({ top, topPackages, largestPackages, linksOnly,
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  redact = false, signal, includeStore, package: packageName } = {}) {
+  projectSharing = false, redact = false, signal, includeStore, package: packageName } = {}) {
   validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName });
   const packages = topPackages ? new PackageTotals() : null;
   const footprints = largestPackages ? new PackageFootprints() : null;
   const roots = await projectRoots(paths, signal);
   signal?.throwIfAborted();
   const folders = includeStore === undefined ? null : storeFolders(roots, includeStore);
-  const scope = linkScope || folders || footprints ? new LinkScope() : null;
+  const sharing = projectSharing ? new ProjectSharing(roots.length) : null;
+  const scope = linkScope || folders || footprints || sharing ? new LinkScope() : null;
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
@@ -141,6 +142,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
         const prior = scope ? scope.again(entry, s) : entry;
+        sharing?.again(project, entry);
         footprints?.again(entry, owner);
         if (prior) {
           if (prior.project === project && path < prior.path) prior.path = path;
@@ -158,6 +160,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         if (top || packages) reference = file;
       }
       if (scope) reference = scope.first(s, reference);
+      sharing?.first(project, s.size, reference);
       if (footprints) {
         // Reuse the link-scope entry. No per-file state for singletons.
         const row = footprints.first(owner, s.size);
@@ -184,6 +187,10 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
   if (linkScope) report.linkScope = scope.report();
+  if (sharing) {
+    report.sharedAcrossProjects = sharing.total();
+    for (const [index, project] of projects.entries()) project.sharing = sharing.row(index);
+  }
   if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));

@@ -27,6 +27,10 @@ npm run --silent bench:sharing -- --detail
 
 只看 TypeScript，三个项目一共有 396 条文件路径。按文件 ID 去重，复制组为 70,875,198 字节，硬链接组为 23,625,066 字节。这部分已包含在上表里。可用 `n27 audit --package typescript --redact ./web ./api ./tools` 单独查看自己的项目。
 
+### 哪些项目有独立副本
+
+[逐项目对比](../audit.md#compare-sharing-across-projects)时，复制组没有跨项目共用的文件 ID。硬链接组的三个项目共用 144 个文件，合计 23,650,151 字节。每个项目另有 10,923 字节只在自己这里出现。共享部分只算一次，加上三个项目各自的部分，正好是 23,682,920 字节。
+
 ### 把共享仓库一起算进去
 
 ~~~sh

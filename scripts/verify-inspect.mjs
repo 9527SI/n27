@@ -71,11 +71,15 @@ export function verifyInspect(parent, file, version) {
     assert.equal(measured.store.sharedBytes, '4');
     assert.equal(measured.store.combinedUniqueFileBytes, '8');
     if (revision >= 9) {
-      const args = ['audit', '--links-only', '--largest-packages', '1', '--include-store', store];
+      const args = ['audit', '--links-only', '--project-sharing', '--largest-packages', '1', '--include-store', store];
       const sizes = JSON.parse(run([...args, '--redact', '--json']));
       assert.deepEqual(sizes.largestPackages, [{ files: 2, uniqueFileBytes: '8', storeSharedBytes: '4' }]);
       assert.equal(sizes.sameVolumeDuplicateBytes, null);
-      assert.match(run([...args, '--html']), /id="largest-packages"/);
+      assert.deepEqual(sizes.sharedAcrossProjects, { files: 0, bytes: '0' });
+      assert.deepEqual(sizes.projects[0].sharing, { uniqueFileBytes: '8', sharedBytes: '0', onlyHereBytes: '8' });
+      const html = run([...args, '--html']);
+      assert.match(html, /id="largest-packages"/);
+      assert.match(html, /id="project-sharing"/);
     }
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));
     assert.equal(optional.omitOptional, true);

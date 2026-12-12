@@ -14,9 +14,12 @@ const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const poison = 'test-private"><script>untrusted()</script>';
 const sample = {
   projects: [
-    { root: poison, files: 1, logicalBytes: '1024' },
-    { root: poison, files: 3, logicalBytes: '3072' },
+    { root: poison, files: 1, logicalBytes: '1024',
+      sharing: { uniqueFileBytes: '1024', sharedBytes: '1024', onlyHereBytes: '0', name: poison } },
+    { root: poison, files: 3, logicalBytes: '3072',
+      sharing: { uniqueFileBytes: '3072', sharedBytes: '1024', onlyHereBytes: '2048', path: poison } },
   ],
+  sharedAcrossProjects: { files: 1, bytes: '1024', example: poison },
   logicalBytes: '4096', uniqueFileBytes: '3072', hardlinkReuseBytes: '1024', sameVolumeDuplicateBytes: '1024',
   topDuplicates: [{ fileBytes: '1024', copies: 2, duplicateBytes: '1024', example: poison }],
   topPackages: [{ name: poison, duplicateBytes: '900', duplicateGroups: 3, extraFiles: 4 }],
@@ -38,6 +41,13 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.match(html, /4\sKiB/);
   assert.match(html, /4096\sB/);
   assert.match(html, /project-2[^]+project-1/);
+  const shared = html.slice(html.indexOf('id="project-sharing"'), html.indexOf('id="link-scope"'));
+  assert.match(shared, /project-2[^]+width:33\.3333%[^]+project-1[^]+width:100%/);
+  assert.throws(() => auditHtml({ ...sample, sharedAcrossProjects: { files: poison, bytes: '0' } }));
+  const first = sample.projects[0];
+  assert.throws(() => auditHtml({ ...sample, projects: [
+    { ...first, sharing: { ...first.sharing, onlyHereBytes: poison } },
+  ] }));
   assert.match(html, /Within budget/);
   assert.match(html, /Largest duplicate groups/);
   assert.match(html, /Extra copies by package/);
@@ -86,6 +96,10 @@ test('HTML handles counters beyond Number precision and localizes every string',
     for (const key of ['scope', 'alsoOutside', 'withinScan', 'unknown', 'scopeDetail', 'largestPackages']) {
       assert(html.includes(copy[key]), language + ' ' + key);
     }
+    for (const key of ['projectSharing', 'alsoInOtherProjects', 'onlyHere', 'selectionNote']) {
+      assert(html.includes(copy[key]), language + ' ' + key);
+    }
+    assert(topics[language].audit.includes('--project-sharing'));
     assert(topics[language].audit.includes('--link-scope'));
     const store = { files: 2, logicalBytes: '2048', uniqueFileBytes: '2048',
       sharedFiles: 1, sharedBytes: '1024', combinedUniqueFileBytes: '4096', path: poison };

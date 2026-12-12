@@ -72,6 +72,17 @@ function storeTable(report, t, files) {
     ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}</section>`;
 }
 
+function sharingTable(report, projects, t) {
+  const shared = report.sharedAcrossProjects;
+  if (!shared) return '';
+  const rows = projects.map(({ p: { sharing: s }, number }) =>
+    `<tr>${meter('project-' + number, s.sharedBytes, integer(s.uniqueFileBytes))}
+      <td>${bytes(s.uniqueFileBytes)}</td><td>${bytes(s.sharedBytes)}</td><td>${bytes(s.onlyHereBytes)}</td></tr>`);
+  return `<section class="groups"><div class="row caption"><h2 id="project-sharing">${t.projectSharing}</h2>
+    <span class="data">${t.copies}  ${integer(shared.files)} · ${bytes(shared.bytes)}</span></div>
+    <p>${t.selectionNote}</p>${table('project-sharing', [t.project, t.ids, t.alsoInOtherProjects, t.onlyHere], rows)}</section>`;
+}
+
 function scopeTable(scope, t, total) {
   if (!scope) return '';
   const rows = ['withinScan', 'alsoOutside', 'unknown'].map(key => {
@@ -178,6 +189,7 @@ ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
+${sharingTable(report, projects, t)}
 ${scopeTable(report.linkScope, t, unique)}
 ${storeTable(report, t, files)}
 ${footprintTable(report, t, unique)}

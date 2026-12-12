@@ -68,6 +68,7 @@ npm run demo
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | 原始碼版可依大小列出前五個套件，每個檔案 ID 只計一次。 |
+| `n27 audit --links-only --project-sharing ../web ../api` | 原始碼版可[比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 |
 | `n27 audit --links-only --link-scope ../web` | [檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
 | `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |

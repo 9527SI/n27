@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { audit } from 'n27';
-import { LinkScope } from '../../src/audit/links.mjs';
+import { LinkScope, ProjectSharing } from '../../src/audit/links.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const row = (files, bytes) => ({ files, bytes: String(bytes) });
@@ -35,6 +35,61 @@ async function fixture(t) {
   await writeFile(join(a, 'empty'), '');
   return paths;
 }
+
+const sharing = (total, common) => ({
+  uniqueFileBytes: String(total), sharedBytes: String(common), onlyHereBytes: String(total - common),
+});
+
+test('project sharing counts each ID only once across projects and once in each project', async t => {
+  const [a, b] = await fixture(t);
+  const c = join(a, '..', 'third'), d = join(a, '..', 'empty');
+  const dir = root => join(root, 'node_modules', 'private-pkg');
+  for (const root of [c, d]) await mkdir(dir(root), { recursive: true });
+  await link(join(dir(a), 'a'), join(dir(c), 'first'));
+  await link(join(dir(a), 'a'), join(dir(c), 'second'));
+  await link(join(dir(a), 'empty'), join(dir(c), 'zero'));
+  await link(join(dir(b), 'copy'), join(dir(c), 'last'));
+  const ids = new Map([[a, [0, 1, 2]], [b, [0, 3]], [c, [0, 2, 3]], [d, []]]);
+  const sizes = [5, 3, 0, 5];
+  const sum = keys => keys.reduce((n, k) => n + sizes[k], 0);
+  for (let mask = 1; mask < 16; mask++) {
+    const selected = [a, b, c, d].filter((_, i) => mask & (1 << i));
+    const all = selected.flatMap(p => ids.get(p));
+    const common = [...new Set(all.filter((k, i) => all.indexOf(k) < i))];
+    for (const linksOnly of [true, false]) {
+      const roots = linksOnly ? selected : [...selected].reverse();
+      const options = linksOnly ? { linksOnly, package: 'private-pkg' } :
+        { top: 3, topPackages: 3, largestPackages: 3, linkScope: true };
+      const report = await audit([...roots, roots[0]], { ...options, projectSharing: true, redact: true });
+      assert.deepEqual(report.sharedAcrossProjects, row(common.length, sum(common)));
+      assert.deepEqual(report.projects.map(p => p.sharing), roots.map(root => {
+        const keys = ids.get(root);
+        return sharing(sum(keys), sum(keys.filter(k => common.includes(k))));
+      }));
+      assert.equal(String(report.projects.reduce((n, p) => n + BigInt(p.sharing.onlyHereBytes),
+        BigInt(report.sharedAcrossProjects.bytes))), report.uniqueFileBytes);
+      assert.doesNotMatch(JSON.stringify(report), /private-pkg|n27-link-scope-/);
+    }
+  }
+  const normal = await audit([a, b], { linksOnly: true });
+  assert(!('sharedAcrossProjects' in normal) && !('sharing' in normal.projects[0]));
+  for (const projectSharing of [1, 'false', null]) await assert.rejects(audit([a], { projectSharing }), TypeError);
+});
+
+test('project sharing preserves large counters and treats unknown identities as separate files', () => {
+  const tracker = new ProjectSharing(3);
+  const big = 9007199254740993n;
+  const entry = { size: big };
+  tracker.first(0, big, entry);
+  tracker.first(1, big, null);
+  tracker.again(1, entry);
+  tracker.again(1, entry);
+  tracker.again(2, entry);
+  assert.deepEqual(tracker.total(), row(1, big));
+  assert.deepEqual(tracker.row(0), sharing(big, big));
+  assert.deepEqual(tracker.row(1), sharing(big * 2n, big));
+  assert.deepEqual(tracker.row(2), sharing(big, big));
+});
 
 test('link counts separate in-scope aliases, unselected packages and other paths', async t => {
   const paths = await fixture(t);
@@ -69,18 +124,23 @@ test('link counts separate in-scope aliases, unselected packages and other paths
 test('link scope does not expose names or change size limits', async t => {
   const paths = await fixture(t);
   const run = (...args) => spawnSync(process.execPath,
-    [cli, 'audit', '--links-only', '--link-scope', '--redact', ...args, ...paths],
+    [cli, 'audit', '--links-only', '--link-scope', '--redact', '--project-sharing', ...args, ...paths],
     { encoding: 'utf8', env: { ...process.env, N27_LANG: 'en' } });
   const over = run('--json', '--max-unique-file-bytes', '12');
   assert.equal(over.status, 2, over.stderr);
   assert.deepEqual(JSON.parse(over.stdout).linkScope.alsoOutside, row(1, 5));
+  assert.deepEqual(JSON.parse(over.stdout).sharedAcrossProjects, row(1, 5));
+  assert.equal(run('--project-sharing').status, 1);
   const text = run();
+  assert.match(text.stdout, /Shared across selected projects.*5 B/);
+  assert.match(text.stdout, /project-1 .*8 B.*5 B.*3 B/);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /outside the scan.*5 B/);
   assert.equal(run('--link-scope').status, 1);
   const html = run('--html');
   assert.equal(html.status, 0, html.stderr);
   assert.match(html.stdout, /id="link-scope"/);
+  assert.match(html.stdout, /id="project-sharing"/);
   for (const result of [over, text, html]) {
     assert.doesNotMatch(result.stdout + result.stderr, /private-pkg|n27-link-scope-|node_modules[/\\]/);
   }
@@ -114,7 +174,8 @@ test('a single project can report outside links without read permission for thei
   const code = [
     'import { audit } from ' + JSON.stringify(api),
     "if (process.permission.has('fs.read', process.argv[1])) throw Error('Unexpected permission')",
-    "const report = await audit(['.'], { linksOnly: true, linkScope: true, redact: true })",
+    "const report = await audit(['.'], { linksOnly: true, linkScope: true, projectSharing: true, redact: true })",
+    "if (report.sharedAcrossProjects.files) throw Error('Unexpected sharing')",
     'console.log(JSON.stringify(report.linkScope))',
   ].join(';');
   const result = spawnSync(process.execPath, [

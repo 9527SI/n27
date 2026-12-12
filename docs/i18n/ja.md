@@ -68,6 +68,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 install --import-method clone-or-copy` | 新しい作業コピーで独立したファイルを使います。 |
 | `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | ソース版で容量の大きなパッケージを表示。各ファイル ID は 1 回だけ集計。 |
+| `n27 audit --links-only --project-sharing ../web ../api` | ソース版では[プロジェクト間の共有](../audit.md#compare-sharing-across-projects)と各プロジェクトだけにあるファイルのサイズを確認できます。 |
 | `n27 audit --links-only --link-scope ../web` | [対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
 | `n27 audit --links-only --include-store ../store ../web` | [プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |

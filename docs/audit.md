@@ -103,6 +103,28 @@ The JSON result includes `matchedFolders` for each project and for the full scan
 
 This measures directories, without reading manifests for identity. Three folders can hold three versions, three copies of one version or three views sharing hard-linked files. Aliases can appear under a different physical name. Use [refs](references.md) for installed pnpm version and dependency information.
 
+## Compare sharing across projects
+
+Use the source build to check which projects already share files. Give N27 two or more projects, or use [`--children`](#compare-a-folder-of-projects). Narrow the comparison to a single package when checking a migration.
+
+~~~sh
+node bin/n27.mjs audit --links-only --project-sharing ../web ../api ../worker
+node bin/n27.mjs audit --links-only --project-sharing --package typescript --redact --json ../web ../api ../worker
+~~~
+
+If two projects hard-link the same compiler and the third has a separate copy, all three can report the same package size. The first two show the compiler under `sharedBytes`. The third shows it under `onlyHereBytes`. A full scan can also identify the extra copy by content.
+
+| Field | What it counts |
+| --- | --- |
+| `sharedAcrossProjects.files`, `sharedAcrossProjects.bytes` | Files seen in two or more selected projects. Each device and file ID counts once, even across three projects or many paths. |
+| `projects[].sharing.uniqueFileBytes` | File sizes after counting each ID once in this project. |
+| `projects[].sharing.sharedBytes` | The part also present in other selected projects, by file ID. The HTML bars show this fraction. |
+| `projects[].sharing.onlyHereBytes` | The rest of the project's bytes. Other hard links may exist outside the selection. |
+
+Add the global shared bytes to the sum of all `onlyHereBytes` to recover `uniqueFileBytes`. Adding each project's `sharedBytes` would count the same file more than once. For example, three projects linking one 4 KiB file share 4 KiB, and avoid 8 KiB of extra file lengths across the three paths.
+
+Only the chosen files participate. One project alone always reports zero bytes shared across projects, even with [a shared store](#include-a-shared-store). Files with an unknown identity are counted separately. Use [`--link-scope`](#check-for-links-outside-a-scan) to check for other links. None of these figures predict how much space deleting a project would free.
+
 ## Check for links outside a scan
 
 From alpha.8, N27 supports `--link-scope`. Use it when you have one checkout and want to know whether any of its files have other hard links. These examples read file metadata only.

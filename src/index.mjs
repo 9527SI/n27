@@ -14,7 +14,7 @@ function selectedProjects(paths) {
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
   const { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-    redact = false, signal, includeStore, package: packageName } = options;
+    projectSharing = false, redact = false, signal, includeStore, package: packageName } = options;
   if (includeStore !== undefined &&
       (typeof includeStore !== 'string' || !includeStore.trim() || includeStore.includes('\0'))) {
     throw new TypeError('Pass a directory path to includeStore.');
@@ -25,11 +25,13 @@ export async function audit(paths, options = {}) {
   if (typeof linksOnly !== 'boolean' || typeof linkScope !== 'boolean' || typeof redact !== 'boolean') {
     throw new TypeError('linksOnly, linkScope and redact must be booleans.');
   }
+  if (typeof projectSharing !== 'boolean') throw new TypeError('projectSharing must be a boolean.');
   if (signal !== undefined && !(signal instanceof AbortSignal)) {
     throw new TypeError('signal must be an AbortSignal.');
   }
   // Keep invalid option errors actionable even when filesystem errors are redacted.
-  const settings = { top, topPackages, largestPackages, linksOnly, linkScope, includeStore, redact, signal, package: packageName };
+  const settings = { top, topPackages, largestPackages, linksOnly, linkScope,
+    projectSharing, includeStore, redact, signal, package: packageName };
   validateRankings(settings);
   try { return await scan(roots, settings); }
   catch (error) {

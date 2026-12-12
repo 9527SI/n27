@@ -48,11 +48,16 @@ try {
   for (const [method, roots] of cases) {
     const { projects, ...report } = await audit(roots, {
       redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
-      includeStore: compareStore ? store : undefined,
+      projectSharing: detail, includeStore: compareStore ? store : undefined,
     });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
     if (detail) {
+      const common = BigInt(report.sharedAcrossProjects.bytes);
+      assert.equal(projects.reduce((sum, p) => sum + BigInt(p.sharing.onlyHereBytes), common),
+        BigInt(report.uniqueFileBytes));
+      if (method === 'copy') assert.equal(common, 0n);
+      else assert(common >= BigInt(typescript.uniqueFileBytes));
       const [largest] = report.largestPackages;
       assert.equal(largest.uniqueFileBytes, typescript.uniqueFileBytes);
       if (compareStore) {

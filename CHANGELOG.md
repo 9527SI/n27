@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compare the files each project shares with the others using `audit --project-sharing` or the API's `projectSharing` option. See the totals in text, JSON and offline HTML, even without reading file contents.
 - Verify installed packages on Windows even when pnpm lists the project by its 8.3 short name. Continue to reject links outside the project tree.
 - Block reinstalls and additions before launching pnpm if an existing installation record has invalid UTF-8, a missing layout version or an incompatible layout. `doctor` now reports the same conditions.
 - Find large packages even when there are no duplicates. `audit --largest-packages N` and the API's `largestPackages` count each project file ID once across the selection. Available in metadata-only audits, full audits and offline HTML.

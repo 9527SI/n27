@@ -44,7 +44,7 @@ async function fixture(t) {
 
 test('a store scan counts internal aliases and overlap with projects only once', async t => {
   const { roots, store, version } = await fixture(t);
-  const options = { linkScope: true, top: 3, topPackages: 2, largestPackages: 3, redact: true };
+  const options = { linkScope: true, projectSharing: true, top: 3, topPackages: 2, largestPackages: 3, redact: true };
   const baseline = await audit(roots, options);
   assert.deepEqual(baseline.largestPackages, [{ files: 2, uniqueFileBytes: '10' }]);
   assert.equal(baseline.logicalBytes, '15');
@@ -68,6 +68,10 @@ test('a store scan counts internal aliases and overlap with projects only once',
     assert.equal(fast.sameVolumeDuplicateBytes, null);
     assert.doesNotMatch(JSON.stringify(report), /private|manifest|n27-store-audit/);
   }
+  const one = await audit([roots[0]], { linksOnly: true, includeStore: store, projectSharing: true });
+  assert.equal(one.store.sharedBytes, '5');
+  assert.deepEqual(one.sharedAcrossProjects, { files: 0, bytes: '0' });
+  assert.equal(one.projects[0].sharing.onlyHereBytes, '10');
   const missing = await audit(roots, { package: 'absent', includeStore: store });
   assert.equal(missing.store.sharedBytes, '0');
   assert.equal(missing.store.combinedUniqueFileBytes, '14');

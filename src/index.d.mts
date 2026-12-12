@@ -10,6 +10,8 @@ export interface AuditOptions {
   linksOnly?: boolean;
   /** Group file IDs by whether more hard links exist outside the selected paths. */
   linkScope?: boolean;
+  /** Measure files common to multiple selected projects, independently of any store. */
+  projectSharing?: boolean;
   /** Explicit pnpm 10 store root or its v10 directory. Adds a separate metadata-only measurement. */
   includeStore?: string;
   /** Include up to 100 groups, ordered by extra bytes. */
@@ -72,8 +74,25 @@ export interface StoreMeasurement {
   combinedUniqueFileBytes: ByteCount;
 }
 
+export interface ProjectSharing {
+  /** File lengths after counting each ID once in this project. */
+  uniqueFileBytes: ByteCount;
+  /** File IDs also seen in one or more other selected projects. */
+  sharedBytes: ByteCount;
+  /** Seen only in this project within the selection. Links elsewhere may exist. */
+  onlyHereBytes: ByteCount;
+}
+
 export interface AuditReport {
-  projects: Array<{ root: string; files: number; logicalBytes: ByteCount; matchedFolders?: number }>;
+  projects: Array<{
+    root: string;
+    files: number;
+    logicalBytes: ByteCount;
+    matchedFolders?: number;
+    sharing?: ProjectSharing;
+  }>;
+  /** File IDs present in at least two selected projects. Each ID counts once overall. */
+  sharedAcrossProjects?: LinkCounts;
   /** Physical package directories in the scan. Only present for a package filter. */
   matchedFolders?: number;
   logicalBytes: ByteCount;

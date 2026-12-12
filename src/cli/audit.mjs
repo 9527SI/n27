@@ -3,13 +3,13 @@ import { checkBudgets, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
   let limit, uniqueLimit, packageName, includeStore;
-  let json = false, html = false, linksOnly = false, linkScope = false, redact = false, children = false;
+  let json = false, html = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
@@ -20,6 +20,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--link-scope') {
       if (linkScope) throw new Error('Pass --link-scope only once.');
       linkScope = true;
+    }
+    else if (arg === '--project-sharing') {
+      if (projectSharing) throw new Error('Pass --project-sharing only once.');
+      projectSharing = true;
     }
     else if (arg === '--include-store') {
       const path = args[++i];
@@ -59,7 +63,7 @@ export function parseAuditArgs(args) {
   if (packageName && largestPackages) throw new Error('Choose --package or --largest-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope,
+  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope, projectSharing,
     redact: redact || html, top, topPackages, largestPackages, limit, uniqueLimit, includeStore, package: packageName };
 }
 
@@ -88,6 +92,16 @@ export function printAudit(report) {
   lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
   if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');
   else lines.push('Identical content in separate files on the same volume: ' + bytes(report.sameVolumeDuplicateBytes));
+  if (report.sharedAcrossProjects) {
+    const { files, bytes: total } = report.sharedAcrossProjects;
+    lines.push('', 'Shared across selected projects: ' + files + ' files  ' + bytes(total));
+    for (const [i, p] of report.projects.entries()) {
+      const { uniqueFileBytes, sharedBytes, onlyHereBytes } = p.sharing;
+      lines.push('  project-' + (i + 1) + '  by file ID: ' + bytes(uniqueFileBytes) +
+        '  also in other projects: ' + bytes(sharedBytes) + '  only here: ' + bytes(onlyHereBytes));
+    }
+    lines.push('  Only the selected projects are compared. Links elsewhere may still exist.');
+  }
   if (report.linkScope) {
     const { withinScan, alsoOutside, unknown } = report.linkScope;
     lines.push('', 'Hard-link scope by unique file ID');

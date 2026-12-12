@@ -30,12 +30,12 @@ cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
 node bin/n27.mjs audit --links-only --largest-packages 5 ../web ../api
 node bin/n27.mjs audit --top-packages 5 ../web ../api
-node bin/n27.mjs audit --package typescript ../web ../api
+node bin/n27.mjs audit --links-only --project-sharing --package typescript ../web ../api
 ~~~
 
 **Where did the space go?** A single large compiler can pass a zero-duplicate check. In the source build, [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies and also works with the alpha.8 download. Add `--redact` to hide names.
 
-- **Already hard-linked** counts bytes shared across the paths you selected.
+- **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects) in the source build, check how many bytes each project shares with the others. Three projects linking the same 4 KiB file share 4 KiB and avoid two extra copies.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
 - **One package at a time** — [Count](docs/audit.md#measure-one-package) matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
 - **[Preview an offline report](https://9527si.github.io/n27/hardlink.html)** — use [`--html`](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.

@@ -32,6 +32,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | --- | --- |
 | `redact: true` | Replace project paths with numbered labels, omit package names and file examples and hide paths in filesystem errors. |
 | `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
+| `projectSharing: true` | Source build. [Measure sharing across projects](audit.md#compare-sharing-across-projects) with or without content comparison. |
 | `linkScope: true` | From alpha.8, [check for other hard links](audit.md#check-for-links-outside-a-scan) using file metadata. Works with either audit mode. |
 | `includeStore: '../store'` | From alpha.8, [measure a pnpm 10 store](audit.md#include-a-shared-store) and its overlap with selected project files. Accepts a store root or its `v10` directory. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
@@ -48,6 +49,18 @@ For a quick review of an installed runtime directory, use the source build to li
 const sizes = await audit(['./runtime'], { linksOnly: true, largestPackages: 5 })
 for (const pkg of sizes.largestPackages) {
   console.log(pkg.name, pkg.files, BigInt(pkg.uniqueFileBytes))
+}
+~~~
+
+With `projectSharing: true`, the totals count each common file ID once. Project rows include those files in every project where they appear. This example prints each project's distinct bytes and the portion seen only there in this selection.
+
+~~~js
+const installs = await audit(['./web', './api'], {
+  linksOnly: true, projectSharing: true, redact: true,
+})
+console.log(installs.sharedAcrossProjects)
+for (const { root, sharing } of installs.projects) {
+  console.log(root, sharing.uniqueFileBytes, sharing.onlyHereBytes)
 }
 ~~~
 

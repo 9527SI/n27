@@ -7,6 +7,7 @@ export const examples = {
     'n27 audit --html --top 10 ./web ./api',
     'n27 audit --children --links-only ../projects',
     'n27 audit --links-only --link-scope ./web',
+    'n27 audit --links-only --project-sharing ./web ./api',
     'n27 audit --links-only --include-store ../store ./web ./api',
     'n27 audit --package typescript --redact --json ./web',
     'n27 audit --max-duplicate-bytes 104857600 --redact ./web ./api',
@@ -18,42 +19,42 @@ export const examples = {
 
 export const topics = {
   en: {
-    audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate or unique file size limit was exceeded. --link-scope counts files with hard links outside the scan. --include-store PATH counts a selected pnpm 10 store separately. --largest-packages ranks packages by file size after counting hard links once. --top-packages ranks extra copies.',
+    audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate or unique file size limit was exceeded. --link-scope counts files with hard links outside the scan. --project-sharing shows how many bytes each project shares with the others. --include-store PATH counts a selected pnpm 10 store separately. --largest-packages ranks packages by file size after counting hard links once. --top-packages ranks extra copies.',
     backups: 'Check saved npm manifests and locks without restoring files. --measure counts retained original dependencies. Keep backups private.',
     doctor: 'Check the project layout and store volume before installing. A blocked project sets exit code 1.',
   },
   'zh-CN': {
-    audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复副本或按文件 ID 去重后的大小超过上限时退出码为 2。 --link-scope 统计在扫描范围外还有硬链接的文件。 --include-store 路径 可单独计量指定的 pnpm 10 仓库。 --largest-packages 按文件 ID 去重后的大小排名，--top-packages 按重复副本的大小排名。',
+    audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复副本或按文件 ID 去重后的大小超过上限时退出码为 2。 --link-scope 统计在扫描范围外还有硬链接的文件。 --project-sharing 显示各项目之间通过硬链接共享的大小。 --include-store 路径 可单独计量指定的 pnpm 10 仓库。 --largest-packages 按文件 ID 去重后的大小排名，--top-packages 按重复副本的大小排名。',
     backups: '只读核对备份中的 npm 清单和锁文件。--measure 统计保留的原依赖大小。请勿公开备份。',
     doctor: '安装前检查项目布局和仓库所在卷。若存在阻塞项，退出码为 1。',
   },
   'zh-TW': {
-    audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複副本或依檔案 ID 去重後的大小超過上限時結束代碼為 2。 --link-scope 統計在掃描範圍外還有硬連結的檔案。 --include-store 路徑 可單獨計量指定的 pnpm 10 儲存區。 --largest-packages 依檔案 ID 去重後的大小排名，--top-packages 依重複副本的大小排名。',
+    audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複副本或依檔案 ID 去重後的大小超過上限時結束代碼為 2。 --link-scope 統計在掃描範圍外還有硬連結的檔案。 --project-sharing 顯示各專案之間透過硬連結共用的大小。 --include-store 路徑 可單獨計量指定的 pnpm 10 儲存區。 --largest-packages 依檔案 ID 去重後的大小排名，--top-packages 依重複副本的大小排名。',
     backups: '唯讀檢查備份中的 npm 清單與鎖定檔。--measure 統計保留的原始相依套件大小。請勿公開備份。',
     doctor: '安裝前檢查專案結構和儲存區所在的磁碟區。若有阻擋項目，結束代碼為 1。',
   },
   ja: {
-    audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複分またはファイル ID ごとの合計が上限を超えると終了コードは 2 です。 --link-scope で対象外にもハードリンクがあるファイルを集計します。 --include-store パス で指定した pnpm 10 ストアも集計できます。 --largest-packages はファイル ID ごとの合計サイズ順、--top-packages は重複分のサイズ順に表示します。',
+    audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複分またはファイル ID ごとの合計が上限を超えると終了コードは 2 です。 --link-scope で対象外にもハードリンクがあるファイルを集計します。 --project-sharing は他のプロジェクトと共有するバイト数を示します。 --include-store パス で指定した pnpm 10 ストアも集計できます。 --largest-packages はファイル ID ごとの合計サイズ順、--top-packages は重複分のサイズ順に表示します。',
     backups: '保存した npm のマニフェストとロックファイルを読み取り専用で確認します。--measure は元の依存関係の容量を測ります。バックアップは非公開にしてください。',
     doctor: 'インストール前にプロジェクト構成とストアのボリュームを確認します。実行を妨げる問題があれば終了コードは 1 です。',
   },
   de: {
-    audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Limit für Duplikate oder eindeutige Dateien überschritten wurde. --link-scope zählt Dateien mit weiteren Hardlinks außerhalb der Auswahl. --include-store PFAD misst einen ausgewählten pnpm-10-Store separat. --largest-packages sortiert nach Größe und zählt jede Datei-ID einmal. --top-packages sortiert nach der Größe zusätzlicher Kopien.',
+    audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Limit für Duplikate oder eindeutige Dateien überschritten wurde. --link-scope zählt Dateien mit weiteren Hardlinks außerhalb der Auswahl. --project-sharing zeigt, wie viele Bytes ein Projekt mit anderen teilt. --include-store PFAD misst einen ausgewählten pnpm-10-Store separat. --largest-packages sortiert nach Größe und zählt jede Datei-ID einmal. --top-packages sortiert nach der Größe zusätzlicher Kopien.',
     backups: 'Prüft gesicherte npm-Manifeste und Lockdateien ohne Änderungen. --measure misst die alten Abhängigkeiten. Halte Sicherungen privat.',
     doctor: 'Prüft vor der Installation die Projektstruktur und das Laufwerk des Speichers. Ein blockiertes Projekt führt zu Exitcode 1.',
   },
   es: {
-    audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados o de archivos únicos. --link-scope cuenta los archivos con enlaces físicos fuera del análisis. --include-store RUTA mide por separado el almacén de pnpm 10 indicado. --largest-packages ordena por tamaño y cuenta cada ID de archivo una vez. --top-packages ordena por el tamaño de las copias adicionales.',
+    audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados o de archivos únicos. --link-scope cuenta los archivos con enlaces físicos fuera del análisis. --project-sharing indica cuántos bytes comparte cada proyecto con los demás. --include-store RUTA mide por separado el almacén de pnpm 10 indicado. --largest-packages ordena por tamaño y cuenta cada ID de archivo una vez. --top-packages ordena por el tamaño de las copias adicionales.',
     backups: 'Verifica los manifiestos y archivos de bloqueo guardados de npm. --measure mide las dependencias originales. Mantén las copias en privado.',
     doctor: 'Comprueba la estructura del proyecto y el volumen del almacén. Devuelve el código 1 si hay proyectos bloqueados.',
   },
   fr: {
-    audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement du seuil de doublons ou de taille des fichiers uniques. --link-scope compte les fichiers ayant des liens physiques hors sélection. --include-store CHEMIN mesure séparément le magasin pnpm 10 indiqué. --largest-packages classe les paquets par taille en comptant chaque identifiant de fichier une fois. --top-packages les classe par taille des copies supplémentaires.',
+    audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement du seuil de doublons ou de taille des fichiers uniques. --link-scope compte les fichiers ayant des liens physiques hors sélection. --project-sharing indique le nombre d’octets que chaque projet partage avec les autres. --include-store CHEMIN mesure séparément le magasin pnpm 10 indiqué. --largest-packages classe les paquets par taille en comptant chaque identifiant de fichier une fois. --top-packages les classe par taille des copies supplémentaires.',
     backups: 'Vérifie les manifestes et les fichiers de verrouillage npm sauvegardés. --measure mesure les dépendances d’origine. Gardez les sauvegardes privées.',
     doctor: 'Vérifie la structure du projet et le volume du magasin. Le code de sortie vaut 1 si un projet est bloqué.',
   },
   ru: {
-    audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов или размера уникальных файлов. --link-scope считает файлы с жёсткими ссылками за пределами выборки. --include-store ПУТЬ отдельно учитывает указанное хранилище pnpm 10. --largest-packages учитывает размер каждого файла один раз по его ID. --top-packages сортирует по объёму лишних копий.',
+    audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов или размера уникальных файлов. --link-scope считает файлы с жёсткими ссылками за пределами выборки. --project-sharing показывает объём общих данных для каждого проекта. --include-store ПУТЬ отдельно учитывает указанное хранилище pnpm 10. --largest-packages учитывает размер каждого файла один раз по его ID. --top-packages сортирует по объёму лишних копий.',
     backups: 'Проверяет сохранённые манифесты и файлы блокировки npm без изменений. --measure измеряет исходные зависимости. Не публикуйте резервные копии.',
     doctor: 'Проверяет структуру проекта и том хранилища до установки. Если установка заблокирована, код выхода равен 1.',
   },

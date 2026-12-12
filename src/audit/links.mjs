@@ -40,3 +40,47 @@ export class LinkScope {
     return { withinScan: row(this.#within), alsoOutside: row(this.#outside), unknown: row(this.#unknown) };
   }
 }
+
+// Projects are walked sequentially, even when directories inside a project
+// run concurrently. Remember just the last project for each linked file ID.
+// Only the second distinct project needs to update the first one's totals.
+export class ProjectSharing {
+  #rows;
+  #files = 0;
+  #bytes = 0n;
+
+  constructor(count) {
+    this.#rows = Array.from({ length: count }, () => ({ unique: 0n, shared: 0n }));
+  }
+
+  first(project, size, entry) {
+    this.#rows[project].unique += size;
+    if (entry) {
+      entry.lastProject = project;
+      entry.shared = false;
+    }
+  }
+
+  again(project, entry) {
+    if (entry.lastProject === project) return;
+    const { size } = entry;
+    if (!entry.shared) {
+      entry.shared = true;
+      this.#rows[entry.lastProject].shared += size;
+      this.#bytes += size;
+      this.#files++;
+    }
+    this.#rows[project].unique += size;
+    this.#rows[project].shared += size;
+    entry.lastProject = project;
+  }
+
+  row(project) {
+    const { unique, shared } = this.#rows[project];
+    return { uniqueFileBytes: String(unique), sharedBytes: String(shared), onlyHereBytes: String(unique - shared) };
+  }
+
+  total() {
+    return { files: this.#files, bytes: String(this.#bytes) };
+  }
+}
