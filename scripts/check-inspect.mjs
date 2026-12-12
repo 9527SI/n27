@@ -62,7 +62,7 @@ try {
       assert.deepEqual(chunk.dynamicImports, []);
       for (const input of Object.keys(chunk.modules)) {
         const path = relative(root, input).replaceAll('\\', '/');
-        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|help-topics)|migration\/(?:backups|plan)|doctor|layout|locale|package-name|project|store)\.mjs)$/, path);
+        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics)|migration\/(?:backups|plan)|doctor|layout|locale|package-name|project|store)\.mjs)$/, path);
       }
       for (const item of chunk.imports) assert(permitted.has(item), item);
       return chunk.code.replaceAll('\r\n', '\n');
@@ -71,8 +71,15 @@ try {
   const code = await build();
   assert.equal(code, await build(), 'The repeated build produced different code.');
   const bytes = Buffer.from(code);
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const release = JSON.parse(readFileSync(join(root, 'site', 'release.json'), 'utf8'));
+  if (release.version === version) {
+    assert.equal(bytes.byteLength, release.bytes, 'Inspect size differs from the release metadata');
+    assert.equal(digest, release.inspect, 'Inspect digest differs from the release metadata');
+  }
   assert(bytes.byteLength < 128 * 1024, 'Inspect must remain smaller than 128 KiB.');
   assert(!code.includes(root) && !code.includes(scratch));
+  assert.doesNotMatch(code, /\bn27 (?:add|refs|import|store|install)\b/, 'Full CLI examples leaked into Inspect');
   assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
   writeFileSync(file, bytes, { flag: 'wx' });
   verifyInspect(scratch, file, version);
@@ -81,7 +88,7 @@ try {
     mkdirSync(out, { recursive: true });
     copyFileSync(file, join(out, name), constants.COPYFILE_EXCL);
   }
-  console.log(name + ' ' + bytes.byteLength + ' bytes sha256:' + createHash('sha256').update(bytes).digest('hex'));
+  console.log(name + ' ' + bytes.byteLength + ' bytes sha256:' + digest);
 } finally {
   assert.match(relative(temp, realpathSync(scratch)), /^n27-inspect-[a-z0-9]+$/i);
   rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });

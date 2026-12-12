@@ -1,7 +1,7 @@
 import { auditUsage, runAudit } from '../../src/cli/audit.mjs';
 import { backupsUsage, runBackups } from '../../src/cli/backups.mjs';
 import { doctorUsage, runDoctor } from '../../src/cli/doctor.mjs';
-import { examples, topics } from '../../src/cli/help-topics.mjs';
+import { examples, topics } from '../../src/cli/inspect-topics.mjs';
 import { selectLocale } from '../../src/locale.mjs';
 
 const commands = {

@@ -3,12 +3,16 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { inspectHelp, main } from '../../packaging/inspect/main.mjs';
 import { topics } from '../../src/cli/help-topics.mjs';
+import { examples as checks, topics as checkTopics } from '../../src/cli/inspect-topics.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)));
 const commands = ['audit', 'doctor', 'backups'];
 
 test('Inspect advertises only the three standalone read-only commands in every locale', () => {
+  assert.deepEqual(Object.keys(checks).sort(), [...commands].sort());
+  assert.deepEqual(Object.keys(checkTopics), Object.keys(topics));
   for (const [lang, messages] of Object.entries(topics)) {
+    assert.deepEqual(Object.keys(checkTopics[lang]).sort(), [...commands].sort());
     const all = inspectHelp(pkg.version, undefined, lang);
     for (const command of commands) {
       const topic = inspectHelp(pkg.version, command, lang);

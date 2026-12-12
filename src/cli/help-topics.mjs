@@ -1,18 +1,7 @@
-// Keep the command examples identical across locales. Only descriptions vary.
+import { examples as checks, topics as checkTopics } from './inspect-topics.mjs';
+
 export const examples = {
-  audit: [
-    'n27 audit --top 5 ./web ./api',
-    'n27 audit --top-packages 10 ./web ./api',
-    'n27 audit --html --top 10 ./web ./api',
-    'n27 audit --children --links-only ../projects',
-    'n27 audit --links-only --link-scope ./web',
-    'n27 audit --links-only --include-store ../store ./web ./api',
-    'n27 audit --package typescript --redact --json ./web',
-    'n27 audit --max-duplicate-bytes 104857600 --redact ./web ./api',
-    'n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime',
-  ],
-  backups: ['n27 backups --measure ./web', 'n27 backups --redact --json ./web'],
-  doctor: ['n27 doctor --redact ./web ./api', 'n27 doctor --prod ./runtime', 'n27 doctor --prod --no-optional ./runtime', 'n27 doctor --children --json ../projects'],
+  ...checks,
   refs: ['n27 refs --package is-number ./web ./api', 'n27 refs --multiple-versions --children --redact ../projects'],
   install: ['n27 install', 'n27 install --prod', 'n27 install --prod --no-optional', 'n27 install --offline --frozen-lockfile', 'n27 install --import-method clone-or-copy'],
   add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E --import-method auto'],
@@ -20,11 +9,8 @@ export const examples = {
   store: ['n27 store path'],
 };
 
-export const topics = {
+const engineTopics = {
   en: {
-    audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate or unique file size limit was exceeded. --link-scope counts files with hard links outside the scan. --include-store PATH counts a selected pnpm 10 store separately.',
-    backups: 'Check saved npm manifests and locks without restoring files. --measure counts retained original dependencies. Keep backups private.',
-    doctor: 'Check the project layout and store volume before installing. A blocked project sets exit code 1.',
     refs: 'Find direct and transitive users in installed pnpm projects. --redact hides paths, package names and versions. Keep store files intact.',
     install: 'Install from the current project. --offline needs a warm store. --frozen-lockfile requires a pnpm lock. Use --migrate only after reviewing the npm backup plan. Use --prod in a fresh deployment copy with a pnpm lockfile. Reinstalls preserve the recorded dependency categories. --no-optional skips optional dependencies with a frozen lockfile. Test runtime features in a fresh copy.',
     add: 'Add a dependency to the current project. -E pins a version, -D adds a development dependency and -O adds an optional dependency.',
@@ -32,9 +18,6 @@ export const topics = {
     store: 'Show the store selected for the current project. Use a store on the same volume to enable hard links.',
   },
   'zh-CN': {
-    audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复副本或按文件 ID 去重后的大小超过上限时退出码为 2。 --link-scope 统计在扫描范围外还有硬链接的文件。 --include-store 路径 可单独计量指定的 pnpm 10 仓库。',
-    backups: '只读核对备份中的 npm 清单和锁文件。--measure 统计保留的原依赖大小。请勿公开备份。',
-    doctor: '安装前检查项目布局和仓库所在卷。若存在阻塞项，退出码为 1。',
     refs: '查询已安装的 pnpm 项目中哪些包被直接或间接使用。--redact 隐藏路径、包名和版本。请勿据此删除仓库文件。',
     install: '在当前项目安装依赖。--offline 需要已缓存的包，--frozen-lockfile 需要 pnpm 锁文件。确认 npm 迁移和备份方案后才能使用 --migrate。 含 pnpm 锁文件的全新部署副本可用 --prod 跳过开发依赖。重装保留原有依赖类别。 --no-optional 按锁文件跳过可选依赖。请在全新副本验证运行时功能。',
     add: '在当前项目添加依赖。-E 固定版本，-D 添加开发依赖，-O 添加可选依赖。',
@@ -42,9 +25,6 @@ export const topics = {
     store: '显示当前项目选择的共享仓库。使用硬链接时，仓库和项目必须位于同一个卷。',
   },
   'zh-TW': {
-    audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複副本或依檔案 ID 去重後的大小超過上限時結束代碼為 2。 --link-scope 統計在掃描範圍外還有硬連結的檔案。 --include-store 路徑 可單獨計量指定的 pnpm 10 儲存區。',
-    backups: '唯讀檢查備份中的 npm 清單與鎖定檔。--measure 統計保留的原始相依套件大小。請勿公開備份。',
-    doctor: '安裝前檢查專案結構和儲存區所在的磁碟區。若有阻擋項目，結束代碼為 1。',
     refs: '查詢 pnpm 專案中直接或間接使用的套件。--redact 隱藏路徑、套件名稱和版本。請勿據此刪除儲存區檔案。',
     install: '在目前專案安裝套件。--offline 需要已快取的套件，--frozen-lockfile 需要 pnpm 鎖定檔。確認 npm 遷移與備份計畫後再使用 --migrate。 含 pnpm 鎖定檔的全新部署副本可用 --prod 略過開發相依套件。重新安裝會保留原有類別。 --no-optional 依鎖定檔略過選用相依套件。請在全新副本驗證執行時功能。',
     add: '在目前專案新增套件。-E 固定版本，-D 新增開發相依套件，-O 新增選用套件。',
@@ -52,9 +32,6 @@ export const topics = {
     store: '顯示目前專案的共用儲存區。使用硬連結時，儲存區和專案必須位於同一磁碟區。',
   },
   ja: {
-    audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複分またはファイル ID ごとの合計が上限を超えると終了コードは 2 です。 --link-scope で対象外にもハードリンクがあるファイルを集計します。 --include-store パス で指定した pnpm 10 ストアも集計できます。',
-    backups: '保存した npm のマニフェストとロックファイルを読み取り専用で確認します。--measure は元の依存関係の容量を測ります。バックアップは非公開にしてください。',
-    doctor: 'インストール前にプロジェクト構成とストアのボリュームを確認します。実行を妨げる問題があれば終了コードは 1 です。',
     refs: 'pnpm プロジェクトの直接依存と間接依存を調べます。--redact はパス、パッケージ名、バージョンを隠します。この結果だけでストアのファイルを削除しないでください。',
     install: '現在のプロジェクトにインストールします。--offline にはキャッシュ、--frozen-lockfile には pnpm ロックファイルが必要です。npm の移行とバックアップを確認してから --migrate を使用してください。 pnpm ロックファイルのある新しいデプロイ用コピーでは --prod で開発用依存を省けます。再インストール時は既存の依存区分を維持します。 --no-optional はロックファイルを固定し、任意の依存関係を省きます。新しいコピーで動作を確認してください。',
     add: '依存パッケージを追加します。-E でバージョンを固定し、-D で開発用、-O で任意の依存関係を指定します。',
@@ -62,9 +39,6 @@ export const topics = {
     store: '現在のプロジェクトのストアを表示します。ハードリンクには同じボリュームが必要です。',
   },
   de: {
-    audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Limit für Duplikate oder eindeutige Dateien überschritten wurde. --link-scope zählt Dateien mit weiteren Hardlinks außerhalb der Auswahl. --include-store PFAD misst einen ausgewählten pnpm-10-Store separat.',
-    backups: 'Prüft gesicherte npm-Manifeste und Lockdateien ohne Änderungen. --measure misst die alten Abhängigkeiten. Halte Sicherungen privat.',
-    doctor: 'Prüft vor der Installation die Projektstruktur und das Laufwerk des Speichers. Ein blockiertes Projekt führt zu Exitcode 1.',
     refs: 'Zeigt direkte und indirekte Abhängigkeiten in pnpm-Projekten. --redact verbirgt Pfade, Namen und Versionen. Lösche aufgrund dieses Berichts keine Dateien.',
     install: 'Installiert im aktuellen Projekt. --offline erfordert lokal verfügbare Pakete und --frozen-lockfile eine pnpm-Lockdatei. Prüfe vor --migrate die npm-Migration und die Sicherung. Nutze --prod in einer frischen Bereitstellungskopie mit pnpm-Lockdatei. Die bisherige Paketauswahl bleibt bei einer Neuinstallation erhalten. --no-optional lässt optionale Pakete bei fester Lockdatei aus. Prüfe die Anwendung in einer frischen Kopie.',
     add: 'Fügt eine Abhängigkeit hinzu. -E fixiert die Version, -D markiert Entwicklungsabhängigkeiten und -O optionale Pakete.',
@@ -72,9 +46,6 @@ export const topics = {
     store: 'Zeigt den Speicher des aktuellen Projekts. Für Hardlinks müssen beide auf demselben Volume liegen.',
   },
   es: {
-    audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados o de archivos únicos. --link-scope cuenta los archivos con enlaces físicos fuera del análisis. --include-store RUTA mide por separado el almacén de pnpm 10 indicado.',
-    backups: 'Verifica los manifiestos y archivos de bloqueo guardados de npm. --measure mide las dependencias originales. Mantén las copias en privado.',
-    doctor: 'Comprueba la estructura del proyecto y el volumen del almacén. Devuelve el código 1 si hay proyectos bloqueados.',
     refs: 'Busca dependencias directas e indirectas en proyectos pnpm. --redact oculta rutas, nombres y versiones. Evita eliminar archivos basándote en este informe.',
     install: 'Instala en el proyecto actual. --offline requiere paquetes en caché y --frozen-lockfile un archivo de bloqueo de pnpm. Revisa la migración y la copia de seguridad antes de usar --migrate. Usa --prod en una copia limpia para el despliegue con el archivo de bloqueo de pnpm. Al reinstalar se mantienen las categorías anteriores. --no-optional omite dependencias opcionales sin cambiar el archivo de bloqueo. Prueba la aplicación en una copia limpia.',
     add: 'Añade una dependencia. -E fija la versión, -D añade una dependencia de desarrollo y -O una opcional.',
@@ -82,9 +53,6 @@ export const topics = {
     store: 'Muestra el almacén del proyecto. Para usar enlaces duros, el proyecto y el almacén deben estar en el mismo volumen.',
   },
   fr: {
-    audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement du seuil de doublons ou de taille des fichiers uniques. --link-scope compte les fichiers ayant des liens physiques hors sélection. --include-store CHEMIN mesure séparément le magasin pnpm 10 indiqué.',
-    backups: 'Vérifie les manifestes et les fichiers de verrouillage npm sauvegardés. --measure mesure les dépendances d’origine. Gardez les sauvegardes privées.',
-    doctor: 'Vérifie la structure du projet et le volume du magasin. Le code de sortie vaut 1 si un projet est bloqué.',
     refs: 'Repère les dépendances directes et indirectes des projets pnpm. --redact masque les chemins, noms et versions. Ne supprimez aucun fichier en vous fiant à ce rapport.',
     install: 'Installe dans le projet actuel. --offline exige des paquets en cache et --frozen-lockfile un fichier de verrouillage pnpm. Vérifiez la migration npm et la sauvegarde avant --migrate. Utilisez --prod dans une copie de déploiement vierge avec un fichier de verrouillage pnpm. La réinstallation conserve les catégories précédentes. --no-optional ignore les dépendances facultatives sans modifier le fichier de verrouillage. Testez l’application dans une copie vierge.',
     add: 'Ajoute une dépendance. -E fixe la version, -D ajoute une dépendance de développement et -O une dépendance facultative.',
@@ -92,9 +60,6 @@ export const topics = {
     store: 'Affiche le magasin du projet. Les liens physiques nécessitent que le projet et le magasin partagent le même volume.',
   },
   ru: {
-    audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов или размера уникальных файлов. --link-scope считает файлы с жёсткими ссылками за пределами выборки. --include-store ПУТЬ отдельно учитывает указанное хранилище pnpm 10.',
-    backups: 'Проверяет сохранённые манифесты и файлы блокировки npm без изменений. --measure измеряет исходные зависимости. Не публикуйте резервные копии.',
-    doctor: 'Проверяет структуру проекта и том хранилища до установки. Если установка заблокирована, код выхода равен 1.',
     refs: 'Показывает прямые и транзитивные зависимости проектов pnpm. --redact скрывает пути, имена и версии. Не удаляйте файлы на основании этого отчёта.',
     install: 'Устанавливает зависимости текущего проекта. Для --offline нужен заполненный кэш, для --frozen-lockfile нужен файл блокировки pnpm. До --migrate проверьте план переноса npm и резервную копию. Для новой копии развёртывания с файлом блокировки pnpm используйте --prod. Повторная установка сохраняет выбранные категории зависимостей. --no-optional пропускает необязательные зависимости, сохраняя файл блокировки. Проверьте работу приложения в чистой копии.',
     add: 'Добавляет зависимость. -E фиксирует версию, -D указывает зависимость для разработки, -O указывает необязательную зависимость.',
@@ -102,3 +67,6 @@ export const topics = {
     store: 'Показывает хранилище проекта. Для жёстких ссылок проект и хранилище должны находиться на одном томе.',
   },
 };
+
+export const topics = Object.fromEntries(Object.entries(checkTopics).map(([lang, messages]) =>
+  [lang, { ...messages, ...engineTopics[lang] }]));

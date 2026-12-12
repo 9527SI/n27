@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
+import { checkDownloads } from '../../site/downloads.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const release = JSON.parse(read('site/release.json'));
@@ -60,7 +61,7 @@ test('the download on both homepages agrees with the published checksum table', 
   }
 });
 
-test('all quick starts and the download workflow use one verified release', () => {
+test('all quick starts agree and the download workflow pins the latest complete checksum file', () => {
   const { version, bytes } = release;
   const file = 'n27-inspect-' + version + '.mjs';
   const prefix = 'https://github.com/9527SI/n27/releases/download/v' + version + '/';
@@ -78,10 +79,26 @@ test('all quick starts and the download workflow use one verified release', () =
   }
   const guide = read('docs/releases.md');
   const workflow = read('.github/workflows/downloads.yml');
-  const sum = guide.split('\n').find(line => line.includes(prefix + 'SHA256SUMS'))?.match(/[a-f0-9]{64}/)?.[0];
-  assert(sum);
-  assert(workflow.includes("inputs.version || '" + version + "'"));
-  assert(workflow.includes("inputs.checksum || '" + sum + "'"));
+  const preparingTag = JSON.parse(read('package.json')).version === version &&
+    read('CHANGELOG.md').split(/^## /m)[1].split(/\r?\n/)[0] === version;
+  const published = checkDownloads(guide, release, { preparingTag });
+  assert(workflow.includes("inputs.version || '" + published.version + "'"));
+  assert(workflow.includes("inputs.checksum || '" + published.checksum + "'"));
+});
+
+test('a partial preview can be rehearsed but cannot be deployed or silently replace a verified digest', () => {
+  const guide = read('docs/releases.md');
+  const prior = checkDownloads(guide, release, { preparingTag: true });
+  const version = '99.0.0-alpha.1';
+  const base = 'https://github.com/9527SI/n27/releases/';
+  const preview = { version, inspect: 'a'.repeat(64) };
+  const partial = '### [' + version + '](' + base + 'tag/v' + version + ')\n\n' +
+    '| [Inspect](' + base + 'download/v' + version + '/n27-inspect-' + version + '.mjs) | `' + preview.inspect + '` |\n\n' +
+    guide.slice(guide.indexOf('### [' + prior.version + ']'));
+  assert.deepEqual(checkDownloads(partial, preview, { preparingTag: true }), prior);
+  assert.throws(() => checkDownloads(partial, preview));
+  assert.throws(() => checkDownloads(partial.replace(prior.checksum, '0'.repeat(64)), preview, { preparingTag: true }));
+  assert.throws(() => checkDownloads(partial.replace(preview.inspect, 'b'.repeat(64)), preview, { preparingTag: true }));
 });
 
 test('benchmark examples balance exactly and expose only numbered projects and group counts', () => {

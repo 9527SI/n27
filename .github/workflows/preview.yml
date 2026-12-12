@@ -41,7 +41,8 @@ jobs:
         run: >-
           node -e "const { version } = require('./package.json');
           if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) ||
-          (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + version))
+          (process.env.GITHUB_REF_TYPE === 'tag' && (process.env.GITHUB_REF_NAME !== 'v' + version ||
+          require('./site/release.json').version !== version)))
           throw new Error('Invalid preview version or tag mismatch')"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run ${{ matrix.script }} -- --export
@@ -89,18 +90,19 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **What's new**
+          **How much of node_modules is already shared?**
 
-          - Check the installed size of a single package without reading file contents. For a deployment that should exclude the compiler, try \`node $inspector audit --package typescript --links-only --max-unique-file-bytes 0 ./runtime\`. The command returns 2 when it finds nonempty files there.
-          - Scan up to four directories at once, reusing each slot as it becomes available. Skip hash buffers when no file sizes match.
-          - Upgrade before migrating. Alpha.6 and earlier can report a successful install with missing links when \`lockfile-only=true\`, \`enable-modules-dir=false\` or \`symlink=false\` is configured. Install and add now enforce an isolated, linked dependency tree. Migration checks selected direct dependencies before reporting success.
-          - The installer copies npm locks in bounded chunks, verifies backups and preserves unrelated formatting and numeric values in \`package.json\`.
+          Check one project with \`node $inspector audit --links-only --link-scope --redact ./web\`. The link count tells you whether more paths exist outside the selection. To check against a particular pnpm 10 store, run \`node $inspector audit --links-only --include-store ./store --redact ./web\`. Replace the sample paths with existing directories you trust.
 
-          **本版更新**
+          - [Compare two measured installs](https://9527si.github.io/n27/#benchmark). Our three Windows projects shared 144 files with the selected store when installed with hard links. Switch scope to see both totals. File lengths cannot predict reclaimable space.
+          - Check the same measurements in [GitHub Actions](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/github-action.md#include-a-local-pnpm-store). The action accepts stores inside the checkout only.
+          - Try \`n27 doctor --prod --no-optional\` and \`n27 install --prod --no-optional\` with the full CLI in a fresh deployment copy. This requires a pnpm lockfile. Test platform-specific features that depend on optional packages.
 
-          - 可按文件 ID 设置体积上限。上面的命令检查部署副本中的 TypeScript，发现非空文件时退出码为 2。扫描会动态分配并发任务。
-          - 旧版可能在上述三种配置下报告成功，但 Node.js 无法加载依赖。请先升级再迁移。新版会检查选中的必需直接依赖目录，缺失时尝试回滚。请保留原有备份。
-          - 迁移时分块备份 npm 锁文件，校验备份，并保留 \`package.json\` 中其他字段的格式和数字精度。
+          **哪些文件已经和共享仓库复用？**
+
+          - 用上面的单文件命令检查一个项目。\`--link-scope\` 根据硬链接数判断范围外是否还有链接。\`--include-store\` 只读取指定仓库的元数据，并在合计时扣除共享文件。仓库可能包含其他项目的依赖。
+          - [查看实测对照](https://9527si.github.io/n27/zh-CN/#benchmark)。Windows 上的三个测试项目通过硬链接复用了仓库中的 144 个文件。按文件 ID 计算的大小无法预测磁盘可释放空间。
+          - 完整 CLI 可在全新部署副本上按锁文件跳过可选依赖。请在目标系统测试启动和关键功能，尤其要检查依赖平台专用二进制文件的功能。
 
           **Check dependency storage with one file**
 
@@ -115,9 +117,9 @@ jobs:
 
           **只查磁盘占用，下载一个文件即可。** 校验 \`$inspector\` 后，用 Node.js 22 或以上版本运行上面的命令。它只提供审计、预检和备份检查。离线报告用 \`--html\`，自动省略路径和包名。
 
-          **Before changing install settings** — Reinstalls keep the recorded dependency categories, even when configuration changes. Keep development checkouts intact and use a [fresh deployment copy](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#production-installs) for \`n27 doctor --prod\` and \`n27 install --prod\`. Alpha.3 users should also upgrade before switching stores.
+          **Before changing install settings** — Reinstalls keep the recorded dependency categories, even when configuration changes. Keep development checkouts intact and use a [fresh deployment copy](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#production-installs) for \`n27 doctor --prod\` and \`n27 install --prod\`. Upgrade before migrating. Alpha.6 and earlier can leave dependencies unavailable when installation settings conflict.
 
-          **调整安装设置前请升级**。alpha.5 和更早的版本可能在配置切换后移除开发依赖。新版重装会保留原来的依赖类别。请在全新的部署副本中使用 \`n27 doctor --prod\` 和 \`n27 install --prod\`，保留原开发目录。alpha.3 用户切换仓库前也请先升级。
+          **调整安装设置前请升级**。alpha.5 和更早的版本可能在配置切换后移除开发依赖。新版重装会保留原来的依赖类别。请在全新的部署副本中使用 \`n27 doctor --prod\` 和 \`n27 install --prod\`，保留原开发目录。alpha.6 及更早版本在安装选项冲突时可能缺失依赖。请先升级再迁移。
 
           **Install dependencies with the full CLI**
 

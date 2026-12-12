@@ -68,12 +68,13 @@ Change the last two paths to your own installed projects. To use a global comman
 
 ## Maintainer checks
 
-- Update the package version, lockfile, documentation examples, issue form, badges and changelog together. Keep the npm package private until a separate registry release is intended.
+- Keep the source version in the package, lockfile, issue form and badge in sync. Keep the npm package private until a separate registry release is intended. Leave public downloads on the last verified version while developing.
 - Run `npm test`, `npm run test:inspect`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
 - Run **Preview release** manually on the intended commit for a rehearsal. It calls the CI matrix and uploads the verified Inspect, npm and Windows files as short-lived workflow artifacts. A manual run cannot publish a release.
-- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. The publish job checks all three artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
+- Prepare a tag commit with a versioned changelog section and the new download examples in each language. Pin the verified Inspect byte count and digest in [the site metadata](https://github.com/9527SI/n27/blob/main/site/release.json) and add its row in a new checksum table above. The archive hashes come later because the archives include documentation. The site build requires a complete table before deployment.
+- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. Inspect must match the pinned size and digest. The publish job checks all three artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
 - After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
-- Confirm the release page shows the expected checksum digest. Update the fallback version and digest in the download workflow for later manual checks. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
+- Confirm the release page shows the expected digests. Complete the table and update the fallback version and digest in the download workflow before pushing the docs to the default branch. The site tests recompute the SHA-256 of each checksum file from its rows. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
 - Check the published files before announcing a preview. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
