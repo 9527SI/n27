@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync,
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync,
   symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -153,5 +153,117 @@ test('empty selections and invalid backup requests have distinct outcomes', t =>
     const result = run(...args);
     assert.equal(result.status, 1);
     assert.doesNotMatch(result.stdout + result.stderr, /private|n27-backup-test/);
+  }
+});
+
+function legacyTree(root, id) {
+  const dir = join(root, '.n27-migration-' + id);
+  mkdirSync(dir);
+  for (const name of ['package.json', 'npm-lock.original']) writeFileSync(join(dir, name), '{}');
+  const modules = join(dir, 'node_modules');
+  mkdirSync(modules);
+  return modules;
+}
+
+test('compare partitions IDs across active, repeated and legacy originals without counting partial installs', async t => {
+  const { temp, root, migrate, files, run } = fixture(t);
+  const backup = migrate();
+  const active = join(root, 'node_modules');
+  const old = join(backup, 'node_modules');
+  const older = legacyTree(root, 'private-older');
+  const partial = join(backup, 'failed-node_modules');
+  mkdirSync(partial);
+  writeFileSync(join(partial, 'failed'), 'x'.repeat(4096));
+  // 7 B in all three trees, 5 B in both backups, 8 B in the active tree
+  // and a separate 8 B copy in the legacy backup, despite equal contents.
+  linkSync(join(old, 'item'), join(older, 'common'));
+  linkSync(join(old, 'item'), join(active, 'common'));
+  linkSync(join(old, 'item'), join(active, 'alias'));
+  writeFileSync(join(old, 'saved'), '12345');
+  linkSync(join(old, 'saved'), join(older, 'saved'));
+  linkSync(join(old, 'saved'), join(temp, 'external'));
+  writeFileSync(join(older, 'copy'), 'new file');
+  linkSync(join(active, 'new'), join(active, 'local-alias'));
+  const before = files();
+  const measured = await inspectBackups(root, { measure: true, redact: true });
+  const result = run('--compare', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.needsAttention, false);
+  assert.equal(report.comparisonIssue, undefined);
+  assert.deepEqual(report.originals, measured.originals);
+  assert.deepEqual(report.backups, measured.backups);
+  assert.deepEqual(report.originals, { logicalBytes: '39', uniqueFileBytes: '20', hardlinkReuseBytes: '19' });
+  assert.deepEqual(report.comparison, {
+    active: { files: 4, logicalBytes: '30', uniqueFileBytes: '15', hardlinkReuseBytes: '15' },
+    onlyActiveBytes: '8', sharedBytes: '7', onlyBackupBytes: '13', combinedUniqueFileBytes: '28',
+  });
+  assert.equal(measured.comparison, undefined);
+  const text = run('--measure', '--compare').stdout;
+  assert.match(text, /Active only 8 B \+ shared 7 B \+ backups only 13 B = 28 B combined/);
+  assert.match(text, /cannot predict free space/);
+  assert.doesNotMatch(text + result.stdout + result.stderr, /private-|SECRET|n27-backup-test|\.n27-migration-|[0-9a-f]{64}/);
+  assert.deepEqual(files(), before);
+});
+
+test('compare distinguishes an absent original from missing, linked or empty active dependencies', async t => {
+  const { root, temp, run } = fixture(t);
+  const noBackup = run('--compare', '--json');
+  assert.equal(noBackup.status, 0);
+  assert.equal(JSON.parse(noBackup.stdout).comparisonIssue, 'no-originals');
+  const old = legacyTree(root, 'private');
+  const expected = async issue => {
+    const report = await inspectBackups(root, { compare: true });
+    assert.equal(report.needsAttention, true);
+    assert.equal(report.comparisonIssue, issue);
+    assert.equal(report.comparison, null);
+    assert.equal(report.originals, null);
+    assert.equal(report.backups[0].size, undefined);
+  };
+  await expected('active-missing');
+  const active = join(root, 'node_modules');
+  mkdirSync(active);
+  const empty = await inspectBackups(root, { compare: true });
+  assert.equal(empty.comparison.combinedUniqueFileBytes, '0');
+  assert.equal(empty.needsAttention, false);
+  writeFileSync(join(old, 'old'), 'abc');
+  const external = join(temp, 'private-link-target');
+  renameSync(active, external);
+  writeFileSync(join(external, 'private-file'), 'SECRET');
+  symlinkSync(external, active, kind);
+  await expected('active-unavailable');
+  const blocked = run('--compare');
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stdout, /active-unavailable/);
+  assert.doesNotMatch(blocked.stdout + blocked.stderr, /private-|SECRET|n27-backup-test/);
+  assert.equal(readFileSync(join(external, 'private-file'), 'utf8'), 'SECRET');
+});
+
+test('compare withholds measurements when the record is malformed, edited or the selection changes', async t => {
+  for (const issue of ['operation-marker', 'backup-changed', 'backup-unavailable', 'selection-changed']) {
+    const { root, migrate } = fixture(t);
+    const backup = migrate();
+    if (issue === 'backup-changed') writeFileSync(join(backup, 'npm-lock.original'), '{}');
+    if (issue === 'backup-unavailable') {
+      const record = join(backup, 'recovery.json');
+      const json = JSON.stringify({ ...JSON.parse(readFileSync(record, 'utf8')), note: 'Z' });
+      const bytes = Buffer.from(json);
+      bytes[bytes.lastIndexOf(90)] = 0xff;
+      writeFileSync(record, bytes);
+    }
+    const pending = inspectBackups(root, { compare: true, measure: true, redact: true });
+    // The initial selection has been read, but digest() is awaiting its first open.
+    if (issue === 'operation-marker') writeFileSync(join(root, '.n27-migration.lock'), 'preserve');
+    if (issue === 'selection-changed') legacyTree(root, 'added');
+    const result = await pending;
+    assert.equal(result.needsAttention, true);
+    assert.equal(result.comparisonIssue, issue);
+    assert.equal(result.comparison, null);
+    assert.equal(result.originals, null);
+    assert.equal(result.backups[0].size, undefined);
+    if (issue === 'operation-marker') {
+      assert.equal(readFileSync(join(root, '.n27-migration.lock'), 'utf8'), 'preserve');
+      assert.equal((await inspectBackups(root, { compare: true })).comparisonIssue, 'operation-marker');
+    }
   }
 });

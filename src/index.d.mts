@@ -161,5 +161,55 @@ export interface DoctorReport {
   blocked: boolean;
 }
 
+export interface BackupOptions {
+  /** Replace backup names and omit filesystem error details. */
+  redact?: boolean;
+  /** Measure the retained original dependency trees. */
+  measure?: boolean;
+  /** Compare originals with active dependencies, including shared file IDs. Implies measure. */
+  compare?: boolean;
+  signal?: AbortSignal;
+}
+
+export interface BackupEntry {
+  name: string;
+  /** Covers the saved manifest and npm lockfile only. */
+  integrity: 'verified' | 'unverified' | 'changed' | 'unavailable';
+  lockfile: 'package-lock.json' | 'npm-shrinkwrap.json' | null;
+  originalModules: boolean | null;
+  partialModules: boolean | null;
+  size?: { files: number; logicalBytes: ByteCount };
+}
+
+export interface DependencySize {
+  logicalBytes: ByteCount;
+  uniqueFileBytes: ByteCount;
+  hardlinkReuseBytes: ByteCount;
+}
+
+export interface BackupComparison {
+  active: DependencySize & { files: number };
+  /** The three regions sum to combinedUniqueFileBytes. Links elsewhere may exist. */
+  onlyActiveBytes: ByteCount;
+  sharedBytes: ByteCount;
+  onlyBackupBytes: ByteCount;
+  combinedUniqueFileBytes: ByteCount;
+}
+
+export type BackupComparisonIssue = 'no-originals' | 'operation-marker' | 'backup-unavailable' |
+  'backup-changed' | 'active-missing' | 'active-unavailable' | 'selection-changed' | 'scan-failed';
+
+export interface BackupReport {
+  backups: BackupEntry[];
+  markerPresent: boolean;
+  needsAttention: boolean;
+  /** Absent without measure or compare. Null if totals are unavailable. */
+  originals?: DependencySize | null;
+  comparison?: BackupComparison | null;
+  /** Present when a requested comparison is unavailable. */
+  comparisonIssue?: BackupComparisonIssue;
+}
+
+export function backups(project: string, options?: BackupOptions): Promise<BackupReport>;
 export function audit(paths: readonly string[], options?: AuditOptions): Promise<AuditReport>;
 export function doctor(paths: readonly string[], options?: DoctorOptions): DoctorReport;

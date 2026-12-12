@@ -90,4 +90,24 @@ export function verifyInspect(parent, file, version) {
   const saved = JSON.parse(run(['backups', '--redact', '--measure', '--json']));
   assert.equal(saved.backups.length, 0);
   assert.deepEqual(snapshot(), before);
+  if (revision >= 10) {
+    const args = ['backups', '--redact', '--compare'];
+    const empty = JSON.parse(run([...args, '--json']));
+    assert.equal(empty.comparisonIssue, 'no-originals');
+    const backup = mkdtempSync(join(project, '.n27-migration-private-'));
+    mkdirSync(join(backup, 'node_modules'));
+    for (const name of ['package.json', 'npm-lock.original']) writeFileSync(join(backup, name), '{}');
+    linkSync(join(modules, 'a'), join(backup, 'node_modules', 'shared'));
+    writeFileSync(join(backup, 'node_modules', 'old'), 'hello');
+    const retained = snapshot();
+    const measured = JSON.parse(run([...args, '--json']));
+    assert.equal(measured.backups[0].integrity, 'unverified');
+    assert.equal(measured.originals.uniqueFileBytes, '9');
+    assert.equal(measured.comparison.onlyActiveBytes, '4');
+    assert.equal(measured.comparison.sharedBytes, '4');
+    assert.equal(measured.comparison.onlyBackupBytes, '5');
+    assert.equal(measured.comparison.combinedUniqueFileBytes, '13');
+    assert.match(run(args), /13 B combined/);
+    assert.deepEqual(snapshot(), retained);
+  }
 }

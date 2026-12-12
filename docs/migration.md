@@ -143,6 +143,7 @@ Run these read-only commands from the source checkout with Node.js 22 or later. 
 ~~~sh
 node bin/n27.mjs backups ../web
 node bin/n27.mjs backups --measure --redact --json ../web
+node bin/n27.mjs backups --compare --redact ../web
 ~~~
 
 New backups include a private `recovery.json` record. It preserves the original lockfile name (`package-lock.json` or `npm-shrinkwrap.json`) and SHA-256 digests of the saved `package.json` and `npm-lock.original`. The integrity column describes these two saved files only.
@@ -156,9 +157,33 @@ New backups include a private `recovery.json` record. It preserves the original 
 
 These checks detect accidental edits. A person who can change both files and the record can replace the digests too. Verification does not cover package contents or guarantee that an install can be restored.
 
-With `--measure`, `originals` counts paths by logical size and file IDs across the retained original `node_modules` directories. It excludes the active project, external store, manifests and partial installations in `failed-node_modules`. Hard links can extend outside the scan. Treat the totals as inventory only. An unavailable backup makes the total `null`. Without this flag, N27 never walks the dependencies.
+By default N27 skips the contents of dependency directories. With `--measure`, `originals` counts logical bytes and unique file bytes across the retained original `node_modules` directories. It excludes the active project, external store, saved manifests and locks, and partial installations in `failed-node_modules`. An unavailable backup makes the total `null`.
 
 `--redact` replaces backup names with numbered labels and suppresses filesystem error details. Reports omit saved data and digests. A marker, changed files or unavailable records set `needsAttention` and exit code 1. A failed scan or invalid arguments also return 1. The command never restores files, removes markers or prunes backups.
+
+### How much space do both installations use?
+
+From alpha.10, `--compare` includes the original measurement and the active `node_modules`. Stop installers before comparing. N27 walks each tree once, skips directory links and counts each file ID once across the selection. Equal contents in separate files count separately.
+
+| JSON field under `comparison` | Example | Meaning |
+| --- | ---: | --- |
+| `onlyActiveBytes` | 8 | Found in the active installation only |
+| `sharedBytes` | 7 | Found in both the active installation and one or more backups |
+| `onlyBackupBytes` | 13 | Found only in the retained originals, even if several backups share them |
+| `combinedUniqueFileBytes` | 28 | Sum of the three rows above |
+
+In this example the active installation accounts for 15 B and the originals account for 20 B. Adding them directly would count 7 B twice. Links elsewhere, filesystem compression and copy-on-write can all affect actual disk use. **Keep the backups intact.** These totals cannot predict free space after deletion.
+
+If there is no retained original tree, `comparison` is `null`, `comparisonIssue` is `no-originals`, and the command succeeds without scanning the active install. An empty directory still counts as a tree. For other comparison issues, the command withholds size totals and exits with code 1.
+
+| Issue | What to check |
+| --- | --- |
+| `operation-marker` | Look for a running operation or follow the recovery steps above. |
+| `backup-changed`, `backup-unavailable` | Check the saved files and directories against a trusted copy. |
+| `active-missing`, `active-unavailable` | Check whether the project has an accessible, physical `node_modules` directory. |
+| `selection-changed`, `scan-failed` | Check access and retry after other programs stop modifying the trees. |
+
+The directory checks detect common concurrent changes. They cannot provide an atomic filesystem snapshot. Older `unverified` backups can still be measured. Confirm their origin independently before relying on them.
 
 ## Limits
 

@@ -1,6 +1,6 @@
 import { inspectBackups } from '../migration/backups.mjs';
 
-export const backupsUsage = 'n27 backups [--json] [--redact] [--measure] [project]';
+export const backupsUsage = 'n27 backups [--json] [--redact] [--measure] [--compare] [project]';
 
 function parse(args) {
   const options = { json: false, redact: false, measure: false };
@@ -13,6 +13,7 @@ function parse(args) {
     if (arg === '--json') options.json = true;
     else if (arg === '--redact') options.redact = true;
     else if (arg === '--measure') options.measure = true;
+    else if (arg === '--compare') options.compare = true;
     else if (arg.startsWith('-')) throw new Error('Usage: ' + backupsUsage);
     else paths.push(arg);
   }
@@ -35,6 +36,18 @@ function print(report) {
     rows.push('Original dependency trees only: ' + report.originals.logicalBytes + ' B logical, ' +
       report.originals.uniqueFileBytes + ' B by unique file ID.');
   } else if (report.originals === null) rows.push('Incomplete selection. Size totals unavailable.');
+  const pair = report.comparison;
+  if (pair) {
+    rows.push('Active dependencies: ' + pair.active.logicalBytes + ' B logical, ' +
+      pair.active.uniqueFileBytes + ' B by unique file ID.');
+    rows.push('Active only ' + pair.onlyActiveBytes + ' B + shared ' + pair.sharedBytes +
+      ' B + backups only ' + pair.onlyBackupBytes + ' B = ' + pair.combinedUniqueFileBytes + ' B combined.');
+    rows.push('Other links may exist outside these trees. This count cannot predict free space.');
+  } else if (report.comparisonIssue === 'no-originals') {
+    rows.push('No retained original dependency tree to compare.');
+  } else if (report.comparisonIssue) {
+    rows.push('Comparison unavailable (' + report.comparisonIssue + '). Check the project and rerun when idle.');
+  }
   rows.push('Read-only. Checksums cover saved manifests and npm lockfiles only. Keep backups private and intact.');
   return rows.join('\n');
 }

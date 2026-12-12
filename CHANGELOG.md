@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Run `backups --compare` to measure the active dependency tree and all retained npm originals together. The report counts shared file IDs once and separates partial installs.
+- Inspect a single project with the read-only `backups(project, options)` API, including cancellation, redaction and TypeScript declarations.
+- Reject invalid UTF-8 in migration recovery records. Withhold comparisons when the saved files, selected directories or operation marker indicate an incomplete check.
+
 ## 0.1.0-alpha.9
 
 - Compare the files each project shares with the others using `audit --project-sharing` or the API's `projectSharing` option. See the totals in text, JSON and offline HTML, even without reading file contents.

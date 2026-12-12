@@ -66,6 +66,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 audit --package typescript ../web ../api` | Comparar solo los archivos instalados de TypeScript. |
 | `n27 audit --html --top 5 ../web ../api` | Generar un informe sin conexión que omite nombres y rutas. |
 | `n27 backups --measure --redact` | Verificar las copias de npm y medir las dependencias antiguas. |
+| `n27 backups --compare --redact` | Desde alpha.10, comparar el tamaño de la instalación actual con el de las copias y contar una sola vez los archivos compartidos. |
 | `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Muestra los paquetes más grandes contando cada ID de archivo una vez. |
@@ -97,4 +98,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

@@ -66,6 +66,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 audit --package typescript ../web ../api` | Nur die installierten TypeScript-Dateien vergleichen. |
 | `n27 audit --html --top 5 ../web ../api` | Offline-Bericht ohne Paketnamen und Pfade ausgeben. |
 | `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
+| `n27 backups --compare --redact` | Ab alpha.10 den gemeinsamen und den getrennten Platzbedarf der aktuellen Installation und der Sicherungen messen. |
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Die größten Pakete ermitteln. Jede Datei-ID zählt einmal. |
@@ -97,4 +98,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

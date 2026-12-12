@@ -71,8 +71,9 @@ try {
   assert.match(html, /project-1/);
   assert.doesNotMatch(html, /private-sample|sample app|<script|n27-package-/);
   const consumerCheck = [
-    "import { audit, doctor } from 'n27'",
+    "import { audit, backups, doctor } from 'n27'",
     "const roots = ['../sample app']",
+    "if ((await backups(roots[0], { compare: true })).comparisonIssue !== 'no-originals') throw Error('Unexpected backup state')",
     "if (doctor(roots).blocked) throw Error('Unexpected project blocker')",
     "console.log(JSON.stringify(await audit(roots, { linksOnly: true, redact: true })))",
   ].join(';');

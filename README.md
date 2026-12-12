@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.9" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.10" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -114,6 +114,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |
+| Count active and saved dependencies together, with shared files counted once (alpha.10+) | `n27 backups --compare --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
@@ -161,7 +162,7 @@ Run `n27 doctor` first. It flags conflicting lockfiles, existing dependency dire
 2. Run `n27 install` and review the prompt. The default is **No**. Approval backs up the manifest, npm lockfile and existing dependency directory before importing and installing frozen.
 3. Run your build and tests. Review `package.json` and `pnpm-lock.yaml`. Keep the backup private and out of Git. The backup can temporarily increase disk use.
 
-**Where did the old files go?** Run [`n27 backups --measure --redact`](docs/migration.md#inspect-migration-backups) from the project. Check the saved npm files and measure retained dependency directories without modifying them.
+**Why did disk use go up?** Migration keeps the old installation so you can recover it. Run [`n27 backups --measure --redact`](docs/migration.md#inspect-migration-backups) to check the saved npm files and measure those dependencies. From alpha.10, [`--compare`](docs/migration.md#how-much-space-do-both-installations-use) also shows what the current install shares with the backups. Both checks leave your files intact.
 
 Noninteractive migration needs explicit `n27 install --migrate`. A frozen installation requires an existing pnpm lockfile. N27 disables lifecycle scripts and pnpmfile hooks. Projects that need build scripts, workspace installs or custom layouts need separate review. [Migration and recovery](docs/migration.md)
 

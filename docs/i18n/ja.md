@@ -66,6 +66,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 audit --package typescript ../web ../api` | インストール済みの TypeScript のみを比較します。 |
 | `n27 audit --html --top 5 ../web ../api` | 名前とパスを省いたオフラインレポートを出力します。 |
 | `n27 backups --measure --redact` | npm のバックアップを検証し、元の依存関係の容量を測ります。 |
+| `n27 backups --compare --redact` | alpha.10 以降では、現在の依存関係とバックアップを比較し、共有ファイルを一度だけ数えます。 |
 | `n27 install --import-method clone-or-copy` | 新しい作業コピーで独立したファイルを使います。 |
 | `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | 容量の大きなパッケージを表示。各ファイル ID は 1 回だけ集計。 |
@@ -97,4 +98,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。
+ソース版 `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。

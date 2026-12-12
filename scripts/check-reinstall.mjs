@@ -130,5 +130,15 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   assert.equal(saved.backups.length, 1);
   assert.equal(saved.backups[0].integrity, 'verified');
   assert.equal(saved.originals.logicalBytes, String(Buffer.byteLength('old install')));
+  const revision = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
+  if (!revision || Number(revision[1]) >= 10) {
+    const compared = JSON.parse(run(imported, ['backups', '--compare', '--redact', '--json']));
+    assert.equal(compared.needsAttention, false);
+    assert.deepEqual(compared.originals, saved.originals);
+    assert.equal(compared.comparison.sharedBytes, '0');
+    assert.equal(compared.comparison.onlyBackupBytes, saved.originals.uniqueFileBytes);
+    assert.equal(BigInt(compared.comparison.combinedUniqueFileBytes),
+      BigInt(saved.originals.uniqueFileBytes) + BigInt(compared.comparison.active.uniqueFileBytes));
+  }
   console.log('Migrated offline, loaded runtime and development packages, and verified the original backup.');
 }

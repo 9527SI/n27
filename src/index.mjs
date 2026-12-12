@@ -1,5 +1,6 @@
 import { audit as scan, validateRankings } from './audit/index.mjs';
 import { doctor as check } from './doctor.mjs';
+import { inspectBackups } from './migration/backups.mjs';
 import { isPackageName } from './package-name.mjs';
 
 function selectedProjects(paths) {
@@ -51,4 +52,24 @@ export function doctor(paths, options = {}) {
     throw new TypeError('redact must be a boolean and store must be a directory path.');
   }
   return check(roots, { redact, store, production, omitOptional });
+}
+
+/** Check the saved npm files in one project and optionally measure its dependency trees. */
+export async function backups(project, options = {}) {
+  if (typeof project !== 'string' || !project.trim() || project.includes('\0')) {
+    throw new TypeError('Pass one project directory path.');
+  }
+  const { redact = false, measure = false, compare = false, signal } = options;
+  if ([redact, measure, compare].some(v => typeof v !== 'boolean')) {
+    throw new TypeError('redact, measure and compare must be booleans.');
+  }
+  if (signal !== undefined && !(signal instanceof AbortSignal)) {
+    throw new TypeError('signal must be an AbortSignal.');
+  }
+  try { return await inspectBackups(project, { redact, measure, compare, signal }); }
+  catch (error) {
+    if (!redact) throw error;
+    if (signal?.aborted) throw new DOMException('Backup check cancelled.', 'AbortError');
+    throw new Error('Cannot inspect backups. Check access and rerun after installers have stopped.');
+  }
 }

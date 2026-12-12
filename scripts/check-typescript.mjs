@@ -74,6 +74,10 @@ try {
     cli, 'audit', '--package', 'typescript', '--redact', '--json', ...roots,
   ]));
   const fromNpm = auditTypeScript(original);
+  const tree = (...paths) => JSON.parse(run(original, [
+    cli, 'audit', '--links-only', '--json', '--redact', ...paths,
+  ]));
+  const initialTree = tree(original);
   assert.equal(fromNpm.matchedFolders, 1);
   assert(BigInt(fromNpm.logicalBytes) > 0n);
   const npmLock = readFileSync(join(original, 'package-lock.json'));
@@ -85,11 +89,25 @@ try {
   assert.equal(backups.length, 1);
   const backup = join(original, backups[0]);
   assert.deepEqual(readFileSync(join(backup, 'npm-lock.original')), npmLock);
-  const saved = JSON.parse(run(original, [cli, 'backups', '--measure', '--json', '--redact']));
+  const saved = JSON.parse(run(original, [cli, 'backups', '--compare', '--json', '--redact']));
   assert.equal(saved.needsAttention, false);
   assert.equal(saved.backups[0].integrity, 'verified');
   assert.equal(saved.backups[0].lockfile, 'package-lock.json');
   assert(BigInt(saved.originals.logicalBytes) >= BigInt(fromNpm.logicalBytes));
+  const activeTree = tree(original), combinedTrees = tree(original, backup);
+  for (const field of ['logicalBytes', 'uniqueFileBytes', 'hardlinkReuseBytes']) {
+    assert.equal(saved.originals[field], initialTree[field]);
+    assert.equal(saved.comparison.active[field], activeTree[field]);
+  }
+  assert.equal(saved.comparison.active.files, activeTree.projects[0].files);
+  assert.equal(saved.comparison.sharedBytes, '0');
+  assert.equal(saved.comparison.onlyBackupBytes, initialTree.uniqueFileBytes);
+  assert.equal(saved.comparison.onlyActiveBytes, activeTree.uniqueFileBytes);
+  assert.equal(saved.comparison.combinedUniqueFileBytes, combinedTrees.uniqueFileBytes);
+  console.log('Migration file ID bytes (active, shared, backup, combined): ' + [
+    saved.comparison.onlyActiveBytes, saved.comparison.sharedBytes,
+    saved.comparison.onlyBackupBytes, saved.comparison.combinedUniqueFileBytes,
+  ].join(', '));
   assert.equal(run(backup, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
   const packed = JSON.parse(run(original, [npm, 'pack', '--ignore-scripts', '--offline', '--dry-run', '--json']));
   assert(!packed[0].files.some(f => f.path.startsWith(backups[0] + '/')), 'npm would pack migration backups');
@@ -108,6 +126,12 @@ try {
   }
   writeFileSync(join(consumer, 'example.mts'), [
     "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope, type ProjectSharing } from 'n27'",
+    "import { backups, type BackupReport, type BackupComparisonIssue } from 'n27'",
+    "const saved: BackupReport = await backups('../original', { compare: true, signal: AbortSignal.timeout(2000) })",
+    "const backupBytes: bigint = BigInt(saved.comparison?.onlyBackupBytes ?? 0)",
+    "const issue: BackupComparisonIssue | undefined = saved.comparisonIssue",
+    "// @ts-expect-error require one explicit path",
+    "backups(['../original'])",
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
     "const mode: true | undefined = status.production",

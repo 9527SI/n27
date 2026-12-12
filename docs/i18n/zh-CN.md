@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.9"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.10"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -121,6 +121,7 @@ npm run demo
 | 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
 | 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
+| 合计当前依赖与原备份，共享文件只算一次（alpha.10 起） | `n27 backups --compare --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
@@ -171,7 +172,9 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 2. 运行 `n27 install`。首次迁移默认选“否”。确认后会备份清单、npm 锁文件和已有依赖目录，导入锁文件并冻结安装。
 3. 检查生成的锁文件和 `package.json`，运行原项目的构建与测试。保管好备份，不要上传到 GitHub。
 
-**旧依赖占了多少空间？** 在项目目录运行 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups)。命令会校验保存的清单和锁文件，单独统计备份中原有依赖的大小。它只读，不会恢复、清理或覆盖文件。旧备份没有校验记录时会显示 `unverified`。
+**为什么迁移后占用反而增加了？** 为了能恢复原项目，N27 会保留原来的 npm 安装。运行 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups) 可以校验保存的清单和锁文件，单独统计旧依赖的大小。旧备份缺少校验记录时会显示 `unverified`。
+
+从 alpha.10 起，可用 [`n27 backups --compare --redact`](../migration.md#how-much-space-do-both-installations-use) 分别查看当前依赖独有、两边共享和备份独有的字节数。两项检查都只读。扫描范围外可能还有硬链接，不能据此判断删除备份能腾出多少空间。
 
 非交互式迁移需要显式使用 `--migrate`。当前版本禁用生命周期脚本和 pnpmfile 钩子。依赖原生构建、工作区或自定义布局的项目，应单独验证适用性。
 

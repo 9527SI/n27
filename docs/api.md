@@ -1,6 +1,6 @@
 # Node.js API
 
-Starting with `0.1.0-alpha.4`, N27 exports two read-only functions for ESM consumers. Older downloads provide the CLI only.
+N27 exports read-only functions for ESM consumers. `audit` and `doctor` are available from alpha.4, and `backups` from alpha.10.
 
 For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. For an application consuming a package built from current source, import from `n27`. Node.js 22 or newer is required.
 
@@ -98,4 +98,23 @@ This synchronous function returns a `DoctorReport` with per-project checks and a
 
 Set `production: true` to check a [deployment copy](migration.md#production-installs). The result includes `production: true` and flags a missing pnpm lockfile or an existing full installation. From alpha.8, set `omitOptional: true` alone or with `production` to check a [selection without optional dependencies](migration.md#optional-dependencies). The result includes `omitOptional: true` and blocks an existing installation that includes optional dependencies. A recognized installation exposes only the three selection booleans in `project.included` for regular, development and optional dependencies.
 
-Both functions accept explicit project directories. They never invoke a package manager or change the process exit code. TypeScript consumers can import `AuditOptions`, `AuditReport`, `DuplicateGroup`, `DuplicatePackage`, `DoctorOptions`, `DoctorReport`, `ProjectCheck` and `Finding` as types. See the [type declarations](../src/index.d.mts).
+### `backups(project, options?)`
+
+~~~js
+import { backups } from 'n27'
+
+const report = await backups('./web', {
+  redact: true, compare: true, signal: AbortSignal.timeout(30_000)
+})
+if (report.comparison) {
+  const { onlyActiveBytes, sharedBytes, onlyBackupBytes } = report.comparison
+  console.log(BigInt(onlyActiveBytes) + BigInt(sharedBytes) + BigInt(onlyBackupBytes))
+} else {
+  console.log(report.comparisonIssue)
+}
+if (report.needsAttention) process.exitCode = 1
+~~~
+
+Pass one explicit project path. The promise returns a `BackupReport`. By default it checks only the saved manifest, npm lockfile, recovery record and directory layout. `measure: true` counts retained original dependencies. `compare: true` also measures the active tree and counts shared file IDs once. See the [field definitions and issue codes](migration.md#how-much-space-do-both-installations-use). Redaction replaces backup names with numbered labels. Cancellation follows the same rules as `audit`.
+
+None of the functions invoke a package manager or change the process exit code. See the [type declarations](../src/index.d.mts) for option, result and finding types.

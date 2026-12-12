@@ -66,6 +66,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 audit --package typescript ../web ../api` | Comparer uniquement les fichiers TypeScript installés. |
 | `n27 audit --html --top 5 ../web ../api` | Produire un rapport hors ligne sans noms ni chemins. |
 | `n27 backups --measure --redact` | Vérifier les sauvegardes npm et mesurer les anciennes dépendances. |
+| `n27 backups --compare --redact` | Dès alpha.10, comparer l’installation actuelle aux sauvegardes en comptant une seule fois les fichiers partagés. |
 | `n27 install --import-method clone-or-copy` | Demander des fichiers indépendants dans une copie propre du projet. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Repérer les paquets les plus lourds en comptant une fois chaque identifiant de fichier. |
@@ -97,4 +98,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

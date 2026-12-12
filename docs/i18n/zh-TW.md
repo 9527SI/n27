@@ -66,6 +66,7 @@ npm run demo
 | `n27 audit --package typescript ../web ../api` | 只比較已安裝的 TypeScript 檔案。 |
 | `n27 audit --html --top 5 ../web ../api` | 輸出省略名稱及路徑的離線報告。 |
 | `n27 backups --measure --redact` | 檢查 npm 備份並統計保留的相依套件大小。 |
+| `n27 backups --compare --redact` | 從 alpha.10 起，可比較目前安裝與原始備份的大小，共用檔案只計算一次。 |
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | 依大小列出前五個套件，每個檔案 ID 只計一次。 |
@@ -97,4 +98,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
