@@ -11,14 +11,14 @@ function contains(root, child) {
 
 // Never select a default store, follow project metadata, or scan an arbitrary
 // parent directory. Limit the walk to recognized pnpm 10 data subdirectories.
-export function storeFolders(roots, input) {
+export function storeFolders(roots, input, directories) {
   if (!roots.length || typeof input !== 'string' || !input.trim() || input.includes('\0')) {
     throw new TypeError('Pass an explicit pnpm 10 store directory.');
   }
   const base = resolve(input);
   const version = versionedStore(base);
   if (base !== version) localDirectory(base);
-  localDirectory(version);
+  directories.set(version, localDirectory(version));
   storeLocation(roots[0], base);
   const parent = physicalPath(base);
   const data = base === version ? parent : physicalPath(version);
@@ -28,11 +28,11 @@ export function storeFolders(roots, input) {
   const folders = [join(version, 'files'), join(version, 'index')];
   const projects = join(version, 'projects');
   if (info(projects)) folders.push(projects);
-  for (const folder of folders) localDirectory(folder);
+  for (const folder of folders) directories.set(folder, localDirectory(folder));
   return folders;
 }
 
-export async function measureStore(folders, nodes, projectBytes, signal, copies) {
+export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress }) {
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
   function visit(_, stat) {
     const { nlink, size } = stat;
@@ -67,8 +67,8 @@ export async function measureStore(folders, nodes, projectBytes, signal, copies)
         // Mark file IDs shared before considering a same-size match.
         visit(path, stat);
         return copies.candidate(folder, path, stat, stop);
-      }, signal);
-    } else await walk(folder, visit, signal);
+      }, signal, { progress });
+    } else await walk(folder, visit, signal, { progress });
   }
   return {
     files, logicalBytes: String(logical), uniqueFileBytes: String(unique),

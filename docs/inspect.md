@@ -30,6 +30,7 @@ node n27-inspect-0.1.0-alpha.10.mjs backups --compare --redact ../web
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
+- From alpha.11, [follow a long scan](audit.md#follow-a-long-scan) with `--progress`. It writes only counts and scan phases to stderr.
 - For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
 - From alpha.11, use `--include-store ../store --compare-store` for a [content comparison](audit.md#find-separate-copies-of-store-files). This reads the selected project files and candidate store files. Omit `--links-only`. Add [`--max-store-copy-bytes 0`](audit.md#set-a-limit-on-separate-copies) to flag any separate match.
 - From alpha.11, [require or exclude a matching directory in each project](audit.md#check-each-project-for-a-package-folder) with `--package NAME --expect-folder present` or `--expect-folder absent`.

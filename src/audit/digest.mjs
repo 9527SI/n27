@@ -11,17 +11,17 @@ function checkSnapshot(file, stat) {
   }
 }
 
-export function digest(file, buffer, signal, address) {
-  return hashBytes(file, buffer, file.size, signal, address);
+export function digest(file, buffer, signal, { address, progress } = {}) {
+  return hashBytes(file, buffer, file.size, signal, address, progress);
 }
 
 // A prefix can rule out equality but cannot establish it. Only digest()
 // above may be used for backup verification or counting duplicate bytes.
-export function digestPrefix(file, buffer, signal) {
-  return hashBytes(file, buffer, 16384n, signal);
+export function digestPrefix(file, buffer, signal, progress) {
+  return hashBytes(file, buffer, 16384n, signal, undefined, progress);
 }
 
-async function hashBytes(file, buffer, length, signal, address) {
+async function hashBytes(file, buffer, length, signal, address, progress) {
   signal?.throwIfAborted();
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const handle = await open(file.path, flags);
@@ -38,6 +38,8 @@ async function hashBytes(file, buffer, length, signal, address) {
       hash.update(chunk);
       address?.update(chunk);
       left -= BigInt(bytesRead);
+      const tick = progress?.read(bytesRead);
+      if (tick) await tick;
     }
     checkSnapshot(file, await handle.stat(stats));
     checkSnapshot(file, await lstat(file.path, stats));

@@ -39,10 +39,24 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `compareStore: true` | From alpha.11, [verify separate copies](audit.md#find-separate-copies-of-store-files) against the specified store. Requires `includeStore` and a full scan. |
 | `largestPackages: 5` | From alpha.9, [Rank packages by file ID bytes](audit.md#find-the-largest-packages). Use 1–100 without `package`. Works with `linksOnly`. |
 | `topPackages: 5` | From alpha.6, [rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
+| `onProgress(event)` | From alpha.11, receive [anonymous scan progress](audit.md#follow-a-long-scan) without changing the returned report. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
 | `package: 'typescript'` | Limit project files to an exact [package folder name](audit.md#measure-one-package) and include `matchedFolders` per project and in the totals. |
 
 Returns a Promise of `AuditReport`. JSON byte counts are decimal strings. Input and filesystem errors reject the Promise.
+
+Use the optional callback to display progress separately from the report.
+
+~~~js
+const report = await audit(['../web', '../api'], {
+  redact: true,
+  onProgress({ phase, projectFiles, storeFiles, contentBytesRead }) {
+    console.error(phase, projectFiles, storeFiles, BigInt(contentBytesRead))
+  }
+})
+~~~
+
+Each frozen `AuditProgress` snapshot contains cumulative counts and one phase (`projects`, `comparing`, `store`, `verifying` or `complete`). Only requested work runs. With no store selected, `storeFiles` stays at zero. File counts include hard-linked paths. The decimal byte string counts actual hashing reads, including prefixes and the store. Progress callbacks run one at a time. An asynchronous callback can slow the scan. Throwing or returning a rejected promise stops it. With `redact`, errors from the callback are also hidden.
 
 For a quick review of an installed runtime directory, use alpha.9 or newer to list the largest packages. Each `PackageFootprint` includes a file count and the total bytes after counting each file ID once. Redacted reports omit the name.
 

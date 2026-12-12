@@ -31,6 +31,7 @@ export function verifyInspect(parent, file, version) {
     if (result.error) throw result.error;
     assert.equal(result.status, status, result.stderr);
     assert.doesNotMatch(result.stdout + result.stderr, /private-project|private-inspect|private-lib/);
+    if (args.includes('--progress')) assert.match(result.stderr, /\[complete\].*project files 3.*bytes read for hashing 8/);
     return result.stdout.trim();
   }
   assert.equal(run(['--version']), version);
@@ -47,6 +48,7 @@ export function verifyInspect(parent, file, version) {
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
   if (revision >= 11) {
+    assert.deepEqual(JSON.parse(run(['audit', '--package', 'private-lib', '--json', '--redact', '--progress'])), report);
     const check = ['audit', '--links-only', '--package', 'private-lib', '--expect-folder'];
     const pass = run([...check, 'present', '--json', '--redact']);
     assert.equal(JSON.parse(pass).matchedFolders, 1);

@@ -119,7 +119,7 @@ try {
     copyFileSync(join(dirname(cli), '..', file), join(installed, file));
   }
   writeFileSync(join(consumer, 'example.mts'), [
-    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope, type ProjectSharing } from 'n27'",
+    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope, type ProjectSharing, type AuditProgress } from 'n27'",
     "import { backups, type BackupReport, type BackupComparisonIssue } from 'n27'",
     "const saved: BackupReport = await backups('../original', { compare: true, signal: AbortSignal.timeout(2000) })",
     "const backupBytes: bigint = BigInt(saved.comparison?.onlyBackupBytes ?? 0)",
@@ -132,6 +132,10 @@ try {
     "const reduced: true | undefined = doctor(roots, { production: true, omitOptional: true }).omitOptional",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
+    "const show = async (event: AuditProgress) => { const read: bigint = BigInt(event.contentBytesRead) }",
+    "await audit(roots, { onProgress: show })",
+    "// @ts-expect-error progress snapshots never contain paths",
+    "await audit(roots, { onProgress(event) { console.log(event.path) } })",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
     "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5, projectSharing: true })",

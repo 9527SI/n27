@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recheck selected dependency and store directories before returning an audit. Stop if a root changes identity, redirects through a link or changes timestamps during the scan.
+- Follow long audits with `--progress` or the Node.js `onProgress` callback. Progress includes only scan phases, file counts and bytes read for hashing. JSON and HTML output stay unchanged.
 - Skip reading project files of unique lengths for store comparisons when no store blob could match or a shared file ID rules out a separate copy.
 - Check local dependency paths, including named additions and explicit archives, before starting a fresh install or moving npm files. A missing relative directory could previously leave a changed manifest and lockfile.
 - Find project files that match the selected pnpm store by content but use separate file IDs. Use `audit --include-store PATH --compare-store` or the `compareStore` API option. The offline demo also reports this count in bytes.

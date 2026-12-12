@@ -8,6 +8,20 @@ node bin/n27.mjs audit --links-only ../web ../api
 node bin/n27.mjs audit --json --redact ../web ../api
 ~~~
 
+## Follow a long scan
+
+From alpha.11, add `--progress` to the full CLI or Inspect. Keep the result on stdout for a script or report. Watch the file counts and content reads on stderr.
+
+~~~sh
+node bin/n27.mjs audit --progress --json --redact ../web ../api
+~~~
+
+N27 prints a line at each phase change and at most once per second during that phase. Lines show only the phase, number of selected project files, number of store files and bytes read for hashing. They omit names and paths. A scan can skip phases or check the store before comparing project files. The `complete` phase means the scan finished. A failed budget or folder check can still return exit code 2.
+
+N27 rechecks the selected dependency and store directories after callbacks, before scanning the store and before accepting the final counts. A replacement, redirection or a change to their recorded timestamps can stop the scan. Pause concurrent installs. These checks cannot freeze an entire directory tree during traversal.
+
+**Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need both a 16 KiB prefix and a full comparison. Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
+
 ## Offline HTML report
 
 The `--html` option prints a self-contained report to stdout. Use a new filename. Both examples refuse to overwrite an existing file.

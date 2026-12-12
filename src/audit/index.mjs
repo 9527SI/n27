@@ -1,11 +1,13 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { localDirectory, sameEntry } from '../project.mjs';
 import { digest } from './digest.mjs';
 import { Candidates, screenLargeFiles } from './candidates.mjs';
 import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
 import { walk } from './walk.mjs';
+import { AuditProgress } from './progress.mjs';
 import { StoreCopies } from './store-copies.mjs';
 import { storeFolders, measureStore } from './store.mjs';
 
@@ -32,10 +34,11 @@ function promote(leaders, group, top) {
   if (leaders.length > top) leaders.pop();
 }
 
-async function compareContents(groups, roots, top, signal, packages, copies) {
+async function compareContents(groups, roots, { top, signal, packages, copies, progress }) {
   let duplicate = 0n;
   const leaders = [];
   if (!groups.length) return { duplicate, leaders };
+  if (progress) await progress.stage('comparing');
   // Share one iterator and four fixed buffers across all size groups.
   function* candidates() {
     while (groups.length) {
@@ -48,7 +51,7 @@ async function compareContents(groups, roots, top, signal, packages, copies) {
   async function worker(buffer, stop) {
     for (const { file, bucket } of work) {
       stop.throwIfAborted();
-      const key = copies ? await copies.project(file, buffer, stop) : await digest(file, buffer, stop);
+      const key = copies ? await copies.project(file, buffer, stop) : await digest(file, buffer, stop, { progress });
       const { seen } = bucket;
       if (!top && !packages) {
         if (seen.has(key)) duplicate += file.size;
@@ -75,12 +78,24 @@ async function compareContents(groups, roots, top, signal, packages, copies) {
     }
   }
   const buffers = Array.from({ length: concurrency }, () => Buffer.allocUnsafe(128 * 1024));
-  if (!copies) await screenLargeFiles(groups, buffers, signal);
+  if (!copies) await screenLargeFiles(groups, buffers, signal, progress);
   if (groups.length) await runQueue(buffers, worker, signal);
   return { duplicate, leaders };
 }
 
-async function projectRoots(paths, signal) {
+// A scan can spend significant time comparing projects before entering a
+// store. Recheck the selected physical roots after callbacks and before
+// accepting the totals. File reads have their own snapshot checks.
+function verifyRoots(directories) {
+  for (const [path, before] of directories) {
+    const current = localDirectory(path);
+    if (!sameEntry(current, before) || current.mtimeNs !== before.mtimeNs || current.ctimeNs !== before.ctimeNs) {
+      throw new Error('Directory changed during audit. Pause installers and retry.');
+    }
+  }
+}
+
+async function projectRoots(paths, signal, directories) {
   const roots = [];
   const seen = new Set(), trees = new Set();
   for (const input of paths) {
@@ -95,6 +110,7 @@ async function projectRoots(paths, signal) {
     const key = identity(dir, directory);
     if (seen.has(key)) continue;
     seen.add(key);
+    directories.set(directory, dir);
     trees.add(pathKey(directory));
     roots.push(root);
   }
@@ -130,14 +146,21 @@ export function validateStoreComparison({ compareStore, includeStore, linksOnly 
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, redact = false, signal, includeStore, compareStore = false, package: packageName } = {}) {
+  projectSharing = false, redact = false, signal, onProgress, includeStore, compareStore = false, package: packageName } = {}) {
   validateStoreComparison({ compareStore, includeStore, linksOnly });
   validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName });
   const packages = topPackages ? new PackageTotals() : null;
   const footprints = largestPackages ? new PackageFootprints() : null;
-  const roots = await projectRoots(paths, signal);
+  const directories = new Map();
+  const roots = await projectRoots(paths, signal, directories);
   signal?.throwIfAborted();
-  const folders = includeStore === undefined ? null : storeFolders(roots, includeStore);
+  const folders = includeStore === undefined ? null : storeFolders(roots, includeStore, directories);
+  const progress = onProgress ? new AuditProgress(async event => {
+    await onProgress(event);
+    signal?.throwIfAborted();
+    verifyRoots(directories);
+  }, signal) : null;
+  if (progress) await progress.stage('projects');
   const sharing = projectSharing ? new ProjectSharing(roots.length) : null;
   const scope = linkScope || folders || footprints || sharing ? new LinkScope() : null;
   const projects = [], nodes = new Map(), candidates = new Candidates();
@@ -177,7 +200,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         if (key) reference.package = row;
       }
       if (key) nodes.set(key, reference);
-    }, signal, packageName, topPackages || largestPackages);
+    }, signal, { packageName, rankPackages: topPackages || largestPackages, progress });
     logical += projectBytes;
     projects.push({
       root: redact ? 'project-' + (project + 1) : root,
@@ -186,13 +209,20 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   }
   // Reuse duplicate group hashes for the store comparison. The store
   // walk handles files that have no same-size peer in the projects.
-  const copies = compareStore ? new StoreCopies() : null;
-  const comparison = copies ? await compareContents(candidates.takeGroups(copies), roots, top, signal, packages, copies) : null;
-  const store = folders ? await measureStore(folders, nodes, unique, signal, copies) : null;
+  const copies = compareStore ? new StoreCopies(progress) : null;
+  const compare = () => compareContents(candidates.takeGroups(copies), roots, { top, signal, packages, copies, progress });
+  const comparison = copies ? await compare() : null;
+  if (folders) {
+    if (progress) await progress.stage('store');
+    else verifyRoots(directories);
+  }
+  const store = folders ? await measureStore(folders, nodes, unique, { signal, copies, progress }) : null;
   nodes.clear();
-  if (copies) store.separateCopies = await copies.report(signal);
-  const { duplicate, leaders } = linksOnly ? {} : comparison ??
-    await compareContents(candidates.takeGroups(), roots, top, signal, packages);
+  if (copies) {
+    if (progress) await progress.stage('verifying');
+    store.separateCopies = await copies.report(signal);
+  }
+  const { duplicate, leaders } = linksOnly ? {} : comparison ?? await compare();
   signal?.throwIfAborted();
   const report = {
     projects,
@@ -213,5 +243,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({
     fileBytes: String(size), duplicateBytes: String(bytes), copies, ...(!redact && { example }),
   }));
+  verifyRoots(directories);
+  if (progress) await progress.stage('complete');
   return report;
 }

@@ -3,14 +3,14 @@ import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRul
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
   const limits = {};
   let packageName, includeStore, expectFolder, compareStore = false;
-  let json = false, html = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
+  let json = false, html = false, progress = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
@@ -18,6 +18,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--progress') {
+      if (progress) throw new Error('Pass --progress only once.');
+      progress = true;
+    }
     else if (arg === '--link-scope') {
       if (linkScope) throw new Error('Pass --link-scope only once.');
       linkScope = true;
@@ -76,7 +80,7 @@ export function parseAuditArgs(args) {
   if (packageName && largestPackages) throw new Error('Choose --package or --largest-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope, projectSharing,
+  return { paths: paths.length ? paths : [process.cwd()], children, json, html, progress, linksOnly, linkScope, projectSharing,
     redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, compareStore, expectFolder, package: packageName };
 }
 
@@ -168,12 +172,17 @@ export function printAudit(report) {
   return lines.join('\n');
 }
 
+function printProgress({ phase, projectFiles, storeFiles, contentBytesRead }) {
+  console.error('N27 [' + phase + '] project files ' + projectFiles +
+    ' · store files ' + storeFiles + ' · bytes read for hashing ' + contentBytesRead);
+}
+
 export async function runAudit(args) {
   const options = parseAuditArgs(args);
   let result;
   try {
     const roots = options.children ? childProjects(options.paths, { installed: true }) : options.paths;
-    result = await audit(roots, options);
+    result = await audit(roots, { ...options, onProgress: options.progress ? printProgress : undefined });
   }
   catch (err) {
     if (!options.redact) throw err;

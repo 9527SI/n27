@@ -45,7 +45,7 @@ export class Candidates {
 // Compare the first 16 KiB only for files of at least 1 MiB. A unique
 // prefix rules out all peers of that length on that device. Re-open every
 // remaining candidate against its original snapshot for a full digest.
-export async function screenLargeFiles(groups, buffers, signal) {
+export async function screenLargeFiles(groups, buffers, signal, progress) {
   const large = [];
   let kept = 0;
   for (const files of groups) {
@@ -64,7 +64,7 @@ export async function screenLargeFiles(groups, buffers, signal) {
   await runQueue(buffers, async (buffer, stop) => {
     for (const { file, prefixes } of work) {
       stop.throwIfAborted();
-      collect(prefixes, await digestPrefix(file, buffer, stop), file, groups);
+      collect(prefixes, await digestPrefix(file, buffer, stop, progress), file, groups);
     }
   }, signal);
 }

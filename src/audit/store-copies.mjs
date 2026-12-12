@@ -10,6 +10,11 @@ export class StoreCopies {
   #groups = new Map();
   #singletons = new Map();
   #buffers = [];
+  #progress;
+
+  constructor(progress) {
+    this.#progress = progress;
+  }
 
   defer(file) {
     if (file.ino) this.#singletons.set(file.dev + ':' + file.size, file);
@@ -27,9 +32,9 @@ export class StoreCopies {
   }
 
   async project(file, buffer, signal) {
-    if (!file.ino) return digest(file, buffer, signal);
+    if (!file.ino) return digest(file, buffer, signal, { progress: this.#progress });
     const address = createHash('sha512');
-    const hash = await digest(file, buffer, signal, address);
+    const hash = await digest(file, buffer, signal, { address, progress: this.#progress });
     const id = file.dev + ':' + address.digest('hex');
     let group = this.#groups.get(id);
     if (!group) {
@@ -74,12 +79,13 @@ export class StoreCopies {
     this.#singletons.clear();
     let files = 0, bytes = 0n;
     const groups = this.#groups.values();
+    const progress = this.#progress;
     async function worker(buffer, stop) {
       for (const group of groups) {
         stop.throwIfAborted();
         if (!group.count) continue;
         for (const file of group.candidates) {
-          if (await digest(file, buffer, stop) !== group.hash) continue;
+          if (await digest(file, buffer, stop, { progress }) !== group.hash) continue;
           files += group.count;
           bytes += BigInt(group.count) * group.size;
           break;

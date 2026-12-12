@@ -43,7 +43,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 - **[Preview an offline report](https://9527si.github.io/n27/hardlink.html)** — use [`--html`](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
 - **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths in text or JSON.
 
-The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
+On large projects, [follow the scan](docs/audit.md#follow-a-long-scan) with `--progress` (alpha.11+). The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
 
 ### Catch duplication in a pull request
 

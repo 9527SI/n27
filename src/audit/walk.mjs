@@ -14,7 +14,7 @@ async function settle(tasks) {
 }
 
 // Keep at most four handles open and 16 pending file stats per directory.
-export async function walk(root, visit, signal, packageName, rankPackages) {
+export async function walk(root, visit, signal, { packageName, rankPackages, progress } = {}) {
   let matchedFolders = 0;
   async function scan(directory, stop, enqueue) {
     stop.throwIfAborted();
@@ -30,15 +30,19 @@ export async function walk(root, visit, signal, packageName, rankPackages) {
     async function flush() {
       const entries = await settle(batch.map(path => lstat(path, stats)));
       stop.throwIfAborted();
+      let files = 0;
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
         if (s.isDirectory()) enqueue(batch[i]);
         else if (s.isFile()) {
+          files++;
           const work = visit(batch[i], s, owner?.name, stop);
           if (work) await work;
         }
       }
       batch.length = 0;
+      const tick = progress?.files(files);
+      if (tick) await tick;
     }
     for await (const entry of await opendir(directory)) {
       stop.throwIfAborted();

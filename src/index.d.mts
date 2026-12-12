@@ -1,6 +1,15 @@
 /** Exact byte count encoded in base 10. Use BigInt(value) for arithmetic. */
 export type ByteCount = string;
 
+/** Path-free totals observed so far. The phase order depends on the selected checks. */
+export interface AuditProgress {
+  readonly phase: 'projects' | 'comparing' | 'store' | 'verifying' | 'complete';
+  readonly projectFiles: number;
+  readonly storeFiles: number;
+  /** Bytes read for hashing. Includes prefix checks and repeated reads. */
+  readonly contentBytesRead: ByteCount;
+}
+
 export interface AuditOptions {
   /** Count files under an exact package directory name, including scopes. */
   package?: string;
@@ -22,6 +31,8 @@ export interface AuditOptions {
   topPackages?: number;
   /** Rank up to 100 package names by unique file bytes. Incompatible with package. */
   largestPackages?: number;
+  /** Called at phase boundaries and up to once per second within a phase. A rejected callback stops the scan. */
+  onProgress?: (event: AuditProgress) => void | Promise<void>;
   /** Cancel pending work and close files before rejecting the Promise. */
   signal?: AbortSignal;
 }
