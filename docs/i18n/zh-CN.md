@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.6"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.7"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -116,6 +116,7 @@ npm run demo
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
+| 源码版支持[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |

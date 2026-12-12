@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Set a size limit by unique file ID with `audit --max-unique-file-bytes`. Use the metadata-only mode for fast checks or combine both budgets in a full scan.
+- Filter the GitHub Action by one physical package name, skip content comparisons or cap the total length of unique files. Job summaries mark unmeasured duplicate bytes explicitly.
+
 ## 0.1.0-alpha.6
 
 - Preserve installed dependency categories across changes to pnpm settings. Block writes when the previous selection cannot be verified. Earlier previews can remove development packages if production mode is enabled on an existing installation.

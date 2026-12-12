@@ -1,13 +1,13 @@
 import { audit } from '../audit/index.mjs';
-import { exceedsBudget, parseBudget } from '../audit/budget.mjs';
+import { checkBudgets, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let limit, packageName, topPackages = 0;
+  let limit, uniqueLimit, packageName, topPackages = 0;
   let json = false, html = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -23,6 +23,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--max-duplicate-bytes') {
       if (limit !== undefined) throw new Error('Pass --max-duplicate-bytes only once.');
       limit = parseBudget(args[++i]);
+    }
+    else if (arg === '--max-unique-file-bytes') {
+      if (uniqueLimit !== undefined) throw new Error('Pass --max-unique-file-bytes only once.');
+      uniqueLimit = parseBudget(args[++i]);
     }
     else if (arg === '--top' || arg === '--top-packages') {
       const prior = arg === '--top' ? top : topPackages;
@@ -42,7 +46,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly,
-    redact: redact || html, top, topPackages, limit, package: packageName };
+    redact: redact || html, top, topPackages, limit, uniqueLimit, package: packageName };
 }
 
 function bytes(value) {
@@ -103,10 +107,14 @@ export async function runAudit(args) {
   }
   if (options.html) {
     const { auditHtml } = await import('../audit/html.mjs');
-    console.log(auditHtml(result, { language: process.env.N27_LANG, limit: options.limit }));
+    console.log(auditHtml(result, { language: process.env.N27_LANG, limit: options.limit, uniqueLimit: options.uniqueLimit }));
   } else console.log(options.json ? JSON.stringify(result, null, 2) : printAudit(result));
-  if (exceedsBudget(result, options.limit)) {
+  const budgets = checkBudgets(result, options);
+  if (budgets.duplicate) {
     console.error('Duplicate byte budget exceeded (' + result.sameVolumeDuplicateBytes + ' > ' + options.limit + ').');
-    process.exitCode = 2;
   }
+  if (budgets.unique) {
+    console.error('Unique file byte budget exceeded (' + result.uniqueFileBytes + ' > ' + options.uniqueLimit + ').');
+  }
+  if (budgets.over) process.exitCode = 2;
 }

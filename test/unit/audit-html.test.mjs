@@ -67,9 +67,11 @@ test('HTML handles counters beyond Number precision and localizes every string',
   assert.deepEqual(Object.keys(text).sort(), Object.keys(topics).sort());
   for (const [language, copy] of Object.entries(text)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(text.en).sort());
-    const html = auditHtml(sample, { language, limit: 0n });
+    const html = auditHtml(sample, { language, limit: 0n, uniqueLimit: 3072n });
     assert.ok(html.includes('<html lang="' + language + '">'));
     assert.ok(html.includes(copy.title) && html.includes(copy.over));
+    assert.ok(html.includes(copy.within) && html.includes(copy.uniqueLimit));
+    assert.equal(html.match(/class="status over"/g).length, 1);
     assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
   }
   assert.match(auditHtml(sample, { language: 'zh_Hant' }), /lang="zh-TW"/);
@@ -117,6 +119,12 @@ test('CLI generates a private HTML report without writes, even on budget overrun
   assert.equal(quick.status, 0, quick.stderr);
   assert.match(quick.stdout, /本次未比对文件内容/);
   assert.doesNotMatch(quick.stdout, /重复副本占用排行/);
+  const tooBig = run('--links-only', '--max-unique-file-bytes', '13');
+  assert.equal(tooBig.status, 2, tooBig.stderr);
+  assert.match(tooBig.stdout, /已超出预算/);
+  assert.match(tooBig.stdout, /按文件 ID 去重后的上限/);
+  assert.match(tooBig.stdout, /本次未比对文件内容/);
+  assert.doesNotMatch(tooBig.stdout + tooBig.stderr, /private-|n27-html-|xSECRET/);
   const fail = run('private-missing');
   assert.equal(fail.status, 1);
   assert.equal(fail.stdout, '');

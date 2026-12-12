@@ -49,6 +49,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 doctor --prod` → `n27 install --prod` | Comprobar una copia limpia para el despliegue y omitir las dependencias de desarrollo sin cambiar el archivo de bloqueo de pnpm. |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | La versión del repositorio permite detectar una sola copia del compilador en el despliegue con un [límite por ID de archivo](../audit.md#limit-total-file-size). |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
 | `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |
@@ -81,4 +82,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.7` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

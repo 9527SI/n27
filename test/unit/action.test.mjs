@@ -34,7 +34,8 @@ function setup(t) {
         ...process.env, GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace,
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
-        'INPUT_MAX-DUPLICATE-BYTES': '', ...custom,
+        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false',
+        'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', ...custom,
       },
     });
     if (result.error) throw result.error;
@@ -65,6 +66,32 @@ test('GitHub Action emits only counts, reports budgets and leaves dependencies i
   assert.equal(readFileSync(join(workspace, 'private web', 'node_modules', 'private.js'), 'utf8'), 'sample');
 });
 
+test('a filtered action measures a single installed package without reading contents or exposing its name', t => {
+  const { workspace, run } = setup(t);
+  const modules = join(workspace, 'private web', 'node_modules', '@private', 'lib');
+  mkdirSync(modules, { recursive: true });
+  writeFileSync(join(modules, 'index.js'), 'exactly');
+  linkSync(join(modules, 'index.js'), join(modules, 'alias.js'));
+  const options = { INPUT_PACKAGE: '@private/lib', 'INPUT_LINKS-ONLY': 'true', 'INPUT_MAX-UNIQUE-FILE-BYTES': '7' };
+  const within = run(options);
+  assert.equal(within.code, 0, within.stderr);
+  assert.match(within.out, /matched-folders=1\nlogical-bytes=14\nunique-file-bytes=7\nhardlink-reuse-bytes=7/);
+  assert.match(within.out, /duplicate-bytes=\nover-budget=false/);
+  assert.match(within.markdown, /Not measured/);
+  assert.match(within.markdown, /Within budget/);
+  const over = run({ ...options, 'INPUT_MAX-UNIQUE-FILE-BYTES': '0' });
+  assert.equal(over.code, 2);
+  assert.match(over.out, /over-budget=true/);
+  assert.match(over.markdown, /Unique file IDs \| 7 \| 0 \(exceeded\)/);
+  const absent = run({ ...options, INPUT_PACKAGE: 'missing', 'INPUT_MAX-UNIQUE-FILE-BYTES': '0' });
+  assert.equal(absent.code, 0);
+  assert.match(absent.out, /matched-folders=0/);
+  assert.match(absent.out, /unique-file-bytes=0/);
+  const both = run({ 'INPUT_MAX-UNIQUE-FILE-BYTES': '1', 'INPUT_MAX-DUPLICATE-BYTES': '1' });
+  assert.equal(both.code, 2);
+  assert.equal(both.stderr.match(/::error::/g).length, 2);
+});
+
 test('GitHub Action refuses paths outside the checkout, redirected inputs and unsafe output files', t => {
   const { workspace, run } = setup(t);
   const outside = join(workspace, '..', 'private-outside');
@@ -77,6 +104,16 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
     assert.equal(result.markdown, '');
   }
   assert.equal(run({ 'INPUT_MAX-DUPLICATE-BYTES': '2.5' }).code, 1);
+  for (const input of [
+    { INPUT_PACKAGE: '@private/thing@1' }, { INPUT_PACKAGE: 'private\nforged=1' },
+    { 'INPUT_MAX-UNIQUE-FILE-BYTES': '-3' }, { 'INPUT_LINKS-ONLY': 'auto' },
+    { 'INPUT_LINKS-ONLY': 'true', 'INPUT_MAX-DUPLICATE-BYTES': '0' },
+  ]) {
+    const invalid = run(input);
+    assert.equal(invalid.code, 1);
+    assert.equal(invalid.out, '');
+    assert.equal(invalid.markdown, '');
+  }
   const existing = join(workspace, 'notes.md');
   writeFileSync(existing, 'preserve');
   assert.equal(run({ GITHUB_OUTPUT: existing }).code, 1);

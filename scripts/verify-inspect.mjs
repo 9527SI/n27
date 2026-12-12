@@ -51,6 +51,11 @@ export function verifyInspect(parent, file, version) {
     assert.equal(check.projects[0].migration, false);
     assert(check.projects[0].findings.some(f => f.code === 'production-lock'));
   }
+  if (!['0.1.0-alpha.5', '0.1.0-alpha.6'].includes(version)) {
+    const fast = JSON.parse(run(['audit', '--redact', '--links-only', '--json', '--max-unique-file-bytes', '7'], 2));
+    assert.equal(fast.uniqueFileBytes, '8');
+    assert.equal(fast.sameVolumeDuplicateBytes, null);
+  }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);
   const saved = JSON.parse(run(['backups', '--redact', '--measure', '--json']));

@@ -5,8 +5,13 @@ export function parseBudget(value) {
   return BigInt(value);
 }
 
-export function exceedsBudget(report, limit) {
-  if (limit === undefined) return false;
-  if (report.sameVolumeDuplicateBytes === null) throw new Error('A duplicate budget requires a full audit.');
-  return BigInt(report.sameVolumeDuplicateBytes) > limit;
+// A skipped content comparison is unknown, never zero. The file-ID budget
+// only needs stat metadata, so it remains available in links-only mode.
+export function checkBudgets(report, { limit, uniqueLimit } = {}) {
+  if (limit !== undefined && report.sameVolumeDuplicateBytes === null) {
+    throw new Error('A duplicate budget requires a full audit.');
+  }
+  const duplicate = limit !== undefined && BigInt(report.sameVolumeDuplicateBytes) > limit;
+  const unique = uniqueLimit !== undefined && BigInt(report.uniqueFileBytes) > uniqueLimit;
+  return { duplicate, unique, over: duplicate || unique };
 }

@@ -9,8 +9,20 @@ inputs:
     description: Project directories relative to the checkout, one per line. Each must have a physical node_modules directory.
     required: false
     default: '.'
+  package:
+    description: Optional exact physical package name including any scope. The report omits the name.
+    required: false
+    default: ''
+  links-only:
+    description: Skip content hashing. Use true for file-ID totals without a duplicate budget.
+    required: false
+    default: 'false'
+  max-unique-file-bytes:
+    description: Optional decimal byte limit after counting hard links once. Works with links-only.
+    required: false
+    default: ''
   max-duplicate-bytes:
-    description: Optional decimal byte limit. The action fails only when same-volume duplicate bytes exceed the limit.
+    description: Optional decimal byte limit on duplicate copies on the same volume. Requires content hashing.
     required: false
     default: ''
 outputs:
@@ -18,6 +30,8 @@ outputs:
     description: Number of distinct projects scanned.
   files:
     description: Number of regular file paths in the scan.
+  matched-folders:
+    description: Number of physical package folders when filtering by package. Empty for unfiltered scans.
   logical-bytes:
     description: Total file lengths across all paths.
   unique-file-bytes:
@@ -25,9 +39,9 @@ outputs:
   hardlink-reuse-bytes:
     description: Logical file bytes already shared by hard link within the scan.
   duplicate-bytes:
-    description: Extra bytes of equal content in separate files on the same volume.
+    description: Extra bytes of equal content in separate files on the same volume. Empty when links-only is true.
   over-budget:
-    description: True when duplicate bytes exceed the configured limit.
+    description: True when at least one measured total exceeds its configured limit.
 runs:
   using: node24
   main: .github/audit-action.mjs

@@ -49,6 +49,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | --- | --- |
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 doctor --prod` → `n27 install --prod` | Vérifier une copie de déploiement vierge et omettre les dépendances de développement en conservant le fichier de verrouillage pnpm. |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Dans la version du dépôt, une [limite par identifiant de fichier](../audit.md#limit-total-file-size) permet de détecter une seule copie du compilateur lors du déploiement. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit --children ../projects` | Analyser les projets installés dans les sous-dossiers directs. |
 | `n27 doctor --redact ../web ../api` | Vérifier la structure, les besoins de migration et le volume du magasin avant installation. |
@@ -81,4 +82,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.7` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

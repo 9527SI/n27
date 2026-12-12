@@ -109,6 +109,26 @@ Suppose two projects contain the same 4 KiB file. Two paths are hard links to on
 
 JSON byte counts are decimal strings so scripts can convert them to `BigInt` without rounding. `--top N` accepts 1–100 and only limits the list. It never truncates the totals. `--links-only` skips the comparison and cannot be combined with `--top`.
 
+## Limit total file size
+
+The source build accepts `--max-unique-file-bytes`. N27 counts a file once per device and file ID, even when several paths hard-link it. A separate copy adds its full length. This measures selected file lengths and excludes the external store.
+
+Suppose the built application runs without TypeScript. Even one 22 MiB copy of the compiler would pass a zero-duplicate check. Run the following from an N27 checkout to flag any nonempty files under physical TypeScript directories in the deployment copy.
+
+~~~sh
+node bin/n27.mjs audit --package typescript --links-only --max-unique-file-bytes 0 --redact --json ../runtime
+~~~
+
+The limit can also cover the entire dependency tree. Drop `--package typescript` and choose a limit based on a known deployment. Filters use exact directory names. A misspelled name or a package installed under an alias may yield zero matches. Check `matchedFolders` when a package must exist. A missing `node_modules` directory is a scan error.
+
+Combine both limits when comparing several projects. The next command allows 250 MiB by file ID and 25 MiB of separate duplicate content.
+
+~~~sh
+node bin/n27.mjs audit --max-unique-file-bytes 262144000 --max-duplicate-bytes 26214400 ../web ../api
+~~~
+
+Only the file-ID limit works with `--links-only`. In that mode, duplicate content remains unknown. With `--html`, each requested limit has its own status.
+
 ## Set a duplicate budget
 
 ~~~sh
@@ -121,9 +141,9 @@ This example allows 100 MiB of duplicate bytes. Choose a threshold based on comp
 | ---: | --- |
 | 0 | The scan succeeded and stayed within the budget, or no budget was set. |
 | 1 | Invalid arguments or an incomplete scan. |
-| 2 | The scan succeeded and `sameVolumeDuplicateBytes` was strictly greater than the limit. |
+| 2 | The scan succeeded and `sameVolumeDuplicateBytes` or `uniqueFileBytes` was strictly greater than its configured limit. |
 
-When the limit is exceeded, stdout still contains the entire report. The budget warning goes to stderr. A limit of zero permits existing hard links.
+When a limit is exceeded, stdout still contains the entire report. Each budget warning goes to stderr. A duplicate limit of zero permits existing hard links. The file-ID limit still counts one copy.
 
 ## Scope and privacy
 

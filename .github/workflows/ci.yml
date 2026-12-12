@@ -51,6 +51,15 @@ jobs:
         with:
           projects: .
           max-duplicate-bytes: '1048576'
+          max-unique-file-bytes: '25165824'
+      - name: Measure the engine package without reading file contents
+        id: engine
+        if: matrix.node == 24
+        uses: ./
+        with:
+          package: pnpm
+          links-only: 'true'
+          max-unique-file-bytes: '16777216'
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
@@ -61,11 +70,21 @@ jobs:
           ACTION_DUPLICATES: ${{ steps.disk.outputs.duplicate-bytes }}
           ACTION_UNIQUE: ${{ steps.disk.outputs.unique-file-bytes }}
           ACTION_BUDGET: ${{ steps.disk.outputs.over-budget }}
+          ENGINE_MATCHES: ${{ steps.engine.outputs.matched-folders }}
+          ENGINE_UNIQUE: ${{ steps.engine.outputs.unique-file-bytes }}
+          ENGINE_DUPLICATES: ${{ steps.engine.outputs.duplicate-bytes }}
+          ENGINE_BUDGET: ${{ steps.engine.outputs.over-budget }}
           PUBLIC_DUPLICATES: ${{ steps.published.outputs.duplicate-bytes }}
           PUBLIC_UNIQUE: ${{ steps.published.outputs.unique-file-bytes }}
         run: >-
           node -e "const {execFileSync} = require('node:child_process');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
+          const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
+          '--redact', '--package', 'pnpm', '--links-only', '--max-unique-file-bytes', '16777216']));
+          if (engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
+          engine.uniqueFileBytes !== process.env.ENGINE_UNIQUE || engine.sameVolumeDuplicateBytes !== null ||
+          process.env.ENGINE_DUPLICATES || process.env.ENGINE_BUDGET !== 'false')
+          throw new Error('Filtered action and CLI measurements disagree');
           if (result.sameVolumeDuplicateBytes !== process.env.ACTION_DUPLICATES ||
           result.sameVolumeDuplicateBytes !== process.env.PUBLIC_DUPLICATES ||
           result.uniqueFileBytes !== process.env.PUBLIC_UNIQUE ||

@@ -7,6 +7,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../../src/audit/index.mjs';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
+import { checkBudgets } from '../../src/audit/budget.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const cliAudit = (...args) => spawnSync(process.execPath, [cli, 'audit', ...args], { encoding: 'utf8' });
@@ -97,6 +98,41 @@ test('audit flags can follow paths and reject incompatible or unbounded requests
   assert.throws(() => parseAuditArgs(['--top', '5', '--links-only']), /full audit/);
   assert.throws(() => parseAuditArgs(['--delete']), /Usage/);
   assert.deepEqual(parseAuditArgs(['a', '--json', '--', '-b']).paths, ['a', '-b']);
+});
+
+test('file-ID budgets count hard links once and distinguish skipped hashing from zero', async t => {
+  const { roots, a, b } = await setup(t);
+  await writeFile(join(a, 'private'), 'abc');
+  await link(join(a, 'private'), join(b, 'alias'));
+  await writeFile(join(b, 'copy'), 'abc');
+  const flag = '--max-unique-file-bytes';
+  const run = (...args) => cliAudit('--redact', '--json', ...roots, ...args);
+  const exact = run('--links-only', flag, '6');
+  assert.equal(exact.status, 0, exact.stderr);
+  const result = JSON.parse(exact.stdout);
+  assert.equal(result.logicalBytes, '9');
+  assert.equal(result.uniqueFileBytes, '6');
+  assert.equal(result.sameVolumeDuplicateBytes, null);
+  const over = run(flag, '5', '--links-only');
+  assert.equal(over.status, 2);
+  assert.equal(over.stdout, exact.stdout);
+  assert.match(over.stderr, /6 > 5/);
+  assert.doesNotMatch(over.stderr, /private|n27-scan/);
+  const both = run(flag, '0', '--max-duplicate-bytes', '0');
+  assert.equal(both.status, 2);
+  assert.match(both.stderr, /3 > 0/);
+  assert.match(both.stderr, /6 > 0/);
+  const filtered = run(flag, '0', '--package', 'absent', '--links-only');
+  assert.equal(filtered.status, 0);
+  assert.equal(JSON.parse(filtered.stdout).matchedFolders, 0);
+  for (const value of ['', '01', '1.1', '-1', '1KiB', '1e9', '9'.repeat(31), undefined]) {
+    assert.throws(() => parseAuditArgs([flag, value]), /nonnegative/);
+  }
+  assert.throws(() => parseAuditArgs([flag, '0', flag, '1']), /once/);
+  assert.throws(() => checkBudgets(result, { limit: 0n }), /full audit/);
+  const large = { uniqueFileBytes: '9007199254740993', sameVolumeDuplicateBytes: '0' };
+  assert.deepEqual(checkBudgets(large, { uniqueLimit: 9007199254740992n, limit: 0n }),
+    { unique: true, duplicate: false, over: true });
 });
 
 test('audit distinguishes duplicate budget overruns from scan failures and preserves JSON', async t => {

@@ -143,6 +143,10 @@ try {
   const skipped = auditTypeScript(runtime);
   assert.equal(skipped.logicalBytes, '0');
   assert.equal(skipped.matchedFolders, 0);
+  const sizeCheck = JSON.parse(run(runtime, [cli, 'audit', '--json', '--redact', '--links-only',
+    '--package', 'typescript', '--max-unique-file-bytes', '0']));
+  assert.equal(sizeCheck.uniqueFileBytes, '0');
+  assert.equal(sizeCheck.sameVolumeDuplicateBytes, null);
   assert.deepEqual(readFileSync(join(runtime, 'pnpm-lock.yaml')), frozen);
   assert.equal(run(original, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
   console.log('TypeScript devDependency bytes in the build and runtime directories: ' + measured.projects[0].logicalBytes + ' and 0.');

@@ -1,5 +1,5 @@
 import { selectLocale } from '../locale.mjs';
-import { exceedsBudget } from './budget.mjs';
+import { checkBudgets } from './budget.mjs';
 import { style } from './html-style.mjs';
 import { text } from './html-text.mjs';
 
@@ -70,7 +70,13 @@ function packageTable(report, t, extra) {
     ${rows.length ? table('packages', [t.rank, t.groupCount, t.extraFiles, t.extra], rows) : `<p class="empty">${t.none}</p>`}</section>`;
 }
 
-export function auditHtml(report, { language, limit } = {}) {
+function budgetStatus(t, label, limit, over) {
+  if (limit === undefined) return '';
+  return `<div class="status${over ? ' over' : ''}"><strong>${over ? t.over : t.within}</strong>
+  <span>${label}  ${bytes(limit)}</span></div>`;
+}
+
+export function auditHtml(report, { language, limit, uniqueLimit } = {}) {
   const code = selectLocale(language, Object.keys(text));
   const t = text[code];
   const logical = integer(report.logicalBytes);
@@ -80,7 +86,7 @@ export function auditHtml(report, { language, limit } = {}) {
   const filtered = report.matchedFolders !== undefined;
   const extra = quick ? 0n : integer(report.sameVolumeDuplicateBytes);
   const groups = quick ? undefined : report.topDuplicates;
-  const over = exceedsBudget(report, limit);
+  const budgets = checkBudgets(report, { limit, uniqueLimit });
   const projects = report.projects.map((p, i) => ({ p, number: i + 1, size: integer(p.logicalBytes) }));
   projects.sort((a, b) => a.size > b.size ? -1 : a.size < b.size ? 1 : a.number - b.number);
   const files = projects.reduce((sum, { p }) => sum + integer(p.files), 0n);
@@ -127,8 +133,8 @@ export function auditHtml(report, { language, limit } = {}) {
     stat(`<i class="dot ${key}"></i>${name}`, `${bytes(n)}<small>${percentage(n, logical)}</small>`)).join('')}</dl>
   ${logical ? '' : `<p>${t.empty}</p>`}${quick ? `<p>${t.skipped}</p>` : ''}
 </section>
-${limit === undefined ? '' : `<div class="status${over ? ' over' : ''}"><strong>${over ? t.over : t.within}</strong>
-  <span>${t.limit}  ${bytes(limit)}</span></div>`}
+${budgetStatus(t, t.limit, limit, budgets.duplicate)}
+${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
 ${quick ? '' : packageTable(report, t, extra)}
