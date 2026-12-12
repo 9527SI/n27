@@ -3,11 +3,11 @@ import { exceedsBudget, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let limit, packageName;
+  let limit, packageName, topPackages = 0;
   let json = false, html = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -24,9 +24,11 @@ export function parseAuditArgs(args) {
       if (limit !== undefined) throw new Error('Pass --max-duplicate-bytes only once.');
       limit = parseBudget(args[++i]);
     }
-    else if (arg === '--top') {
-      if (top || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) throw new Error('Pass one integer from 1 to 100 to --top.');
-      top = Number(args[++i]);
+    else if (arg === '--top' || arg === '--top-packages') {
+      const prior = arg === '--top' ? top : topPackages;
+      if (prior || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) throw new Error('Pass one integer from 1 to 100 to ' + arg + '.');
+      if (arg === '--top') top = Number(args[++i]);
+      else topPackages = Number(args[++i]);
     } else if (arg === '--') {
       paths.push(...args.slice(i + 1));
       break;
@@ -35,10 +37,12 @@ export function parseAuditArgs(args) {
   }
   if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
+  if (linksOnly && topPackages) throw new Error('--top-packages requires a full audit. Omit --links-only.');
+  if (packageName && topPackages) throw new Error('Choose --package or --top-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly,
-    redact: redact || html, top, limit, package: packageName };
+    redact: redact || html, top, topPackages, limit, package: packageName };
 }
 
 function bytes(value) {
@@ -66,6 +70,15 @@ export function printAudit(report) {
   lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
   if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');
   else lines.push('Identical content in separate files on the same volume: ' + bytes(report.sameVolumeDuplicateBytes));
+  if (report.topPackages) {
+    lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');
+    for (const [index, row] of report.topPackages.entries()) {
+      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.duplicateBytes) +
+        '  extra files: ' + row.extraFiles + '  groups: ' + row.duplicateGroups);
+    }
+    lines.push('  Other packages: ' + bytes(report.otherPackageDuplicateBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedDuplicateBytes));
+  }
   if (report.topDuplicates?.length) {
     lines.push('', 'Largest duplicate groups (one example per group)');
     for (const group of report.topDuplicates) {

@@ -14,8 +14,11 @@
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+[ソース版](../audit.md#rank-packages)では `--top-packages 5` で重複分の大きいパッケージを確認できます。複数の名前にまたがる重複は別に集計します。`--redact` でパッケージ名を隠せます。
 
 [Windows 上の 3 つのテストプロジェクト](../performance.md#file-sharing)では、ハードリンクによりファイル ID ごとの合計が 67.69 MiB から 22.59 MiB に減りました。外部ストアは集計対象外です。実際の空き容量はファイルシステムにより異なります。
 
@@ -77,4 +80,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.5` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。
+ソース版 `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。

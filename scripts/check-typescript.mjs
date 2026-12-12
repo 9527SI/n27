@@ -94,6 +94,9 @@ try {
     "const status: DoctorReport = doctor(roots, { redact: true })",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
+    "const byPackage = await audit(roots, { topPackages: 10 })",
+    "const name: string | undefined = byPackage.topPackages?.[0]?.name",
+    "const extra: bigint = BigInt(byPackage.unattributedDuplicateBytes ?? 0)",
     "if (result.sameVolumeDuplicateBytes !== null) BigInt(result.sameVolumeDuplicateBytes)",
     "// @ts-expect-error require explicit project arrays",
     "doctor('.')",
@@ -119,6 +122,12 @@ try {
   assert.equal(separate.logicalBytes, measured.logicalBytes);
   assert.equal(separate.hardlinkReuseBytes, '0');
   assert.equal(separate.sameVolumeDuplicateBytes, measured.hardlinkReuseBytes);
+  const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--json', original, isolated]));
+  assert.equal(ranked.topPackages[0].name, 'typescript');
+  assert.equal(ranked.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);
+  const accounted = ranked.topPackages.reduce((sum, p) => sum + BigInt(p.duplicateBytes),
+    BigInt(ranked.otherPackageDuplicateBytes) + BigInt(ranked.unattributedDuplicateBytes));
+  assert.equal(String(accounted), ranked.sameVolumeDuplicateBytes);
   console.log('Independent file IDs with clone-or-copy. Shared TypeScript bytes with hardlink: ' + measured.hardlinkReuseBytes);
   console.log('TypeScript package folders found before and after migration: 1 npm, 2 pnpm.');
   console.log('TypeScript ' + fixture.devDependencies.typescript +

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Rank packages by duplicate bytes with `audit --top-packages N` or `audit(paths, { topPackages: N })`. Keep shared and ambiguous groups separate. Hide names in redacted and HTML reports.
+
 ## 0.1.0-alpha.5
 
 - Run `audit`, `doctor` and `backups` offline from a single N27 Inspect file with Node.js 22 or newer.

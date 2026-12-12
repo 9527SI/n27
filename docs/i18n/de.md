@@ -14,8 +14,11 @@ Die Prüfung bestehender Projekte benötigt nur Node.js 22 oder neuer. Für Inst
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+Im [Quellcode](../audit.md#rank-packages) zeigt `--top-packages 5` die Pakete mit den meisten doppelten Bytes. Kopien ohne eindeutige Zuordnung stehen separat. `--redact` blendet Paketnamen aus.
 
 In [drei Testprojekten unter Windows](../performance.md#file-sharing) sank die nach Datei-ID gezählte Datenmenge mit Hardlinks von 67,69 auf 22,59 MiB. Der externe Speicher ist ausgenommen. Wie viel Platz tatsächlich frei wird, hängt vom Dateisystem ab.
 
@@ -77,4 +80,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.5` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

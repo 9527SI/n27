@@ -42,6 +42,11 @@ export function verifyInspect(parent, file, version) {
   assert.equal(report.sameVolumeDuplicateBytes, '4');
   assert.equal(report.hardlinkReuseBytes, '4');
   assert.match(run(['audit', '--html', '--top', '1']), /^<!doctype html>[^]+Largest duplicate groups/);
+  if (version !== '0.1.0-alpha.5') {
+    const packages = JSON.parse(run(['audit', '--top-packages', '1', '--json', '--redact']));
+    assert.deepEqual(packages.topPackages, [{ duplicateBytes: '4', duplicateGroups: 1, extraFiles: 1 }]);
+    assert.match(run(['audit', '--top-packages', '1', '--html']), /Extra copies by package/);
+  }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);
   const saved = JSON.parse(run(['backups', '--redact', '--measure', '--json']));

@@ -14,8 +14,11 @@ Node.js 22 ou une version ultérieure suffit pour analyser les projets depuis le
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+Dans la [version du dépôt](../audit.md#rank-packages), `--top-packages 5` classe les paquets par volume de doublons. Les copies sans attribution unique sont comptées à part. Ajoutez `--redact` pour masquer les noms.
 
 Sur [trois projets de test sous Windows](../performance.md#file-sharing), les liens physiques ont réduit le volume compté par identifiant de fichier de 67,69 à 22,59 Mio. Le magasin externe est exclu. L’espace réellement libéré dépend du système de fichiers.
 
@@ -77,4 +80,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.5` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

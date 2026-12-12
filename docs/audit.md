@@ -33,6 +33,29 @@ Open the result locally. Switch between readable sizes and exact bytes with the 
 - HTML always omits paths, package names and examples. Counts, sizes and any budget remain visible. Review these before sharing. Use `--json` separately for automation.
 - Check the exit code before opening the result. Redirection may create an empty file if the scan fails. A budget overrun still produces a complete report with exit code 2.
 
+## Rank packages
+
+Use the source build to find which packages account for the most duplicate bytes. The alpha.5 downloads support individual package scans only.
+
+~~~sh
+node bin/n27.mjs audit --top-packages 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 --top 10 --redact --json ../web ../api
+~~~
+
+Each row counts extra copies of identical content on one volume. For example, three independent 4 MiB copies in directories named `typescript` contribute 8 MiB, two extra files and one group. An additional hard link to one copy adds nothing. A license file whose copies appear under different package names counts toward the overall total and stays out of the package rows.
+
+N27 uses the directory name below the nearest `node_modules`, including scopes. A content group needs the same valid name on every path, including hard-linked aliases. It can span several versions. No manifest or project code is loaded.
+
+| JSON field | Bytes included |
+| --- | --- |
+| `topPackages[].duplicateBytes` | Extra bytes attributed to this name. Rows also include `duplicateGroups`, `extraFiles` and, unless redacted, `name`. |
+| `otherPackageDuplicateBytes` | Attributed bytes below the requested cutoff. |
+| `unattributedDuplicateBytes` | Groups spanning different names, generated files outside packages or unknown owners. |
+
+These three amounts sum to `sameVolumeDuplicateBytes`. A `--top` file ranking describes the same data from another angle. Keep its totals separate. Budgets always use the complete scan.
+
+Choose 1–100 rows. Ties use the physical name in ascending order. Combine with `--children`, `--top` or `--html`. HTML and `--redact` omit package names. Use `--package` separately to look at a single package, including files that have matching content in other packages. Both rankings require a full scan.
+
 ## Measure one package
 
 In the source build, add `--package` to focus on one exact package directory name.

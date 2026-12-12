@@ -19,6 +19,8 @@ const sample = {
   ],
   logicalBytes: '4096', uniqueFileBytes: '3072', hardlinkReuseBytes: '1024', sameVolumeDuplicateBytes: '1024',
   topDuplicates: [{ fileBytes: '1024', copies: 2, duplicateBytes: '1024', example: poison }],
+  topPackages: [{ name: poison, duplicateBytes: '900', duplicateGroups: 3, extraFiles: 4 }],
+  otherPackageDuplicateBytes: '100', unattributedDuplicateBytes: '24',
 };
 
 test('standalone HTML uses only counters, sorts by size and hides paths, examples and external resources', () => {
@@ -31,6 +33,10 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.match(html, /project-2[^]+project-1/);
   assert.match(html, /Within budget/);
   assert.match(html, /Largest duplicate groups/);
+  assert.match(html, /Extra copies by package/);
+  assert.match(html, /Other packages[^]+100 B/);
+  assert.match(html, /Mixed or unknown names[^]+24 B/);
+  assert.throws(() => auditHtml({ ...sample, unattributedDuplicateBytes: poison }));
   assert.match(html, /class="base" style="width:50%"/);
   assert.match(html, /class="extra" style="width:25%"/);
   assert.match(html, /class="reuse" style="width:25%"/);
@@ -41,7 +47,7 @@ test('links-only reports mark content as unknown and empty audits avoid invalid 
   const quick = auditHtml({ ...sample, sameVolumeDuplicateBytes: null });
   assert.match(quick, /File contents were not compared/);
   assert.match(quick, /class="base" style="width:75%"/);
-  assert.doesNotMatch(quick, /class="extra"|Largest duplicate groups|No extra copies/);
+  assert.doesNotMatch(quick, /class="extra"|Largest duplicate groups|Extra copies by package|No extra copies/);
   const empty = auditHtml({
     projects: [{ root: poison, logicalBytes: '0', files: 0, matchedFolders: 0 }], matchedFolders: 0,
     logicalBytes: '0', uniqueFileBytes: '0', hardlinkReuseBytes: '0', sameVolumeDuplicateBytes: '0', topDuplicates: [],
@@ -102,6 +108,11 @@ test('CLI generates a private HTML report without writes, even on budget overrun
   assert.match(result.stdout, /重复副本占用排行/);
   assert.match(result.stderr, /7 > 6/);
   assert.doesNotMatch(result.stdout + result.stderr, /private-|n27-html-|xSECRET/);
+  const packages = run('--top-packages', '3', '--top', '5');
+  assert.equal(packages.status, 0, packages.stderr);
+  assert.match(packages.stdout, /按包统计的重复副本/);
+  assert.match(packages.stdout, /重复副本占用排行/);
+  assert.doesNotMatch(packages.stdout + packages.stderr, /private-|n27-html-|xSECRET/);
   const quick = run('--links-only');
   assert.equal(quick.status, 0, quick.stderr);
   assert.match(quick.stdout, /本次未比对文件内容/);

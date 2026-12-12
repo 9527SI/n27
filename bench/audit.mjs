@@ -68,6 +68,13 @@ try {
     for (const mode of order) await measure(mode);
     order.push(order.shift());
   }
+  // Every synthetic package has two extra copies of exactly one file.
+  const byPackage = await audit(roots, { topPackages: 100 });
+  assert.equal(byPackage.unattributedDuplicateBytes, '0');
+  assert.equal(byPackage.topPackages.length, Math.min(100, groups));
+  assert(byPackage.topPackages.every(p => p.duplicateGroups === 1 && p.extraFiles === 2));
+  const rankedBytes = byPackage.topPackages.reduce((n, p) => n + BigInt(p.duplicateBytes), 0n);
+  assert.equal(rankedBytes + BigInt(byPackage.otherPackageDuplicateBytes), 2n * BigInt(bytes));
   const measurements = {};
   for (const [mode, runsMs] of Object.entries(times)) {
     const medianMs = [...runsMs].sort((a, b) => a - b)[1];

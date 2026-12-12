@@ -4,12 +4,14 @@ export type ByteCount = string;
 export interface AuditOptions {
   /** Count files under an exact package directory name, including scopes. */
   package?: string;
-  /** Replace project paths and omit example paths and filesystem error details. */
+  /** Replace project paths and omit package names, example paths and filesystem error details. */
   redact?: boolean;
-  /** Skip reading file contents. Cannot be combined with top. */
+  /** Skip reading file contents. Cannot be combined with either ranking. */
   linksOnly?: boolean;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
+  /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
+  topPackages?: number;
   /** Cancel pending work and close files before rejecting the Promise. */
   signal?: AbortSignal;
 }
@@ -19,6 +21,14 @@ export interface DuplicateGroup {
   duplicateBytes: ByteCount;
   copies: number;
   example?: string;
+}
+
+export interface DuplicatePackage {
+  /** Physical directory name, omitted when redacted. */
+  name?: string;
+  duplicateBytes: ByteCount;
+  duplicateGroups: number;
+  extraFiles: number;
 }
 
 export interface AuditReport {
@@ -31,6 +41,11 @@ export interface AuditReport {
   /** null when linksOnly was requested. */
   sameVolumeDuplicateBytes: ByteCount | null;
   topDuplicates?: DuplicateGroup[];
+  topPackages?: DuplicatePackage[];
+  /** Extra bytes attributed to packages below the topPackages cutoff. */
+  otherPackageDuplicateBytes?: ByteCount;
+  /** Extra bytes in groups with multiple or unknown package names. */
+  unattributedDuplicateBytes?: ByteCount;
 }
 
 export interface DoctorOptions {

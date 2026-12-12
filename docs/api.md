@@ -30,9 +30,10 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 
 | Option | Effect |
 | --- | --- |
-| `redact: true` | Replace project paths with numbered labels, omit file examples and hide paths in filesystem errors. |
+| `redact: true` | Replace project paths with numbered labels, omit package names and file examples and hide paths in filesystem errors. |
 | `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
+| `topPackages: 5` | Source build. [Rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
 | `package: 'typescript'` | Source build. Limit files to an exact [package folder name](audit.md#measure-one-package) and include `matchedFolders` per project and in the totals. |
 

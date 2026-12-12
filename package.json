@@ -1,6 +1,6 @@
 {
   "name": "n27",
-  "version": "0.1.0-alpha.5",
+  "version": "0.1.0-alpha.6",
   "private": true,
   "description": "Shared Node dependency storage with project-local resolution and a read-only disk audit",
   "type": "module",

@@ -14,8 +14,11 @@ N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個�
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+[原始碼版](../audit.md#rank-packages)可用 `--top-packages 5` 找出重複副本占用最多的套件。無法歸給單一套件的檔案會另行統計。加上 `--redact` 可隱藏套件名稱。
 
 在 [Windows 的三個測試專案](../performance.md#file-sharing)中，使用硬連結後，依檔案 ID 去重的大小從 67.69 MiB 降到 22.59 MiB。統計不含外部儲存區，實際可用空間會受到檔案系統影響。
 
@@ -77,4 +80,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.5` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

@@ -14,8 +14,11 @@ Solo necesitas Node.js 22 o posterior para analizar proyectos desde el código f
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+En la [versión del repositorio](../audit.md#rank-packages), `--top-packages 5` muestra los paquetes con más bytes duplicados. Las copias sin un nombre de paquete inequívoco se cuentan aparte. Usa `--redact` para ocultar los nombres.
 
 En [tres proyectos de prueba en Windows](../performance.md#file-sharing), los enlaces físicos redujeron el tamaño por ID de archivo de 67,69 a 22,59 MiB. La medición excluye el almacén externo. El espacio libre real depende del sistema de archivos.
 
@@ -77,4 +80,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.5` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.6` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

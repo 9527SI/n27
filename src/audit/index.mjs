@@ -1,6 +1,7 @@
 import { lstat, opendir, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
+import { packageAt, PackageTotals } from './packages.mjs';
 
 const stats = { bigint: true };
 const identity = (s, path) => s.ino === 0n ? path : s.dev + ':' + s.ino;
@@ -15,9 +16,8 @@ async function settle(tasks) {
 }
 
 // Keep at most four handles open and 16 pending file stats per directory.
-async function walk(root, visit, signal, packageName) {
+async function walk(root, visit, signal, packageName, rankPackages) {
   const pending = [root];
-  const packageParts = packageName?.split('/');
   let matchedFolders = 0;
   async function scan(directory) {
     signal?.throwIfAborted();
@@ -25,15 +25,9 @@ async function walk(root, visit, signal, packageName) {
     if (current.isSymbolicLink() || !current.isDirectory()) {
       throw new Error('Not a physical node_modules directory: ' + directory);
     }
-    let includeFiles = true;
-    if (packageParts) {
-      // A nested node_modules starts a new ownership boundary. pnpm's
-      // virtual store also has this shape below its version directories.
-      const parts = relative(root, directory).split(sep);
-      const offset = parts.lastIndexOf('node_modules') + 1;
-      includeFiles = packageParts.every((name, i) => parts[offset + i] === name);
-      if (includeFiles && parts.length === offset + packageParts.length) matchedFolders++;
-    }
+    const owner = packageName || rankPackages ? packageAt(root, directory) : null;
+    const includeFiles = !packageName || owner?.name === packageName;
+    if (packageName && includeFiles && owner.atRoot) matchedFolders++;
     const batch = [];
     async function flush() {
       const entries = await settle(batch.map(path => lstat(path, stats)));
@@ -41,7 +35,7 @@ async function walk(root, visit, signal, packageName) {
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
         if (s.isDirectory()) pending.push(batch[i]);
-        else if (s.isFile()) visit(batch[i], s);
+        else if (s.isFile()) visit(batch[i], s, owner?.name);
       }
       batch.length = 0;
     }
@@ -76,7 +70,7 @@ function promote(leaders, group, top) {
   if (leaders.length > top) leaders.pop();
 }
 
-async function compareContents(buckets, roots, top, signal) {
+async function compareContents(buckets, roots, top, signal, packages) {
   let duplicate = 0n;
   const leaders = [];
   // Share one iterator and four fixed buffers across all size groups.
@@ -84,33 +78,39 @@ async function compareContents(buckets, roots, top, signal) {
     for (const [key, files] of buckets) {
       buckets.delete(key);
       if (files.length < 2) continue;
-      const seen = new Map();
-      while (files.length) yield { file: files.pop(), seen };
+      const bucket = { seen: new Map(), remaining: files.length };
+      while (files.length) yield { file: files.pop(), bucket };
     }
   }
   const work = candidates();
   async function worker() {
     const buffer = Buffer.allocUnsafe(128 * 1024);
-    for (const { file, seen } of work) {
+    for (const { file, bucket } of work) {
       signal?.throwIfAborted();
       const key = await digest(file, buffer, signal);
-      if (!top) {
+      const { seen } = bucket;
+      if (!top && !packages) {
         if (seen.has(key)) duplicate += file.size;
         else seen.set(key, true);
         continue;
       }
-      const example = 'project-' + (file.project + 1) + '/' +
+      const example = top && 'project-' + (file.project + 1) + '/' +
         relative(roots[file.project], file.path).split(sep).join('/');
       const group = seen.get(key);
       if (!group) {
-        seen.set(key, { bytes: 0n, copies: 1, example, size: file.size });
-        continue;
+        seen.set(key, { bytes: 0n, copies: 1, example, size: file.size, owner: file.owner });
+      } else {
+        duplicate += file.size;
+        group.bytes += file.size;
+        group.copies++;
+        if (group.owner !== file.owner) group.owner = undefined;
+        if (top) {
+          if (example < group.example) group.example = example;
+          promote(leaders, group, top);
+        }
       }
-      duplicate += file.size;
-      group.bytes += file.size;
-      group.copies++;
-      if (example < group.example) group.example = example;
-      promote(leaders, group, top);
+      // Finalize after the last digest finishes, independent of completion order.
+      if (packages && --bucket.remaining === 0) packages.collect(seen.values());
     }
   }
   await settle(Array.from({ length: 4 }, worker));
@@ -145,23 +145,35 @@ async function projectRoots(paths, signal) {
   return roots;
 }
 
-export async function audit(paths, { top = 0, linksOnly = false, redact = false, signal, package: packageName } = {}) {
+export function validateRankings(top, topPackages, linksOnly, packageName) {
   if (!Number.isInteger(top) || top < 0 || top > 100 || (linksOnly && top)) {
-    throw new Error('Use a top count from 1 to 100 with a full audit.');
+    throw new RangeError('Use top 1–100 for a full audit or omit it when using linksOnly.');
   }
+  if (!Number.isInteger(topPackages) || topPackages < 0 || topPackages > 100 ||
+      (topPackages && (linksOnly || packageName))) {
+    throw new RangeError('Use topPackages 1–100 for a full audit without a package filter.');
+  }
+}
+
+export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false, redact = false, signal, package: packageName } = {}) {
+  validateRankings(top, topPackages, linksOnly, packageName);
+  const packages = topPackages ? new PackageTotals() : null;
   const roots = await projectRoots(paths, signal);
   const projects = [], nodes = new Map(), buckets = new Map();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
-    const matchedFolders = await walk(join(root, 'node_modules'), (path, s) => {
+    const matchedFolders = await walk(join(root, 'node_modules'), (path, s, owner) => {
       projectBytes += s.size;
       files++;
       const key = s.nlink > 1n ? identity(s, path) : null;
       if (key && nodes.has(key)) {
         // Parallel traversal must not change which alias appears in --top.
         const prior = nodes.get(key);
-        if (prior && prior.project === project && path < prior.path) prior.path = path;
+        if (prior) {
+          if (prior.project === project && path < prior.path) prior.path = path;
+          if (packages && prior.owner !== owner) prior.owner = undefined;
+        }
         return;
       }
       unique += s.size;
@@ -173,9 +185,10 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
       if (!buckets.has(group)) buckets.set(group, []);
       const { dev, ino, size, mtimeNs, ctimeNs } = s;
       const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
-      if (key) nodes.set(key, top ? file : null);
+      if (packages) file.owner = owner;
+      if (key) nodes.set(key, top || packages ? file : null);
       buckets.get(group).push(file);
-    }, signal, packageName);
+    }, signal, packageName, topPackages);
     logical += projectBytes;
     projects.push({
       root: redact ? 'project-' + (project + 1) : root,
@@ -183,7 +196,7 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
     });
   }
   nodes.clear();
-  const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top, signal);
+  const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top, signal, packages);
   signal?.throwIfAborted();
   const report = {
     projects,
@@ -193,6 +206,7 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
+  if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({
     fileBytes: String(size), duplicateBytes: String(bytes), copies, ...(!redact && { example }),
   }));

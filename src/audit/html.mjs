@@ -58,6 +58,18 @@ const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
+function packageTable(report, t, extra) {
+  if (!report.topPackages) return '';
+  const rows = report.topPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.duplicateBytes, extra)}
+    <td>${integer(p.duplicateGroups)}</td><td>${integer(p.extraFiles)}</td><td>${bytes(p.duplicateBytes)}</td></tr>`);
+  for (const [label, value] of [[t.otherPackages, report.otherPackageDuplicateBytes],
+    [t.unattributed, report.unattributedDuplicateBytes]]) {
+    if (integer(value)) rows.push(`<tr>${meter(label, value, extra)}<td colspan="2">—</td><td>${bytes(value)}</td></tr>`);
+  }
+  return `<section class="groups"><div class="row caption"><h2 id="packages">${t.packages}</h2></div>
+    ${rows.length ? table('packages', [t.rank, t.groupCount, t.extraFiles, t.extra], rows) : `<p class="empty">${t.none}</p>`}</section>`;
+}
+
 export function auditHtml(report, { language, limit } = {}) {
   const code = selectLocale(language, Object.keys(text));
   const t = text[code];
@@ -119,6 +131,7 @@ ${limit === undefined ? '' : `<div class="status${over ? ' over' : ''}"><strong>
   <span>${t.limit}  ${bytes(limit)}</span></div>`}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
+${quick ? '' : packageTable(report, t, extra)}
 ${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
 <footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${t.warning}</p></footer>
 </main></body>
