@@ -1,5 +1,6 @@
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { checkModules, info, readSmall } from './project.mjs';
+import { info, readSmall } from './project.mjs';
+import { checkModules } from './modules.mjs';
 import { versionedStore } from './store.mjs';
 
 export const productionLockMessage = 'A production install requires pnpm-lock.yaml. Prepare the lockfile separately and use a clean copy.';
@@ -22,7 +23,8 @@ function knownSelection(included) {
 // The pinned pnpm writes JSON under the historical .yaml filename. Do not
 // execute project code, parse arbitrary YAML or visit paths from this file.
 export function inspectLayout(root, store, { production = false, omitOptional = false } = {}) {
-  checkModules(root);
+  const linked = checkModules(root);
+  if (linked) return checkSelection(linked, production, omitOptional);
   const modules = join(root, 'node_modules');
   const path = join(modules, '.modules.yaml');
   const entry = info(path);
@@ -56,6 +58,10 @@ export function inspectLayout(root, store, { production = false, omitOptional = 
       'The installed layout differs from the isolated node_modules/.pnpm layout. Test in a clean copy.');
   }
   if (nodeLinker !== 'isolated' || !knownSelection(included)) return unknown();
+  return checkSelection(included, production, omitOptional);
+}
+
+function checkSelection(included, production, omitOptional) {
   // pnpm can prune one dependency category without recreating node_modules.
   const { dependencies, devDependencies, optionalDependencies } = included;
   const selection = { dependencies, devDependencies, optionalDependencies };

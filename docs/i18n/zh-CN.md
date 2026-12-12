@@ -128,6 +128,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
 | 合计当前依赖与原备份，共享文件只算一次（alpha.10 起） | `n27 backups --compare --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
+| 链接带有 `package.json` 的[本地包](../migration.md#local-package-links)，可离线重装（alpha.10 起） | `n27 add ./lib --offline` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
 | 在全新部署副本中[跳过可选依赖](../migration.md#optional-dependencies)。上线前请测试应用。 | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |

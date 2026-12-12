@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkStandalone, info, localDirectory, lockfiles, readManifest, regular, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
+import { checkLocalPackages } from '../engine/verify.mjs';
 import { prepareWrite } from '../engine/pnpm.mjs';
 
 export const lockUsage = 'n27 lock [--offline]';
@@ -36,6 +37,7 @@ export function runLock(root, args, engine) {
     if (!sameEntry(initial.manifestStat, before.manifestStat) || !initial.current.equals(before.current)) {
       throw new Error('The project changed before lockfile creation. Retry after other writers have stopped.');
     }
+    checkLocalPackages(root, before.pkg, []);
     const status = run(['install', '--ignore-scripts', ...args], { lockfileOnly: true });
     if (status !== 0) return status;
     const after = readManifest(root);

@@ -47,6 +47,20 @@ If the engine reports an unexpected location, use `n27 store path` in the projec
 
 For an existing `node_modules/.modules.yaml`, N27 alpha.9 checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
 
+### Local package links
+
+Use `n27 add ./lib` when `./lib` is a local package directory with its own `package.json`. The resulting `link:` dependency points at the source folder. Keep the target available at the same relative path in each checkout. Changes to that source affect its consumers. With `n27 add file:./lib`, the package is installed into the project’s virtual store.
+
+~~~sh
+n27 add ./lib --offline
+n27 doctor --redact
+n27 install --offline --frozen-lockfile
+~~~
+
+On a first install with only local links, the bundled engine can omit `.modules.yaml`. From alpha.10, N27 can recognize a full, isolated installation when the project and virtual store lockfiles match, the workspace state agrees and the links match the manifest. The check reads link text and recognizes command wrappers without executing them. Extra files, redirected scopes or unexpected wrappers block this exception. Preserve the original tree and try a clean copy if N27 cannot establish the layout. The `refs` command still requires `.modules.yaml`.
+
+`doctor` checks the local layout without opening the external packages. Write commands check required local directories. After installation, N27 checks for a package directory and manifest for each required direct dependency in the selected categories. Optional dependencies can be absent. These checks do not exercise exports or native modules. Run your application tests.
+
 ## Create the first lockfile
 
 Use `n27 lock` (full CLI, alpha.10+) when you have a trusted standalone `package.json` and want to review the resolved versions before installing anything. A typical use is a JavaScript app that can start without its development tools.

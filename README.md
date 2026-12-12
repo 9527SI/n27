@@ -121,6 +121,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |
 | Count active and saved dependencies together, with shared files counted once (alpha.10+) | `n27 backups --compare --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
+| Develop against a [local package](docs/migration.md#local-package-links) and reinstall offline (alpha.10+) | `n27 add ./lib --offline` |
 | Install a standalone project | `n27 install` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
 | [Skip optional packages](docs/migration.md#optional-dependencies) in a fresh deployment copy. Test the application before shipping. | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |

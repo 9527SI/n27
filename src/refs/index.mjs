@@ -3,7 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
 import { manifestReader, plainVersion } from './manifest.mjs';
 import { describeRoutes, Routes, step } from './routes.mjs';
-import { checkModules } from '../project.mjs';
+import { checkModules } from '../modules.mjs';
 import { isPackageName } from '../package-name.mjs';
 
 export const refsUsage = 'n27 refs [--json] [--redact] [--package NAME | --why NAME] [--multiple-versions] [--children] [project ...]';

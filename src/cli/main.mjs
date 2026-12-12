@@ -5,6 +5,7 @@ import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
 import { runLock } from './lock.mjs';
 import { prepareWrite, runPnpm } from '../engine/pnpm.mjs';
+import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkStandalone, info, lockfiles, readManifest } from '../project.mjs';
@@ -115,6 +116,9 @@ export async function main(argv = process.argv.slice(2)) {
       const kind = args.includes('-D') ? 'devDependencies' : args.includes('-O') ? 'optionalDependencies' : 'dependencies';
       if (!included[kind]) throw new Error('This installation excludes ' + kind + '. Use a clean copy to change the selection.');
     }
-    return engine.run([command, '--ignore-scripts', ...args], { included });
+    checkLocalPackages(root, pkg, command === 'add' ? args : [], { production, included });
+    const status = engine.run([command, '--ignore-scripts', ...args], { included });
+    if (status === 0) verifyDirectPackages(root, readManifest(root).pkg, engine.store, { production, omitOptional });
+    return status;
   });
 }

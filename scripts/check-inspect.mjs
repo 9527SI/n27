@@ -59,7 +59,7 @@ try {
       assert.deepEqual(chunk.dynamicImports, []);
       for (const input of Object.keys(chunk.modules)) {
         const path = relative(root, input).replaceAll('\\', '/');
-        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics)|migration\/(?:backups|plan)|doctor|layout|locale|package-name|project|store)\.mjs)$/, path);
+        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics)|migration\/(?:backups|plan)|doctor|layout|locale|modules|package-name|project|store)\.mjs)$/, path);
       }
       for (const item of chunk.imports) assert(permitted.has(item), item);
       return chunk.code.replaceAll('\r\n', '\n');

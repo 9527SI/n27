@@ -1,5 +1,5 @@
 import {
-  closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readSync, realpathSync,
+  closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync,
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
@@ -105,28 +105,5 @@ export function checkStandalone(root, pkg) {
       throw new Error('Found a pnpm workspace. Run N27 in a standalone copy outside the workspace.');
     }
     if (dirname(dir) === dir) break;
-  }
-}
-
-export function checkModules(root) {
-  const modules = join(root, 'node_modules');
-  if (!info(modules)) return;
-  localDirectory(modules);
-  const meta = join(modules, '.modules.yaml');
-  const state = '.pnpm-workspace-state-v1.json';
-  if (info(join(modules, state))) regular(join(modules, state));
-  if (!info(meta)) {
-    // A successful installation with no dependencies leaves just this state file.
-    if (readdirSync(modules).some(name => name !== state)) {
-      throw new Error('Existing node_modules is not a recognized pnpm installation. Use a clean copy or review npm migration.');
-    }
-    return;
-  }
-  regular(meta);
-  const virtual = join(modules, '.pnpm');
-  if (info(virtual)) {
-    localDirectory(virtual);
-    const internalLock = join(virtual, 'lock.yaml');
-    if (info(internalLock)) regular(internalLock);
   }
 }
