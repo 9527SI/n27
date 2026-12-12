@@ -28,7 +28,8 @@ node bin/n27.mjs audit --package typescript ../web ../api
 - **Already hard-linked** counts bytes shared across the paths you selected.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
 - **One package at a time** — the [source build](docs/audit.md#measure-one-package) can count matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
-- **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths before sharing a report.
+- **An offline report** — use [`--html` from source](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
+- **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths in text or JSON.
 
 The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
 

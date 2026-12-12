@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { link, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { auditHtml } from '../../src/audit/html.mjs';
+import { parseAuditArgs } from '../../src/cli/audit.mjs';
+import { topics } from '../../src/cli/help-topics.mjs';
+import { text } from '../../src/audit/html-text.mjs';
+
+const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+const poison = 'test-private"><script>untrusted()</script>';
+const sample = {
+  projects: [
+    { root: poison, files: 1, logicalBytes: '1024' },
+    { root: poison, files: 3, logicalBytes: '3072' },
+  ],
+  logicalBytes: '4096', uniqueFileBytes: '3072', hardlinkReuseBytes: '1024', sameVolumeDuplicateBytes: '1024',
+  topDuplicates: [{ fileBytes: '1024', copies: 2, duplicateBytes: '1024', example: poison }],
+};
+
+test('standalone HTML uses only counters, sorts by size and hides paths, examples and external resources', () => {
+  const html = auditHtml(sample, { language: poison, limit: 1024n });
+  assert.match(html, /^<!doctype html>\s*<html lang="en">/);
+  assert.match(html, /default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'/);
+  assert.doesNotMatch(html, /private|untrusted|<script|<img|<iframe|https?:|\b(?:src|href)=|url\(/i);
+  assert.match(html, /4\sKiB/);
+  assert.match(html, /4096\sB/);
+  assert.match(html, /project-2[^]+project-1/);
+  assert.match(html, /Within budget/);
+  assert.match(html, /Largest duplicate groups/);
+  assert.match(html, /class="base" style="width:50%"/);
+  assert.match(html, /class="extra" style="width:25%"/);
+  assert.match(html, /class="reuse" style="width:25%"/);
+  assert.throws(() => auditHtml({ ...sample, projects: [{ ...sample.projects[0], files: poison }] }));
+});
+
+test('links-only reports mark content as unknown and empty audits avoid invalid percentages', () => {
+  const quick = auditHtml({ ...sample, sameVolumeDuplicateBytes: null });
+  assert.match(quick, /File contents were not compared/);
+  assert.match(quick, /class="base" style="width:75%"/);
+  assert.doesNotMatch(quick, /class="extra"|Largest duplicate groups|No extra copies/);
+  const empty = auditHtml({
+    projects: [{ root: poison, logicalBytes: '0', files: 0, matchedFolders: 0 }], matchedFolders: 0,
+    logicalBytes: '0', uniqueFileBytes: '0', hardlinkReuseBytes: '0', sameVolumeDuplicateBytes: '0', topDuplicates: [],
+  });
+  assert.match(empty, /No file bytes/);
+  assert.match(empty, /No extra copies found/);
+  assert.match(empty, /Matching folders/);
+  assert.doesNotMatch(empty, /NaN|Infinity|undefined|test-private/);
+});
+
+test('HTML handles counters beyond Number precision and localizes every string', () => {
+  const value = '90071992547409931233';
+  const large = auditHtml({ ...sample, logicalBytes: value, uniqueFileBytes: '3072', hardlinkReuseBytes: String(BigInt(value) - 3072n) });
+  assert.ok(large.includes(value));
+  assert.match(large, /&lt;0.1%/);
+  assert.match(large, /&gt;99.9%/);
+  assert.deepEqual(Object.keys(text).sort(), Object.keys(topics).sort());
+  for (const [language, copy] of Object.entries(text)) {
+    assert.deepEqual(Object.keys(copy).sort(), Object.keys(text.en).sort());
+    const html = auditHtml(sample, { language, limit: 0n });
+    assert.ok(html.includes('<html lang="' + language + '">'));
+    assert.ok(html.includes(copy.title) && html.includes(copy.over));
+    assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
+  }
+  assert.match(auditHtml(sample, { language: 'zh_Hant' }), /lang="zh-TW"/);
+  assert.match(auditHtml(sample, { language: 'zh' }), /lang="zh-CN"/);
+});
+
+test('HTML forces redaction, respects -- and rejects conflicting output requests', () => {
+  assert.equal(parseAuditArgs(['--html']).redact, true);
+  assert.deepEqual(parseAuditArgs(['--html', '--', '--json']).paths, ['--json']);
+  assert.equal(parseAuditArgs(['--', '--html']).html, false);
+  assert.throws(() => parseAuditArgs(['--json', '--html']), /one output/);
+  assert.throws(() => parseAuditArgs(['--html', '--json']), /one output/);
+});
+
+test('CLI generates a private HTML report without writes, even on budget overrun', async t => {
+  const temp = await realpath(tmpdir());
+  const root = await mkdtemp(join(temp, 'n27-html-'));
+  t.after(async () => {
+    assert.match(relative(temp, await realpath(root)), /^n27-html-[a-z0-9]+$/i);
+    await rm(root, { recursive: true, force: true, maxRetries: 4 });
+  });
+  const folder = join(root, 'node_modules', 'private-module');
+  await mkdir(folder, { recursive: true });
+  for (const path of ['private-one', 'private-two']) await writeFile(join(folder, path), 'xSECRET');
+  await link(join(folder, 'private-one'), join(folder, 'private-link'));
+  const files = await readdir(root, { recursive: true });
+  const run = (...args) => spawnSync(process.execPath, [cli, 'audit', '--html', ...args], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, N27_LANG: 'zh_CN' },
+  });
+  const result = run('--package', 'private-module', '--top', '5', '--max-duplicate-bytes', '6');
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stdout, /^<!doctype html>[^]+<\/html>\s*$/);
+  assert.match(result.stdout, /匹配目录数<\/dt><dd>1/);
+  assert.match(result.stdout, /21\sB/);
+  assert.match(result.stdout, /已超出预算/);
+  assert.match(result.stdout, /重复副本占用排行/);
+  assert.match(result.stderr, /7 > 6/);
+  assert.doesNotMatch(result.stdout + result.stderr, /private-|n27-html-|xSECRET/);
+  const quick = run('--links-only');
+  assert.equal(quick.status, 0, quick.stderr);
+  assert.match(quick.stdout, /本次未比对文件内容/);
+  assert.doesNotMatch(quick.stdout, /重复副本占用排行/);
+  const fail = run('private-missing');
+  assert.equal(fail.status, 1);
+  assert.equal(fail.stdout, '');
+  assert.match(fail.stderr, /Audit failed/);
+  assert.doesNotMatch(fail.stderr, /private-|n27-html-/);
+  assert.deepEqual(await readdir(root, { recursive: true }), files);
+});

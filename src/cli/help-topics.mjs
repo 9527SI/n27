@@ -2,6 +2,7 @@
 export const examples = {
   audit: [
     'n27 audit --top 5 ./web ./api',
+    'n27 audit --html --top 10 ./web ./api',
     'n27 audit --children --links-only ../projects',
     'n27 audit --package typescript --redact --json ./web',
     'n27 audit --max-duplicate-bytes 104857600 --redact ./web ./api',

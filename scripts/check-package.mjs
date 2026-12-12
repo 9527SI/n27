@@ -55,6 +55,10 @@ try {
   const report = JSON.parse(run(testApp, [entry, 'audit', '--json', '--links-only', '--redact']));
   assert.equal(report.projects[0].root, 'project-1');
   assert.equal(report.sameVolumeDuplicateBytes, null);
+  const html = run(testApp, [entry, 'audit', '--html', '--top', '3', '--package', 'private-sample']);
+  assert.match(html, /^<!doctype html>[^]+<\/html>$/);
+  assert.match(html, /project-1/);
+  assert.doesNotMatch(html, /private-sample|sample app|<script|n27-package-/);
   const consumerCheck = [
     "import { audit, doctor } from 'n27'",
     "const roots = ['../sample app']",

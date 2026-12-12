@@ -1,0 +1,126 @@
+import { selectLocale } from '../locale.mjs';
+import { exceedsBudget } from './budget.mjs';
+import { style } from './html-style.mjs';
+import { text } from './html-text.mjs';
+
+const mark = `<svg width="38" height="38" viewBox="0 0 512 512" aria-hidden="true">
+  <rect x="16" y="16" width="480" height="480" rx="110" fill="#102039"/>
+  <path d="M148 361V151M364 361V151" fill="none" stroke="#eaf4ff" stroke-width="48" stroke-linecap="round"/>
+  <path d="M148 151 364 361" fill="none" stroke="#55e9b1" stroke-width="48" stroke-linecap="round"/>
+  <g fill="#102039" stroke="#55e9b1" stroke-width="22"><circle cx="148" cy="151" r="25"/><circle cx="364" cy="361" r="25"/></g>
+</svg>`;
+const shield = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/>
+</svg>`;
+
+// Only localized constants, positions and numerical counters reach the markup.
+// Never serialize the input object, even for local use or in hidden attributes.
+function integer(value) {
+  const n = BigInt(value);
+  if (n < 0n) throw new RangeError('Expected a nonnegative audit counter.');
+  return n;
+}
+
+const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'];
+function compact(n) {
+  let step = 1n, index = 0;
+  while (n >= step * 1024n && index < units.length - 1) {
+    index++;
+    step *= 1024n;
+  }
+  const hundredths = (n * 100n + step / 2n) / step;
+  const fraction = String(hundredths % 100n).padStart(2, '0').replace(/0+$/, '');
+  return (hundredths / 100n) + (fraction ? '.' + fraction : '') + ' ' + units[index];
+}
+
+function bytes(value) {
+  const n = integer(value);
+  if (n < 1024n) return n + ' B';
+  return `<span class="auto">${compact(n)}</span><span class="exact">${n} B</span>`;
+}
+
+function percentage(part, total) {
+  if (!total || !part) return '0%';
+  const tenths = (part * 1000n + total / 2n) / total;
+  if (!tenths) return '&lt;0.1%';
+  if (tenths === 1000n && part < total) return '&gt;99.9%';
+  return Number(tenths) / 10 + '%';
+}
+
+function bar(value, total, key = '') {
+  const percent = total ? Number(integer(value) * 1000000n / total) / 10000 : 0;
+  return `<i class="${key}" style="width:${percent}%"></i>`;
+}
+
+const stat = (title, value) => `<div><dt>${title}</dt><dd>${value}</dd></div>`;
+const meter = (label, part, total) => `<th scope="row">${label}<div aria-hidden="true" class="meter">${bar(part, total)}</div></th>`;
+const table = (id, headers, rows) => `<div class="scroll">
+<table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+<tbody>${rows.join('\n')}</tbody></table></div>`;
+
+export function auditHtml(report, { language, limit } = {}) {
+  const code = selectLocale(language, Object.keys(text));
+  const t = text[code];
+  const logical = integer(report.logicalBytes);
+  const unique = integer(report.uniqueFileBytes);
+  const reused = integer(report.hardlinkReuseBytes);
+  const quick = report.sameVolumeDuplicateBytes === null;
+  const filtered = report.matchedFolders !== undefined;
+  const extra = quick ? 0n : integer(report.sameVolumeDuplicateBytes);
+  const groups = quick ? undefined : report.topDuplicates;
+  const over = exceedsBudget(report, limit);
+  const projects = report.projects.map((p, i) => ({ p, number: i + 1, size: integer(p.logicalBytes) }));
+  projects.sort((a, b) => a.size > b.size ? -1 : a.size < b.size ? 1 : a.number - b.number);
+  const files = projects.reduce((sum, { p }) => sum + integer(p.files), 0n);
+  const parts = [
+    ['base', quick ? t.ids : t.base, unique - extra],
+    ['reuse', t.reuse, reused],
+  ];
+  if (!quick) parts.push(['extra', t.duplicates, extra]);
+
+  const projectTable = table('projects', [t.project, ...(filtered ? [t.folders] : []), t.paths, t.total],
+    projects.map(({ p, number, size }) => `<tr>${meter('project-' + number, size, logical)}
+      ${filtered ? `<td>${integer(p.matchedFolders)}</td>` : ''}<td>${integer(p.files)}</td><td>${bytes(size)}</td></tr>`));
+
+  const duplicateTable = groups?.length ? table('groups', [t.group, t.size, t.copies, t.extra],
+    groups.map((g, i) => `<tr>${meter('#' + (i + 1), g.duplicateBytes, extra)}
+      <td>${bytes(g.fileBytes)}</td><td>${integer(g.copies)}</td><td>${bytes(g.duplicateBytes)}</td></tr>`)) :
+    `<p class="empty">${t.none}</p>`;
+
+  return `<!doctype html>
+<html lang="${code}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t.title} · N27</title>
+<style>${style}</style>
+</head>
+<body><main>
+<header><div class="brand">${mark}N27<span>${t.brand}</span></div><div class="privacy">${shield}${t.privacy}</div></header>
+<input type="radio" class="sr" name="unit" id="auto" checked>
+<input type="radio" class="sr" name="unit" id="bytes">
+<div class="title">
+  <h1>${t.title}</h1>
+  <div class="right">${quick ? t.quick : t.full}
+    <div class="toggle" role="group" aria-label="${t.units}"><label for="auto">${t.auto}</label><label for="bytes">${t.exact}</label></div>
+  </div>
+</div>
+<section class="hero" aria-label="${t.total}">
+  <div class="row"><dl class="total">${stat(t.total, bytes(logical))}</dl>
+    <dl class="stats">${stat(t.projects, projects.length)}${filtered ? stat(t.folders, integer(report.matchedFolders)) : ''}${stat(t.paths, files)}</dl>
+  </div>
+  <div class="track" aria-hidden="true">${parts.map(([key, , n]) => bar(n, logical, key)).join('')}</div>
+  <dl class="legend">${parts.map(([key, name, n]) =>
+    stat(`<i class="dot ${key}"></i>${name}`, `${bytes(n)}<small>${percentage(n, logical)}</small>`)).join('')}</dl>
+  ${logical ? '' : `<p>${t.empty}</p>`}${quick ? `<p>${t.skipped}</p>` : ''}
+</section>
+${limit === undefined ? '' : `<div class="status${over ? ' over' : ''}"><strong>${over ? t.over : t.within}</strong>
+  <span>${t.limit}  ${bytes(limit)}</span></div>`}
+<section><div class="row caption"><h2 id="projects">${t.projects}</h2>
+  <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
+${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
+<footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${t.warning}</p></footer>
+</main></body>
+</html>`;
+}

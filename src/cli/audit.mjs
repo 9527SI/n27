@@ -3,15 +3,16 @@ import { exceedsBudget, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json] [--redact] [--package NAME] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   let limit, packageName;
-  let json = false, linksOnly = false, redact = false, children = false, top = 0;
+  let json = false, html = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
+    else if (arg === '--html') html = true;
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
@@ -32,10 +33,12 @@ export function parseAuditArgs(args) {
     } else if (arg.startsWith('-')) throw new Error('Usage: ' + auditUsage);
     else paths.push(arg);
   }
+  if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top, limit, package: packageName };
+  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly,
+    redact: redact || html, top, limit, package: packageName };
 }
 
 function bytes(value) {
@@ -83,9 +86,12 @@ export async function runAudit(args) {
   }
   catch (err) {
     if (!options.redact) throw err;
-    throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact locally for details.');
+    throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact and --html locally for details.');
   }
-  console.log(options.json ? JSON.stringify(result, null, 2) : printAudit(result));
+  if (options.html) {
+    const { auditHtml } = await import('../audit/html.mjs');
+    console.log(auditHtml(result, { language: process.env.N27_LANG, limit: options.limit }));
+  } else console.log(options.json ? JSON.stringify(result, null, 2) : printAudit(result));
   if (exceedsBudget(result, options.limit)) {
     console.error('Duplicate byte budget exceeded (' + result.sameVolumeDuplicateBytes + ' > ' + options.limit + ').');
     process.exitCode = 2;

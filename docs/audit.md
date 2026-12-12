@@ -8,6 +8,31 @@ node bin/n27.mjs audit --links-only ../web ../api
 node bin/n27.mjs audit --json --redact ../web ../api
 ~~~
 
+## Offline HTML report
+
+In the source checkout, `--html` prints a self-contained report to stdout. Use a new filename. Both examples refuse to overwrite an existing file.
+
+**Bash or zsh**
+
+~~~sh
+(set -C; node bin/n27.mjs audit --html --top 10 ../web ../api > n27-audit.html)
+~~~
+
+**PowerShell**
+
+~~~powershell
+node .\bin\n27.mjs audit --html --top 10 ../web ../api |
+  Out-File -FilePath .\n27-audit.html -Encoding utf8 -NoClobber
+~~~
+
+Open the result locally. Switch between readable sizes and exact bytes with the unit selector. Set `N27_LANG` to `en`, `zh-CN`, `zh-TW`, `ja`, `de`, `es`, `fr` or `ru` before scanning. The page uses no JavaScript, tracking or external assets.
+
+- The chart splits logical bytes into the first copy of each distinct content per volume, bytes reused by hard links and extra identical copies. Independent rounding can shift the displayed percentages slightly.
+- Project numbers follow input order after removing repeated roots. Rows are sorted by logical size. Each small bar shows that row’s share of all logical bytes, or of all extra copies in the duplicate table.
+- Add `--package typescript` for one package or `--links-only` to skip reading contents. In the latter case, the report shows file IDs and hard-link reuse only. Extra copies are unknown.
+- HTML always omits paths, package names and examples. Counts, sizes and any budget remain visible. Review these before sharing. Use `--json` separately for automation.
+- Check the exit code before opening the result. Redirection may create an empty file if the scan fails. A budget overrun still produces a complete report with exit code 2.
+
 ## Measure one package
 
 In the source build, add `--package` to focus on one exact package directory name.

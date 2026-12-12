@@ -1,3 +1,4 @@
+import { selectLocale } from '../locale.mjs';
 import { auditUsage } from './audit.mjs';
 import { doctorUsage } from './doctor.mjs';
 import { refsUsage } from '../refs/index.mjs';
@@ -50,10 +51,7 @@ const messages = {
 };
 const codes = Object.keys(messages);
 export function helpText(version, lang, command) {
-  const value = String(lang ?? '').replaceAll('_', '-').toLowerCase();
-  const exact = codes.find(code => code.toLowerCase() === value);
-  const base = value.split('-')[0];
-  const code = exact ?? (/^zh-(?:hant|hk|mo|tw)(?:-|$)/.test(value) ? 'zh-TW' : base === 'zh' ? 'zh-CN' : codes.includes(base) ? base : 'en');
+  const code = selectLocale(lang, codes);
   if (hasHelp(command)) {
     const lines = ['N27 ' + version, '  ' + commands[command], '', topics[code][command], '',
       ...examples[command].map(line => '  ' + line)];

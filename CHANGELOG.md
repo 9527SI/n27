@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generate a script-free offline storage report in eight languages with `audit --html`. Paths and package names are always omitted.
 - Show usage and examples for each command in eight languages, including outside a project directory.
 - Retry interrupted release verification in bounded HTTPS ranges and check the full file digest before installation.
 - Measure one package with `audit --package` or the Node.js API. Count physical package folders across npm and pnpm trees, including nested dependencies and scoped names.

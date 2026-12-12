@@ -9,7 +9,7 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-只需要 Node.js 22 或以上版本。将最后一行的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
+只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -21,7 +21,16 @@ node bin/n27.mjs audit --package typescript ../web ../api
 - `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
 - 源码版的 [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
-- 只想快速查看硬链接时，把 `--top 5` 换成 `--links-only`，即可跳过文件内容读取。分享报告前加 `--redact` 可以隐藏项目路径和文件名。
+- 源码版可生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。
+- 只想快速查看硬链接时，把 `--top 5` 换成 `--links-only`，即可跳过文件内容读取。分享文本或 JSON 前加 `--redact` 可以隐藏项目路径和文件名。
+
+在 PowerShell 中输出中文报告。以下命令会保留同名旧文件，已有报告时请换一个文件名。
+
+~~~powershell
+$env:N27_LANG = 'zh-CN'
+node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
+  Out-File -FilePath .\n27-audit.html -Encoding utf8 -NoClobber
+~~~
 
 扫描只读，不会修改、移动或清理文件。重复内容也可能需要独立写入，不能据此删除。[审计字段与示例](../audit.md)
 
