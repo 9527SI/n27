@@ -4,6 +4,7 @@ import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkReinstall } from './check-reinstall.mjs';
 
 const source = fileURLToPath(new URL('../', import.meta.url));
 const metadata = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
@@ -48,6 +49,7 @@ try {
   const bundled = JSON.parse(readFileSync(join(installation, 'node_modules', 'pnpm', 'package.json'), 'utf8'));
   assert.equal(bundled.version, metadata.dependencies.pnpm);
   assert.equal(run(testApp, [entry, '--version']), metadata.version);
+  checkReinstall(scratch, process.execPath, [entry]);
   run(testApp, [entry, 'install', '--offline']);
   run(testApp, [entry, 'install', '--offline', '--frozen-lockfile']);
   const report = JSON.parse(run(testApp, [entry, 'audit', '--json', '--links-only', '--redact']));

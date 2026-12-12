@@ -7,6 +7,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkReinstall } from './check-reinstall.mjs';
+import { parseCommand } from '../packaging/windows-command.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on Windows.');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -17,7 +19,7 @@ const dest = join(scratch, 'Portable 示例');
 const buildRoot = join(scratch, 'Build 测试');
 const bundle = join(buildRoot, 'n27-windows-' + version);
 const setup = [join(bundle, 'setup.mjs'), '--no-path', '--dir', dest];
-const exe = join(dest, 'bin', 'n27.exe');
+const command = join(dest, 'bin', 'n27.mjs');
 
 function run(bin, args, success = true, cwd = scratch) {
   const result = spawnSync(bin, args, {
@@ -37,6 +39,12 @@ try {
   writeFileSync(config, 'unrelated');
   assert.match(run(process.execPath, [...setup.slice(0, -1), conflict], false), /unmanaged/);
   assert.equal(readFileSync(config, 'utf8'), 'unrelated');
+  const editedCommand = join(scratch, 'unmanaged');
+  mkdirSync(join(editedCommand, 'bin'), { recursive: true });
+  const unmanaged = join(editedCommand, 'bin', 'n27.mjs');
+  writeFileSync(unmanaged, '// personal file');
+  assert.match(run(process.execPath, [...setup.slice(0, -1), editedCommand], false), /unmanaged/);
+  assert.equal(readFileSync(unmanaged, 'utf8'), '// personal file');
   const inside = join(bundle, 'app', 'accidental-copy');
   assert.match(run(process.execPath, [...setup.slice(0, -1), inside], false), /outside the bundle/);
   assert(!existsSync(inside));
@@ -45,14 +53,14 @@ try {
   assert.match(run(process.execPath, [...setup.slice(0, -1), join(redirected, 'install')], false), /physical folder/);
   assert(!existsSync(join(conflict, 'install')));
   run(process.execPath, setup);
-  const launcherConfig = join(dest, 'bin', 'n27-launcher.conf');
-  const [, runtime, entry] = readFileSync(launcherConfig, 'utf8').split('\n');
-  assert.equal(runtime, process.execPath);
+  const current = () => parseCommand(readFileSync(command, 'utf8'));
+  const id = current();
+  const entry = join(dest, 'releases', id, 'bin', 'n27.mjs');
   assert(statSync(entry).isFile());
   const releases = join(dest, 'releases');
   const getVersions = () => readdirSync(releases).sort();
   const original = getVersions();
-  const ids = () => [entry, exe, launcherConfig].map(file => statSync(file, { bigint: true }).ino);
+  const ids = () => [entry, command].map(file => statSync(file, { bigint: true }).ino);
   const before = ids();
   const lock = join(dest, '.n27-setup.lock');
   writeFileSync(lock, 'busy', { flag: 'wx' });
@@ -68,27 +76,27 @@ try {
     return total + (s.isFile() ? s.size : 0);
   }, 0);
   console.log('Repeat install reused ' + bytes + ' bytes. No additional release directory.');
-  assert.equal(run(runtime, [entry, '--version']), version);
-  assert.equal(run(exe, ['--version']), version);
-  assert.match(run(exe, ['help', 'zh-CN']), /生命周期/);
+  assert.equal(run(process.execPath, [entry, '--version']), version);
+  assert.equal(run(process.execPath, [command, '--version']), version);
+  assert.match(run(process.execPath, [command, 'help', 'zh-CN']), /生命周期/);
   const project = join(scratch, 'app & demo');
   mkdirSync(join(project, 'node_modules'), { recursive: true });
   writeFileSync(join(project, 'node_modules', 'sample.txt'), 'abcd');
-  assert.equal(JSON.parse(run(exe, ['audit', '--json', project])).logicalBytes, '4');
-  assert.match(run(exe, ['bad-command'], false), /Unknown command/);
+  assert.equal(JSON.parse(run(process.execPath, [command, 'audit', '--json', project])).logicalBytes, '4');
+  assert.match(run(process.execPath, [command, 'bad-command'], false), /Unknown command/);
   writeFileSync(join(scratch, 'package.json'), '{"name":"portable-test","private":true}');
-  run(exe, ['install', '--offline']);
+  run(process.execPath, [command, 'install', '--offline']);
   const edited = join(app, 'LICENSE');
   const local = readFileSync(edited);
   local[0] ^= 1;
   writeFileSync(edited, local);
   run(process.execPath, setup);
   assert.equal(getVersions().length, 2);
-  const replacement = readFileSync(launcherConfig, 'utf8').split('\n')[2];
+  const replacement = join(releases, current(), 'bin', 'n27.mjs');
   assert.notEqual(replacement, entry);
   assert.deepEqual(readFileSync(edited), local);
   assert.deepEqual(readFileSync(join(dirname(dirname(replacement)), 'LICENSE')), readFileSync(join(root, 'LICENSE')));
-  assert.equal(run(exe, ['--version']), version);
+  assert.equal(run(process.execPath, [command, '--version']), version);
   if (['--archive', '--export'].includes(process.argv[2])) {
     const output = join(root, 'dist');
     const name = 'n27-windows-' + version;
@@ -102,9 +110,13 @@ try {
     run(tar, ['-x', '-f', relative(unpacked, zip)], true, unpacked);
     const installed = join(scratch, 'from-zip');
     run(process.execPath, [join(unpacked, name, 'setup.mjs'), '--dir', installed, '--no-path']);
-    const launcher = join(installed, 'bin', 'n27.exe');
-    assert.equal(run(launcher, ['--version']), version);
-    run(launcher, ['install', '--offline', '--frozen-lockfile']);
+    const launcher = join(installed, 'bin', 'n27.mjs');
+    assert.equal(run(process.execPath, [launcher, '--version']), version);
+    checkReinstall(scratch, process.execPath, [launcher]);
+    const direct = join(unpacked, name, 'n27.mjs');
+    assert.equal(run(process.execPath, [direct, '--version']), version);
+    checkReinstall(scratch, process.execPath, [direct]);
+    run(process.execPath, [launcher, 'install', '--offline', '--frozen-lockfile']);
     if (process.argv[2] === '--export') {
       mkdirSync(output, { recursive: true });
       copyFileSync(zip, join(output, name + '.zip'), constants.COPYFILE_EXCL);

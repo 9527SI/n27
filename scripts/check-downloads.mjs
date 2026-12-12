@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import { checkReinstall } from './check-reinstall.mjs';
 
-const [version, expected] = process.argv.slice(2);
+const [version = process.env.N27_RELEASE_VERSION, expected = process.env.N27_RELEASE_CHECKSUM] = process.argv.slice(2);
 if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) || !/^[a-f0-9]{64}$/.test(expected)) {
   throw new Error('Usage: npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS');
 }
@@ -70,6 +71,7 @@ try {
     '--no-audit', '--no-fund', './' + tgz], scratch);
   const cli = join(scratch, 'tools', 'node_modules', 'n27', 'bin', 'n27.mjs');
   assert.equal(run(process.execPath, [cli, '--version']), version);
+  if (version !== '0.1.0-alpha.3') checkReinstall(scratch, process.execPath, [cli]);
   run(process.execPath, [cli, 'install', '--offline']);
   run(process.execPath, [cli, 'install', '--offline', '--frozen-lockfile']);
   const audit = JSON.parse(run(process.execPath, [cli, 'audit', '--redact', '--json']));
@@ -84,10 +86,18 @@ try {
     run(tar, ['-x', '-f', zip], scratch);
     const portable = join(scratch, 'portable');
     run(process.execPath, [join(scratch, folder, 'setup.mjs'), '--dir', portable, '--no-path']);
-    const exe = join(portable, 'bin', 'n27.exe');
-    assert.equal(run(exe, ['--version']), version);
-    run(exe, ['install', '--offline', '--frozen-lockfile']);
-    assert.equal(JSON.parse(run(exe, ['doctor', '--redact', '--json'])).blocked, false);
+    const legacy = version === '0.1.0-alpha.3';
+    const bin = legacy ? join(portable, 'bin', 'n27.exe') : process.execPath;
+    const prefix = legacy ? [] : [join(portable, 'bin', 'n27.mjs')];
+    assert.equal(run(bin, [...prefix, '--version']), version);
+    if (!legacy) {
+      const direct = join(scratch, folder, 'n27.mjs');
+      assert.equal(run(process.execPath, [direct, '--version']), version);
+      checkReinstall(scratch, process.execPath, [direct]);
+      checkReinstall(scratch, bin, prefix);
+    }
+    run(bin, [...prefix, 'install', '--offline', '--frozen-lockfile']);
+    assert.equal(JSON.parse(run(bin, [...prefix, 'doctor', '--redact', '--json'])).blocked, false);
   }
   console.log('Verified the public release downloads and offline installation on ' + process.platform + '.');
 } finally {

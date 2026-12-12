@@ -7,6 +7,17 @@ import {
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { copyTree, sameTree } from '../../packaging/copy-tree.mjs';
+import { parseCommand, renderCommand } from '../../packaging/windows-command.mjs';
+
+test('Windows setup accepts only its own complete unedited entry point', () => {
+  const id = '0.1.0-alpha.4-A3x0b4';
+  const command = renderCommand(id);
+  assert.equal(parseCommand(command), id);
+  assert.throws(() => parseCommand(command + '// changed'), /edited/);
+  assert.throws(() => parseCommand(command.replace('import', '//')), /edited/);
+  assert.throws(() => renderCommand('../escape'), /Invalid/);
+  assert.throws(() => renderCommand("name' + code"), /Invalid/);
+});
 
 test('bundle copy preserves Unicode paths, rejects junctions and never overwrites files', t => {
   const temp = realpathSync(tmpdir());

@@ -1,15 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.4
 
 - Block automatic pnpm directory recreation on store or layout changes, including in CI. Upgrade from alpha.3 before using a different store with an existing checkout.
+- Run the Windows ZIP directly with `node n27.mjs`. The optional setup now writes a Node entry point instead of an executable and leaves PATH alone. Extract to a fresh folder when upgrading from alpha.3.
 - Find packages with multiple confirmed versions across pnpm projects and hide names, versions and paths in shared reference reports.
 - Check duplicate-byte budgets with the CLI or the read-only N27 GitHub Action.
 - Scan up to four directories concurrently, support cancellation in the audit API and add an offline throughput benchmark.
 - Reuse verified Windows application files on repeat installs and block concurrent setup in the same directory.
 - Export the read-only audit and project preflight as an ESM API with TypeScript declarations.
-- Compare immediate child projects with `audit --children` and `doctor --children` from the source checkout.
+- Compare immediate child projects with `audit --children` and `doctor --children`.
 - Exclude new migration backups from ordinary Git staging and npm package archives.
+- Verify public downloads and offline reinstalls on Linux, macOS and Windows after each preview release.
 
 ## 0.1.0-alpha.3
 

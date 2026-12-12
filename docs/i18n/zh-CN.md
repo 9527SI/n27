@@ -41,16 +41,16 @@ node bin/n27.mjs audit --top 5 ../web ../api
 > [!WARNING]
 > 在已有依赖的项目中安装请使用 **alpha.4 或更新版本**。alpha.3 在 CI 环境或关闭清理确认时，切换仓库或布局可能重建 `node_modules` 并移除其中的额外文件。下方源码版已包含保护措施。只读扫描不受影响。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-0.1.0-alpha.3.tgz)，用 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/SHA256SUMS) 核对文件摘要。在下载目录执行以下命令。安装包中已包含 pnpm。
+请在 [GitHub Releases](https://github.com/9527SI/n27/releases) 中选择 alpha.4 或更新版本，下载通用安装包和同版本的 `SHA256SUMS`，核对文件摘要后在下载目录执行以下命令。安装包中已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.3.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz
 n27 --version
 ~~~
 
-[Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-windows-0.1.0-alpha.3.zip) · [校验与局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3)
+[Windows ZIP 解压即用](../install-windows.zh-CN.md) · [校验与局部安装](../releases.md) · [发布说明](../../CHANGELOG.md)
 
-### 从源码试用下一版
+### 从源码运行
 
 在 N27 源码目录运行以下命令。演示会临时创建两个项目，第一个联网安装，第二个离线复用。两个项目都实际加载依赖并输出 `true`。
 
@@ -61,13 +61,13 @@ npm run demo
 
 ![Windows 上的两个临时项目，第二个项目离线安装时下载了零个包](../assets/n27-terminal-demo.svg)
 
-日常使用时可以在目标项目里执行 `node "<N27 源码路径>/bin/n27.mjs"`。如果全局命令名空闲，也可在源码目录执行 `npm link --ignore-scripts`，之后就能用短命令 `n27`。源码版包含下一版功能，版本号可能高于下载包。
+日常使用时可以在目标项目里执行 `node "<N27 源码路径>/bin/n27.mjs"`。如果全局命令名空闲，也可在源码目录执行 `npm link --ignore-scripts`，之后就能用短命令 `n27`。
 
 [PowerShell 分步演示](../quick-start.md) · [Windows 便携安装](../install-windows.zh-CN.md)
 
 ## 常用命令
 
-源码版还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
+从 alpha.4 起，N27 还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
 
 也可以在项目安装依赖之后加上这一步。[N27 GitHub Action](../github-action.md) 会把依赖大小、已复用字节和重复字节写入工作流摘要，无需额外安装 N27 或授予仓库写权限。先观察正常用量，再用 `max-duplicate-bytes` 设置上限。工作流参数可能出现在 GitHub 日志中，请只使用仓库内的相对路径。
 
@@ -78,9 +78,9 @@ npm run demo
 
 | 需求 | 命令 |
 | --- | --- |
-| 比较指定目录下第一层已安装的项目（源码版） | `n27 audit --children ../projects --top 5` |
+| 比较指定目录下第一层已安装的项目 | `n27 audit --children ../projects --top 5` |
 | 安装前检查目录、迁移条件和仓库所在卷 | `n27 doctor --redact ./web ./api` |
-| 限制重复内容不超过 100 MiB（源码版） | `n27 audit --max-duplicate-bytes 104857600 --redact` |
+| 限制重复内容不超过 100 MiB | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
 | 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |
@@ -88,7 +88,7 @@ npm run demo
 | 安装当前独立项目的依赖 | `n27 install` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
-| 查出确认装有多个版本的包（源码版） | `n27 refs --multiple-versions --children ./projects` |
+| 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |

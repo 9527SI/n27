@@ -1,29 +1,26 @@
-import { spawnSync } from 'node:child_process';
 import {
   closeSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync,
   realpathSync, renameSync, rmdirSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copyTree, sameTree } from './copy-tree.mjs';
+import { parseCommand, renderCommand } from './windows-command.mjs';
 
 if (process.platform !== 'win32') throw new Error('This installer is for Windows.');
 if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Node.js 22+ is required.');
 const source = fileURLToPath(new URL('./app/', import.meta.url));
-const exe = fileURLToPath(new URL('./n27-launcher.exe', import.meta.url));
 const args = process.argv.slice(2);
-let noPath = false, custom;
+let custom;
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--no-path') noPath = true;
-  else if (args[i] === '--dir' && !custom && isAbsolute(args[i + 1] ?? '')) custom = args[++i];
-  else throw new Error('Usage: node setup.mjs [--dir ABSOLUTE_PATH --no-path]');
+  if (args[i] === '--no-path') continue; // Accepted for compatibility. Setup never changes PATH.
+  if (args[i] === '--dir' && !custom && isAbsolute(args[i + 1] ?? '')) custom = args[++i];
+  else throw new Error('Usage: node setup.mjs [--dir ABSOLUTE_PATH]');
 }
-if (custom && !noPath) throw new Error('--dir requires --no-path.');
 if (!custom && !process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is unavailable.');
 const dest = resolve(custom ?? join(process.env.LOCALAPPDATA, 'N27'));
 const bin = join(dest, 'bin'), releases = join(dest, 'releases');
-const shim = join(bin, 'n27.exe'), config = join(bin, 'n27-launcher.conf');
-const magic = 'N27 managed launcher';
+const shim = join(bin, 'n27.mjs');
 const entry = join('bin', 'n27.mjs');
 const required = [entry, join('node_modules', 'pnpm', 'bin', 'pnpm.cjs')];
 const info = path => lstatSync(path, { throwIfNoEntry: false, bigint: true });
@@ -52,36 +49,31 @@ function createFolder(dir) {
   mkdirSync(dir);
 }
 
-if (/[%"!\r\n;]/.test(dest) || /[%"!\r\n]/.test(process.execPath)) {
-  throw new Error('Unsupported characters in install or Node path.');
-}
 if (!checkFolder(source) || dest === dirname(dest) || inside(dirname(source), dest) || inside(dest, source)) {
   throw new Error('Use a separate installation directory outside the bundle.');
 }
 const pkg = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
 const bundled = JSON.parse(readFileSync(join(source, 'node_modules', 'pnpm', 'package.json'), 'utf8'));
 if (pkg.name !== 'n27' || !/^[A-Za-z0-9.-]+$/.test(pkg.version) ||
-    bundled.version !== pkg.dependencies.pnpm || !info(exe)?.isFile() ||
+    bundled.version !== pkg.dependencies.pnpm ||
     required.some(file => !info(join(source, file))?.isFile())) {
   throw new Error('Invalid N27 release bundle.');
 }
 
 function inspectLauncher() {
-  const original = [info(shim), info(config)];
-  for (const s of original) {
-    if (s && (!s.isFile() || s.isSymbolicLink() || s.nlink !== 1n)) {
-      throw new Error('Invalid launcher path in ' + bin);
+  for (const name of ['n27.cmd', 'n27.exe', 'n27-launcher.conf', 'n27.bat', 'n27.ps1', 'n27.com']) {
+    if (info(join(bin, name))) {
+      throw new Error('Existing legacy or unmanaged launcher in ' + bin + '. Use a separate --dir with --no-path.');
     }
   }
-  if (!original[0] && !original[1]) return {};
-  const text = original[1] && original[1].size < 256_000n ? readFileSync(config, 'utf8') : '';
-  const lines = text.split('\n');
-  const folder = lines[2] ? dirname(dirname(lines[2])) : '';
-  if (!original[0] || lines.length !== 4 || lines[3] !== '' || lines[0] !== magic ||
-      !isAbsolute(lines[1]) || dirname(folder) !== releases || lines[2] !== join(folder, entry)) {
-    throw new Error('Not overwriting an unmanaged launcher in ' + bin);
+  const original = info(shim);
+  if (!original) return {};
+  if (!original.isFile() || original.isSymbolicLink() || original.nlink !== 1n || original.size > 256_000n) {
+    throw new Error('Invalid launcher path in ' + bin);
   }
-  return { folder, text, original };
+  const text = readFileSync(shim, 'utf8');
+  const id = parseCommand(text);
+  return { folder: join(releases, id), text, original };
 }
 
 function replacePrepared(from, to, original) {
@@ -113,43 +105,13 @@ function install() {
       if (!info(join(release, file))?.isFile()) throw new Error('Incomplete installation: ' + file);
     }
   }
-  const text = [magic, process.execPath, join(release, entry), ''].join('\n');
-  const updateExe = !sameTree(exe, shim);
-  if (!updateExe && current.text === text) return;
+  const text = renderCommand(basename(release));
+  if (current.text === text) return;
   const prepared = mkdtempSync(join(bin, '.n27-'));
-  const tempExe = join(prepared, 'n27.exe'), tempConfig = join(prepared, 'n27.conf');
-  if (updateExe) copyTree(exe, tempExe);
-  if (current.text !== text) writeFileSync(tempConfig, text, { flag: 'wx' });
-  if (updateExe) replacePrepared(tempExe, shim, current.original?.[0]);
-  if (current.text !== text) replacePrepared(tempConfig, config, current.original?.[1]);
+  const command = join(prepared, 'n27.mjs');
+  writeFileSync(command, text, { flag: 'wx' });
+  replacePrepared(command, shim, current.original);
   rmdirSync(prepared);
-}
-
-function addToPath() {
-  const system = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
-  const conflicts = spawnSync(join(system, 'where.exe'), ['n27'], { encoding: 'utf8', windowsHide: true });
-  if (![0, 1].includes(conflicts.status) || (conflicts.status === 0 &&
-      conflicts.stdout.split(/\r?\n/).filter(Boolean).some(x => x.toLowerCase() !== shim.toLowerCase()))) {
-    console.error('Cannot confirm a free n27 command. User PATH was not changed. Use the full path below.');
-    return;
-  }
-  const script = "$ErrorActionPreference='Stop'; $p=$env:N27_INSTALL_BIN; " +
-    "$s=[Environment]::GetEnvironmentVariable('Path','User'); " +
-    "if (($s -split ';') -notcontains $p) { " +
-    "$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment'); " +
-    "if ($k) { try { $raw=$k.GetValue('Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) } finally { $k.Dispose() }; " +
-    "if ([string]$raw -cne [string]$s -or $raw -match '%') { exit 2 } }; " +
-    "if ($s -and !$s.EndsWith(';')) { $s+=';' }; " +
-    "[Environment]::SetEnvironmentVariable('Path', ($s+$p), 'User') }";
-  const powerShell = join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const run = spawnSync(powerShell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
-    { env: { ...process.env, N27_INSTALL_BIN: bin }, stdio: 'inherit' });
-  if (run.status === 2) {
-    console.error('Preserved the existing user PATH with variable references. Use the full path below.');
-    return;
-  }
-  if (run.error || run.status !== 0) throw new Error('N27 files saved but PATH update failed: ' + shim);
-  console.log('Open a new terminal, then run: n27 --version');
 }
 
 createFolder(dest);
@@ -164,10 +126,9 @@ try {
   const original = fstatSync(lock, { bigint: true });
   try {
     install();
-    if (!noPath) addToPath();
   } finally {
     const now = info(marker);
     if (now && original.dev === now.dev && original.ino === now.ino) unlinkSync(marker);
   }
 } finally { closeSync(lock); }
-console.log('Launcher: ' + shim);
+console.log('Run: node "' + shim + '" --version');

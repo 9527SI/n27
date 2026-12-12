@@ -8,23 +8,23 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.3.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.3.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.3.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.4.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0-alpha.4.tgz` |
+| Linux | `sha256sum n27-0.1.0-alpha.4.tgz` |
 
-For a portable Windows install, verify the ZIP instead and follow the [Windows guide](install-windows.zh-CN.md).
+For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
 ## Try the package without changing global commands
 
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.3.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.4.tgz
 node ./tools/node_modules/n27/bin/n27.mjs --version
 node ./tools/node_modules/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.3.tgz`.
+Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz`.
 
 ## Maintainer checks
 
@@ -32,7 +32,8 @@ Change the last two paths to your own installed projects. To use a global comman
 - Run `npm test`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
 - Run **Preview release** manually on the intended commit for a rehearsal. It calls the CI matrix and uploads the verified npm and Windows packages as short-lived workflow artifacts. A manual run cannot publish a release.
 - Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. The publish job checks both artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
-- Copy the version and the GitHub asset digest for `SHA256SUMS` into the [download checks](../.github/workflows/downloads.yml). This triggers public downloads, digest verification and offline installation on all three operating systems. The check also runs locally via `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS`.
+- After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](../.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
+- Confirm the release page shows the expected checksum digest. Update the fallback version and digest in the download workflow for later manual checks. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
 - Check the published files before announcing a preview. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)

@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · **Русский**
 
-[**Предварительная версия на GitHub 0.1.0-alpha.3**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [SHA-256](../releases.md#verify-a-download)
+[**Предварительная версия на GitHub 0.1.0-alpha.4**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
 
 # Что такое N27?
 

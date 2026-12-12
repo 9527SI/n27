@@ -2,6 +2,14 @@ name: Verify published downloads
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      checksum:
+        required: true
+        type: string
   push:
     branches: [main]
     paths:
@@ -29,4 +37,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Download public packages, verify the pinned checksum file and install offline
-        run: npm run test:downloads -- 0.1.0-alpha.3 b15ce0071685d0fb93b81da9e0b62e1815c7197b58d163db7e5c8a1d1c34d657
+        env:
+          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.3' }}
+          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'b15ce0071685d0fb93b81da9e0b62e1815c7197b58d163db7e5c8a1d1c34d657' }}
+        run: npm run test:downloads

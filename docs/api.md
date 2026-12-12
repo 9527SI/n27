@@ -1,6 +1,6 @@
 # Node.js API
 
-The source build exports two read-only functions for ESM consumers. These exports are available on `main` for the next preview. The `0.1.0-alpha.3` download provides the CLI only.
+Starting with `0.1.0-alpha.4`, N27 exports two read-only functions for ESM consumers. Older downloads provide the CLI only.
 
 For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. For an application consuming a package built from current source, import from `n27`. Node.js 22 or newer is required.
 
