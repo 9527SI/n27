@@ -11,13 +11,19 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.11.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.11.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.11.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.12.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0-alpha.12.tgz` |
+| Linux | `sha256sum n27-0.1.0-alpha.12.tgz` |
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
 The tag includes the Inspect digest. For archives, use the [complete checksum table on the default branch](https://github.com/9527SI/n27/blob/main/docs/releases.md#verify-a-download) once public downloads have passed verification.
+
+### [0.1.0-alpha.12](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.12/n27-inspect-0.1.0-alpha.12.mjs) | `c4ff18f566e987179c5547e96cc25ea4f069e0320fb3b166d04aabe53ebdcee3` |
 
 ### [0.1.0-alpha.11](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.11)
 
@@ -97,13 +103,13 @@ Keep the verified download and the checksum file from the same release together.
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.11.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.12.tgz
 node ./tools/node_modules/n27/bin/n27.mjs --version
 node ./tools/node_modules/n27/bin/n27.mjs demo
 node ./tools/node_modules/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.11.tgz`.
+Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.12.tgz`.
 
 ## Maintainer checks
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.12
 
 - Let the optional Windows installer reuse a verified pnpm engine across application versions. Preserve previous installations, check file contents and avoid copying the engine when only the app changes.
 
