@@ -127,6 +127,24 @@ test('Windows short names cannot turn protected folders into a store or a writab
   assert.doesNotMatch(JSON.stringify(report), /private|n27-preflight|~[0-9]/i);
   assert.throws(() => checkStandalone(saved, {}), { code: 'N27_MIGRATION_BACKUP' });
   assert.deepEqual(snapshot(), before);
+
+  // An absolute virtual-store path can use the same spelling as the selected
+  // project. Check it as text, even when no virtual store exists yet.
+  const metadata = join(modules, '.modules.yaml');
+  const included = { dependencies: true, devDependencies: true, optionalDependencies: true };
+  for (const [chosen, alias] of [[short, app], [app, short]]) {
+    const config = { layoutVersion: 5, storeDir: join(store, 'v10'), nodeLinker: 'isolated', included };
+    const inspect = virtualStoreDir => {
+      writeFileSync(metadata, JSON.stringify({ ...config, virtualStoreDir }));
+      const result = doctor([chosen, alias], { store, redact: true });
+      assert.equal(result.projects.length, 1);
+      return result.projects[0];
+    };
+    assert.equal(inspect(join(chosen, 'node_modules', '.pnpm')).status, 'ready');
+    assert.equal(inspect(join(chosen, 'unexpected')).findings[0].code, 'layout-mismatch');
+  }
+  assert(!existsSync(store));
+  assert(!existsSync(join(modules, '.pnpm')));
 });
 
 test('stores cannot enter other dependencies, Git data, backups or linked versioned store subtrees', t => {

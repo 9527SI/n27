@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { checkStandalone, info, lockfiles, physicalPath, readManifest } from './project.mjs';
 import { inspectLayout, productionLockMessage, optionalLockMessage } from './layout.mjs';
@@ -76,9 +76,12 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
   for (const input of inputs) {
     let path = resolve(input), volume = null, scan;
     try {
-      path = physicalPath(path);
-      if (seen.has(path)) continue;
-      seen.add(path);
+      // Keep the spelling pnpm sees for string comparisons with its layout
+      // record. Only the deduplication key needs to expand Windows 8.3 names.
+      path = realpathSync(path);
+      const key = process.platform === 'win32' ? physicalPath(path) : path;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const entry = statSync(path, { bigint: true });
       if (!entry.isDirectory()) throw new Error();
       if (!volumes.has(entry.dev)) volumes.set(entry.dev, 'volume-' + (volumes.size + 1));
