@@ -12,6 +12,18 @@ This creates 512 synthetic packages in each of three temporary projects. For eac
 
 Each mode runs three times, rotating the starting mode. JSON output includes individual times, median milliseconds and paths per second. Fixture creation and cleanup are outside the timings. Use a hard-link-capable local volume and compare results on the same machine. Caching and antivirus scanning can affect timings. Omit the count for 256 packages or pass a number from 1 to 2,048.
 
+### Report size for an agent
+
+Run `npm run bench:scan` on a local volume that supports hard links. The offline fixture creates 500 temporary projects with one 4 KiB dependency file each. The first 250 share a file ID. Each of the other 250 holds a separate copy. The benchmark checks the same totals with and without [`--summary`](audit.md#summarize-a-large-folder).
+
+| JSON report | All project rows | Summary |
+| --- | ---: | ---: |
+| Discovery | 57,699 B | 536 B |
+| File IDs | 191,430 B | 1,017 B |
+| Duplicate contents | 191,438 B | 1,025 B |
+
+Measured on Windows with Node.js 26.13.0 using two-space JSON indentation and the final newline. The table measures output size. Scan coverage and file reads stay the same. The content comparison found 1,024,000 bytes of separate copies in both reports.
+
 ### Large files of equal size
 
 ~~~sh

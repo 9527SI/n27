@@ -5,7 +5,7 @@ import { audit } from '../audit/index.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME] [--top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME] [--summary | --top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const bounds = new Map([
   ['--top', ['top', undefined, 100]],
@@ -14,7 +14,7 @@ const bounds = new Map([
   ['--max-projects', ['projects', 500, 5000]],
   ['--max-dirs', ['directories', 100000, 1000000]],
 ]);
-const switches = new Set(['--volume', '--measure', '--duplicates', '--paths', '--progress', '--json']);
+const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json']);
 const ignore = new Set(['node_modules', 'vendor', 'coverage', 'dist', 'build', 'out', 'target',
   'bower_components', 'appdata', '$recycle.bin', 'system volume information']);
 const system = new Set(['windows', 'windows.old', 'program files', 'program files (x86)', 'programdata',
@@ -46,6 +46,9 @@ export function parseScanArgs(args) {
     else throw new Error('Usage: ' + scanUsage);
   }
   if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
+  if (options.summary && (options.paths || options.top || options.topCopies)) {
+    throw new Error('Use --summary without --paths, --top or --top-copies.');
+  }
   if (options.package && !options.measure && !options.duplicates) throw new Error('--package requires --measure or --duplicates.');
   if (options.top && !options.measure && !options.duplicates) throw new Error('--top requires --measure or --duplicates.');
   if (options.topCopies && (!options.duplicates || options.top)) {
@@ -81,6 +84,21 @@ function projectAt(path, device) {
   const lockfile = managers.size > 1 ? 'mixed' : managers.values().next().value ?? 'none';
   if (lockfile === 'none' || lockfile === 'mixed' || info(join(path, 'pnpm-workspace.yaml')) || info(join(path, '.n27-migration.lock'))) review = true;
   return { modules, lockfile, review, state: installed ? 'installed' : modules ? 'skipped' : 'missing' };
+}
+
+// Count flags after measurement so that unreadable dependencies are included.
+// Lockfile labels are fixed by projectAt, independent of any manifest data.
+function summarize(report) {
+  const lockfiles = { npm: 0, pnpm: 0, yarn: 0, bun: 0, mixed: 0, none: 0 };
+  let missing = 0, review = 0;
+  for (const row of report.projects) {
+    lockfiles[row.lockfile]++;
+    if (row.state === 'missing') missing++;
+    if (row.review) review++;
+  }
+  const discovered = report.projects.length;
+  report.summary = { discovered, missing, skippedInstalls: discovered - report.installed - missing, review, lockfiles };
+  report.projects = [];
 }
 
 // Rank only after auditing the full selection. Removing a project before
@@ -238,18 +256,24 @@ export async function scanProjects(options, { signal, progress } = {}) {
       }
     }
   }
+  if (options.summary) summarize(report);
   if (options.top || options.topCopies) rank(report, options.top ?? options.topCopies, Boolean(options.topCopies));
   if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   return report;
 }
 
 function format(report) {
-  const { projects, totals, skipped, ranking } = report;
+  const { projects, totals, skipped, ranking, summary } = report;
   const lines = ['N27 read-only project scan · ' + report.mode,
-    (ranking?.discovered ?? projects.length) + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
+    (summary?.discovered ?? ranking?.discovered ?? projects.length) + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
   if (report.partial) lines.push('Partial scan. Check skipped entries, access and limits or select a smaller folder.');
+  if (summary) {
+    lines.push('Missing installs: ' + summary.missing + ' · skipped installs: ' + summary.skippedInstalls +
+      ' · flagged for review: ' + summary.review,
+      'Lockfiles: ' + Object.entries(summary.lockfiles).map(([name, count]) => name + ' ' + count).join(', '));
+  }
   const filtered = report.matchedProjects !== undefined;
   if (filtered) lines.push('Package filter: ' + (totals?.matchedFolders ?? 0) + ' physical folders in ' +
     report.matchedProjects + ' projects. Sizes cover matching files only.');

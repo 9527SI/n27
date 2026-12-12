@@ -112,4 +112,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.15` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.16` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

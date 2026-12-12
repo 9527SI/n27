@@ -1,6 +1,6 @@
 {
   "name": "n27",
-  "version": "0.1.0-alpha.15",
+  "version": "0.1.0-alpha.16",
   "publishConfig": {
     "access": "public",
     "tag": "alpha",
@@ -32,6 +32,7 @@
     "smoke": "node scripts/smoke.mjs",
     "bench": "node bench/install.mjs",
     "bench:lookup": "node bench/lookup.mjs",
+    "bench:scan": "node bench/scan.mjs",
     "bench:audit": "node bench/audit.mjs",
     "bench:large": "node bench/audit-large.mjs",
     "bench:sharing": "node bench/sharing.mjs",

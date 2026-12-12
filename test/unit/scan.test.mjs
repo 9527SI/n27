@@ -72,6 +72,64 @@ test('discovery is bounded, skips hidden and generated trees, and never reads th
   }
 });
 
+test('summary counts every project and lockfile type without listing paths or identifiers', t => {
+  const { parent, add, run } = fixture(t);
+  const installations = [
+    ['package-lock.json', 'npm-shrinkwrap.json'], ['pnpm-lock.yaml'], ['yarn.lock'],
+    ['bun.lock', 'bun.lockb'], ['yarn.lock', 'package-lock.json'], [],
+  ];
+  for (const [i, names] of installations.entries()) {
+    const { dir, modules } = add('private-' + i, i < 4);
+    for (const name of names) writeFileSync(join(dir, name), '{}');
+    if (i === 4) writeFileSync(modules, 'ineligible');
+    if (i >= 4) continue;
+    mkdirSync(join(modules, 'secret'));
+    writeFileSync(join(modules, 'secret', 'source'), 'same');
+    writeFileSync(join(modules, 'different'), String(i));
+  }
+  for (const args of [[], ['--measure'], ['--duplicates', '--package', 'secret']]) {
+    const full = JSON.parse(run(parent, ...args, '--json').stdout);
+    const r = run(parent, ...args, '--summary', '--json', '--progress');
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /project-\d/);
+    const data = JSON.parse(r.stdout);
+    assert.deepEqual(data, { ...full, projects: [], summary: {
+      discovered: 6, missing: 1, skippedInstalls: 1, review: 2,
+      lockfiles: { npm: 1, pnpm: 1, yarn: 1, bun: 1, mixed: 1, none: 1 },
+    } });
+    assert.equal(data.installed, 4);
+  }
+  const plain = run(parent, '--summary', '--duplicates', '--package', 'secret');
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.match(plain.stdout, /6 projects · 4 installed/);
+  assert.match(plain.stdout, /Missing installs: 1 · skipped installs: 1 · flagged for review: 2/);
+  assert.match(plain.stdout, /4 physical folders in 4 projects/);
+  assert.match(plain.stdout, /Separate equal-content bytes: 12 B/);
+  assert.doesNotMatch(plain.stdout, /project-\d/);
+});
+
+test('summary preserves partial exit status and handles empty selections', t => {
+  const { parent, add, run } = fixture(t);
+  add('a', false);
+  add('b', false);
+  const limited = run(parent, '--summary', '--max-projects', '1', '--json');
+  assert.equal(limited.status, 2);
+  const result = JSON.parse(limited.stdout);
+  assert.equal(result.partial, true);
+  assert.equal(result.stoppedBy, 'projects');
+  assert.equal(result.summary.discovered, 1);
+  assert.equal(result.summary.review, 1);
+  const empty = join(parent, 'empty');
+  mkdirSync(empty);
+  const zero = JSON.parse(run(empty, '--summary', '--measure', '--json').stdout);
+  assert.equal(zero.partial, false);
+  assert.equal(zero.summary.discovered, 0);
+  assert.equal(zero.totals, undefined);
+  for (const opts of [['--paths'], ['--summary'], ['--top', '1'], ['--top-copies', '1']]) {
+    assert.throws(() => parseScanArgs([parent, '--summary', '--duplicates', ...opts]), /--summary/);
+  }
+});
+
 test('metadata-only and duplicate scans distinguish shared file IDs from separate copies', async t => {
   const { parent, add, run } = fixture(t);
   const a = add('private app'), b = add('private nested/b');
@@ -442,6 +500,10 @@ test('inaccessible dependencies yield partial scans without relaxing explicit au
     assert.equal(top.ranking.assignedBytes, '4');
     assert.equal(top.ranking.review, 1);
     assert.deepEqual(top.projects.map(p => p.id), ['project-2']);
+    const summary = await scan('--duplicates', '--summary');
+    assert.equal(summary.summary.review, 1);
+    assert.equal(summary.partial, true);
+    assert.deepEqual(summary.totals, full.totals);
     await assert.rejects(audit([a.dir]), /private access error/);
     code = 'EIO';
     await assert.rejects(scan('--measure'), { code: 'EIO' });

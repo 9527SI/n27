@@ -112,4 +112,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.15` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.16` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

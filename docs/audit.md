@@ -323,7 +323,7 @@ n27 scan ./projects --duplicates --max-depth 4 --json
 - `onlyHereBytes` counts file lengths seen in just one selected project. Other links may exist outside the selection. Shared IDs count once in `totals.uniqueFileBytes`. Neither that number nor `sameVolumeDuplicateBytes` predicts how much deleting anything would free.
 - From alpha.14, [check for outside links by project](#which-files-still-have-links-elsewhere) in `onlyHereLinks` before ranking the results. The text report shows exact bytes and readable units.
 - From alpha.14, `n27 scan ./projects --measure --top 10` shows up to ten installed projects. Use `--top N` (1–100) with either measurement mode. It ranks by `onlyHereLinks.withinScanBytes`, then by `uniqueFileBytes`, largest first. Ties keep discovery order. Files with external or unknown links add nothing to the first score. The total includes every measured project, even those outside the list.
-- In JSON, `ranking.discovered` includes projects without an installed tree. `ranking.omitted` counts all hidden rows and `ranking.review` counts review flags across the inventory. The IDs stay in discovery order even in a ranked list. Omit both ranking options to see every row. Use `--max-projects` to bound discovery work. A display limit alone never makes a scan partial.
+- In JSON, `ranking.discovered` includes projects without an installed tree. `ranking.omitted` counts all hidden rows and `ranking.review` counts review flags across the inventory. The IDs stay in discovery order even in a ranked list. Omit both ranking options and `--summary` to see every row. Use `--max-projects` to bound discovery work. A display limit alone never makes a scan partial.
 - `review` flags issues visible from metadata, including missing or mixed lockfiles, migration markers and linked dependency roots. A false value cannot prove that the project is standalone, safe to modify or reproducible. The scan finds package folders, including possible workspace members.
 - Paths are hidden unless you request `--paths` for a local review. This reveals paths relative to the chosen root. Project numbers describe the current result only. Recheck the path, lockfile, local changes and backup before taking any action. Keep names, paths and logs out of shared reports.
 - The search skips directory links, hidden folders starting with a dot, dependency and common output folders, system locations and other devices. For example, `node_modules`, `vendor`, `dist`, `build`, `coverage`, `out`, `target` and `AppData` are excluded during discovery. A volume scan also skips common system roots. Choose a specific project parent if its name would be skipped.
@@ -334,6 +334,21 @@ n27 scan ./projects --duplicates --max-depth 4 --json
 Only scan a whole volume when you intend to include it. Use a literal root and the separate `--volume` flag, for example `n27 scan D:\ --volume --progress` on Windows or `n27 scan / --volume --progress` on macOS or Linux. This can take a long time. Select other mounted filesystems separately by their physical mount directory. Pause concurrent file changes. Do not elevate permissions to enter restricted locations.
 
 For a specific project, use [audit](#measure-one-package) to identify large dependencies and [doctor](migration.md#check-before-installing) to review install constraints. No scan result authorizes deletion. Keep development tools in the working tree and try an [offline runtime](migration.md#prepare-an-offline-runtime) in a new directory when you need a smaller deployment.
+
+### Summarize a large folder
+
+From alpha.16, add `--summary` to keep the report short when scanning many projects or using an agent.
+
+~~~sh
+n27 scan ./projects --summary --json
+n27 scan ./projects --measure --summary --json
+n27 scan ./projects --duplicates --package typescript --summary --json
+~~~
+
+- The JSON report leaves `projects` empty. Use `summary.discovered` for the number of projects found. It equals `installed` + `summary.missing` + `summary.skippedInstalls`. A missing dependency folder differs from an entry such as a link that N27 declines to measure.
+- `summary.lockfiles` counts each project once by the lockfile names found. Multiple names for a single manager count once. Projects with more than one manager count as `mixed`. `none` means no known lockfile was found.
+- `summary.review` counts projects flagged for review, including access issues found during measurement. Inspect `partial`, `skipped` and the exit code even if that count is zero.
+- The scan does the same work. Project counts cover the full inventory, even with a package filter. Use `matchedProjects` and `totals` for the filtered measurements. To list projects, run again without `--summary` before adding `--paths`, `--top` or `--top-copies`.
 
 ### Find one package across projects
 

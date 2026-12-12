@@ -68,6 +68,8 @@ n27 scan ./work --duplicates --progress --json
 
 ## 哪些空间值得整理
 
+项目多时，先让助手给出汇总。从 alpha.16 起，运行 [`n27 scan ./work --measure --summary --json`](../audit.md#summarize-a-large-folder) 可保留总量，省去逐项目明细。查看 `summary.discovered`（项目总数）、`installed`（已安装数量）、`summary.review`（需复查数量）和 `partial`（结果是否不完整）。此时 `projects` 固定为空数组。如只需清点项目，去掉 `--measure` 即可。
+
 从 alpha.14 起，可让助手先列出最值得核查的十个项目。运行 `n27 scan ./work --measure --top 10 --json`，按所有硬链接都在本项目内的文件总大小排序。汇总仍然包含全部测量结果。请同时查看 `partial` 和 `ranking.review`，排名靠前不代表可以删除。
 
 从 alpha.15 起，想单独检查 TypeScript，可让助手运行 [`n27 scan ./work --measure --package typescript --json`](../audit.md#find-one-package-across-projects)。`matchedProjects` 表示匹配的项目数，`totals.matchedFolders` 统计实际目录数，`totals.sharedAcrossProjects.bytes` 统计跨项目共享的文件字节数。一个项目可能有多个版本。工作区依赖也可能只有链接。需要比对副本时，可将 `--measure` 换成 `--duplicates`，再按需添加 `--top-copies 10`。
