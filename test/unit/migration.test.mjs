@@ -165,3 +165,33 @@ test('ambiguous or invalid manager fields require review before an npm migration
     assert.deepEqual(readdirSync(x.d), files);
   }
 });
+
+test('migration does not adopt a dependency directory created by another writer during import', t => {
+  const x = fixture(t);
+  assert.throws(() => migrateNpm(x.plan, '10.34.10', ([cmd]) => {
+    assert.equal(cmd, 'import');
+    writeFileSync(join(x.d, 'pnpm-lock.yaml'), 'lock');
+    mkdirSync(x.modules);
+    writeFileSync(join(x.modules, 'other'), 'preserve');
+    return 0;
+  }), /Unexpected dependency directory.*rollback incomplete/);
+  assert.equal(readFileSync(join(x.modules, 'other'), 'utf8'), 'preserve');
+  const backup = readdirSync(x.d).find(name => name.startsWith('.n27-migration-'));
+  assert.equal(readFileSync(join(x.d, backup, 'node_modules', 'original-marker'), 'utf8'), 'keep');
+  assert(existsSync(join(x.d, '.n27-migration.lock')));
+});
+
+test('an npm lock edit during import prevents the second engine call and preserves the edit', t => {
+  const x = fixture(t), calls = [];
+  assert.throws(() => migrateNpm(x.plan, '10.34.10', ([cmd]) => {
+    calls.push(cmd);
+    writeFileSync(join(x.d, 'pnpm-lock.yaml'), 'lock');
+    writeFileSync(x.lock, 'concurrent edit');
+    return 0;
+  }), /Project changed.*rollback incomplete/);
+  assert.deepEqual(calls, ['import']);
+  assert.equal(readFileSync(x.lock, 'utf8'), 'concurrent edit');
+  assert.equal(readFileSync(x.manifest, 'utf8'), x.original);
+  assert.equal(readFileSync(join(x.modules, 'original-marker'), 'utf8'), 'keep');
+  assert(existsSync(join(x.d, '.n27-migration.lock')));
+});

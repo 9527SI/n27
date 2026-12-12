@@ -16,8 +16,7 @@ function fileError(message, path) {
   return Object.assign(new Error(message + ': ' + path), { path });
 }
 
-export function regular(path) {
-  const s = info(path);
+export function regular(path, s = info(path)) {
   if (!s?.isFile() || s.isSymbolicLink() || s.nlink !== 1n) {
     throw fileError('Expected an unlinked regular file', path);
   }
@@ -106,12 +105,13 @@ export function localDirectory(path) {
   return s;
 }
 
-export function lockfiles(root) {
+export function lockfiles(root, capture) {
   const present = name => {
     const path = join(root, name);
-    if (!info(path)) return false;
-    regular(path);
-    return true;
+    const stat = info(path);
+    if (stat) regular(path, stat);
+    capture?.(path, stat);
+    return Boolean(stat);
   };
   return {
     hasPnpmLock: present('pnpm-lock.yaml'),

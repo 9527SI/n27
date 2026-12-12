@@ -1,10 +1,11 @@
 import { closeSync, fstatSync, openSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { info, sameEntry } from './project.mjs';
+import { info, localDirectory, sameEntry } from './project.mjs';
 
 // All mutations share one exclusive marker, including recovery after interruption.
 // Only the process that created it may release it.
 export function withProjectLock(root, operation) {
+  const directory = localDirectory(root);
   const marker = join(root, '.n27-migration.lock');
   let fd;
   try { fd = openSync(marker, 'wx', 0o600); }
@@ -17,9 +18,20 @@ export function withProjectLock(root, operation) {
   let retain = false;
   try {
     const original = fstatSync(fd, { bigint: true });
-    try { return operation(() => { retain = true; }); }
-    finally {
-      if (!retain && sameEntry(original, info(marker))) unlinkSync(marker);
+    function ownsMarker() {
+      if (!sameEntry(directory, info(root))) return false;
+      const entry = info(marker);
+      return sameEntry(original, entry) && entry.isFile() && entry.nlink === 1n && entry.size === 0n &&
+        entry.mtimeNs === original.mtimeNs && entry.ctimeNs === original.ctimeNs;
+    }
+    function verifyMarker() {
+      if (!ownsMarker()) throw new Error('Project or N27 operation marker changed. Stop other writers and inspect the project.');
+    }
+    try {
+      verifyMarker();
+      return operation(() => { retain = true; }, verifyMarker);
+    } finally {
+      if (!retain && ownsMarker()) unlinkSync(marker);
     }
   } finally { closeSync(fd); }
 }

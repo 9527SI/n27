@@ -80,10 +80,11 @@ function prepareRuntime(root, input) {
         throw new Error('Runtime directory changed.');
       }
     };
-    withProjectLock(target.path, retain => {
+    withProjectLock(target.path, (retain, verifyMarker) => {
       try {
         const files = new Map([['.gitignore', Buffer.from('*\n')], ['.npmignore', Buffer.from('*\n')], ...source.files]);
         const verifyInputs = () => {
+          verifyMarker();
           verify();
           source.verify();
           target.verify(store, method, created);
@@ -94,6 +95,7 @@ function prepareRuntime(root, input) {
           }
         };
         for (const [name, data] of files) {
+          verifyMarker();
           verify();
           writeFileSync(join(target.path, name), data, { flag: 'wx', mode: 0o600 });
         }
@@ -103,6 +105,7 @@ function prepareRuntime(root, input) {
           throw new Error('Unexpected runtime files.');
         }
         scratch.verify();
+        verifyMarker();
         install(target.path, store, env, method, selection);
         verifyInputs();
         verifyDirectPackages(target.path, source.pkg, store, selection);

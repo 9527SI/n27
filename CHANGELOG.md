@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recheck the manifest, lockfiles, project settings, dependency layout and operation marker before writing. Stop npm migration if inputs change while copying the backup. Preserve another writer's edits to an operation marker.
+
 - Check required direct pnpm dependencies with `doctor --installed`. Diagnose missing links, unexpected targets, mismatched version pins and invalid manifests without running package code or reading external link targets.
 
 ## 0.1.0-alpha.11

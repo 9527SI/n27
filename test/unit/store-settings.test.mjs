@@ -135,3 +135,93 @@ test('import and migration stop before moving npm files or creating a backup if 
   assert.equal(read('package.json'), pkg);
   assert(existsSync(join(app, 'pnpm-lock.yaml')));
 });
+
+// Inject the edit in a child process at an exact boundary so the regression
+// does not depend on scheduler timing. No package manager may write afterwards.
+async function interruptWrite() {
+  const { default: child } = await import('node:child_process');
+  const { default: fs } = await import('node:fs');
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { pathToFileURL } = await import('node:url');
+  const { main } = await import(new URL('../src/cli/main.mjs', pathToFileURL(process.argv[1])));
+  const [, , when, name, ...args] = process.argv;
+  const spawn = child.spawnSync;
+  const write = fs.writeFileSync;
+  function change() {
+    if (name === 'node_modules') {
+      fs.renameSync(name, 'original');
+      fs.mkdirSync(name);
+      write('node_modules/edited', 'preserve');
+    } else {
+      if (fs.existsSync(name)) fs.renameSync(name, 'original');
+      write(name, name === 'package.json' ? '{"workspaces":["packages/*"]}' : 'private-sentinel');
+    }
+  }
+  child.spawnSync = (bin, flags, options) => {
+    if (flags[1] !== 'store') throw new Error('Unexpected engine write');
+    const result = spawn(bin, flags, options);
+    if (when === 'lookup') change();
+    return result;
+  };
+  fs.writeFileSync = (path, ...options) => {
+    write(path, ...options);
+    if (when === 'backup' && String(path).endsWith('recovery.txt')) change();
+  };
+  syncBuiltinESMExports();
+  try { await main(args); }
+  catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
+}
+
+function interrupt({ app, env }, when, name, ...args) {
+  const script = '(' + interruptWrite.toString() + ')()';
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script, cli, when, name, ...args], {
+    cwd: app, env, windowsHide: true, encoding: 'utf8', timeout: 45000,
+  });
+  if (result.error) throw result.error;
+  rejected(result, /Project changed|operation marker changed|pnpm workspace/);
+}
+
+test('recheck inputs after the store lookup before install, add, import or lock', t => {
+  for (const [name, ...args] of [
+    ['package.json', 'install', '--offline'],
+    ['pnpm-lock.yaml', 'install', '--frozen-lockfile', '--offline'],
+    ['yarn.lock', 'add', '--offline', 'file:./local'],
+    ['.npmrc', 'import'],
+    ['.n27-migration.lock', 'lock', '--offline'],
+    ['pnpm-workspace.yaml', 'install', '--offline'],
+  ]) {
+    const x = setup(t);
+    if (args[0] === 'import') x.write('package-lock.json', '{"lockfileVersion":3}');
+    if (name === 'pnpm-lock.yaml') x.write(name, 'lockfileVersion: 9.0');
+    interrupt(x, 'lookup', name, ...args);
+    assert.equal(x.read(name), name === 'package.json' ? '{"workspaces":["packages/*"]}' : 'private-sentinel');
+    assert.equal(existsSync(join(x.app, '.n27-migration.lock')), name === '.n27-migration.lock');
+    assert.equal(existsSync(join(x.app, 'pnpm-lock.yaml')), name === 'pnpm-lock.yaml');
+    assert(!existsSync(join(x.app, 'node_modules')));
+  }
+});
+
+test('changes during backup stop migration before moving dependencies or replacing the manifest', t => {
+  for (const name of ['node_modules', 'pnpm-lock.yaml', 'package-lock.json', 'package.json']) {
+    const x = setup(t);
+    const pkg = x.read('package.json');
+    const lock = '{"lockfileVersion":3}';
+    x.write('package-lock.json', lock);
+    mkdirSync(join(x.app, 'node_modules'));
+    x.write('node_modules/keep', 'preserve');
+    interrupt(x, 'backup', name, 'install', '--migrate');
+    assert.equal(x.read(name === 'node_modules' ? 'original/keep' : 'node_modules/keep'), 'preserve');
+    if (name === 'node_modules') assert.equal(x.read('node_modules/edited'), 'preserve');
+    if (name === 'pnpm-lock.yaml') assert.equal(x.read(name), 'private-sentinel');
+    assert.equal(x.read('package.json'), name === 'package.json' ? '{"workspaces":["packages/*"]}' : pkg);
+    assert.equal(x.read('package-lock.json'), name === 'package-lock.json' ? 'private-sentinel' : lock);
+    const [backup] = readdirSync(x.app).filter(item => item.startsWith('.n27-migration-'));
+    assert.equal(x.read(join(backup, 'package.json')), pkg);
+    assert.equal(x.read(join(backup, 'npm-lock.original')), lock);
+    assert(!existsSync(join(x.app, backup, 'node_modules')));
+    assert(!existsSync(join(x.app, '.n27-migration.lock')));
+  }
+});

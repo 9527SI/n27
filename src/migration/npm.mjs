@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { closeSync, fsyncSync, mkdtempSync, openSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { writeInputs } from '../engine/write-guard.mjs';
 import { prepareWrite } from '../engine/pnpm.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { info, localDirectory, manifestLimit, readChunks, regular, sameContents, sameEntry } from '../project.mjs';
@@ -25,8 +26,9 @@ function lockDigest(path, stat, destination) {
 
 export function migrationPlan(root) {
   const plan = migrationLayout(root);
+  const inputs = writeInputs(plan.directory, plan);
   checkLocalPackages(plan.directory, plan.pkg, []);
-  return { ...plan, lockSha256: lockDigest(plan.lock, plan.lockStat) };
+  return { ...plan, inputs, lockSha256: lockDigest(plan.lock, plan.lockStat) };
 }
 
 export async function askMigration(plan, explicit, io = {}) {
@@ -52,6 +54,7 @@ function revalidate(plan) {
       ((plan.moduleStat || next.moduleStat) && !sameEntry(plan.moduleStat, next.moduleStat))) {
     throw new Error('Project changed after the migration prompt. No dependency files were modified.');
   }
+  plan.inputs.verify();
   return next;
 }
 
@@ -87,7 +90,7 @@ function pinManager({ pkg, current, managerRange }, version) {
 }
 
 export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
-  return withProjectLock(plan.directory, retainMarker => {
+  return withProjectLock(plan.directory, (retainMarker, verifyMarker) => {
     const approved = revalidate(plan);
     const run = engine ?? prepareWrite(approved.directory, importMethod).run;
     // Resolving an implicit store involves another process. Recheck the
@@ -97,14 +100,24 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
     const replacement = pinManager(approved, pnpmVersion);
     if (BigInt(replacement.length) > manifestLimit) throw new Error('Updated package.json would exceed 8 MiB.');
     const pnpmLock = join(directory, 'pnpm-lock.yaml');
+    verifyMarker();
     const backup = mkdtempSync(join(directory, '.n27-migration-'));
-    const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600, flush: true });
+    const created = localDirectory(backup);
+    function verifyBackup() {
+      verifyMarker();
+      if (!sameEntry(created, localDirectory(backup))) throw new Error('Migration backup directory changed.');
+    }
+    function save(name, data) {
+      verifyBackup();
+      writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600, flush: true });
+    }
     // Protect the backup even when the project has no ignore rules of its own.
     // Set these before writing manifest data or moving existing dependencies.
     save('.gitignore', '*\n');
     save('.npmignore', '*\n');
     save('package.json', current);
     const savedLock = join(backup, 'npm-lock.original');
+    verifyBackup();
     if (lockDigest(lock, lockStat, savedLock) !== lockSha256) throw new Error('Lockfile changed during backup.');
     const hash = data => createHash('sha256').update(data).digest('hex');
     const record = Buffer.from(JSON.stringify({
@@ -116,7 +129,12 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
     checkFile(join(backup, 'package.json'), current);
     checkLock(savedLock, lockSha256);
     checkFile(join(backup, 'recovery.json'), record);
+    // Copying and verifying a large lock can take time. Stop here, outside
+    // rollback, if another program changed the original project meanwhile.
+    approved.inputs.verify();
+    verifyBackup();
     function replaceManifest(data, expected) {
+      verifyBackup();
       const temp = join(backup, 'manifest.new');
       writeFileSync(temp, data, { flag: 'wx', mode: Number(manifestStat.mode & 0o777n) });
       checkFile(manifest, expected);
@@ -125,6 +143,7 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
     let moved = false;
     let replaced = false;
     let started = false;
+    let installing = false;
     try {
       if (moduleStat) {
         moveAside(modules, join(backup, 'node_modules'));
@@ -134,12 +153,21 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
         replaceManifest(replacement, current);
         replaced = true;
       }
+      verifyBackup();
+      approved.inputs.verifySettings();
+      if (info(pnpmLock) || info(modules)) throw new Error('Project changed before import.');
       started = true;
       if (run(['import']) !== 0 || !info(pnpmLock)?.isFile()) throw new Error('pnpm import failed.');
+      verifyBackup();
+      approved.inputs.verifySettings();
+      checkFile(manifest, replacement);
       regular(pnpmLock);
+      if (info(modules)) throw new Error('Unexpected dependency directory after import.');
+      installing = true;
       if (run(['install', '--frozen-lockfile', '--ignore-scripts']) !== 0) {
         throw new Error('Frozen installation failed.');
       }
+      verifyBackup();
       checkLock(lock, lockSha256);
       checkFile(manifest, replacement);
       regular(pnpmLock);
@@ -147,7 +175,8 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
       return backup;
     } catch (error) {
       try {
-        if (started && info(modules)) {
+        verifyBackup();
+        if (installing && info(modules)) {
           localDirectory(modules);
           moveAside(modules, join(backup, 'failed-node_modules'));
         }

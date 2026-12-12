@@ -9,7 +9,8 @@ import { prepareWrite, runPnpm } from '../engine/pnpm.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
-import { checkStandalone, info, lockfiles, readManifest } from '../project.mjs';
+import { writeInputs } from '../engine/write-guard.mjs';
+import { checkStandalone, info, readManifest } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { inspectLayout, productionLockMessage, optionalLockMessage } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
@@ -49,7 +50,8 @@ export async function main(argv = process.argv.slice(2)) {
   const root = process.cwd();
   const manifest = join(root, 'package.json');
   if (!info(manifest)) throw new Error('Run from the target package.json directory.');
-  const { pkg } = readManifest(root);
+  const source = readManifest(root);
+  const { pkg } = source;
   if (command === 'store') {
     if (input.length !== 1 || input[0] !== 'path') throw new Error('Usage: n27 store path');
     process.exitCode = runPnpm(['store', 'path'], root);
@@ -61,7 +63,8 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate', '--prod', '--no-optional'].includes(x))) {
     throw new Error('Unexpected install argument. See n27 help install or use n27 add <package> to add a dependency.');
   }
-  const { hasPnpmLock, npmLocks, foreign } = lockfiles(root);
+  const { locks, verify } = writeInputs(root, source);
+  const { hasPnpmLock, npmLocks, foreign } = locks;
   if (foreign.length || npmLocks.length > 1) throw new Error('Conflicting or unsupported lockfiles. Use a clean standalone copy.');
   const production = command === 'install' && args.includes('--prod');
   const omitOptional = command === 'install' && args.includes('--no-optional');
@@ -77,10 +80,14 @@ export async function main(argv = process.argv.slice(2)) {
     if (args.length) throw new Error('Usage: n27 import');
     if (!npmLocks.length) throw new Error('No npm lockfile to import.');
     if (hasPnpmLock) throw new Error('pnpm-lock.yaml already exists. Refusing to overwrite it.');
-    process.exitCode = withProjectLock(root, () => {
-      const engine = prepareWrite(root);
+    process.exitCode = withProjectLock(root, (_, verifyMarker) => {
       migrationPlan(root);
-      return engine.run(['import']);
+      const engine = prepareWrite(root);
+      verify();
+      verifyMarker();
+      const status = engine.run(['import']);
+      verifyMarker();
+      return status;
     });
     return;
   }
@@ -114,7 +121,7 @@ export async function main(argv = process.argv.slice(2)) {
       throw new Error('Usage: n27 add <package[@version]|./local-dir|./local.tgz> [-D|-O|-E]');
     }
   }
-  process.exitCode = withProjectLock(root, () => {
+  process.exitCode = withProjectLock(root, (_, verifyMarker) => {
     const engine = prepareWrite(root, method);
     const { issue, included } = inspectLayout(root, engine.store, { production, omitOptional });
     if (issue) throw new Error(issue.code + ' — ' + issue.message);
@@ -123,7 +130,10 @@ export async function main(argv = process.argv.slice(2)) {
       if (!included[kind]) throw new Error('This installation excludes ' + kind + '. Use a clean copy to change the selection.');
     }
     checkLocalPackages(root, pkg, command === 'add' ? args : [], { production, included });
+    verify();
+    verifyMarker();
     const status = engine.run([command, '--ignore-scripts', ...args], { included });
+    verifyMarker();
     if (status === 0) verifyDirectPackages(root, readManifest(root).pkg, engine.store, { production, omitOptional });
     return status;
   });

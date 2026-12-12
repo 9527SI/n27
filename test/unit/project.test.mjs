@@ -187,6 +187,19 @@ test('an incomplete install that reports success still restores the original npm
   }
 });
 
+test('an edited operation marker survives even when the inode did not change', t => {
+  const x = fixture(t);
+  const marker = '.n27-migration.lock';
+  assert.throws(() => runLock(x.root, [], () => {
+    x.write(marker, 'other writer');
+    x.write('pnpm-lock.yaml', 'new lock');
+    return 0;
+  }), /operation marker changed/);
+  assert.equal(x.read(marker), 'other writer');
+  assert.equal(x.read('pnpm-lock.yaml'), 'new lock');
+  assert.equal(x.read('package.json'), x.pkg);
+});
+
 test('production mode requires a pnpm lock and never migrates or trims a development tree', t => {
   const x = fixture(t);
   x.write('package-lock.json', x.lock);
