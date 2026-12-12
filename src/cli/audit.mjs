@@ -3,13 +3,13 @@ import { checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
   const limits = { '--max-duplicate-bytes': undefined, '--max-unique-file-bytes': undefined, '--max-combined-bytes': undefined };
-  let packageName, includeStore, expectFolder;
+  let packageName, includeStore, expectFolder, compareStore = false;
   let json = false, html = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -25,6 +25,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--project-sharing') {
       if (projectSharing) throw new Error('Pass --project-sharing only once.');
       projectSharing = true;
+    }
+    else if (arg === '--compare-store') {
+      if (compareStore) throw new Error('Pass --compare-store only once.');
+      compareStore = true;
     }
     else if (arg === '--include-store') {
       const path = args[++i];
@@ -59,6 +63,9 @@ export function parseAuditArgs(args) {
   const { '--top': top, '--top-packages': topPackages, '--largest-packages': largestPackages } = ranks;
   const { '--max-duplicate-bytes': limit, '--max-unique-file-bytes': uniqueLimit, '--max-combined-bytes': combinedLimit } = limits;
   validateFolderRule(expectFolder, packageName);
+  if (compareStore && (!includeStore || linksOnly)) {
+    throw new Error('--compare-store requires --include-store PATH and a full audit. Omit --links-only.');
+  }
   if (combinedLimit !== undefined && !includeStore) throw new Error('--max-combined-bytes requires --include-store PATH.');
   if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
@@ -68,7 +75,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope, projectSharing,
-    redact: redact || html, top, topPackages, largestPackages, limit, uniqueLimit, combinedLimit, includeStore, expectFolder, package: packageName };
+    redact: redact || html, top, topPackages, largestPackages, limit, uniqueLimit, combinedLimit, includeStore, compareStore, expectFolder, package: packageName };
 }
 
 function bytes(value) {
@@ -122,6 +129,11 @@ export function printAudit(report) {
     lines.push('  Store by unique file ID: ' + bytes(store.uniqueFileBytes));
     lines.push('  Also in selected projects: ' + store.sharedFiles + ' files  ' + bytes(store.sharedBytes));
     lines.push('  Projects and store combined by unique file ID: ' + bytes(store.combinedUniqueFileBytes));
+    if (store.separateCopies) {
+      const { files, bytes: size } = store.separateCopies;
+      lines.push('  Separate project copies matching the store: ' + files + ' files  ' + bytes(size));
+      lines.push('  These same-volume copies can overlap with project duplicates. Do not add the two totals.');
+    }
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
   }
   if (report.largestPackages) {

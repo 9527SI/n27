@@ -142,6 +142,8 @@ try {
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
     "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
+    "const verified = await audit(roots, { includeStore: '../pnpm-store', compareStore: true })",
+    "const copies: bigint = BigInt(verified.store?.separateCopies?.bytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
     "const name: string | undefined = byPackage.topPackages?.[0]?.name",
     "const extra: bigint = BigInt(byPackage.unattributedDuplicateBytes ?? 0)",
@@ -218,6 +220,16 @@ try {
     BigInt(independent.uniqueFileBytes));
   console.log('TypeScript bytes also observed in the explicit store: ' + combined.sharedBytes +
     ' with hardlink, ' + separateStore.sharedBytes + ' with clone-or-copy.');
+  const compare = (...roots) => JSON.parse(run(original, [
+    cli, 'audit', '--package', 'typescript', '--compare-store', '--include-store', join(work, 'pnpm-store'),
+    '--redact', '--json', ...roots,
+  ])).store;
+  assert.deepEqual(compare(original).separateCopies, { files: 0, bytes: '0' });
+  const independentCopies = compare(isolated).separateCopies;
+  assert.equal(independentCopies.bytes, independent.uniqueFileBytes);
+  assert.deepEqual(compare(original, isolated, second).separateCopies, independentCopies);
+  console.log('Separate TypeScript files matching the store by content: ' + independentCopies.files +
+    ' files, ' + independentCopies.bytes + ' bytes.');
   const sizes = [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', '--include-store', join(work, 'pnpm-store')];
   const big = JSON.parse(run(second, [...sizes, original, second]));
   assert.equal(big.sameVolumeDuplicateBytes, null);

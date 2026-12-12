@@ -182,11 +182,33 @@ Imagine your projects contain 10 bytes by file ID and the store contains 14. If 
 | `store.sharedFiles`, `store.sharedBytes` | Number and size of distinct files seen by device and file ID in both the selected project files and the store. |
 | `store.combinedUniqueFileBytes` | Project `uniqueFileBytes` plus `store.uniqueFileBytes` minus `store.sharedBytes`. |
 
-N27 reads metadata under `v10/files`, `v10/index` and, if present, `v10/projects`. It requires physical directories, skips nested links and junctions and never hashes store files for this measurement. A missing store or required folder fails the scan. The audit never discovers a store from environment variables or package metadata. A large store can take time to walk.
+N27 reads metadata under `v10/files`, `v10/index` and, if present, `v10/projects`. It requires physical directories, skips nested links and junctions and reads no store contents by default. A missing store or required folder fails the scan. The audit never discovers a store from environment variables or package metadata. A large store can take time to walk.
 
-**The store may contain unrelated packages.** Package filters, content comparisons, rankings and link scope apply only to the project files. Only the [combined limit](#limit-projects-and-store-together) includes the store. The second example measures overlap with TypeScript while counting the entire selected store. Review aggregate sizes and counts before sharing, even in a redacted or HTML report.
+**The store may contain unrelated packages.** Package filters, duplicate rankings and link scope apply only to the project files. Only the [combined limit](#limit-projects-and-store-together) includes the store. The second example measures overlap with TypeScript while counting the entire selected store. Review aggregate sizes and counts before sharing, even in a redacted or HTML report.
 
 Pause installs and store maintenance during measurement. Files without a usable ID count separately. The numbers do not reveal who else uses the store or how much space a deletion would free. See the [controlled comparison](performance.md#including-the-store).
+
+## Find separate copies of store files
+
+A single checkout can have zero duplicate bytes in its own dependency tree and still contain a separate copy of every file in the store. From alpha.11, use the full comparison on one package first. Supply an explicit pnpm 10 store that you trust.
+
+~~~sh
+node bin/n27.mjs audit --include-store ../store --compare-store --package typescript --redact ../web
+~~~
+
+| Field | What it counts |
+| --- | --- |
+| `store.sharedBytes` | Project files already in the selected store under the same file ID |
+| `store.separateCopies.bytes` | Project files with a different ID and verified matching contents in the store on the same volume |
+| `store.separateCopies.files` | Distinct nonempty project files in that second group |
+
+On Windows, a [single TypeScript install](performance.md#separate-copies-in-the-store) with `clone-or-copy` had 132 matching files totaling 23,625,066 bytes, with zero shared file IDs. A hard-linked install of the same package shared those 132 IDs and had zero separate matches.
+
+**How to read this result.** Two independent copies of one 8 KiB file match 16 KiB in this comparison, while the project duplicate count is only 8 KiB. These numbers overlap. Do not add them. Reflinks may already share blocks. File modes, package identity and the need for independent writes all matter. Test a fresh installation before changing import methods. Never replace or delete files based on a match.
+
+**What the check reads.** `--compare-store` requires `--include-store PATH` and cannot run with `--links-only`. It reads every selected nonempty project file once per known ID. A SHA-512 content address selects possible matches under `v10/files`, including executable variants. A separate, full SHA-256 comparison checks the actual bytes. The check skips links during traversal and never opens index or project records in the store. Empty files, unknown file IDs and nonstandard store addresses are excluded from the match count. A missing match cannot establish that the content is absent everywhere.
+
+This optional check leaves project totals, byte limits and the file-ID measurement unchanged. The JSON field `store.separateCopies` is omitted unless requested. No hashes or store paths appear in the result.
 
 ## Compare a folder of projects
 
@@ -284,7 +306,7 @@ When a limit is exceeded, stdout still contains the entire report. Each budget w
 - Use `--redact` for reports you plan to share. It replaces root paths with numbered labels and omits example paths. Review the counts too if the size or number of projects is confidential.
 - N27 resolves explicit project paths, rejects linked `node_modules` roots, skips symlinks and junctions inside them, and rejects overlapping scans through `node_modules`. It does not follow links to external workspaces.
 - Pause installs and editors before measuring. A changed file may invalidate the scan. Run against trusted local directories. A directory walk is not an atomic filesystem snapshot.
-- A full comparison streams candidates with matching device and size. From alpha.10, for files of at least 1 MiB, [different prefixes](performance.md#large-files-of-equal-size) can rule out a match early. Only matching whole-file SHA-256 digests count as duplicate content.
+- By default, a full comparison streams candidates with matching device and size. From alpha.10, for files of at least 1 MiB, [different prefixes](performance.md#large-files-of-equal-size) can rule out a match early. Only matching whole-file SHA-256 digests count as duplicate content.
 - Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
 - Never use a report as a deletion list. An independent copy may be mutable, built for another target or needed offline.
 

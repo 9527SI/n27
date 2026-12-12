@@ -36,6 +36,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `linkScope: true` | From alpha.8, [check for other hard links](audit.md#check-for-links-outside-a-scan) using file metadata. Works with either audit mode. |
 | `includeStore: '../store'` | From alpha.8, [measure a pnpm 10 store](audit.md#include-a-shared-store) and its overlap with selected project files. Accepts a store root or its `v10` directory. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
+| `compareStore: true` | From alpha.11, [verify separate copies](audit.md#find-separate-copies-of-store-files) against the specified store. Requires `includeStore` and a full scan. |
 | `largestPackages: 5` | From alpha.9, [Rank packages by file ID bytes](audit.md#find-the-largest-packages). Use 1–100 without `package`. Works with `linksOnly`. |
 | `topPackages: 5` | From alpha.6, [rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
@@ -71,13 +72,23 @@ const report = await audit(['./web'], { linksOnly: true, linkScope: true, redact
 console.log(report.linkScope.alsoOutside.bytes)
 ~~~
 
-With `includeStore`, the optional `store` result includes bytes seen in both places and the combined size by file ID. When `largestPackages` is also set, each row includes the subset `storeSharedBytes`. Only project paths participate in the content comparison. A package filter limits the project files, while the store scan still includes unrelated packages.
+With `includeStore`, the optional `store` result includes bytes seen in both places and the combined size by file ID. When `largestPackages` is also set, each row includes the subset `storeSharedBytes`. The default content comparison covers project paths only. A package filter limits the project files, while the store scan still includes unrelated packages.
 
 ~~~js
 const { store } = await audit(['./web', './api'], {
   includeStore: '../store', linksOnly: true, redact: true
 })
 console.log(store.sharedFiles, store.sharedBytes, store.combinedUniqueFileBytes)
+~~~
+
+When `compareStore` is enabled, `store.separateCopies` counts nonempty project file IDs with verified content matches in the store on the same device. It excludes files with an ID already shared with the store. This can overlap with `sameVolumeDuplicateBytes`.
+
+~~~js
+const scan = await audit(['./web'], {
+  package: 'typescript', includeStore: '../store', compareStore: true, redact: true
+})
+const copies = scan.store.separateCopies
+console.log(copies.files, BigInt(copies.bytes))
 ~~~
 
 Cancellation stops scheduling work, lets pending filesystem calls finish and closes open files before rejecting. The caller receives the signal's reason unless `redact` is enabled, in which case a generic `AbortError` keeps any private text in the reason out of the error. A cancelled scan never returns partial totals.

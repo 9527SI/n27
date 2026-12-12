@@ -38,6 +38,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 
 - **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects), check how many bytes each project shares with the others. Three projects linking the same 4 KiB file share 4 KiB and avoid two extra copies.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
+- **Zero duplicates in a single project?** From alpha.11, [compare a package with the store](docs/audit.md#find-separate-copies-of-store-files). One TypeScript install had 132 files matching the store by content and none by file ID.
 - **One package at a time** — [Count](docs/audit.md#measure-one-package) matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
 - **[Preview an offline report](https://9527si.github.io/n27/hardlink.html)** — use [`--html`](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
 - **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths in text or JSON.

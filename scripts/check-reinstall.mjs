@@ -43,6 +43,7 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   prepare(root);
   const revision = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const firstLock = !revision || Number(revision[1]) >= 10;
+  const storeCopies = !revision || Number(revision[1]) >= 11;
   const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
   const checkLinks = !legacy && version !== '0.1.0-alpha.6';
   const conflicting = 'lockfile-only=true\nenable-modules-dir=false\nsymlink=false\n';
@@ -82,9 +83,11 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
     assert.equal(demo.copy.uniqueFileBytes, demo.copy.logicalBytes);
     assert.equal(demo.copy.sharedBytes, '0');
     assert.equal(demo.copy.storeSharedBytes, '0');
+    if (storeCopies) assert.equal(demo.copy.storeCopyBytes, demo.copy.uniqueFileBytes);
     assert.deepEqual(demo.hardlink, {
       logicalBytes: demo.copy.logicalBytes, uniqueFileBytes: String(size),
       sharedBytes: String(size), duplicateBytes: '0', storeSharedBytes: String(size),
+      ...(storeCopies && { storeCopyBytes: '0' }),
     });
     assert.equal(demo.uniqueFileDifferenceBytes, String(size));
     assert(!result.includes('unused-') && !result.includes('demo temp'));

@@ -61,6 +61,28 @@ node bin/n27.mjs audit --links-only --largest-packages 5 --include-store ../stor
 
 指定 pnpm 10 仓库根目录或其 `v10` 子目录。扫描只读取文件元数据。请先暂停安装和仓库维护。`--package typescript` 只筛选项目一侧，仓库里其他项目的依赖仍会计入仓库总量。项目预算只针对所选项目。详见[统计字段说明](../audit.md#include-a-shared-store)。
 
+### 仓库里还有相同内容吗
+
+从 alpha.11 起，可以加 `--compare-store`。这个选项会读取筛选后的项目文件，并打开仓库里可能匹配的内容文件，逐一核对完整摘要。检查需要显式指定仓库，不能同时使用 `--links-only`。
+
+~~~sh
+npm run --silent bench:sharing -- --detail --include-store --compare-store
+node bin/n27.mjs audit --include-store ../store --compare-store --package typescript --redact ../web
+~~~
+
+第一条命令复现实验，第二条命令用于自己的项目，请替换路径。下面是 Windows 下第一条命令的结果，每组三个项目。
+
+| 按项目文件 ID 去重 | 独立副本 | 硬链接 |
+| --- | ---: | ---: |
+| 与仓库内容相同的非空独立文件数 | 432 | 0 |
+| 这些独立文件的字节数 | 70,950,453 | 0 |
+| 与仓库已共用文件 ID 的字节数 | 0 | 23,650,151 |
+| 其余项目文件的字节数 | 32,325 | 32,769 |
+
+为什么内容匹配量比两组合计大小的差值多了 444 字节？硬链接组其余项目文件多了 444 字节，实测合计大小时也要计入这部分。统计值都无法直接预测可释放的磁盘空间。
+
+单独检查一个 TypeScript 项目时，`clone-or-copy` 安装有 132 个文件与仓库内容一致，共 23,625,066 字节。`hardlink` 安装里的 132 个文件已经和仓库共用文件 ID，所以独立副本数为零。JSON 中的 `store.separateCopies` 可能和项目自己的重复量重叠，请勿相加。
+
 ## 只安装运行依赖
 
 ~~~sh

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -96,6 +97,17 @@ export function verifyInspect(parent, file, version) {
       assert.equal(JSON.parse(atLimit).store.combinedUniqueFileBytes, '13');
       assert.equal(run([...args, '12', '--json', '--redact'], 2), atLimit);
       assert.match(run([...args, '12', '--html'], 2), /Combined project and store limit/);
+    }
+    if (revision >= 11) {
+      const hash = createHash('sha512').update('same').digest('hex');
+      const shard = join(store, 'v10', 'files', hash.slice(0, 2));
+      mkdirSync(shard, { recursive: true });
+      writeFileSync(join(shard, hash.slice(2)), 'same', { flag: 'wx' });
+      const compare = ['audit', '--include-store', store, '--compare-store'];
+      const report = JSON.parse(run([...compare, '--json', '--redact']));
+      assert.deepEqual(report.store.separateCopies, { files: 1, bytes: '4' });
+      assert.match(run([...compare, '--html']), /Separate project copies/);
+      run([...compare, '--links-only'], 1);
     }
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));
     assert.equal(optional.omitOptional, true);

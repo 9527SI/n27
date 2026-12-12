@@ -27,8 +27,14 @@ export class Candidates {
     collect(sizes, file.size, file, this.#groups);
   }
 
-  // Release all singletons and lookup tables before allocating hash buffers.
-  takeGroups() {
+  // A singleton can still match a store blob. Keep it only for that
+  // explicit comparison, and release the lookup tables before hashing.
+  takeGroups(includeSingletons = false) {
+    if (includeSingletons) {
+      for (const sizes of this.#devices.values()) {
+        for (const file of sizes.values()) if (!Array.isArray(file)) this.#groups.push([file]);
+      }
+    }
     this.#devices.clear();
     const groups = this.#groups;
     this.#groups = [];

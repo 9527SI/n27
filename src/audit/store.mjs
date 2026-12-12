@@ -32,7 +32,7 @@ export function storeFolders(roots, input) {
   return folders;
 }
 
-export async function measureStore(folders, nodes, projectBytes, signal) {
+export async function measureStore(folders, nodes, projectBytes, signal, copies) {
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
   function visit(_, stat) {
     const { nlink, size } = stat;
@@ -49,6 +49,7 @@ export async function measureStore(folders, nodes, projectBytes, signal) {
         // First store path for a file already observed in a project. Leave
         // the project's link-scope totals unchanged.
         prior.inStore = true;
+        copies?.shared(prior.file);
         sharedFiles++;
         shared += size;
         // All project aliases have been seen. A mixed-name ID no longer
@@ -58,7 +59,16 @@ export async function measureStore(folders, nodes, projectBytes, signal) {
     }
     unique += size;
   }
-  for (const folder of folders) await walk(folder, visit, signal);
+  // Only the files tree contains content addresses. The index and project
+  // records contribute to the size measurement but are never opened here.
+  for (const folder of folders) {
+    if (copies && folder === folders[0]) {
+      await walk(folder, (path, stat) => {
+        copies.candidate(folder, path, stat);
+        visit(path, stat);
+      }, signal);
+    } else await walk(folder, visit, signal);
+  }
   return {
     files, logicalBytes: String(logical), uniqueFileBytes: String(unique),
     sharedFiles, sharedBytes: String(shared),

@@ -68,8 +68,11 @@ function storeTable(report, t, files) {
     [t.combined, '—', null, s.combinedUniqueFileBytes],
   ].map(([label, paths, logical, unique]) =>
     `<tr><th scope="row">${label}</th><td>${paths}</td><td>${logical === null ? '—' : bytes(logical)}</td><td>${bytes(unique)}</td></tr>`);
+  const separate = s.separateCopies;
+  const note = separate ? `<p><strong>${t.separateCopies} · ${integer(separate.files)} · ${bytes(separate.bytes)}</strong>
+    ${t.separateNote}</p>` : '';
   return `<section class="groups"><div class="row caption"><h2 id="store-summary">${t.store}</h2></div>
-    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}</section>`;
+    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}${note}</section>`;
 }
 
 function sharingTable(report, projects, t) {

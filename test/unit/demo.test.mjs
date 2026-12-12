@@ -11,8 +11,8 @@ import { createScratch } from '../../src/scratch.mjs';
 
 const one = '9007199254740993';
 const two = String(BigInt(one) * 2n);
-const copy = { uniqueFileBytes: two, sharedBytes: '0', duplicateBytes: one, storeSharedBytes: '0' };
-const hardlink = { uniqueFileBytes: one, sharedBytes: one, duplicateBytes: '0', storeSharedBytes: one };
+const copy = { uniqueFileBytes: two, sharedBytes: '0', duplicateBytes: one, storeSharedBytes: '0', storeCopyBytes: two };
+const hardlink = { uniqueFileBytes: one, sharedBytes: one, duplicateBytes: '0', storeSharedBytes: one, storeCopyBytes: '0' };
 const report = { copy, hardlink, uniqueFileDifferenceBytes: one };
 const missing = { copy, hardlink: null, uniqueFileDifferenceBytes: null };
 
@@ -26,6 +26,9 @@ test('demo translates both outcomes without rounding byte counts or guessing mis
     const unavailable = printDemo(missing, locale);
     const formatted = new Intl.NumberFormat(locale).format(BigInt(one)) + ' B';
     assert(full.includes(column));
+    const all = new Intl.NumberFormat(locale).format(BigInt(two)) + ' B';
+    assert.equal(full.split(all).length - 1, 2);
+    assert.equal(unavailable.split(all).length - 1, 2);
     assert.equal(full.split(formatted).length - 1, 5);
     assert.equal(unavailable.split(formatted).length - 1, 1);
     for (const text of [full, unavailable]) {

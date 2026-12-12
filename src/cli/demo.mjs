@@ -72,13 +72,13 @@ async function compare({ path: root, verify }, phase) {
   }
   async function measure(paths) {
     const result = await audit(paths, {
-      package: name, redact: true, projectSharing: true, includeStore: env.N27_STORE_DIR,
+      package: name, redact: true, projectSharing: true, includeStore: env.N27_STORE_DIR, compareStore: true,
     });
     if (result.matchedFolders !== 2 || result.projects.length !== 2) throw new Error('Incomplete example.');
     return {
       logicalBytes: result.logicalBytes, uniqueFileBytes: result.uniqueFileBytes,
       sharedBytes: result.sharedAcrossProjects.bytes, duplicateBytes: result.sameVolumeDuplicateBytes,
-      storeSharedBytes: result.store.sharedBytes,
+      storeSharedBytes: result.store.sharedBytes, storeCopyBytes: result.store.separateCopies.bytes,
     };
   }
   phase('measuring the example');

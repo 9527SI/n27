@@ -1,4 +1,4 @@
-import { audit as scan, validateRankings } from './audit/index.mjs';
+import { audit as scan, validateRankings, validateStoreComparison } from './audit/index.mjs';
 import { doctor as check } from './doctor.mjs';
 import { inspectBackups } from './migration/backups.mjs';
 import { isPackageName } from './package-name.mjs';
@@ -15,7 +15,7 @@ function selectedProjects(paths) {
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
   const { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-    projectSharing = false, redact = false, signal, includeStore, package: packageName } = options;
+    projectSharing = false, redact = false, signal, includeStore, compareStore = false, package: packageName } = options;
   if (includeStore !== undefined &&
       (typeof includeStore !== 'string' || !includeStore.trim() || includeStore.includes('\0'))) {
     throw new TypeError('Pass a directory path to includeStore.');
@@ -32,7 +32,8 @@ export async function audit(paths, options = {}) {
   }
   // Keep invalid option errors actionable even when filesystem errors are redacted.
   const settings = { top, topPackages, largestPackages, linksOnly, linkScope,
-    projectSharing, includeStore, redact, signal, package: packageName };
+    projectSharing, includeStore, compareStore, redact, signal, package: packageName };
+  validateStoreComparison(settings);
   validateRankings(settings);
   try { return await scan(roots, settings); }
   catch (error) {

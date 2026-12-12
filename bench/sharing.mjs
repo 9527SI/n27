@@ -10,9 +10,10 @@ import { createScratch } from '../src/scratch.mjs';
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const args = process.argv.slice(2);
 const detail = args.includes('--detail');
-const compareStore = args.includes('--include-store');
-if (args.length !== Number(detail) + Number(compareStore)) {
-  throw new Error('Usage: npm run bench:sharing -- [--detail] [--include-store]');
+const includeStore = args.includes('--include-store');
+const compareStore = args.includes('--compare-store');
+if ((compareStore && !includeStore) || args.length !== Number(detail) + Number(includeStore) + Number(compareStore)) {
+  throw new Error('Usage: npm run bench:sharing -- [--detail] [--include-store [--compare-store]]');
 }
 const { path: work, cleanup } = createScratch('n27-sharing-');
 let env;
@@ -48,7 +49,7 @@ try {
   for (const [method, roots] of cases) {
     const { projects, ...report } = await audit(roots, {
       redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
-      projectSharing: detail, includeStore: compareStore ? env.N27_STORE_DIR : undefined,
+      projectSharing: detail, includeStore: includeStore ? env.N27_STORE_DIR : undefined, compareStore,
     });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
@@ -60,7 +61,7 @@ try {
       else assert(common >= BigInt(typescript.uniqueFileBytes));
       const [largest] = report.largestPackages;
       assert.equal(largest.uniqueFileBytes, typescript.uniqueFileBytes);
-      if (compareStore) {
+      if (includeStore) {
         assert.equal(largest.storeSharedBytes, method === 'copy' ? '0' : typescript.uniqueFileBytes);
       }
     }
@@ -76,11 +77,15 @@ try {
   assert(BigInt(result.hardlink.typescript.hardlinkReuseBytes) > 0n);
   assert(BigInt(result.hardlink.hardlinkReuseBytes) > 0n, 'A volume that supports hard links is required.');
   result.uniqueFileDifferenceBytes = String(BigInt(result.copy.uniqueFileBytes) - BigInt(result.hardlink.uniqueFileBytes));
-  if (compareStore) {
+  if (includeStore) {
     const a = result.copy.store, b = result.hardlink.store;
     assert.equal(a.uniqueFileBytes, b.uniqueFileBytes);
     assert.equal(a.files, b.files);
     assert.equal(a.sharedBytes, '0');
+    if (compareStore) {
+      assert(BigInt(a.separateCopies.bytes) >= BigInt(result.copy.typescript.uniqueFileBytes));
+      assert.equal(b.separateCopies.bytes, '0');
+    }
     assert(BigInt(b.sharedBytes) >= BigInt(result.hardlink.typescript.uniqueFileBytes));
     const difference = BigInt(a.combinedUniqueFileBytes) - BigInt(b.combinedUniqueFileBytes);
     assert.equal(difference, BigInt(result.uniqueFileDifferenceBytes) + BigInt(b.sharedBytes));

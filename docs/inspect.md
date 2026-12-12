@@ -31,6 +31,7 @@ node n27-inspect-0.1.0-alpha.10.mjs backups --compare --redact ../web
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
 - For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
+- From alpha.11, use `--include-store ../store --compare-store` for a [content comparison](audit.md#find-separate-copies-of-store-files). This reads the selected project files and candidate store files. Omit `--links-only`.
 - From alpha.11, [require or exclude a matching directory in each project](audit.md#check-each-project-for-a-package-folder) with `--package NAME --expect-folder present` or `--expect-folder absent`.
 - From alpha.10, [compare the current installation with migration backups](migration.md#how-much-space-do-both-installations-use) and [set a combined limit for projects and the store](audit.md#limit-projects-and-store-together).
 - From alpha.9, [compare project sharing](audit.md#compare-sharing-across-projects) or [find large packages](audit.md#find-the-largest-packages) without hashing. Keep package names visible locally to identify them or add `--redact` before sharing.

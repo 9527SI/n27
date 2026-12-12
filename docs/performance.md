@@ -76,6 +76,25 @@ This source benchmark adds the **same** temporary [pnpm store](audit.md#include-
 
 The difference grows to **70,950,009 bytes (67.66 MiB)** when both groups include the store. In the hard-link group, 144 files were already counted in the projects, so the store adds only 27,440 bytes. In the copy group it adds the full 23,677,591 bytes. These are two views of the same experiment. Do not add the differences together or interpret them as free space. A long-lived store can include unrelated packages.
 
+### Separate copies in the store
+
+~~~sh
+npm run --silent bench:sharing -- --detail --include-store --compare-store
+~~~
+
+The [content check](audit.md#find-separate-copies-of-store-files) measures how many project files also exist as separate files in the store. Here are the Windows results with the same dependencies, store and three projects per group.
+
+| Counted by project file ID | Copy | Hard link |
+| --- | ---: | ---: |
+| Separate nonempty files matching the store | 432 | 0 |
+| Bytes in those files | 70,950,453 | 0 |
+| Bytes with an ID already shared with the store | 0 | 23,650,151 |
+| Other project bytes | 32,325 | 32,769 |
+
+Why are the 70,950,453 matching bytes slightly larger than the combined difference of 70,950,009? The hard-link group has **444 more bytes** in other project files. The observed difference includes that change. A count of matching contents alone cannot predict disk space savings.
+
+The [TypeScript integration test](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs) also checked one project on its own. With `clone-or-copy`, all 132 TypeScript files matched separate store files, totaling 23,625,066 bytes. With `hardlink`, all 132 already shared IDs with the store.
+
 ### TypeScript alone
 
 The source benchmark also measures [only the TypeScript directories](audit.md#measure-one-package). Each group had three physical package folders containing 396 file paths and 70,875,198 logical bytes.

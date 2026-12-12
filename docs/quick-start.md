@@ -24,6 +24,11 @@ The demo packs a local dependency in a temporary folder, creates a lockfile and 
 | Shared between apps · 应用之间共享 | 0 B | 65,657 B |
 | Shared with the store · 与仓库共享 | 0 B | 65,657 B |
 | Extra copies · 额外副本 | 65,657 B | 0 B |
+| Separate copies matching the store (alpha.11+) · 与仓库同内容的独立副本 | 131,314 B | 0 B |
+
+Two copies match the store. Only one of them is extra across the two apps. [Read the counters](audit.md#find-separate-copies-of-store-files).
+
+两份独立副本都与仓库内容一致。只比较两个应用时，其中一份算额外副本。
 
 For a larger example with TypeScript, [try a 32 MiB limit on three projects and their store](https://9527si.github.io/n27/#budget). [在包含 TypeScript 的三个项目上试算 32 MiB 的合计上限](https://9527si.github.io/n27/zh-CN/#budget)。
 

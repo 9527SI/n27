@@ -6,6 +6,7 @@ import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
 import { walk } from './walk.mjs';
+import { StoreCopies } from './store-copies.mjs';
 import { storeFolders, measureStore } from './store.mjs';
 
 const stats = { bigint: true };
@@ -31,7 +32,7 @@ function promote(leaders, group, top) {
   if (leaders.length > top) leaders.pop();
 }
 
-async function compareContents(groups, roots, top, signal, packages) {
+async function compareContents(groups, roots, top, signal, packages, copies) {
   let duplicate = 0n;
   const leaders = [];
   if (!groups.length) return { duplicate, leaders };
@@ -47,7 +48,7 @@ async function compareContents(groups, roots, top, signal, packages) {
   async function worker(buffer, stop) {
     for (const { file, bucket } of work) {
       stop.throwIfAborted();
-      const key = await digest(file, buffer, stop);
+      const key = copies ? await copies.project(file, buffer, stop) : await digest(file, buffer, stop);
       const { seen } = bucket;
       if (!top && !packages) {
         if (seen.has(key)) duplicate += file.size;
@@ -74,7 +75,7 @@ async function compareContents(groups, roots, top, signal, packages) {
     }
   }
   const buffers = Array.from({ length: concurrency }, () => Buffer.allocUnsafe(128 * 1024));
-  await screenLargeFiles(groups, buffers, signal);
+  if (!copies) await screenLargeFiles(groups, buffers, signal);
   if (groups.length) await runQueue(buffers, worker, signal);
   return { duplicate, leaders };
 }
@@ -121,8 +122,16 @@ export function validateRankings({ top, topPackages, largestPackages, linksOnly,
   }
 }
 
+export function validateStoreComparison({ compareStore, includeStore, linksOnly }) {
+  if (typeof compareStore !== 'boolean') throw new TypeError('compareStore must be a boolean.');
+  if (compareStore && (!includeStore || linksOnly)) {
+    throw new TypeError('compareStore requires includeStore and is incompatible with linksOnly.');
+  }
+}
+
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, redact = false, signal, includeStore, package: packageName } = {}) {
+  projectSharing = false, redact = false, signal, includeStore, compareStore = false, package: packageName } = {}) {
+  validateStoreComparison({ compareStore, includeStore, linksOnly });
   validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName });
   const packages = topPackages ? new PackageTotals() : null;
   const footprints = largestPackages ? new PackageFootprints() : null;
@@ -158,7 +167,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
         if (packages) file.owner = owner;
         candidates.add(file);
-        if (top || packages) reference = file;
+        if (top || packages || compareStore) reference = file;
       }
       if (scope) reference = scope.first(s, reference);
       sharing?.first(project, s.size, reference);
@@ -175,9 +184,14 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       files, logicalBytes: String(projectBytes), ...(packageName && { matchedFolders }),
     });
   }
-  const store = folders ? await measureStore(folders, nodes, unique, signal) : null;
+  // Comparing contents against the store needs the project hashes before
+  // the store walk. Ordinary scans can release the link index before hashing.
+  const copies = compareStore ? new StoreCopies() : null;
+  const comparison = copies ? await compareContents(candidates.takeGroups(true), roots, top, signal, packages, copies) : null;
+  const store = folders ? await measureStore(folders, nodes, unique, signal, copies) : null;
   nodes.clear();
-  const { duplicate, leaders } = linksOnly ? {} :
+  if (copies) store.separateCopies = await copies.report(signal);
+  const { duplicate, leaders } = linksOnly ? {} : comparison ??
     await compareContents(candidates.takeGroups(), roots, top, signal, packages);
   signal?.throwIfAborted();
   const report = {

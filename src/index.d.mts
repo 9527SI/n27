@@ -12,8 +12,10 @@ export interface AuditOptions {
   linkScope?: boolean;
   /** Measure files common to multiple selected projects, independently of any store. */
   projectSharing?: boolean;
-  /** Explicit pnpm 10 store root or its v10 directory. Adds a separate metadata-only measurement. */
+  /** Explicit pnpm 10 store root or its v10 directory. Measures metadata only unless compareStore is enabled. */
   includeStore?: string;
+  /** Verify separate copies against same-volume pnpm content. Requires includeStore and a full scan. */
+  compareStore?: boolean;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
   /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
@@ -72,6 +74,8 @@ export interface StoreMeasurement {
   sharedBytes: ByteCount;
   /** Project bytes plus store bytes after counting every shared ID once. */
   combinedUniqueFileBytes: ByteCount;
+  /** Nonempty project file IDs also found by content but not by ID in this store. */
+  separateCopies?: LinkCounts;
 }
 
 export interface ProjectSharing {

@@ -11,8 +11,8 @@ function checkSnapshot(file, stat) {
   }
 }
 
-export function digest(file, buffer, signal) {
-  return hashBytes(file, buffer, file.size, signal);
+export function digest(file, buffer, signal, address) {
+  return hashBytes(file, buffer, file.size, signal, address);
 }
 
 // A prefix can rule out equality but cannot establish it. Only digest()
@@ -21,7 +21,7 @@ export function digestPrefix(file, buffer, signal) {
   return hashBytes(file, buffer, 16384n, signal);
 }
 
-async function hashBytes(file, buffer, length, signal) {
+async function hashBytes(file, buffer, length, signal, address) {
   signal?.throwIfAborted();
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const handle = await open(file.path, flags);
@@ -34,7 +34,9 @@ async function hashBytes(file, buffer, length, signal) {
       signal?.throwIfAborted();
       const { bytesRead } = await handle.read(buffer, 0, left < capacity ? Number(left) : buffer.length, null);
       if (!bytesRead) break;
-      hash.update(buffer.subarray(0, bytesRead));
+      const chunk = buffer.subarray(0, bytesRead);
+      hash.update(chunk);
+      address?.update(chunk);
       left -= BigInt(bytesRead);
     }
     checkSnapshot(file, await handle.stat(stats));
