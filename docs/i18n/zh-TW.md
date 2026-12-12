@@ -72,6 +72,7 @@ npm run demo
 | `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
+| `n27 refs --why is-number ../web` | 原始碼版可查看從頂層相依套件到目標套件的路徑範例。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
 | `n27 import` | 匯入 npm 鎖定檔並保留原檔。 |

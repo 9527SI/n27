@@ -72,6 +72,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 audit --links-only --include-store ../store ../web` | [プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
 | `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
+| `n27 refs --why is-number ../web` | ソース版で直接依存から対象パッケージまでの経路例を確認。 |
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |
 | `n27 store path` | 現在のプロジェクトが使用するストアを表示。 |
 | `n27 import` | 元ファイルを残して npm ロックファイルを取り込み。 |

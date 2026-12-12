@@ -72,6 +72,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 audit --links-only --include-store ../store ../web` | [Mesurer le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
 | `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
 | `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
+| `n27 refs --why is-number ../web` | Dans la version source, afficher des exemples de chemins depuis les dépendances directes. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
 | `n27 store path` | Afficher le magasin utilisé par le projet. |
 | `n27 import` | Importer un fichier de verrouillage npm sans supprimer l’original. |

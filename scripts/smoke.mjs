@@ -153,6 +153,13 @@ try {
   const alias = await refs('--package', '@fixture/num', a);
   assert.deepEqual(alias.packages.map(p => [p.name, p.version]), [['n27-fixture-number', '6.0.0']]);
   assert.equal(alias.packages[0].projects[0].verified, true);
+  const explained = await refs('--why', 'n27-fixture-number', '--multiple-versions', a);
+  assert.deepEqual(explained.packages.map(p => p.projects[0].via), [[
+    { section: 'dependencies', names: ['@fixture/num'], omitted: 0 },
+    { section: 'dependencies', names: ['n27-fixture-odd', 'n27-fixture-number'], omitted: 0 },
+  ], [{ section: 'dependencies', names: ['n27-fixture-number'], omitted: 0 }]]);
+  const anonymous = await refs('--why', 'n27-fixture-number', '--redact', a);
+  assert.doesNotMatch(JSON.stringify(anonymous), /fixture|n27-smoke|6\.0\.0|7\.0\.0/);
   const multiple = await refs('--multiple-versions', '--redact', '--children', scratch);
   assert.doesNotMatch(JSON.stringify(multiple), /n27-fixture|n27-smoke|6\.0\.0|7\.0\.0/);
   assert.equal(multiple.projects.length, 3);

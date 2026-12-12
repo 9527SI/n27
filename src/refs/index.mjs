@@ -2,15 +2,16 @@ import { lstat, realpath } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
 import { manifestReader, plainVersion } from './manifest.mjs';
+import { describeRoutes, Routes, step } from './routes.mjs';
 import { checkModules } from '../project.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const refsUsage = 'n27 refs [--json] [--redact] [--package NAME] [--multiple-versions] [--children] [project ...]';
+export const refsUsage = 'n27 refs [--json] [--redact] [--package NAME | --why NAME] [--multiple-versions] [--children] [project ...]';
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'unsavedDependencies'];
 
 export function parseRefsArgs(argv) {
   const roots = [];
-  let json = false, filter = null, children = false, redact = false, multipleVersions = false;
+  let json = false, filter = null, children = false, redact = false, multipleVersions = false, why = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') json = true;
@@ -21,31 +22,41 @@ export function parseRefsArgs(argv) {
       roots.push(...argv.slice(i + 1));
       break;
     }
-    else if (arg === '--package') {
-      if (filter || !isPackageName(argv[i + 1])) throw new Error('Pass one exact package name to --package.');
+    else if (arg === '--package' || arg === '--why') {
+      if (filter || !isPackageName(argv[i + 1])) throw new Error('Pass one exact package name using --package or --why.');
+      why = arg === '--why';
       filter = argv[++i];
     } else if (arg.startsWith('-')) {
       throw new Error('Usage: ' + refsUsage);
     } else roots.push(arg);
   }
   if (children && !roots.length) throw new Error('--children requires an explicit parent directory.');
-  return { roots: roots.length ? roots : [process.cwd()], filter, json, children, redact, multipleVersions };
+  return { roots: roots.length ? roots : [process.cwd()], filter, json, children, redact, multipleVersions, why };
 }
 
-function deps(node) {
-  return sections.flatMap(section => Object.entries(node?.[section] ?? {}));
+function pushChildren(stack, parent, kind, route) {
+  for (const section of sections) {
+    const children = parent?.[section];
+    if (!children || typeof children !== 'object' || Array.isArray(children)) continue;
+    for (const [key, node] of Object.entries(children)) {
+      stack.push({ key, node, kind, section, route });
+    }
+  }
 }
 
-function* groupedEntries(tree, filter) {
-  const stack = deps(tree).map(([key, node]) => ({ key, node, kind: 'direct' }));
+function* groupedEntries(tree, filter, trace) {
+  const stack = [];
+  pushChildren(stack, tree, 'direct');
   let batch = [];
   while (stack.length) {
-    const { key, node, kind } = stack.pop();
-    for (const [name, child] of deps(node)) stack.push({ key: name, node: child, kind: 'transitive' });
+    const { key, node, kind, section, route } = stack.pop();
+    if (trace && node?.deduped && node.dedupedDependenciesCount > 0) trace.collapsed = true;
+    const trail = trace && step(route, section, key);
+    pushChildren(stack, node, 'transitive', trail);
     const name = node?.from ?? key;
     const supported = isPackageName(name);
     if (supported && filter && filter !== name && filter !== key) continue;
-    batch.push({ name: supported ? name : null, node, kind });
+    batch.push({ name: supported ? name : null, node, kind, trail });
     if (batch.length === 4) {
       yield batch;
       batch = [];
@@ -54,7 +65,8 @@ function* groupedEntries(tree, filter) {
   if (batch.length) yield batch;
 }
 
-export async function refs(inputs, filter = null, probe = listInstalled, { redact = false, multipleVersions = false } = {}) {
+export async function refs(inputs, filter = null, probe = listInstalled, { redact = false, multipleVersions = false, why = false } = {}) {
+  if (why && !isPackageName(filter)) throw new Error('Pass one exact package name to --why.');
   const projects = [], packages = new Map(), warnings = new Set(), seen = new Set();
   const names = new Map();
   function label(name) {
@@ -87,11 +99,12 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
     const project = redact ? 'project-' + (projects.length + 1) : root;
     projects.push(project);
     const read = manifestReader(modules);
-    for (const batch of groupedEntries(result[0], filter)) {
+    const trace = why ? { collapsed: false } : null;
+    for (const batch of groupedEntries(result[0], filter, trace)) {
       // Drain all reads on failure. Apply results in input order so aliases,
       // redacted labels and warnings are independent of filesystem timing.
       const results = await Promise.allSettled(batch.map(({ name, node }) => name && read(node?.path)));
-      for (const [i, { name, node, kind }] of batch.entries()) {
+      for (const [i, { name, node, kind, trail }] of batch.entries()) {
         if (!name) {
           warnings.add(project + ': unsupported dependency entry was omitted.');
           continue;
@@ -105,11 +118,16 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
         const id = JSON.stringify([name, version]);
         if (!packages.has(id)) packages.set(id, { name, version, projects: new Map() });
         const use = packages.get(id).projects;
-        if (!use.has(project)) use.set(project, { path: project, kinds: new Set(), verified: true });
-        use.get(project).kinds.add(kind);
-        use.get(project).verified &&= verified;
+        if (!use.has(project)) use.set(project, {
+          path: project, kinds: new Set(), verified: true, routes: why ? new Routes() : null,
+        });
+        const current = use.get(project);
+        current.kinds.add(kind);
+        current.verified &&= verified;
+        current.routes?.add(trail);
       }
     }
+    if (trace?.collapsed) warnings.add(project + ': pnpm collapsed shared branches. Some routes may be missing.');
   }
   const ordered = [...packages.values()].sort((a, b) =>
     a.name.localeCompare(b.name) || (a.version ?? '').localeCompare(b.version ?? ''));
@@ -132,7 +150,9 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
     }
     selected.push({
       name: label(pkg.name), version,
-      projects: [...pkg.projects.values()].map(u => ({ path: u.path, kinds: [...u.kinds].sort(), verified: u.verified })),
+      projects: [...pkg.projects.values()].map(u => ({
+        path: u.path, kinds: [...u.kinds].sort(), verified: u.verified, ...u.routes?.report(label),
+      })),
     });
   }
   return {
@@ -148,7 +168,13 @@ export function printRefs(result) {
   const rows = ['Selected installed projects: ' + result.projects.length];
   for (const p of result.packages) {
     rows.push(p.name + '@' + (p.version ?? '?'));
-    for (const u of p.projects) rows.push('  ' + u.path + ' [' + u.kinds.join(', ') + (u.verified ? '' : '; unverified') + ']');
+    for (const u of p.projects) {
+      rows.push('  ' + u.path + ' [' + u.kinds.join(', ') + (u.verified ? '' : '; unverified') + ']');
+      if (u.via) rows.push(...describeRoutes(u));
+    }
+  }
+  if (result.packages.some(p => p.projects.some(u => u.via))) {
+    rows.push('Routes are examples from pnpm list. Verification covers the target manifest only.');
   }
   if (!result.packages.length) rows.push('No matching dependencies in this scan.');
   for (const w of result.warnings) rows.push('Warning: ' + w);

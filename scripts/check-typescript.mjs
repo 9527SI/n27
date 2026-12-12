@@ -115,6 +115,11 @@ try {
   const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
   assert.equal(report.projects.length, 2);
   const measured = auditTypeScript(original, second);
+  const why = JSON.parse(run(original, [cli, 'refs', '--why', 'typescript', '--json']));
+  assert.equal(why.packages[0].projects[0].verified, true);
+  assert.deepEqual(why.packages[0].projects[0].via, [
+    { section: 'devDependencies', names: ['typescript'], omitted: 0 },
+  ]);
   assert.equal(measured.matchedFolders, 2);
   assert.deepEqual(measured.projects.map(p => p.matchedFolders), [1, 1]);
   assert.equal(measured.projects[0].files, measured.projects[1].files);
@@ -192,6 +197,8 @@ try {
   run(runtime, [cli, 'install', '--prod', '--offline']);
   assert.equal(run(runtime, ['index.js']), '42');
   const skipped = auditTypeScript(runtime);
+  const runtimeWhy = JSON.parse(run(runtime, [cli, 'refs', '--why', 'typescript', '--json']));
+  assert.deepEqual(runtimeWhy.packages, []);
   assert.equal(skipped.logicalBytes, '0');
   assert.equal(skipped.matchedFolders, 0);
   const sizeCheck = JSON.parse(run(runtime, [cli, 'audit', '--json', '--redact', '--links-only',

@@ -125,6 +125,7 @@ npm run demo
 | 使用[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
+| 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用)（源码版） | `n27 refs --why is-number ./web` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |

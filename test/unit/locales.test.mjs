@@ -35,7 +35,7 @@ test('one root README and eight reachable languages with local assets', () => {
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
     for (const example of ['N27 Inspect', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
       'doctor --redact', 'doctor --prod', 'install --prod', 'audit --top', '--children', '--links-only', '--link-scope',
-      '--include-store', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', '--offline --frozen-lockfile']) {
+      '--include-store', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', 'refs --why', '--offline --frozen-lockfile']) {
       assert(text.includes(example), file + ': missing ' + example);
     }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');

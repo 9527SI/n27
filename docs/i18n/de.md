@@ -72,6 +72,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
+| `n27 refs --why is-number ../web` | Im Quellcode Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
 | `n27 import` | Eine npm-Lockdatei importieren und das Original behalten. |

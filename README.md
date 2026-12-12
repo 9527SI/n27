@@ -120,6 +120,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
 | Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |
+| See [which direct dependencies brought it in](docs/references.md#trace-a-package) (source build) | `n27 refs --why is-number ./web` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
 | Import an npm lockfile for review | `n27 import` |

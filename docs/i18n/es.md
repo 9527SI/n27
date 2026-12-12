@@ -72,6 +72,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
 | `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |
+| `n27 refs --why is-number ../web` | En la versión de código fuente, muestra rutas desde las dependencias directas hasta el paquete. |
 | `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |
 | `n27 store path` | Muestra el almacén activo del proyecto. |
 | `n27 import` | Importa un archivo de bloqueo de npm y conserva el original. |

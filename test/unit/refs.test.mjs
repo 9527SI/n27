@@ -82,13 +82,88 @@ test('refs verifies internal aliases and hard-linked manifests without following
 
 test('refs options select explicit roots and a single scoped package', () => {
   assert.deepEqual(parseRefsArgs(['project-a','--package','@example/test','--json']),
-    { roots: ['project-a'], filter: '@example/test', json: true, children: false, redact: false, multipleVersions: false });
+    { roots: ['project-a'], filter: '@example/test', json: true, children: false, redact: false, multipleVersions: false, why: false });
   assert.throws(()=>parseRefsArgs(['--package','../outside']), /exact package name/);
   assert.throws(()=>parseRefsArgs(['--prune']), /Usage/);
   assert.throws(() => parseRefsArgs(['--package', '--json']), /exact/);
   assert.throws(() => parseRefsArgs(['--children']), /explicit/);
   assert.deepEqual(parseRefsArgs(['--multiple-versions', '--redact', '--children', '--', '-folder']),
-    { roots: ['-folder'], filter: null, json: false, children: true, redact: true, multipleVersions: true });
+    { roots: ['-folder'], filter: null, json: false, children: true, redact: true, multipleVersions: true, why: false });
+  assert.deepEqual(parseRefsArgs(['--why', '@example/test', '--redact', 'app']),
+    { roots: ['app'], filter: '@example/test', json: false, children: false, redact: true, multipleVersions: false, why: true });
+  for (const args of [['--why'], ['--why', '--json'], ['--why', 'bad/name'], ['--why', 'ok', '--why', 'a'],
+    ['--package', 'ok', '--why', 'a'], ['--why', 'a', '--package', 'ok']]) {
+    assert.throws(() => parseRefsArgs(args), /exact package/);
+  }
+});
+
+test('why explains top-level sections and aliases while checking just the selected targets', async t => {
+  const { root, modules } = await installation(t);
+  const name = '@private/tool', version = '2.4.6';
+  const path = join(modules, 'tool');
+  await mkdir(path);
+  await writeFile(join(path, 'package.json'), JSON.stringify({ name, version }));
+  const target = { from: name, version, path };
+  const project = {
+    path: root,
+    dependencies: {
+      web: { dependencies: { adapter: target, deeper: { dependencies: { tool: target } } } },
+      collapsed: { deduped: true, dedupedDependenciesCount: 1 },
+    },
+    devDependencies: { compiler: target },
+    optionalDependencies: { addon: { optionalDependencies: { [name]: target } } },
+    unsavedDependencies: { stray: target },
+  };
+  const list = () => [project];
+  const run = (filter, redact = false) => refs([root], filter, list, { why: true, redact });
+  const report = await run(name);
+  assert.equal(report.packages.length, 1);
+  const [use] = report.packages[0].projects;
+  assert.equal(use.verified, true);
+  assert.deepEqual(use.kinds, ['direct', 'transitive']);
+  assert.deepEqual(use.via, [
+    { section: 'devDependencies', names: ['compiler'], omitted: 0 },
+    { section: 'unsavedDependencies', names: ['stray'], omitted: 0 },
+    { section: 'dependencies', names: ['web', 'adapter'], omitted: 0 },
+    { section: 'optionalDependencies', names: ['addon', name], omitted: 0 },
+  ]);
+  assert.equal(use.moreVia, false);
+  assert.match(printRefs(report), /web > adapter/);
+  assert.match(printRefs(report), /collapsed shared branches/);
+  const filtered = await run('compiler');
+  assert.equal(filtered.packages[0].name, name);
+  assert.deepEqual(filtered.packages[0].projects[0].via, [use.via[0]]);
+  const hidden = await run(name, true);
+  assert.doesNotMatch(JSON.stringify(hidden) + printRefs(hidden), /private|web|adapter|stray|tool|addon|compiler|2\.4\.6|fixture/);
+  assert.equal(hidden.packages[0].projects[0].via[3].names[1], hidden.packages[0].name);
+  const plain = await refs([root], name, list);
+  assert.equal(plain.packages[0].projects[0].via, undefined);
+  assert.deepEqual(plain.warnings, []);
+});
+
+test('why bounds deep and wide examples, retains the root and tail, and never prints invalid keys', async t => {
+  const { root, modules } = await installation(t);
+  const target = { from: 'final', version: '1.0.0', path: join(modules, 'absent') };
+  let node = { dependencies: { final: target } };
+  for (let i = 0; i < 4000; i++) node = { dependencies: { ['lib' + i]: node } };
+  const list = dependencies => refs([root], 'final', path => [{ path, dependencies }], { why: true });
+  const long = await list({ original: node, 'bad\nkey': { dependencies: { final: target } } });
+  const [use] = long.packages[0].projects;
+  assert.equal(use.verified, false);
+  assert.deepEqual(use.via[0].names, [null, 'final']);
+  assert.deepEqual(use.via[1], {
+    section: 'dependencies', names: ['original', 'lib5', 'lib4', 'lib3', 'lib2', 'lib1', 'lib0', 'final'], omitted: 3994,
+  });
+  assert.match(printRefs(long), /original > \[3994 omitted\] > lib5/);
+  assert.doesNotMatch(printRefs(long), /bad/);
+  const entries = Array.from({ length: 10 }, (_, i) => ['item' + i, { dependencies: { final: target } }]);
+  for (const order of [entries, entries.toReversed()]) {
+    const wide = await list(Object.fromEntries(order));
+    const row = wide.packages[0].projects[0];
+    assert.equal(row.moreVia, true);
+    assert.deepEqual(row.via.map(r => r.names[0]), ['item0', 'item1', 'item2', 'item3', 'item4']);
+    assert.match(printRefs(wide), /More top-level dependencies omitted/);
+  }
 });
 
 test('refs rechecks cached manifest names and versions for aliases and redacts private labels', async t => {
