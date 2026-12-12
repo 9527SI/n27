@@ -60,7 +60,9 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 | Copy | 459 | 67.69 MiB | 67.69 MiB |
 | Hard link | 459 | 67.69 MiB | **22.59 MiB** |
 
-[Reproduce with `npm run bench:sharing`](docs/performance.md#file-sharing). These results cover the three `node_modules` directories on one NTFS volume. The external store, filesystem metadata, compression and copy-on-write sharing are outside the measurement. Results vary with project overlap and filesystem support.
+**What about the store?** The table covers three `node_modules` directories on one NTFS volume. Count the same pnpm store in each group and the totals become **90.28 MiB vs 22.61 MiB**. The hard-link group already accounts for 144 files in the store.
+
+[Switch between the two views](https://9527si.github.io/n27/#benchmark) · [Reproduce the experiment](docs/performance.md#including-the-store). These file lengths cannot predict free space. Allocation, compression, copy-on-write and dependency overlap all matter.
 
 ## Installation
 

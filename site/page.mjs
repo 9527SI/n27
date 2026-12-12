@@ -1,4 +1,5 @@
 const docs = 'https://github.com/9527SI/n27';
+const homepage = 'https://9527si.github.io/n27/';
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
 const copy = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></svg>';
@@ -42,16 +43,44 @@ function diagram(t) {
 
 const format = n => (Number(n) / 1048576).toFixed(2);
 
-function results(t, data) {
-  const rows = [
-    ['files', t.pathsLabel], ['logicalBytes', t.logical], ['uniqueFileBytes', t.size],
-    ['hardlinkReuseBytes', t.reuse], ['sameVolumeDuplicateBytes', t.extra],
+const quantity = n => Number(n).toLocaleString('en-US');
+
+function results(t, data, combined) {
+  const a = data.copy, b = data.hardlink;
+  const [copyTotal, linkedTotal] = [a, b].map(group =>
+    combined ? group.store.combinedUniqueFileBytes : group.uniqueFileBytes);
+  const difference = combined ? data.combinedDifferenceBytes : data.uniqueFileDifferenceBytes;
+  const note = combined ? t.storeNote.replace('{files}', quantity(b.store.sharedFiles))
+    .replace('{bytes}', quantity(BigInt(b.store.uniqueFileBytes) - BigInt(b.store.sharedBytes))) :
+    t.projectNote.replace('{paths}', quantity(b.files));
+  const rows = combined ? [
+    [t.first, a.uniqueFileBytes, b.uniqueFileBytes],
+    [t.storeSize, a.store.uniqueFileBytes, b.store.uniqueFileBytes],
+    [t.overlap, a.store.sharedBytes, b.store.sharedBytes],
+    [t.combined, copyTotal, linkedTotal, true],
+  ] : [
+    [t.pathsLabel, a.files, b.files],
+    [t.logical, a.logicalBytes, b.logicalBytes],
+    [t.size, copyTotal, linkedTotal, true],
+    [t.reuse, a.hardlinkReuseBytes, b.hardlinkReuseBytes],
+    [t.extra, a.sameVolumeDuplicateBytes, b.sameVolumeDuplicateBytes],
   ];
-  const quantity = n => Number(n).toLocaleString('en-US');
-  return `<table><caption>${t.exact}</caption>
-    <thead><tr><th scope="col">${t.metric}</th><th scope="col">${t.copies}</th><th scope="col">${t.linked}</th></tr></thead>
-    <tbody>${rows.map(([field,label])=>`<tr><th scope="row">${label}</th><td>${quantity(data.copy[field])}</td><td>${quantity(data.hardlink[field])}</td></tr>`).join('')}</tbody>
-  </table>`;
+  const bar = (label, value) => `<div class="bar">
+    <div><span>${label}</span><strong>${format(value)} MiB</strong></div>
+    <svg viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="${Math.round(Number(value) / Number(copyTotal) * 1000)}" height="10"/>
+    </svg>
+  </div>`;
+  return `<div class="${combined ? 'inc-store' : 'projects-only'}">
+    <div class="bars">${bar(t.copies, copyTotal)}${bar(t.linked, linkedTotal)}
+      <div class="gap"><strong>${format(difference)} MiB</strong> ${t.difference}</div>
+    </div>
+    <p class="fine">${note}</p>
+    <table><caption>${t.exact} · ${combined ? t.withStore : t.only}</caption>
+      <thead><tr><th scope="col">${t.metric}</th><th scope="col">${t.copies}</th><th scope="col">${t.linked}</th></tr></thead>
+      <tbody>${rows.map(([label, left, right, total])=>`<tr${total ? ' class="total"' : ''}><th scope="row">${label}</th><td>${quantity(left)}</td><td>${quantity(right)}</td></tr>`).join('')}</tbody>
+    </table>
+  </div>`;
 }
 
 const commandOptions = {
@@ -63,6 +92,7 @@ const commandOptions = {
 
 export function page(t, locale, release, data) {
   const zh = locale !== 'en';
+  const canonical = homepage + (zh ? 'zh-CN/' : '');
   const prefix = zh ? '../' : './';
   const version = release.version;
   const name = 'n27-inspect-' + version + '.mjs';
@@ -83,10 +113,15 @@ export function page(t, locale, release, data) {
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>${t.title}</title>
+<meta property="og:title" content="${t.title}">
+<meta property="og:type" content="website">
+<meta property="og:description" content="${t.description}">
+<meta property="og:url" content="${canonical}">
+<link rel="canonical" href="${canonical}">
 <link rel="stylesheet" href="${prefix}style.css">
 <link rel="icon" type="image/svg+xml" href="${prefix}mark.svg">
-<link rel="alternate" hreflang="en" href="${prefix}">
-<link rel="alternate" hreflang="zh-CN" href="${prefix}zh-CN/">
+<link rel="alternate" hreflang="en" href="${homepage}">
+<link rel="alternate" hreflang="zh-CN" href="${homepage}zh-CN/">
 <script src="${prefix}ui.js" defer></script>
 </head>
 <body>
@@ -159,7 +194,16 @@ export function page(t, locale, release, data) {
       <p class="fine">${t.scope}</p>
       <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md' : 'performance.md#file-sharing'}">${t.reproduce} ${arrow}</a>
     </div>
-    <div class="numbers">${results(t,data)}
+    <div class="numbers">
+      <fieldset class="range">
+        <legend>${t.chooseScope}</legend>
+        <label><input type="radio" name="range" checked>${t.only}</label>
+        <label><input type="radio" name="range" id="including-store">${t.withStore}</label>
+      </fieldset>
+      <div class="measures" aria-live="polite">
+        ${results(t,data,false)}
+        ${results(t,data,true)}
+      </div>
       <div class="report-links"><a href="copy.html">${t.copies} ${arrow}</a><a href="hardlink.html">${t.linked} ${arrow}</a></div>
     </div>
   </section>

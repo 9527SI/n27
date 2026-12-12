@@ -108,6 +108,46 @@ test('benchmark examples balance exactly and expose only numbered projects and g
   assert.equal(BigInt(data.copy.uniqueFileBytes) - BigInt(data.hardlink.uniqueFileBytes), BigInt(data.uniqueFileDifferenceBytes));
 });
 
+test('the store comparison counts each shared ID once across the table, reports and guides', () => {
+  const { copy, hardlink } = data;
+  const bytes = n => BigInt(n).toLocaleString('en-US');
+  const delta = BigInt(copy.store.combinedUniqueFileBytes) - BigInt(hardlink.store.combinedUniqueFileBytes);
+  assert.equal(String(delta), data.combinedDifferenceBytes);
+  assert.equal(copy.store.uniqueFileBytes, hardlink.store.uniqueFileBytes);
+  assert.equal(copy.store.sharedBytes, '0');
+  assert.equal(delta, BigInt(data.uniqueFileDifferenceBytes) + BigInt(hardlink.store.sharedBytes));
+  for (const group of [copy, hardlink]) {
+    const s = group.store;
+    assert.deepEqual(Object.keys(s).sort(), [
+      'combinedUniqueFileBytes', 'files', 'logicalBytes', 'sharedBytes', 'sharedFiles', 'uniqueFileBytes',
+    ]);
+    assert(s.sharedFiles <= s.files && s.sharedFiles <= group.files);
+    assert(BigInt(s.sharedBytes) <= BigInt(s.uniqueFileBytes));
+    assert.equal(BigInt(group.uniqueFileBytes) + BigInt(s.uniqueFileBytes) - BigInt(s.sharedBytes),
+      BigInt(s.combinedUniqueFileBytes));
+  }
+  for (const [prefix, doc] of [['', 'docs/performance.md'], ['zh-CN/', 'docs/zh-CN/performance.md']]) {
+    const page = files.get(prefix + 'index.html');
+    const guide = read(doc);
+    assert(page.includes('rel="canonical" href="' + root + prefix + '"'));
+    assert(page.includes('property="og:url" content="' + root + prefix + '"'));
+    assert.equal(page.match(/type="radio" name="range"/g)?.length, 2);
+    assert(!/\{(?:paths|files|bytes)\}/.test(page));
+    assert(page.includes((Number(delta) / 1048576).toFixed(2) + ' MiB'));
+    assert(guide.includes(bytes(delta)));
+    for (const mode of ['copy', 'hardlink']) {
+      const report = files.get(prefix + mode + '.html');
+      assert(report.includes('id="store-summary"'));
+      for (const key of ['uniqueFileBytes', 'sharedBytes', 'combinedUniqueFileBytes']) {
+        const n = data[mode].store[key];
+        assert(report.includes(n + ' B'));
+        assert(page.includes('>' + bytes(n) + '</td>'));
+        assert(guide.includes(bytes(n)));
+      }
+    }
+  }
+});
+
 test('every suggested command is read-only and initially hides local names', () => {
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
