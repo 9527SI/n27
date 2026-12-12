@@ -38,6 +38,9 @@ node bin/n27.mjs audit --top 5 ../web ../api
 
 ### 直接安装 GitHub 预览版
 
+> [!WARNING]
+> 在已有依赖的项目中安装请使用 **alpha.4 或更新版本**。alpha.3 在 CI 环境或关闭清理确认时，切换仓库或布局可能重建 `node_modules` 并移除其中的额外文件。下方源码版已包含保护措施。只读扫描不受影响。
+
 下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-0.1.0-alpha.3.tgz)，用 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/SHA256SUMS) 核对文件摘要。在下载目录执行以下命令。安装包中已包含 pnpm。
 
 ~~~sh

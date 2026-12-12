@@ -29,16 +29,67 @@ function fixture(t) {
   const pkg = JSON.stringify({ name: 'sample', private: true, scripts: { postinstall: 'node missing.cjs' } });
   const lock = JSON.stringify({ name: 'sample', lockfileVersion: 3, packages: { '': { name: 'sample' } } });
   write('package.json', pkg);
-  const run = (...args) => {
+  const withEnvironment = (env, ...args) => {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd: root, encoding: 'utf8', timeout: 30000,
-      env: { ...process.env, CI: 'true', N27_STORE_DIR: join(dir, 'store'), npm_config_offline: 'true' },
+      env: { ...process.env, CI: 'true', N27_STORE_DIR: join(dir, 'store'), npm_config_offline: 'true', ...env },
     });
     if (result.error) throw result.error;
     return result;
   };
-  return { dir, root, path, read, write, run, lock, pkg };
+  const run = (...args) => withEnvironment({}, ...args);
+  return { dir, root, path, read, write, run, withEnvironment, lock, pkg };
 }
+
+function localInstallation(t) {
+  const x = fixture(t);
+  mkdirSync(x.path('dep'));
+  x.write('dep/package.json', JSON.stringify({ name: 'local-dep', version: '1.0.0' }));
+  x.write('dep/index.js', 'module.exports = 42;');
+  x.write('package.json', JSON.stringify({
+    name: 'fixture', private: true, dependencies: { 'local-dep': 'file:./dep' },
+  }));
+  x.write('.npmrc', 'ci=true\nconfirm-modules-purge=false\n');
+  const first = x.run('install', '--offline');
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert(existsSync(x.path('node_modules/.modules.yaml')));
+  x.write('node_modules/keep.txt', 'user content');
+  return x;
+}
+
+test('CI never approves pnpm recreation on store and layout changes', t => {
+  const x = localInstallation(t);
+  const original = ['package.json', 'pnpm-lock.yaml', 'node_modules/.modules.yaml', 'node_modules/keep.txt'];
+  const snapshot = () => original.map(x.read);
+  const before = snapshot();
+  const blocked = result => {
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
+    assert.match(result.stderr, /clean copy/);
+    assert.deepEqual(snapshot(), before);
+    assert(!existsSync(x.path('.n27-migration.lock')));
+  };
+  const other = join(x.dir, 'other-store');
+  blocked(x.withEnvironment({ N27_STORE_DIR: other }, 'install', '--offline', '--frozen-lockfile'));
+  blocked(x.withEnvironment({ CI: 'false', N27_STORE_DIR: other }, 'install', '--offline'));
+  x.write('.npmrc', 'confirm-modules-purge=false\nvirtual-store-dir-max-length=97\n');
+  blocked(x.run('install', '--offline'));
+  x.write('.npmrc', 'confirm-modules-purge=false\n');
+  const again = x.run('install', '--offline', '--frozen-lockfile');
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.equal(x.read('node_modules/keep.txt'), 'user content');
+});
+
+test('CI still rejects a stale lockfile on a protected reinstall without an explicit frozen flag', t => {
+  const x = localInstallation(t);
+  const original = x.read('pnpm-lock.yaml');
+  x.write('package.json', JSON.stringify({ name: 'fixture', private: true, dependencies: {} }));
+  const result = x.run('install', '--offline');
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /OUTDATED_LOCKFILE/);
+  assert.equal(x.read('pnpm-lock.yaml'), original);
+  assert.equal(x.read('node_modules/keep.txt'), 'user content');
+});
 
 test('real import and frozen install ignore scripts and hooks, keep npm data and respect the explicit store', t => {
   const x = fixture(t);

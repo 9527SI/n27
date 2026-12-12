@@ -10,6 +10,7 @@ Include the N27 version, Node.js version, OS and filesystem when safe. A disposa
 
 ## Operating safely
 
+- **Upgrade from alpha.3.** Changing the pnpm store or layout in CI or with purge confirmation disabled can recreate a dependency directory and remove unrelated files inside it. Use alpha.4 or later for installs. Keep personal files outside `node_modules`. The read-only audit and doctor commands are unaffected.
 - **Audit and preflight.** Scan directories you trust. Audit ignores symbolic links inside physical dependency trees. Avoid concurrent changes during a scan. A directory walk cannot guarantee a consistent snapshot while other processes are writing.
 - **Installation.** Install, add, import and migration can write dependency directories, lockfiles and shared store data. N27 invokes its pinned pnpm engine with lifecycle scripts and pnpmfile hooks disabled. A package manager still consumes project and registry configuration. Use trusted projects, registries and configuration, and run with ordinary user privileges.
 - **Shared files.** Changes to a hard-linked file can affect other projects and the store. Avoid editing installed package files. Never use an audit or reference report as permission to delete an entry.

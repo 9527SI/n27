@@ -54,6 +54,9 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 
 ### Install the verified preview
 
+> [!WARNING]
+> Use **alpha.4 or newer** for installs in existing checkouts. In alpha.3, a store or layout change can recreate `node_modules` and remove extra files in CI or when purge confirmation is disabled. Use the [source build](#run-from-source) for the fix. Read-only scans are unaffected.
+
 Download the [CLI for Windows, macOS and Linux](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-0.1.0-alpha.3.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/SHA256SUMS). [Check the digest](docs/releases.md#verify-a-download) and run the following from your download folder. The package includes pnpm.
 
 ~~~sh

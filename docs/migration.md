@@ -19,6 +19,12 @@ From a source checkout, this preflight needs only Node.js. It checks the selecte
 
 The check does not test registry connectivity, disk capacity, package compatibility or lockfile consistency. Use `--redact` to replace local paths with numbered labels.
 
+### Changing a store or layout
+
+Starting in alpha.4, N27 stops if pnpm requests permission to recreate an existing dependency directory. This also applies to CI and projects with `confirm-modules-purge=false`. If you see `ABORTED_REMOVE_MODULES_DIR_NO_TTY`, keep the original checkout intact. Restore the original store settings or install into a clean copy containing the same manifest and lockfile. Verify the new copy before retiring the old one.
+
+Normal package updates can still change individual files in `node_modules`. Keep your own files outside that directory. For reproducible CI installs, pass `--frozen-lockfile` explicitly.
+
 ## Preview, then decide
 
 1. Run `n27 audit --redact` if the project already has `node_modules`. This command leaves the project unchanged.

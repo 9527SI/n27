@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
+import { info } from '../project.mjs';
 import { storeLocation } from '../store.mjs';
 
 const require = createRequire(import.meta.url);
@@ -19,6 +20,8 @@ const policy = [
   '--config.modules-dir=node_modules',
   '--config.virtual-store-dir=node_modules/.pnpm',
   '--config.enable-global-virtual-store=false',
+  '--config.global=false',
+  '--config.recursive=false',
   '--config.recursive-install=false',
   '--config.git-branch-lockfile=false',
   '--config.lockfile=true',
@@ -42,15 +45,31 @@ export function runPnpm(input, root, options = {}) {
   if (store) storeLocation(root, store);
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
+  const write = input[0] === 'install' || input[0] === 'add';
+  const protectExisting = write && Boolean(info(join(root, 'node_modules')));
+  if (protectExisting) {
+    // pnpm 10 skips its purge confirmation in CI. Make removal require an
+    // interactive confirmation and give this child no interactive input.
+    args.push('--config.ci=false', '--config.confirm-modules-purge=true');
+    const ci = env.CI !== 'false' && (env.CI || env.GITHUB_ACTIONS || env.GITLAB_CI ||
+      env.CONTINUOUS_INTEGRATION || env.BUILD_NUMBER || env.TF_BUILD || env.TEAMCITY_VERSION);
+    if (ci && input[0] === 'install' && !input.includes('--frozen-lockfile')) {
+      args.push('--config.frozen-lockfile-if-exists=true');
+    }
+  }
   // npm projects can still declare npm when importing a lockfile.
   if (input[0] === 'import') args.push('--config.package-manager-strict=false');
   const result = spawnSync(process.execPath, args, {
-    cwd: root, env, stdio: options.stdio ?? 'inherit', shell: false, windowsHide: true,
+    cwd: root, env, stdio: options.stdio ?? (write ? ['ignore', 'inherit', 'inherit'] : 'inherit'),
+    shell: false, windowsHide: true,
     maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error?.code === 'ENOBUFS') throw new Error('pnpm output exceeded 64 MiB. Try a smaller project.');
   if (result.error) throw result.error;
   if (result.signal) throw new Error('pnpm interrupted: ' + result.signal);
+  if (protectExisting && result.status !== 0 && !options.stdio) {
+    console.error('N27 blocks automatic node_modules recreation. If the layout or store changed, preserve the current project and test in a clean copy.');
+  }
   if (options.stdio === 'pipe' && result.status !== 0) {
     throw new Error(String(result.stderr?.length ? result.stderr : result.stdout || 'pnpm failed').trim());
   }
