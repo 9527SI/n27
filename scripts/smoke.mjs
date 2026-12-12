@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, stat, symlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -133,6 +133,8 @@ async function checkOptionalSelection() {
       await assert.rejects(stat(join(stage, name)), { code: 'ENOENT' });
     }
     assert.equal(await run(stage, ['-p', "require('n27-fixture-number')(42)"]), 'true');
+    const readiness = JSON.parse(await run(stage, [cli, 'doctor', '--installed', '--prod', '--json', '--redact']));
+    assert.equal(readiness.projects[0].direct.verified, 1);
     if (omit) assert.equal((await measure(stage)).matchedFolders, 0);
     else assert.equal(await run(stage, ['-p', "require('n27-fixture-odd')(3)"]), 'true');
     assert.equal(await locked(stage), lock);
@@ -254,6 +256,22 @@ try {
   assert.equal(relative(scratch, await realpath(a)), 'a');
   await rename(a, join(scratch, 'a-moved'));
   assert.deepEqual(await readModules(stage), staged, 'The runtime depended on the build directory');
+  const checked = await run(stage, [cli, 'doctor', '--installed', '--json', '--redact', b, c, stage]);
+  assert.doesNotMatch(checked, /fixture|n27-smoke-/);
+  assert.deepEqual(JSON.parse(checked).projects.map(p => p.direct.verified), [4, 3, 3]);
+  await rename(join(stage, 'node_modules', '@fixture', 'num'), join(scratch, 'saved-alias'));
+  await assert.rejects(run(stage, [cli, 'doctor', '--installed', '--json', '--redact']), err => {
+    const entry = JSON.parse(err.stdout).projects[0];
+    assert.deepEqual(entry.direct.problems, [{ reason: 'missing' }]);
+    return err.code === 1 && entry.status === 'blocked';
+  });
+  const wrong = await realpath(join(stage, 'node_modules', 'n27-fixture-number'));
+  await symlink(wrong, join(stage, 'node_modules', '@fixture', 'num'), process.platform === 'win32' ? 'junction' : 'dir');
+  await assert.rejects(run(stage, [cli, 'doctor', '--installed', '--json', '--redact']), err => {
+    const entry = JSON.parse(err.stdout).projects[0];
+    assert.deepEqual(entry.direct.problems, [{ reason: 'version' }]);
+    return err.code === 1 && entry.status === 'blocked';
+  });
   const after = await readModules(b);
   assert.equal(after.odd, true);
   assert.equal(after.nested, '6.0.0');

@@ -63,6 +63,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit --children ../projects` | Analyser les projets installés dans les sous-dossiers directs. |
 | `n27 doctor --redact ../web ../api` | Vérifier la structure, les besoins de migration et le volume du magasin avant installation. |
+| [`n27 doctor --installed --redact ../web`](../migration.md#check-installed-dependencies) | Vérifier les dépendances directes requises par l’installation pnpm. Contrôler les cibles externes séparément. Dès alpha.12. |
 | `n27 audit [project ...]` | Inspecter un ou plusieurs projets en lecture seule. |
 | `n27 audit --top 5 ../web ../api` | Afficher les cinq groupes qui comptent le plus d’octets dupliqués. |
 | `n27 audit --package typescript ../web ../api` | Comparer uniquement les fichiers TypeScript installés. |
@@ -106,4 +107,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.12` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

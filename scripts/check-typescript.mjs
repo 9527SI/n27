@@ -119,7 +119,7 @@ try {
     copyFileSync(join(dirname(cli), '..', file), join(installed, file));
   }
   writeFileSync(join(consumer, 'example.mts'), [
-    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope, type ProjectSharing, type AuditProgress } from 'n27'",
+    "import { audit, doctor, type AuditReport, type DoctorReport, type DirectCheck, type LinkScope, type ProjectSharing, type AuditProgress } from 'n27'",
     "import { backups, type BackupReport, type BackupComparisonIssue } from 'n27'",
     "const saved: BackupReport = await backups('../original', { compare: true, signal: AbortSignal.timeout(2000) })",
     "const backupBytes: bigint = BigInt(saved.comparison?.onlyBackupBytes ?? 0)",
@@ -129,6 +129,8 @@ try {
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
     "const mode: true | undefined = status.production",
+    "const verifiedDirect: DirectCheck | undefined = doctor(roots, { installed: true }).projects[0].direct",
+    "const problem: string | undefined = verifiedDirect?.problems[0]?.reason",
     "const reduced: true | undefined = doctor(roots, { production: true, omitOptional: true }).omitOptional",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
@@ -269,8 +271,11 @@ try {
   copyFileSync(join(original, 'build', 'index.js'), join(runtime, 'index.js'));
   assert.equal(run(runtime, ['index.js']), '42');
   const frozen = readFileSync(join(runtime, 'pnpm-lock.yaml'));
-  const ready = JSON.parse(run(runtime, [cli, 'doctor', '--prod', '--redact', '--json']));
+  const ready = JSON.parse(run(runtime, [cli, 'doctor', '--installed', '--prod', '--redact', '--json']));
   assert.equal(ready.blocked, false);
+  assert.equal(ready.projects[0].direct.required, 0);
+  const check = JSON.parse(run(original, [cli, 'doctor', '--installed', '--redact', '--json', original, second, isolated]));
+  assert.deepEqual(check.projects.map(p => p.direct.verified), [1, 1, 1]);
   run(runtime, [cli, 'install', '--prod', '--offline']);
   assert.equal(run(runtime, ['index.js']), '42');
   const skipped = auditTypeScript(runtime);

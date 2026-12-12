@@ -123,6 +123,17 @@ This synchronous function returns a `DoctorReport` with per-project checks and a
 
 Set `production: true` to check a [deployment copy](migration.md#production-installs). The result includes `production: true` and flags a missing pnpm lockfile or an existing full installation. From alpha.8, set `omitOptional: true` alone or with `production` to check a [selection without optional dependencies](migration.md#optional-dependencies). The result includes `omitOptional: true` and blocks an existing installation that includes optional dependencies. A recognized installation exposes only the three selection booleans in `project.included` for regular, development and optional dependencies.
 
+From alpha.12, pass `{ installed: true }` to [check required direct pnpm packages](migration.md#check-installed-dependencies). The synchronous report includes `installed: true`. A project without a recognized installation is blocked. Projects blocked during preflight skip the direct check.
+
+~~~js
+const status = doctor(['./runtime'], { installed: true, production: true, redact: true })
+const counts = status.projects[0].direct
+if (counts) console.log(counts.verified, counts.external, counts.failed)
+if (status.blocked) process.exitCode = 1
+~~~
+
+When available, `project.direct.required` equals `verified + external + failed`. External links require manual review. The first 12 failures are in `problems`, each with a `reason` and a package `name` when valid and unredacted. `omitted` counts additional failures. Check the report's `blocked` flag even if no direct counts are available.
+
 ### `backups(project, options?)`
 
 ~~~js

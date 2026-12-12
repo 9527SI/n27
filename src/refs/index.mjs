@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
-import { manifestReader, plainVersion } from './manifest.mjs';
+import { manifestReader } from './manifest.mjs';
+import { plainVersion } from '../installed-manifest.mjs';
 import { describeRoutes, Routes, step } from './routes.mjs';
 import { checkModules } from '../modules.mjs';
 import { isPackageName } from '../package-name.mjs';

@@ -63,6 +63,7 @@ npm run demo
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |
 | `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |
+| [`n27 doctor --installed --redact ../web`](../migration.md#check-installed-dependencies) | 檢查已安裝的 pnpm 專案是否缺少必要的直接相依套件。外部連結的目標需另行檢查。從 alpha.12 起提供。 |
 | `n27 audit [project ...]` | 唯讀檢查一或多個專案。 |
 | `n27 audit --top 5 ../web ../api` | 依重複位元組列出前五組檔案。 |
 | `n27 audit --package typescript ../web ../api` | 只比較已安裝的 TypeScript 檔案。 |
@@ -106,4 +107,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.12` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

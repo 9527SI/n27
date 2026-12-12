@@ -4,8 +4,9 @@ import { checkStandalone, info, lockfiles, physicalPath, readManifest } from './
 import { inspectLayout, productionLockMessage, optionalLockMessage } from './layout.mjs';
 import { migrationLayout } from './migration/plan.mjs';
 import { storeLocation } from './store.mjs';
+import { inspectDirect } from './installed.mjs';
 
-function inspect(root, store, production, omitOptional) {
+function inspect(root, { store, production, omitOptional, installed, redact }) {
   const findings = [];
   const block = (code, message) => findings.push({ severity: 'blocked', code, message });
   const review = (code, message) => findings.push({ severity: 'review', code, message });
@@ -68,10 +69,23 @@ function inspect(root, store, production, omitOptional) {
     }
     catch { block('modules', 'The dependency directory is linked or unrecognized. Start in a clean copy.'); }
   }
+  if (installed && !findings.some(f => f.severity === 'blocked')) {
+    if (!report.included) {
+      block('installation-missing', 'Expected an existing pnpm installation with a recorded dependency selection.');
+    } else if (['dependencies', 'devDependencies', 'optionalDependencies'].some(key =>
+      Object.hasOwn(pkg, key) && (!pkg[key] || typeof pkg[key] !== 'object' || Array.isArray(pkg[key])))) {
+      block('dependency-map', 'Expected dependency names and specifications in a JSON object.');
+    } else {
+      const direct = inspectDirect(root, pkg, report.included, redact);
+      report.direct = direct;
+      if (direct.failed) block('direct-dependencies', 'Required direct package links or manifests could not be verified. Test a fresh frozen install separately.');
+      if (direct.external) review('external-links', 'Declared local links match their recorded paths. Check their targets separately.');
+    }
+  }
   return report;
 }
 
-export function doctor(inputs, { redact = false, store = process.env.N27_STORE_DIR, production = false, omitOptional = false } = {}) {
+export function doctor(inputs, { redact = false, store = process.env.N27_STORE_DIR, production = false, omitOptional = false, installed = false } = {}) {
   const projects = [], seen = new Set(), volumes = new Map();
   for (const input of inputs) {
     let path = resolve(input), volume = null, scan;
@@ -86,7 +100,7 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
       if (!entry.isDirectory()) throw new Error();
       if (!volumes.has(entry.dev)) volumes.set(entry.dev, 'volume-' + (volumes.size + 1));
       volume = volumes.get(entry.dev);
-      scan = inspect(path, store, production, omitOptional);
+      scan = inspect(path, { store, production, omitOptional, installed, redact });
     } catch {
       scan = {
         migration: false, store: null,
@@ -98,5 +112,5 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
     projects.push({ root: redact ? 'project-' + (projects.length + 1) : path, volume, status, ...scan });
   }
   return { projects, volumeCount: volumes.size, blocked: projects.some(p => p.status === 'blocked'),
-    ...(production && { production: true }), ...(omitOptional && { omitOptional: true }) };
+    ...(installed && { installed: true }), ...(production && { production: true }), ...(omitOptional && { omitOptional: true }) };
 }

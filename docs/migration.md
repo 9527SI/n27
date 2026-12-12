@@ -21,6 +21,23 @@ The check does not test registry connectivity, disk capacity, package compatibil
 
 Starting with alpha.7, N27 reads an unlinked `package.json` containing a UTF-8 JSON object up to 8 MiB. This limit applies to the project manifest. An npm lockfile can be larger. Doctor checks its file type and location without reading its contents. Migration reads it in chunks up to 128 KiB, checks for changes after approval and verifies the backup against the SHA-256 digest before moving the old dependencies. The package manager can still use additional memory during import.
 
+### Check installed dependencies
+
+Use `doctor` on a fresh checkout to check whether you can install. From alpha.12, add `--installed` to check a project that **should already be installed**. This is useful after restoring a dependency cache or preparing a runtime.
+
+~~~sh
+n27 doctor --installed --redact ./web ./api
+n27 doctor --installed --prod --redact ./runtime
+~~~
+
+The check requires a recognized pnpm layout. It checks the required direct entries for the dependency categories recorded at installation. An omitted development package in a production install is fine. Optional packages are excluded, including optional overrides of required declarations. A name listed twice counts once.
+
+- **Verified** means a direct link points into the project's physical virtual store and the package manifest identifies the expected package. Registry aliases use the target name. For exact declarations like `7.0.0` or `npm:lib@1.0.0-rc.1`, Doctor compares the installed version with the declared pin. Review intentional overrides if these differ. A `file:` package may have a different local alias and may omit its version.
+- **External** means an explicit `link:` declaration matches the link text. Doctor never opens the external target. This produces a review finding even if the linked directory no longer exists. Check that directory separately.
+- **Failed** includes missing links, redirected scopes, unexpected targets, changes to exact version pins and invalid or mismatched package manifests. A missing installation or a failed check blocks the project and returns exit code 1. Inspect the original and try a frozen installation in a separate copy.
+
+The CLI lists up to 12 problems per project. `--redact` hides names as well as paths. Use [the JSON report](api.md#doctorpaths-options) to count the rest. Doctor does not resolve version ranges, check every transitive import or execute application code. Run your tests after this check.
+
 ### Changing a store or layout
 
 N27 checks the layout recorded by the bundled pnpm before an install or add. Run `n27 doctor --redact` to see the same findings without starting the package manager. To inspect a path that starts with a dash, put it after `--`.

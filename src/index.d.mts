@@ -138,6 +138,8 @@ export interface AuditReport {
 
 export interface DoctorOptions {
   redact?: boolean;
+  /** Require an installed pnpm layout and check required direct entries. */
+  installed?: boolean;
   /** Check eligibility for a frozen install without development dependencies. */
   production?: boolean;
   /** Check eligibility for a frozen install without optional dependencies. */
@@ -152,7 +154,23 @@ export interface Finding {
   message: string;
 }
 
+export interface DirectCheck {
+  required: number;
+  verified: number;
+  /** Declared local links whose targets were not opened. */
+  external: number;
+  failed: number;
+  /** First twelve failures. A redacted report omits names. */
+  problems: Array<{
+    name?: string;
+    reason: 'declaration' | 'missing' | 'layout' | 'target' | 'manifest' | 'identity' | 'version' | 'unreadable';
+  }>;
+  omitted: number;
+}
+
 export interface ProjectCheck {
+  /** Present when an installed check could inspect a recognized layout. */
+  direct?: DirectCheck;
   root: string;
   /** Dependency categories recorded by a recognized pnpm install. */
   included?: { dependencies: boolean; devDependencies: boolean; optionalDependencies: boolean };
@@ -167,6 +185,7 @@ export interface ProjectCheck {
 }
 
 export interface DoctorReport {
+  installed?: true;
   /** Only present for a production preflight. */
   production?: true;
   /** Only present when checking a selection without optional dependencies. */

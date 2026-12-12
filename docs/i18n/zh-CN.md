@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.11"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.12"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -121,6 +121,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | --- | --- |
 | 比较指定目录下第一层已安装的项目 | `n27 audit --children ../projects --top 5` |
 | 安装前检查目录、迁移条件和仓库所在卷 | `n27 doctor --redact ./web ./api` |
+| [确认已安装的 pnpm 项目没有缺少必需的直接依赖](../migration.md#check-installed-dependencies)（alpha.12 起）。 | `n27 doctor --installed --redact ./web ./api` |
 | 限制重复内容不超过 100 MiB | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
 | 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
@@ -191,6 +192,10 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 建议先指定独立的 `N27_STORE_DIR` 绝对路径。未指定时，`doctor` 会把仓库所在卷标为未知。从 alpha.10 起，安装、添加依赖、导入和生成锁文件也会[检查 pnpm 实际选择的仓库](../migration.md#changing-a-store-or-layout)，防止把依赖写进 `node_modules`、`.git` 或迁移备份。`n27 store path` 的输出含本机路径，请仅在本地查看。
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
+
+**安装完成后，怎么检查必需的包还在？** 从 alpha.12 起，`n27 doctor --installed --redact` 会按安装时记录的依赖类别核对直接入口和包清单。生产安装不要求开发包，可选包不计入。缺失入口、指向异常目录、包名不符或精确版本（如 `7.0.0`）不符会返回退出码 1。使用版本覆盖规则时，请核对差异是否符合预期。默认只预检的 `doctor` 仍可用于没有安装依赖的新项目。
+
+`link:` 只比对声明与链接文字，外部目标请另行确认。检查范围不含版本解析、间接依赖和程序运行结果。仅在本机去掉 `--redact`，可以查看前 12 个失败项的合法包名。
 
 预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。alpha.10 也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。
 

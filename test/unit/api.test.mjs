@@ -61,6 +61,7 @@ test('API validation rejects implicit scans, string iteration, and invalid optio
   const reason = new Error('cancelled before scanning');
   await assert.rejects(audit(['.'], { signal: AbortSignal.abort(reason) }), e => e === reason);
   assert.throws(() => doctor(['.'], { store: true }), TypeError);
+  assert.throws(() => doctor(['.'], { installed: 'true' }), TypeError);
   assert.throws(() => doctor(['.'], { production: 'true' }), TypeError);
   assert.throws(() => doctor(['.'], { omitOptional: 'true' }), TypeError);
   const missing = join(tmpdir(), 'private-n27-missing-' + process.pid);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check required direct pnpm dependencies with `doctor --installed`. Diagnose missing links, unexpected targets, mismatched version pins and invalid manifests without running package code or reading external link targets.
+
 ## 0.1.0-alpha.11
 
 - Prepare production dependencies offline with `n27 runtime <new-directory>` in the full CLI. Use a populated store and a standalone registry project. Preserve the build checkout, refuse existing destinations and keep incomplete installs for inspection.

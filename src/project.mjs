@@ -27,9 +27,13 @@ export function regular(path) {
 // Read no more than the original length, even if a writer is appending to
 // the file. The callback must consume the slice before the next read.
 export function readChunks(path, snapshot, consume) {
+  readStable(path, snapshot, consume, false);
+}
+
+function readStable(path, snapshot, consume, shared) {
   const changed = () => { throw fileError('File changed while reading', path); };
   function verify(s) {
-    if (!s.isFile() || s.nlink !== 1n || !sameEntry(snapshot, s) || s.size !== snapshot.size ||
+    if (!s.isFile() || (!shared && s.nlink !== 1n) || !sameEntry(snapshot, s) || s.size !== snapshot.size ||
         s.mtimeNs !== snapshot.mtimeNs || s.ctimeNs !== snapshot.ctimeNs) changed();
   }
   const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
@@ -44,15 +48,28 @@ export function readChunks(path, snapshot, consume) {
       left -= BigInt(n);
     }
     verify(fstatSync(fd, { bigint: true }));
-    verify(regular(path));
+    verify(info(path) ?? changed());
   } finally { closeSync(fd); }
 }
 
 export function readSmall(path, limit, stat = regular(path)) {
+  return contents(path, limit, stat, false);
+}
+
+// Installed manifests often share an ID with the store. Only this specific
+// read-only operation accepts them. Project inputs still require one link.
+export function readInstalledManifest(directory) {
+  const path = join(directory, 'package.json');
+  const stat = info(path);
+  if (!stat?.isFile()) throw fileError('Expected an installed manifest', path);
+  return contents(path, manifestLimit, stat, true);
+}
+
+function contents(path, limit, stat, shared) {
   if (stat.size > limit) throw fileError('Unexpected file size', path);
   const data = Buffer.allocUnsafe(Number(stat.size));
   let offset = 0;
-  readChunks(path, stat, chunk => { offset += chunk.copy(data, offset); });
+  readStable(path, stat, chunk => { offset += chunk.copy(data, offset); }, shared);
   return data;
 }
 

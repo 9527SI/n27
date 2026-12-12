@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.11" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.12" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -117,6 +117,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Compare projects one level below a folder | `n27 audit --children ../projects --top 5` |
 | Limit duplicates to 100 MiB in CI | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | Check the project layout and store volume before installing | `n27 doctor --redact ./web ./api` |
+| [Check required direct packages](docs/migration.md#check-installed-dependencies) in installed pnpm projects (alpha.12+). | `n27 doctor --installed --redact ./web ./api` |
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |

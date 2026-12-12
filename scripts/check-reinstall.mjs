@@ -44,6 +44,7 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   const revision = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const firstLock = !revision || Number(revision[1]) >= 10;
   const alpha11 = !revision || Number(revision[1]) >= 11;
+  const installedCheck = !revision || Number(revision[1]) >= 12;
   const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
   const checkLinks = !legacy && version !== '0.1.0-alpha.6';
   const conflicting = 'lockfile-only=true\nenable-modules-dir=false\nsymlink=false\n';
@@ -147,6 +148,11 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   run(runtime, prod);
   assert.equal(createRequire(join(runtime, 'package.json'))('fixture'), 42);
   assert.equal(JSON.parse(run(runtime, doctor)).production, true);
+  if (installedCheck) {
+    const check = ['doctor', '--installed', '--redact', '--json'];
+    assert.equal(JSON.parse(run(root, check)).projects[0].direct.verified, 2);
+    assert.equal(JSON.parse(run(runtime, [...check, '--prod'])).projects[0].direct.verified, 1);
+  }
   run(runtime, [...prod, '--frozen-lockfile']);
   assert.equal(read(runtime, 'node_modules/fixture/index.js'), 'module.exports = 42;');
   assert(!existsSync(join(runtime, 'node_modules', 'tooling')));

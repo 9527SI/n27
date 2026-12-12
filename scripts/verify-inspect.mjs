@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Both the release builder and the public download check run this fixture.
@@ -47,6 +47,27 @@ export function verifyInspect(parent, file, version) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 12) {
+    const app = mkdtempSync(join(parent, 'private-inspect-deps-'));
+    const tree = join(app, 'node_modules');
+    const target = join(tree, '.pnpm', 'private-lib@1.0.0', 'node_modules', 'private-lib');
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(app, 'package.json'), '{"dependencies":{"private-lib":"1.0.0"}}');
+    writeFileSync(join(target, 'package.json'), '{"name":"private-lib","version":"1.0.0"}');
+    linkSync(join(target, 'package.json'), join(app, 'store-file'));
+    writeFileSync(join(tree, '.modules.yaml'), JSON.stringify({
+      layoutVersion: 5, storeDir: join(app, 'store', 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
+      included: { dependencies: true, devDependencies: false, optionalDependencies: true },
+    }));
+    const args = ['doctor', '--installed', '--redact', '--json', app];
+    const missing = JSON.parse(run(args, 1)).projects[0];
+    assert.deepEqual(missing.direct.problems, [{ reason: 'missing' }]);
+    symlinkSync(target, join(tree, 'private-lib'), process.platform === 'win32' ? 'junction' : 'dir');
+    const found = JSON.parse(run(args));
+    assert.equal(found.installed, true);
+    assert.equal(found.projects[0].direct.verified, 1);
+    assert.equal(found.blocked, false);
+  }
   if (revision >= 11) {
     assert.deepEqual(JSON.parse(run(['audit', '--package', 'private-lib', '--json', '--redact', '--progress'])), report);
     const check = ['audit', '--links-only', '--package', 'private-lib', '--expect-folder'];

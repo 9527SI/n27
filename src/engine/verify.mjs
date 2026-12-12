@@ -3,14 +3,7 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { inspectLayout } from '../layout.mjs';
 import { isPackageName } from '../package-name.mjs';
-
-function* requiredPackages(pkg) {
-  for (const kind of ['dependencies', 'devDependencies']) {
-    for (const [name, spec] of Object.entries(pkg[kind] ?? {})) {
-      if (!Object.hasOwn(pkg.optionalDependencies ?? {}, name)) yield { kind, name, spec };
-    }
-  }
-}
+import { requiredPackages } from '../required.mjs';
 
 function directoryPackage(path) {
   return statSync(path, { throwIfNoEntry: false })?.isDirectory() &&

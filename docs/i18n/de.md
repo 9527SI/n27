@@ -63,6 +63,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
 | `n27 doctor --redact ../web ../api` | Projektlayout, mögliche Migration und Speicherlaufwerk vor der Installation prüfen. |
+| [`n27 doctor --installed --redact ../web`](../migration.md#check-installed-dependencies) | Prüfen, ob die benötigten direkten pnpm-Pakete vorhanden sind. Externe Linkziele bleiben ungeprüft. Ab alpha.12. |
 | `n27 audit [project ...]` | Ein oder mehrere Projekte schreibgeschützt analysieren. |
 | `n27 audit --top 5 ../web ../api` | Die fünf größten Gruppen nach mehrfach belegten Bytes anzeigen. |
 | `n27 audit --package typescript ../web ../api` | Nur die installierten TypeScript-Dateien vergleichen. |
@@ -106,4 +107,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.12` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

@@ -2,15 +2,10 @@ import { constants } from 'node:fs';
 import { lstat, open, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { manifestLimit, sameEntry } from '../project.mjs';
-import { isPackageName } from '../package-name.mjs';
+import { packageIdentity, shortPrefix } from '../installed-manifest.mjs';
 
 const stats = { bigint: true };
 const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
-const decoder = new TextDecoder('utf-8', { fatal: true });
-
-export function plainVersion(version) {
-  return typeof version === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,149}$/.test(version) ? version : null;
-}
 
 function within(parent, child) {
   const path = relative(parent, child);
@@ -41,12 +36,7 @@ async function identity(directory) {
     }
     if (!matches(before, await handle.stat(stats))) return { issue: 'changed-during-read' };
     if (!matches(before, await lstat(path, stats))) return { issue: 'changed-path' };
-    let installed;
-    try { installed = JSON.parse(decoder.decode(data)); }
-    catch { return { issue: 'invalid-json' }; }
-    const version = plainVersion(installed?.version);
-    return version && isPackageName(installed.name)
-      ? { name: installed.name, version } : { issue: 'invalid-identity' };
+    return packageIdentity(data);
   } finally { await handle.close(); }
 }
 
@@ -69,17 +59,13 @@ function windowsAlias(modules) {
     return true;
   }
   return async path => {
-    if (path.length > 32767) return null;
-    const names = path.split(/[\\/]/);
-    if (!/^[a-z]:$/i.test(parts[0]) || names.length <= parts.length ||
-        names[0].toLowerCase() !== parts[0].toLowerCase() || names.includes('..')) return null;
-    const prefix = names.slice(0, parts.length);
-    if (prefix.some((name, i) => name.toLowerCase() !== parts[i].toLowerCase() &&
-        !/^(?=.{1,8}(?:\.|$))[^. :"*?<>|]{1,6}~[0-9]{1,6}(?:\.[^. :"*?<>|]{1,3})?$/.test(name))) return null;
+    const match = shortPrefix(parts, path);
+    if (!match) return null;
+    const { prefix, tail } = match;
     const key = prefix.join(sep);
     if (!checked.has(key)) checked.set(key, check(prefix));
     if (!await checked.get(key)) return null;
-    return join(modules, names.slice(parts.length).join(sep));
+    return join(modules, ...tail);
   };
 }
 

@@ -63,6 +63,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
 | `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |
+| [`n27 doctor --installed --redact ../web`](../migration.md#check-installed-dependencies) | Comprobar los paquetes directos requeridos por la instalación de pnpm. Los enlaces externos se revisan por separado. Desde alpha.12. |
 | `n27 audit [project ...]` | Inspecciona uno o más proyectos sin modificar archivos. |
 | `n27 audit --top 5 ../web ../api` | Muestra los cinco grupos con más bytes duplicados. |
 | `n27 audit --package typescript ../web ../api` | Comparar solo los archivos instalados de TypeScript. |
@@ -106,4 +107,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.12` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

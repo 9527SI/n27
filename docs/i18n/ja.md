@@ -63,6 +63,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
 | `n27 audit --children ../projects` | 直下にあるインストール済みプロジェクトだけを監査。 |
 | `n27 doctor --redact ../web ../api` | インストール前にプロジェクトの構成、移行の必要性、ストアのボリュームを確認。 |
+| [`n27 doctor --installed --redact ../web`](../migration.md#check-installed-dependencies) | インストール済みの pnpm プロジェクトで必須の直接依存を確認。外部リンクの参照先は別途確認してください。alpha.12 以降。 |
 | `n27 audit [project ...]` | 一つ以上のフォルダーを読み取り専用で監査。 |
 | `n27 audit --top 5 ../web ../api` | 重複バイト数が多い順に上位 5 グループを表示。 |
 | `n27 audit --package typescript ../web ../api` | インストール済みの TypeScript のみを比較します。 |
@@ -106,4 +107,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。
+ソース版 `0.1.0-alpha.12` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。
