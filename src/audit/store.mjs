@@ -49,6 +49,9 @@ export async function measureStore(folders, nodes, projectBytes, signal) {
         prior.inStore = true;
         sharedFiles++;
         shared += size;
+        // All project aliases have been seen. A mixed-name ID no longer
+        // belongs to a package, but still contributes to the shared total.
+        if (prior.package) prior.package.shared += size;
       }
     }
     unique += size;

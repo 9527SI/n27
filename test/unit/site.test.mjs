@@ -122,6 +122,17 @@ test('benchmark examples balance exactly and expose only numbered projects and g
       extra += BigInt(entry.duplicateBytes);
     }
     assert.equal(extra, BigInt(group.sameVolumeDuplicateBytes));
+    let unique = BigInt(group.otherPackageUniqueFileBytes) + BigInt(group.unattributedUniqueFileBytes);
+    let shared = BigInt(group.otherPackageStoreSharedBytes) + BigInt(group.unattributedStoreSharedBytes);
+    for (const row of group.largestPackages) {
+      assert.deepEqual(Object.keys(row).sort(), ['files', 'storeSharedBytes', 'uniqueFileBytes']);
+      assert(BigInt(row.storeSharedBytes) <= BigInt(row.uniqueFileBytes));
+      unique += BigInt(row.uniqueFileBytes);
+      shared += BigInt(row.storeSharedBytes);
+    }
+    assert.equal(unique, BigInt(group.uniqueFileBytes));
+    assert.equal(shared, BigInt(group.store.sharedBytes));
+    assert.equal(group.largestPackages[0].uniqueFileBytes, group.typescript.uniqueFileBytes);
   }
   assert.equal(BigInt(data.copy.uniqueFileBytes) - BigInt(data.hardlink.uniqueFileBytes), BigInt(data.uniqueFileDifferenceBytes));
 });
@@ -156,6 +167,12 @@ test('the store comparison counts each shared ID once across the table, reports 
     for (const mode of ['copy', 'hardlink']) {
       const report = files.get(prefix + mode + '.html');
       assert(report.includes('id="store-summary"'));
+      assert(report.includes('id="largest-packages"'));
+      const sizes = report.split('id="largest-packages"')[1].split('</section>')[0];
+      for (const row of data[mode].largestPackages) {
+        assert(sizes.includes(row.uniqueFileBytes + ' B'));
+        assert(sizes.includes(row.storeSharedBytes + ' B'));
+      }
       for (const key of ['uniqueFileBytes', 'sharedBytes', 'combinedUniqueFileBytes']) {
         const n = data[mode].store[key];
         assert(report.includes(n + ' B'));

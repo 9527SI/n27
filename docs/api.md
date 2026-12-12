@@ -58,7 +58,7 @@ const report = await audit(['./web'], { linksOnly: true, linkScope: true, redact
 console.log(report.linkScope.alsoOutside.bytes)
 ~~~
 
-With `includeStore`, the optional `store` result includes bytes seen in both places and the combined size by file ID. Only project paths participate in the content comparison. A package filter limits the project files, while the store scan still includes unrelated packages.
+With `includeStore`, the optional `store` result includes bytes seen in both places and the combined size by file ID. When `largestPackages` is also set, each row includes the subset `storeSharedBytes`. Only project paths participate in the content comparison. A package filter limits the project files, while the store scan still includes unrelated packages.
 
 ~~~js
 const { store } = await audit(['./web', './api'], {

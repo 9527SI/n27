@@ -187,7 +187,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
-  if (footprints) Object.assign(report, footprints.report(largestPackages, unique, redact));
+  if (footprints) Object.assign(report, footprints.report(largestPackages, unique, redact, store));
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({
     fileBytes: String(size), duplicateBytes: String(bytes), copies, ...(!redact && { example }),
   }));

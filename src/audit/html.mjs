@@ -84,14 +84,19 @@ function scopeTable(scope, t, total) {
 
 function footprintTable(report, t, unique) {
   if (!report.largestPackages) return '';
+  const headers = [t.rank, t.copies, t.ids];
+  if (report.store) headers.push(t.shared);
+  const shared = n => report.store ? `<td>${bytes(n)}</td>` : '';
   const rows = report.largestPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.uniqueFileBytes, unique)}
-    <td>${integer(p.files)}</td><td>${bytes(p.uniqueFileBytes)}</td></tr>`);
-  for (const [label, value] of [[t.otherPackages, report.otherPackageUniqueFileBytes],
-    [t.unattributed, report.unattributedUniqueFileBytes]]) {
-    if (integer(value)) rows.push(`<tr>${meter(label, value, unique)}<td>—</td><td>${bytes(value)}</td></tr>`);
+    <td>${integer(p.files)}</td><td>${bytes(p.uniqueFileBytes)}</td>${shared(p.storeSharedBytes)}</tr>`);
+  for (const [label, value, overlap] of [
+    [t.otherPackages, report.otherPackageUniqueFileBytes, report.otherPackageStoreSharedBytes],
+    [t.unattributed, report.unattributedUniqueFileBytes, report.unattributedStoreSharedBytes],
+  ]) {
+    if (integer(value)) rows.push(`<tr>${meter(label, value, unique)}<td>—</td><td>${bytes(value)}</td>${shared(overlap)}</tr>`);
   }
   return `<section class="groups"><div class="row caption"><h2 id="largest-packages">${t.largestPackages}</h2></div>
-    ${rows.length ? table('largest-packages', [t.rank, t.copies, t.ids], rows) : `<p class="empty">${t.empty}</p>`}</section>`;
+    ${rows.length ? table('largest-packages', headers, rows) : `<p class="empty">${t.empty}</p>`}</section>`;
 }
 
 function packageTable(report, t, extra) {

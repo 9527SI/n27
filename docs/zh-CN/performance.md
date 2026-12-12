@@ -44,10 +44,13 @@ npm run --silent bench:sharing -- --detail --include-store
 
 硬链接组已有 144 个文件同时出现在项目和仓库中。因此，算上仓库后这组只多了 27,440 字节，复制组则多了整份仓库的 23,677,591 字节。此时两组相差 **70,950,009 字节，约 67.66 MiB**。这和上文的 45.11 MiB 是同一实验的两种统计范围，不能相加，也不能据此推断删除文件会释放多少空间。
 
+两份[按包统计的体积排行](../audit.md#find-the-largest-packages)中，TypeScript 都排第一。硬链接组的 132 个独立 TypeScript 文件全部与仓库共用，共 23,625,066 字节。再加上其余两项的 18,575 和 6,510 字节，正好是上表的 23,650,151 字节。复制组这三项与仓库重合的字节数都为零。
+
 若要核对自己项目里有多少文件与某个仓库共用同一文件 ID，请在 N27 源码目录运行以下命令，把示例路径换成实际位置。
 
 ~~~sh
 node bin/n27.mjs audit --links-only --include-store ../store --redact ../web ../api
+node bin/n27.mjs audit --links-only --largest-packages 5 --include-store ../store ../web ../api
 ~~~
 
 指定 pnpm 10 仓库根目录或其 `v10` 子目录。扫描只读取文件元数据。请先暂停安装和仓库维护。`--package typescript` 只筛选项目一侧，仓库里其他项目的依赖仍会计入仓库总量。项目预算只针对所选项目。详见[统计字段说明](../audit.md#include-a-shared-store)。

@@ -57,6 +57,14 @@ Choose 1–100 rows. Ties use ascending physical names. Use `--package` in a sep
 node bin/n27.mjs audit --largest-packages 5 --top-packages 5 ../web ../api
 ~~~
 
+To see **how much of each package already shares a file ID with your store**, add an explicit store path. This requires no content reads.
+
+~~~sh
+node bin/n27.mjs audit --links-only --largest-packages 5 --include-store ../store ../web ../api
+~~~
+
+Each row's `storeSharedBytes` is part of its `uniqueFileBytes`. Add the shared column, `otherPackageStoreSharedBytes` and `unattributedStoreSharedBytes` to recover `store.sharedBytes`. All three fields are absent without a store scan. A zero can also mean a different store or copy-on-write sharing. Check the [store scope](#include-a-shared-store) before interpreting the result.
+
 ## Rank packages
 
 Starting with alpha.6, find which packages account for the most duplicate bytes. The alpha.5 downloads support individual package scans only.

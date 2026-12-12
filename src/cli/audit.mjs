@@ -107,13 +107,14 @@ export function printAudit(report) {
     lines.push('  Store totals include unrelated packages. Budgets apply to project files only.');
   }
   if (report.largestPackages) {
+    const shared = n => n === undefined ? '' : '  also in store: ' + bytes(n);
     lines.push('', 'Largest packages by unique file ID');
     for (const [index, row] of report.largestPackages.entries()) {
       lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +
-        '  files: ' + row.files);
+        '  files: ' + row.files + shared(row.storeSharedBytes));
     }
-    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes));
-    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes));
+    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes) + shared(report.otherPackageStoreSharedBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes) + shared(report.unattributedStoreSharedBytes));
   }
   if (report.topPackages) {
     lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');

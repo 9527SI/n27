@@ -43,6 +43,8 @@ export interface PackageFootprint {
   /** File IDs, including empty files. */
   files: number;
   uniqueFileBytes: ByteCount;
+  /** Subset also present in the explicit store. Absent without includeStore. */
+  storeSharedBytes?: ByteCount;
 }
 
 export interface LinkCounts {
@@ -94,6 +96,10 @@ export interface AuditReport {
   otherPackageUniqueFileBytes?: ByteCount;
   /** Unique bytes belonging to mixed or unknown package names. */
   unattributedUniqueFileBytes?: ByteCount;
+  /** With includeStore and largestPackages, shared bytes below the cutoff. */
+  otherPackageStoreSharedBytes?: ByteCount;
+  /** With includeStore and largestPackages, shared bytes with mixed or unknown names. */
+  unattributedStoreSharedBytes?: ByteCount;
 }
 
 export interface DoctorOptions {

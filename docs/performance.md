@@ -22,7 +22,7 @@ One seed project populates a temporary store and generates a single lockfile for
 
 The scanner measures each group separately after all six installs finish. By default the seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine.
 
-Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and the top five packages by duplicate bytes. Add `--include-store` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
+Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and package rankings by size and duplicate bytes. Add `--include-store` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
 
 ### Windows sample
 
@@ -63,8 +63,9 @@ The source benchmark also measures [only the TypeScript directories](audit.md#me
 | Bytes by unique file ID | 70,875,198 | 23,625,066 |
 | Bytes already shared | 0 | 47,250,132 |
 | Equal content in separate files | 47,250,132 | 0 |
+| Bytes also in the store by file ID | 0 | 23,625,066 |
 
-These rows describe a subset of the full result. Do not add the two tables together.
+TypeScript ranked first in both [package size reports](audit.md#find-the-largest-packages). In the hard-link group all 132 distinct TypeScript files were also in the store. The other two package rows contributed 18,575 and 6,510 shared bytes, bringing the overlap to 23,650,151. These rows describe a subset of the full result. Do not add the tables together.
 
 ### One checkout at a time
 

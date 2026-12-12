@@ -57,7 +57,11 @@ test('a store scan counts internal aliases and overlap with projects only once',
   };
   for (const input of [store, version]) {
     const report = await audit(roots, { ...options, includeStore: input });
-    assert.deepEqual(report, { ...baseline, store: expected });
+    assert.deepEqual(report, {
+      ...baseline, store: expected,
+      largestPackages: [{ files: 2, uniqueFileBytes: '10', storeSharedBytes: '5' }],
+      otherPackageStoreSharedBytes: '0', unattributedStoreSharedBytes: '0',
+    });
     const fast = await audit(roots, { linksOnly: true, includeStore: input });
     assert.deepEqual(fast.store, expected);
     assert(!('linkScope' in fast));
@@ -69,6 +73,31 @@ test('a store scan counts internal aliases and overlap with projects only once',
   assert.equal(missing.store.combinedUniqueFileBytes, '14');
   assert.equal(missing.store.uniqueFileBytes, '14');
   assert.equal(missing.uniqueFileBytes, '0');
+});
+
+test('store overlap splits between visible, remaining and mixed package names only after resolving all aliases', async t => {
+  const { roots, store, files, index, projects } = await fixture(t);
+  const large = join(roots[0], 'node_modules', 'large');
+  const small = join(roots[1], 'node_modules', 'small');
+  for (const path of [large, small]) await mkdir(path);
+  await link(join(files, 'shared'), join(small, 'cross-name'));
+  await link(join(index, 'manifest'), join(large, 'shared'));
+  await link(join(projects, 'project'), join(small, 'shared'));
+  await writeFile(join(large, 'own'), '1234567');
+  for (const paths of [roots, roots.toReversed()]) {
+    for (const linksOnly of [false, true]) {
+      const report = await audit(paths, { linksOnly, largestPackages: 1, includeStore: store });
+      assert.equal(report.uniqueFileBytes, '26');
+      assert.equal(report.store.sharedBytes, '14');
+      assert.deepEqual(report.largestPackages, [
+        { name: 'large', files: 2, uniqueFileBytes: '13', storeSharedBytes: '6' },
+      ]);
+      assert.equal(report.otherPackageUniqueFileBytes, '8');
+      assert.equal(report.otherPackageStoreSharedBytes, '3');
+      assert.equal(report.unattributedUniqueFileBytes, '5');
+      assert.equal(report.unattributedStoreSharedBytes, '5');
+    }
+  }
 });
 
 test('store checks stay opt-in and explicit paths cannot widen the scan through directory links', async t => {
@@ -109,10 +138,14 @@ test('the CLI accepts relative store paths, excludes store data from budgets and
   assert.equal(exact.status, 0, exact.stderr);
   assert.equal(JSON.parse(exact.stdout).store.combinedUniqueFileBytes, '19');
   assert.equal(run(...included, '--links-only', '--max-unique-file-bytes', '9').status, 2);
-  const html = run(...included, '--html');
+  const text = run(...included, '--largest-packages', '2', '--links-only');
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /#1  10 B  files: 2  also in store: 5 B/);
+  const html = run(...included, '--html', '--largest-packages', '2');
   assert.equal(html.status, 0, html.stderr);
   assert.match(html.stdout, /id="store-summary"/);
+  assert.match(html.stdout, /id="largest-packages"[^]+Shared by both[^]+5\sB/);
   const failed = run('--include-store', 'private-absent');
   assert.equal(failed.status, 1);
-  for (const result of [html, exact, failed]) assert.doesNotMatch(result.stdout + result.stderr, /private|n27-store-audit/);
+  for (const result of [text, html, exact, failed]) assert.doesNotMatch(result.stdout + result.stderr, /private|n27-store-audit/);
 });

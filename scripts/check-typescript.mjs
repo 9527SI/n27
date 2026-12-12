@@ -100,6 +100,7 @@ try {
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
     "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5 })",
     "const bytes: bigint = BigInt(full.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
+    "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
     "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
@@ -159,11 +160,16 @@ try {
     BigInt(independent.uniqueFileBytes));
   console.log('TypeScript bytes also observed in the explicit store: ' + combined.sharedBytes +
     ' with hardlink, ' + separateStore.sharedBytes + ' with clone-or-copy.');
-  const big = JSON.parse(run(second, [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', original, second]));
+  const sizes = [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', '--include-store', join(work, 'pnpm-store')];
+  const big = JSON.parse(run(second, [...sizes, original, second]));
   assert.equal(big.sameVolumeDuplicateBytes, null);
   assert.deepEqual(big.largestPackages, [{
     name: 'typescript', files: measured.projects[0].files, uniqueFileBytes: measured.uniqueFileBytes,
+    storeSharedBytes: combined.sharedBytes,
   }]);
+  const alone = JSON.parse(run(isolated, sizes));
+  assert.equal(alone.largestPackages[0].name, 'typescript');
+  assert.equal(alone.largestPackages[0].storeSharedBytes, '0');
   const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--largest-packages', '1', '--json', original, isolated]));
   assert.equal(ranked.largestPackages[0].name, 'typescript');
   assert.equal(ranked.largestPackages[0].uniqueFileBytes, separate.uniqueFileBytes);

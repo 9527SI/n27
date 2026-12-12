@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Find large packages even when there are no duplicates. `audit --largest-packages N` and the API's `largestPackages` count each project file ID once across the selection. Available in metadata-only audits, full audits and offline HTML.
+- Combine the size ranking with `--include-store PATH` to see the bytes each package already shares with a specific store.
 - Check up to four installed manifests at a time in `refs`. Resolve local aliases once per project. Accept UTF-8 BOMs and mark invalid UTF-8, changed files and manifests over 8 MiB as unverified.
 
 ## 0.1.0-alpha.8

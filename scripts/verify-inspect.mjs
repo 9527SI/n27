@@ -70,15 +70,16 @@ export function verifyInspect(parent, file, version) {
     const measured = JSON.parse(run(['audit', '--include-store', store, '--links-only', '--redact', '--json']));
     assert.equal(measured.store.sharedBytes, '4');
     assert.equal(measured.store.combinedUniqueFileBytes, '8');
+    if (revision >= 9) {
+      const args = ['audit', '--links-only', '--largest-packages', '1', '--include-store', store];
+      const sizes = JSON.parse(run([...args, '--redact', '--json']));
+      assert.deepEqual(sizes.largestPackages, [{ files: 2, uniqueFileBytes: '8', storeSharedBytes: '4' }]);
+      assert.equal(sizes.sameVolumeDuplicateBytes, null);
+      assert.match(run([...args, '--html']), /id="largest-packages"/);
+    }
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));
     assert.equal(optional.omitOptional, true);
     assert(optional.projects[0].findings.some(f => f.code === 'optional-lock'));
-  }
-  if (revision >= 9) {
-    const sizes = JSON.parse(run(['audit', '--links-only', '--largest-packages', '1', '--redact', '--json']));
-    assert.deepEqual(sizes.largestPackages, [{ files: 2, uniqueFileBytes: '8' }]);
-    assert.equal(sizes.sameVolumeDuplicateBytes, null);
-    assert.match(run(['audit', '--links-only', '--largest-packages', '1', '--html']), /id="largest-packages"/);
   }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);

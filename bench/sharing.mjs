@@ -47,11 +47,18 @@ try {
     [method, [1, 2, 3].map(n => install(method + n, method, true))]);
   for (const [method, roots] of cases) {
     const { projects, ...report } = await audit(roots, {
-      redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0,
+      redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
       includeStore: compareStore ? store : undefined,
     });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
+    if (detail) {
+      const [largest] = report.largestPackages;
+      assert.equal(largest.uniqueFileBytes, typescript.uniqueFileBytes);
+      if (compareStore) {
+        assert.equal(largest.storeSharedBytes, method === 'copy' ? '0' : typescript.uniqueFileBytes);
+      }
+    }
     result[method] = {
       ...(detail && { projects }), ...report, files: projects.reduce((total, p) => total + p.files, 0),
       typescript: { ...typescript, files: selected.reduce((total, p) => total + p.files, 0) },

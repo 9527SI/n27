@@ -89,13 +89,19 @@ test('HTML handles counters beyond Number precision and localizes every string',
     assert(topics[language].audit.includes('--link-scope'));
     const store = { files: 2, logicalBytes: '2048', uniqueFileBytes: '2048',
       sharedFiles: 1, sharedBytes: '1024', combinedUniqueFileBytes: '4096', path: poison };
-    const combined = auditHtml({ ...sample, store }, { language });
+    const shared = {
+      ...sample, store, largestPackages: [{ ...sample.largestPackages[0], storeSharedBytes: '1024' }],
+      otherPackageStoreSharedBytes: '0', unattributedStoreSharedBytes: '0',
+    };
+    const combined = auditHtml(shared, { language });
+    assert(combined.slice(combined.indexOf('id="largest-packages"')).includes(copy.shared));
     for (const key of ['store', 'storeFiles', 'shared', 'combined', 'storeWarning']) {
       assert(combined.includes(copy[key]), language + ' ' + key);
     }
     assert(!combined.includes(copy.warning));
     assert.doesNotMatch(combined, /undefined|NaN|test-private|<script/i);
-    assert.throws(() => auditHtml({ ...sample, store: { ...store, sharedFiles: poison } }));
+    assert.throws(() => auditHtml({ ...shared, store: { ...store, sharedFiles: poison } }));
+    assert.throws(() => auditHtml({ ...shared, otherPackageStoreSharedBytes: poison }));
     assert(topics[language].audit.includes('--include-store'));
     assert.equal(html.match(/class="status over"/g).length, 1);
     assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
