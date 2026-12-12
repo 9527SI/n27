@@ -59,7 +59,9 @@ async function lookupFiles(root, directories, copies, visit, signal, progress) {
           missing.add(shard);
           continue;
         }
-        directories.set(shard, localDirectory(shard));
+        const directory = localDirectory(shard);
+        if (directory.dev !== device) throw new Error('Unexpected device in store content directory.');
+        directories.set(shard, directory);
       }
       for (const suffix of ['', '-exec']) {
         const path = join(shard, address.slice(2) + suffix);
@@ -84,7 +86,7 @@ async function lookupFiles(root, directories, copies, visit, signal, progress) {
   return addresses;
 }
 
-export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress, lookupDirectories }) {
+export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress, accept, lookupDirectories }) {
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
   function visit(_, stat, group) {
     const { nlink, size } = stat;
@@ -125,8 +127,8 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
         // Mark file IDs shared before considering a same-size match.
         visit(path, stat);
         return copies.candidate(folder, path, stat, stop);
-      }, signal, { progress });
-    } else await walk(folder, visit, signal, { progress });
+      }, signal, { progress, accept });
+    } else await walk(folder, visit, signal, { progress, accept });
   }
   return {
     files, logicalBytes: String(logical), uniqueFileBytes: String(unique),

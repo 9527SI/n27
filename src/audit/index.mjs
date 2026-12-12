@@ -6,7 +6,7 @@ import { assignExtra, Candidates, screenLargeFiles } from './candidates.mjs';
 import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
-import { walk } from './walk.mjs';
+import { physicalEntries, walk } from './walk.mjs';
 import { AuditProgress } from './progress.mjs';
 import { StoreCopies } from './store-copies.mjs';
 import { storeFolders, measureStore } from './store.mjs';
@@ -160,7 +160,7 @@ export function validateStoreComparison({ compareStore, includeStore, lookupStor
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, projectCopies = false, scanEntry, scanError, redact = false, signal, onProgress,
+  projectSharing = false, projectCopies = false, scanEntry = physicalEntries(), scanError, redact = false, signal, onProgress,
   includeStore, lookupStore, compareStore = false, package: packageName } = {}) {
   if (projectCopies && (top || topPackages || linksOnly || !linkScope || !projectSharing)) {
     throw new Error('Project copy ranking requires a full scan with project sharing and link scope.');
@@ -231,7 +231,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       }
     }, signal, {
       packageName, rankPackages: topPackages || largestPackages, progress,
-      unavailable, accept: scanEntry ? stat => scanEntry(stat, project) : undefined,
+      unavailable, accept: stat => scanEntry(stat, project),
     });
     logical += projectBytes;
     projects.push({
@@ -250,7 +250,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     else verifyRoots(directories);
   }
   const store = folders ? await measureStore(folders, nodes, unique, {
-    signal, copies, progress, lookupDirectories: lookup ? directories : undefined,
+    signal, copies, progress, accept: scanEntry, lookupDirectories: lookup ? directories : undefined,
   }) : null;
   nodes.clear();
   if (copies) {

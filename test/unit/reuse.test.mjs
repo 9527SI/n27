@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { linkSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import syncFs from 'node:fs';
+import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { audit } from '../../src/audit/index.mjs';
 import { reportReuse, reuseSummary } from '../../src/cli/reuse.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
@@ -80,5 +84,117 @@ test('reject repeated or misplaced reuse flags before preparing an install', t =
     assert.doesNotMatch(r.stdout + r.stderr, /N27 reuse|private|n27-reuse-test/);
     assert.deepEqual(readdirSync(root), ['package.json']);
     assert.deepEqual(readFileSync(join(root, 'package.json')), before);
+  }
+});
+
+test('post-install measurements reject nested volumes and directory aliases before entering them', async t => {
+  const { root, store, modules } = fixture(t);
+  for (const name of ['files', 'index']) mkdirSync(join(store, 'v10', name), { recursive: true });
+  const nested = join(modules, 'private-folder');
+  const file = join(modules, 'private-file');
+  mkdirSync(nested, { recursive: true });
+  writeFileSync(file, 'same');
+  writeFileSync(join(nested, 'other'), 'same');
+  const seen = [], opened = [];
+  const warnings = [];
+  const { lstat, opendir, open } = fs;
+  const directory = await lstat(modules, { bigint: true });
+  let problem;
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    const stat = await lstat(path, options);
+    if (path === nested && problem === 'mount') stat.dev++;
+    if (path === file && problem === 'file') stat.dev++;
+    if (path === nested && problem === 'alias') stat.ino = directory.ino;
+    return stat;
+  });
+  t.mock.method(fs, 'opendir', async (path, options) => {
+    seen.push(path);
+    return opendir(path, options);
+  });
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    opened.push(path);
+    return open(path, ...args);
+  });
+  t.mock.method(console, 'error', message => warnings.push(message));
+  syncBuiltinESMExports();
+  try {
+    for (problem of ['mount', 'alias', 'file']) {
+      seen.length = 0;
+      await assert.rejects(reuseSummary(root, store), /nested volume|Repeated directory/);
+      await reportReuse(root, store);
+      if (problem !== 'file') assert(!seen.includes(nested));
+      assert.deepEqual(opened, []);
+    }
+    assert.equal(warnings.length, 3);
+    assert(warnings.every(message => message.includes('Installation succeeded') && !message.includes('private')));
+    assert.equal(readFileSync(file, 'utf8'), 'same');
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('explicit audits stop at directory aliases across project and store trees', async t => {
+  const { root, store, modules } = fixture(t);
+  const nested = join(modules, 'folder');
+  const storeAlias = join(store, 'v10', 'files', 'data');
+  mkdirSync(nested, { recursive: true });
+  mkdirSync(storeAlias, { recursive: true });
+  mkdirSync(join(store, 'v10', 'index'));
+  const { lstat, opendir } = fs;
+  const directory = await lstat(modules, { bigint: true });
+  let alias;
+  const visited = [];
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    const stat = await lstat(path, options);
+    if (path === alias) stat.ino = directory.ino;
+    return stat;
+  });
+  t.mock.method(fs, 'opendir', async (path, options) => {
+    visited.push(path);
+    return opendir(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    for (alias of [nested, storeAlias]) {
+      for (const options of [{ linksOnly: true }, { compareStore: true }]) {
+        visited.length = 0;
+        await assert.rejects(audit([root], { includeStore: store, ...options }), /Repeated directory/);
+        assert(!visited.includes(alias));
+      }
+    }
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('a content-address lookup stops before probing a shard mounted on another device', async t => {
+  const { root, store, modules } = fixture(t);
+  mkdirSync(modules);
+  writeFileSync(join(modules, 'sample'), 'same');
+  const address = createHash('sha512').update('same').digest('hex');
+  const shard = join(store, 'v10', 'files', address.slice(0, 2));
+  mkdirSync(shard, { recursive: true });
+  mkdirSync(join(store, 'v10', 'index'));
+  const { lstatSync } = syncFs;
+  const { lstat } = fs;
+  let probes = 0;
+  t.mock.method(syncFs, 'lstatSync', (path, options) => {
+    const stat = lstatSync(path, options);
+    if (path === shard) stat.dev++;
+    return stat;
+  });
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    if (path.startsWith(shard)) probes++;
+    return lstat(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(reuseSummary(root, store), /Unexpected device/);
+    assert.equal(probes, 0);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
   }
 });

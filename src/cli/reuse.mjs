@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { audit } from '../audit/index.mjs';
+import { physicalEntries } from '../audit/walk.mjs';
 import { info, localDirectory, sameEntry } from '../project.mjs';
 import { versionedStore } from '../store.mjs';
 import { bytes, linkSummary } from './audit.mjs';
@@ -10,10 +11,14 @@ export async function reuseSummary(root, store) {
   const modules = join(root, 'node_modules');
   if (!info(modules)) return 'N27 reuse · No installed node_modules tree to measure.';
   const tree = localDirectory(modules);
-  if (tree.dev !== localDirectory(versionedStore(store)).dev) {
+  const version = versionedStore(store);
+  if (tree.dev !== localDirectory(version).dev || tree.dev !== localDirectory(join(version, 'files')).dev) {
     return 'N27 reuse · The store is on another volume. Hard links cannot cross volumes.';
   }
-  const { uniqueFileBytes, storeLookup } = await audit([root], { lookupStore: store, redact: true });
+  const { uniqueFileBytes, storeLookup } = await audit([root], {
+    lookupStore: store, redact: true, scanEntry: physicalEntries([tree]),
+  });
+  if (!sameEntry(tree, localDirectory(modules))) throw new Error('Dependency directory changed.');
   const { sharedBytes, separateCopies } = storeLookup;
   const other = BigInt(uniqueFileBytes) - BigInt(sharedBytes) - BigInt(separateCopies.bytes);
   if (other < 0n) throw new Error('Inconsistent store totals.');
@@ -42,18 +47,9 @@ export async function runtimeSize(root, target) {
   const build = info(join(root, 'node_modules'));
   const roots = build ? [root, target] : [target];
   const dirs = roots.map(path => localDirectory(join(path, 'node_modules')));
-  const seen = new Set();
   const result = await audit(roots, {
     linksOnly: true, projectSharing: true, linkScope: true, redact: true,
-    scanEntry(stat, index) {
-      if (stat.dev !== dirs[index].dev) throw new Error('Unexpected nested volume.');
-      if (stat.ino && stat.isDirectory()) {
-        const id = stat.dev + ':' + stat.ino;
-        if (seen.has(id)) throw new Error('Repeated dependency directory.');
-        seen.add(id);
-      }
-      return true;
-    },
+    scanEntry: physicalEntries(dirs),
   });
   if (result.projects.length !== roots.length ||
       roots.some((path, i) => !sameEntry(dirs[i], localDirectory(join(path, 'node_modules')))) ||

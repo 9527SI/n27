@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stop explicit audits on repeated directory IDs and guard store lookups against a change of device inside a content shard. Keep post-install reports on the original dependency volumes.
+
 - Sample both ends of large same-size files to skip full reads when only the suffix differs. Confirm every duplicate with a whole-file digest.
 
 - Check an installed Codex or Claude Code skill against the current CLI with `skill status`. Identify launcher and template differences without running the installed code or revealing local paths.

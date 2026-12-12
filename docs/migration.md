@@ -215,6 +215,8 @@ For example, in a test with TypeScript 5.9.3, the hard-link install shared 23,62
 
 N27 reads eligible files and checks their [pnpm 10 content addresses](audit.md#look-up-a-package-in-a-large-store) on the same volume. It skips a full store scan. Omit the flag to skip this extra work. The summary omits paths and package names. Normal install messages can still contain both.
 
+From alpha.15, both `--report-reuse` and `runtime --report-size` check that each dependency tree stays on its original volume. A nested mount on another device or a repeated directory ID interrupts the report. The reuse check also verifies the volume of the store files directory before hashing installed files.
+
 The check runs after installation succeeds. If the check cannot finish, N27 warns without changing the install result. For a check that fails CI on excess copies, use [a separate audit with a byte limit](audit.md).
 
 ## Preview, then decide

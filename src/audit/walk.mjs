@@ -5,6 +5,25 @@ import { runQueue } from './queue.mjs';
 
 const stats = { bigint: true };
 
+// Explicit audits stop on repeated physical directories, including bind
+// aliases across projects and store trees. A bounded folder scan supplies
+// its own visitor to report these as partial results instead. Post-install
+// reports can also restrict each tree to its original device.
+export function physicalEntries(trees) {
+  const seen = new Set();
+  return (stat, index) => {
+    if (trees && index !== undefined && stat.dev !== trees[index].dev) {
+      throw new Error('Unexpected nested volume.');
+    }
+    if (stat.ino && stat.isDirectory()) {
+      const id = stat.dev + ':' + stat.ino;
+      if (seen.has(id)) throw new Error('Repeated directory in audit. Check mounts and aliases.');
+      seen.add(id);
+    }
+    return true;
+  };
+}
+
 // Drain in-flight filesystem operations before rejecting, including on abort.
 async function settle(tasks, unavailable) {
   const results = await Promise.allSettled(tasks);
