@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { closeSync, fsyncSync, mkdtempSync, openSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { runPnpm } from '../engine/pnpm.mjs';
+import { prepareWrite } from '../engine/pnpm.mjs';
 import { inspectLayout } from '../layout.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { info, localDirectory, manifestLimit, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
@@ -110,9 +110,13 @@ function pinManager({ pkg, current, managerRange }, version) {
   return Buffer.from(source.slice(0, end) + entry + source.slice(end));
 }
 
-export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
+export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
   return withProjectLock(plan.directory, retainMarker => {
     const approved = revalidate(plan);
+    const run = engine ?? prepareWrite(approved.directory, importMethod).run;
+    // Resolving an implicit store involves another process. Recheck the
+    // user's approved inputs before creating a backup or moving files.
+    if (!engine && !process.env.N27_STORE_DIR) revalidate(approved);
     const { directory, manifest, lock, modules, moduleStat, current, lockStat, lockSha256, pkg, manifestStat } = approved;
     const replacement = pinManager(approved, pnpmVersion);
     if (BigInt(replacement.length) > manifestLimit) throw new Error('Updated package.json would exceed 8 MiB.');
@@ -155,9 +159,9 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
         replaced = true;
       }
       started = true;
-      if (run(['import'], directory) !== 0 || !info(pnpmLock)?.isFile()) throw new Error('pnpm import failed.');
+      if (run(['import']) !== 0 || !info(pnpmLock)?.isFile()) throw new Error('pnpm import failed.');
       regular(pnpmLock);
-      if (run(['install', '--frozen-lockfile', '--ignore-scripts'], directory) !== 0) {
+      if (run(['install', '--frozen-lockfile', '--ignore-scripts']) !== 0) {
         throw new Error('Frozen installation failed.');
       }
       checkLock(lock, lockSha256);

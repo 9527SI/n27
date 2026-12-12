@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { info } from '../project.mjs';
 import { storeLocation } from '../store.mjs';
 
@@ -39,9 +39,46 @@ function engine() {
   return join(dirname(manifest), 'bin', 'pnpm.cjs');
 }
 
+// pnpm resolves store-dir from multiple config files, environment variables
+// and the project volume. Ask that same engine, then pin the validated path
+// for the whole operation, including both phases of npm migration.
+function configuredStore(root) {
+  // Keep an actionable missing or mismatched engine diagnostic. Never echo
+  // warnings or malformed paths from the subprocess.
+  engine();
+  let reply;
+  try {
+    reply = runPnpm(['store', 'path', '--config.package-manager-strict=false', '--config.color=false'], root, {
+      capture: true, stdio: 'pipe', timeout: 30000,
+    });
+  } catch {
+    throw new Error('Could not resolve the pnpm store. Check n27 store path or set an absolute N27_STORE_DIR.');
+  }
+  const path = reply.replace(/\r?\n$/, '');
+  if (!isAbsolute(path) || basename(path) !== 'v10' || /[\x00-\x1f\x7f]/.test(path) || !relative(root, dirname(path))) {
+    throw new Error('Unexpected pnpm store path. Choose an absolute N27_STORE_DIR separate from the project root.');
+  }
+  storeLocation(root, dirname(path));
+  return path;
+}
+
+export function prepareWrite(root, importMethod) {
+  const store = process.env.N27_STORE_DIR || configuredStore(root);
+  const { volume } = storeLocation(root, store);
+  if (importMethod === 'hardlink' && volume === 'different') {
+    throw new Error('Hard links require a store on the project volume. Choose N27_STORE_DIR on that volume.');
+  }
+  return {
+    store,
+    run(input, options) {
+      return runPnpm(input, root, { ...options, importMethod, store });
+    },
+  };
+}
+
 export function runPnpm(input, root, options = {}) {
   const env = options.isolated ? { ...options.env } : { ...process.env, ...options.env };
-  const store = env.N27_STORE_DIR;
+  const store = options.store ?? env.N27_STORE_DIR;
   if (store) storeLocation(root, store);
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));

@@ -171,6 +171,8 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 ## 试用已有 npm 项目
 
+建议先指定独立的 `N27_STORE_DIR` 绝对路径。未指定时，`doctor` 会把仓库所在卷标为未知。从 alpha.10 起，安装、添加依赖、导入和生成锁文件也会[检查 pnpm 实际选择的仓库](../migration.md#changing-a-store-or-layout)，防止把依赖写进 `node_modules`、`.git` 或迁移备份。`n27 store path` 的输出含本机路径，请仅在本地查看。
+
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
 
 预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。alpha.9 也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。

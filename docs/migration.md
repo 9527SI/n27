@@ -27,7 +27,7 @@ N27 checks the layout recorded by the bundled pnpm before an install or add. Run
 
 | Finding | What to check |
 | --- | --- |
-| `store-mismatch` | The recorded store differs from the one selected by `N27_STORE_DIR`. Restore the original setting for this checkout. |
+| `store-mismatch` | The recorded store differs from the selected one. Restore the original store settings for this checkout. |
 | `layout-mismatch` | The recorded layout version, linker or virtual store differs from the bundled engine's isolated `node_modules/.pnpm` layout. Use a fresh checkout. |
 | `layout-unverified` | N27 cannot verify the prior selection. Metadata may lack required fields, contain invalid UTF-8, use another format or exceed 8 MiB. Preserve this installation and test in a fresh copy. |
 | `production-lock` | A production install requires an existing `pnpm-lock.yaml`. Run the regular build and any migration separately. |
@@ -39,7 +39,11 @@ N27 checks the layout recorded by the bundled pnpm before an install or add. Run
 
 On Windows, prefer the same long directory names for the project and store on every run. From alpha.9, N27 expands 8.3 short names when it checks selected projects, store locations and migration backups. Earlier previews can miss those relationships. Keep backups separate and avoid short names in store settings.
 
-The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, N27 leaves store selection and its compatibility check to the engine.
+The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, `doctor` reports the store volume as `unknown`.
+
+**Before a write (alpha.10+).** If `N27_STORE_DIR` is unset, `install`, `add`, `import` and `lock` ask the bundled pnpm for the effective store path. This includes the choice from project or user settings. The engine may use temporary files to check the volume. N27 checks the resolved destination and pins it for the operation. Migration checks it before creating the backup. The default path lookup adds an engine startup. Setting a valid absolute `N27_STORE_DIR` skips that lookup.
+
+If the engine reports an unexpected location, use `n27 store path` in the project and review your settings locally. Keep the store separate from the project root, `node_modules`, `.git` and recovery folders. Do not share output that contains private paths. With previews through alpha.9, set an explicit, dedicated `N27_STORE_DIR` before testing a write in a clean copy.
 
 For an existing `node_modules/.modules.yaml`, N27 alpha.9 checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
 

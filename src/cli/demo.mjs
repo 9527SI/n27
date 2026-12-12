@@ -58,7 +58,7 @@ async function compare({ path: root, verify }, phase) {
       write(project, 'package.json', manifest);
       if (lock === undefined) {
         phase('creating the offline lockfile');
-        runLock(project, ['--offline'], engine);
+        runLock(project, ['--offline'], (args, options) => engine(args, project, options));
         lock = readFileSync(join(project, 'pnpm-lock.yaml'));
       } else write(project, 'pnpm-lock.yaml', lock);
       phase('installing the example with ' + method);

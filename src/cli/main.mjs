@@ -4,7 +4,7 @@ import { runAudit } from './audit.mjs';
 import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
 import { runLock } from './lock.mjs';
-import { runPnpm } from '../engine/pnpm.mjs';
+import { prepareWrite, runPnpm } from '../engine/pnpm.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkStandalone, info, lockfiles, readManifest } from '../project.mjs';
@@ -71,8 +71,9 @@ export async function main(argv = process.argv.slice(2)) {
     if (!npmLocks.length) throw new Error('No npm lockfile to import.');
     if (hasPnpmLock) throw new Error('pnpm-lock.yaml already exists. Refusing to overwrite it.');
     process.exitCode = withProjectLock(root, () => {
+      const engine = prepareWrite(root);
       migrationPlan(root);
-      return runPnpm(['import'], root);
+      return engine.run(['import']);
     });
     return;
   }
@@ -87,8 +88,7 @@ export async function main(argv = process.argv.slice(2)) {
       console.log('Migration skipped; no files changed. / 已取消，未修改文件。');
       return;
     }
-    const backup = migrateNpm(plan, metadata.dependencies.pnpm,
-      (params, cwd) => runPnpm(params, cwd, { importMethod: method }));
+    const backup = migrateNpm(plan, metadata.dependencies.pnpm, undefined, method);
     console.log('Migration complete. Review the lockfile, build and tests before committing.');
     console.log('Original npm lockfile retained. Migration backup (do not commit): ' + backup);
     return;
@@ -108,12 +108,13 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
   process.exitCode = withProjectLock(root, () => {
-    const { issue, included } = inspectLayout(root, process.env.N27_STORE_DIR, { production, omitOptional });
+    const engine = prepareWrite(root, method);
+    const { issue, included } = inspectLayout(root, engine.store, { production, omitOptional });
     if (issue) throw new Error(issue.code + ' — ' + issue.message);
     if (command === 'add' && included) {
       const kind = args.includes('-D') ? 'devDependencies' : args.includes('-O') ? 'optionalDependencies' : 'dependencies';
       if (!included[kind]) throw new Error('This installation excludes ' + kind + '. Use a clean copy to change the selection.');
     }
-    return runPnpm([command, '--ignore-scripts', ...args], root, { importMethod: method, included });
+    return engine.run([command, '--ignore-scripts', ...args], { included });
   });
 }

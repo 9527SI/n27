@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Validate the store selected through pnpm settings before writing, including before an npm migration creates a backup. Reject stores in `node_modules`, Git metadata or recovery directories. Earlier previews checked explicit `N27_STORE_DIR` values only.
 - Set `audit --max-combined-bytes` with `--include-store` to cap selected project files and the entire pnpm store together. Hard links count once. The limit works with `--links-only`, HTML and N27 Inspect.
 - Run `n27 demo` in the full CLI to compare copies and hard links offline. Two temporary apps per method use the same generated local package. N27 counts each file ID once across the apps and omits local paths.
 - Check temporary directory identity before cleaning up demos, tests and benchmarks. Use temporary settings and caches for example packages and verify that lockfile timing excludes installation.

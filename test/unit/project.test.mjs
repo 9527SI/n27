@@ -540,8 +540,7 @@ test('lock rejects physical and linked dependency trees and never writes through
 test('lock checks engine results and releases its own marker without undoing concurrent writes', t => {
   for (const scenario of ['missing', 'empty', 'manifest', 'modules', 'failure']) {
     const x = fixture(t);
-    const invoke = () => runLock(x.root, ['--offline'], (args, root, options) => {
-      assert.equal(root, x.root);
+    const invoke = () => runLock(x.root, ['--offline'], (args, options) => {
       assert(existsSync(x.path('.n27-migration.lock')));
       assert.deepEqual(args, ['install', '--ignore-scripts', '--offline']);
       assert.deepEqual(options, { lockfileOnly: true });

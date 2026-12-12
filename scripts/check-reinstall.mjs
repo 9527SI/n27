@@ -93,6 +93,11 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
     assert.deepEqual(readdirSync(temp), []);
     for (const name of ['unused-store', 'unused-output', 'unused-cache']) assert(!existsSync(join(dir, name)));
     console.log('Offline demo loaded four apps and left the project, store settings and temporary parent intact.');
+    const reserved = join(root, 'node_modules', 'private-store');
+    const rejected = run(root, frozen, 1, 'unused-store', { N27_STORE_DIR: '', npm_config_store_dir: reserved });
+    assert.match(rejected, /N27_STORE_DIR/);
+    assert(!existsSync(reserved));
+    assert.deepEqual(snapshot(), before);
   }
   assert.match(run(root, frozen, 1, 'different'), /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   assert.deepEqual(snapshot(), before);

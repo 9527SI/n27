@@ -159,7 +159,7 @@ One app can require `is-number@7` while another requires `is-number@6`. If both 
 
 pnpm handles resolution and storage. N27 adds cross-project disk measurements, package references, guarded npm migration and a consistent install policy. If you already use pnpm, start with `audit` and `refs`. You can keep your install workflow.
 
-For hard links, keep the store and projects on the same volume. Set `N27_STORE_DIR` to an absolute path if you need to choose a store. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
+For hard links, keep the store and projects on the same volume. Choose a dedicated absolute `N27_STORE_DIR` when testing earlier previews. From alpha.10, [write commands also check the store selected by pnpm](docs/migration.md#changing-a-store-or-layout) when this variable is unset. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
 
 In a **fresh checkout**, the [CLI](docs/migration.md#choose-how-dependencies-are-shared) lets you try `n27 install --import-method hardlink` for read-only dependencies. If your tools patch installed files, use `--import-method clone-or-copy`. The choice applies to one command and leaves your configuration intact.
 
