@@ -3,7 +3,7 @@
 N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
 
 > [!WARNING]
-> Use alpha.6 or later before changing dependency selection settings. Earlier previews can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
+> Read the [installation notice](migration.md#preview-then-decide) before migration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
 
 ## Verify a download
 

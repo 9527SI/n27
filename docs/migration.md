@@ -82,10 +82,15 @@ The option does not rewrite your configuration or convert existing files in plac
 
 ## Preview, then decide
 
+The source build uses `lockfile-only=false`, `enable-modules-dir=true` and `symlink=true` for `install` and `add`. This leaves your configuration files unchanged. Use `n27 import` in a fresh copy to create only the pnpm lockfile.
+
+**Earlier previews through alpha.6** can report success while leaving direct dependencies unavailable when these settings conflict. Avoid migrating in those configurations. If already affected, preserve the original backup, verify it with [the backup check](#inspect-migration-backups) and test the application in a separate copy.
+
 1. Run `n27 audit --redact` if the project already has `node_modules`. This command leaves the project unchanged.
 2. Run `n27 install` in a separate working copy. A single `package-lock.json` or `npm-shrinkwrap.json` without a pnpm lockfile prompts for migration. Enter declines by default. In a noninteractive shell the command stops unless `--migrate` is explicit.
 3. If you agree, N27 saves the original manifest and npm lockfile in a new `.n27-migration-*` folder. An existing physical dependency directory moves there on the same volume. N27 sets `packageManager` to the pinned pnpm version, imports the lockfile and installs with `--frozen-lockfile`. The original npm lockfile stays in the project.
-4. Review the generated lockfile, check resolved versions and run your build, tests and application. A converted lockfile can differ from npm's resolution. Keep the npm fallback available until validation is complete.
+4. The source build checks the selected direct dependency directories and starts rollback if a required one is absent. Optional packages can legitimately be missing. N27 does not run the dependencies to check them.
+5. Review the generated lockfile, check resolved versions and run your build, tests and application. A converted lockfile can differ from npm's resolution. Keep the npm fallback available until validation is complete.
 
 For manual review, run `n27 import` in a clean copy without existing dependencies. It creates a pnpm lockfile without installing. Review the manifest and update `packageManager` to `pnpm@10.34.10` if your team approves. Then run `n27 install --frozen-lockfile`.
 

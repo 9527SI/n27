@@ -46,6 +46,11 @@ export function runPnpm(input, root, options = {}) {
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
   const write = input[0] === 'install' || input[0] === 'add';
+  if (write) {
+    // A lockfile or virtual store alone can look like a successful install
+    // even when Node cannot resolve any of the selected packages.
+    args.push('--config.lockfile-only=false', '--config.enable-modules-dir=true', '--config.symlink=true');
+  }
   if (write && options.included) {
     // Preserve the prior selection across changes to project/user config or CI.
     // pnpm 10 interprets production=false + dev=false + an empty "only" as both.
@@ -56,7 +61,6 @@ export function runPnpm(input, root, options = {}) {
   }
   if (input[0] === 'install' && input.includes('--prod')) {
     if (!options.included) args.push('--config.only=prod', '--config.dev=false');
-    args.push('--config.lockfile-only=false');
   }
   if (write && options.importMethod) args.push('--config.package-import-method=' + options.importMethod);
   const protectExisting = write && Boolean(info(join(root, 'node_modules')));

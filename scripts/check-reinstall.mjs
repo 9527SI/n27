@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 
 // Exercise the actual packaged entry point in an isolated, offline project.
 // The caller owns the temporary parent and removes it after the test.
@@ -40,16 +41,19 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
 
   write(dir, 'empty.npmrc', '');
   prepare(root);
-  write(root, '.npmrc', 'confirm-modules-purge=false\n');
+  const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
+  const checkLinks = !legacy && version !== '0.1.0-alpha.6';
+  const conflicting = 'lockfile-only=true\nenable-modules-dir=false\nsymlink=false\n';
+  write(root, '.npmrc', 'confirm-modules-purge=false\n' + (checkLinks ? conflicting : ''));
   const frozen = ['install', '--offline', '--frozen-lockfile'];
   run(root, ['install', '--offline']);
+  assert.equal(createRequire(join(root, 'package.json'))('fixture'), 42);
   write(root, 'node_modules/keep.txt', 'preserve this file');
   const files = ['package.json', 'pnpm-lock.yaml', 'node_modules/.modules.yaml', 'node_modules/keep.txt'];
   const snapshot = () => files.map(file => read(root, file));
   const before = snapshot();
   assert.match(run(root, frozen, 1, 'different'), /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   assert.deepEqual(snapshot(), before);
-  const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
   run(root, frozen, 0, 'original', legacy ? {} : { npm_config_production: 'true' });
   assert.equal(read(root, 'node_modules/keep.txt'), 'preserve this file');
   console.log('Store change stopped without rewriting dependencies. Original-store reinstall passed.');
@@ -65,10 +69,11 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   prepare(runtime);
   const lock = read(root, 'pnpm-lock.yaml');
   write(runtime, 'pnpm-lock.yaml', lock);
-  write(runtime, '.npmrc', 'only=dev\ndev=true\nlockfile-only=true\n');
+  write(runtime, '.npmrc', 'only=dev\ndev=true\n' + (checkLinks ? conflicting : 'lockfile-only=true\n'));
   const doctor = ['doctor', '--prod', '--redact', '--json'];
   assert.equal(JSON.parse(run(runtime, doctor)).blocked, false);
   run(runtime, prod);
+  assert.equal(createRequire(join(runtime, 'package.json'))('fixture'), 42);
   assert.equal(JSON.parse(run(runtime, doctor)).production, true);
   run(runtime, [...prod, '--frozen-lockfile']);
   assert.equal(read(runtime, 'node_modules/fixture/index.js'), 'module.exports = 42;');

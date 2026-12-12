@@ -6,6 +6,7 @@ import {
   realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
@@ -120,6 +121,68 @@ test('a full install resists implicit dependency pruning on reinstall and add', 
   check(x.run('add', '-D', 'file:./another', '--offline'));
   assert(JSON.parse(x.read('package.json')).devDependencies.another);
   assert.equal(x.read('node_modules/another/index.js'), 'module.exports = "another"');
+});
+
+test('migration and add install usable direct dependencies despite lock-only or link settings', t => {
+  const x = fixture(t);
+  for (const name of ['dep', 'extra']) {
+    mkdirSync(x.path(name));
+    x.write(name + '/package.json', JSON.stringify({ name, version: '1.0.0' }));
+    x.write(name + '/index.js', 'module.exports = ' + JSON.stringify(name));
+  }
+  const dependencies = { dep: 'file:./dep' };
+  x.write('package.json', JSON.stringify({ name: 'fixture', private: true, dependencies }));
+  const lock = JSON.stringify({
+    name: 'fixture', lockfileVersion: 3, requires: true,
+    packages: {
+      '': { name: 'fixture', dependencies },
+      dep: { name: 'dep', version: '1.0.0' },
+      'node_modules/dep': { resolved: 'dep', link: true },
+    },
+  });
+  x.write('package-lock.json', lock);
+  mkdirSync(x.path('node_modules'));
+  x.write('node_modules/original', 'preserve');
+  const config = 'lockfile-only=true\nenable-modules-dir=false\nsymlink=false\n';
+  x.write('.npmrc', config);
+  const migrated = x.run('install', '--migrate');
+  assert.equal(migrated.status, 0, migrated.stdout + migrated.stderr);
+  const load = createRequire(x.path('package.json'));
+  assert.equal(load('dep'), 'dep');
+  const backup = readdirSync(x.root).find(name => name.startsWith('.n27-migration-'));
+  assert.equal(x.read(join(backup, 'node_modules', 'original')), 'preserve');
+  const added = x.run('add', '--offline', 'file:./extra');
+  assert.equal(added.status, 0, added.stdout + added.stderr);
+  assert.equal(load('extra'), 'extra');
+  assert.equal(x.read('package-lock.json'), lock);
+  assert.equal(x.read('.npmrc'), config);
+});
+
+test('an incomplete install that reports success still restores the original npm project', t => {
+  for (const metadata of [false, true]) {
+    const x = fixture(t);
+    const manifest = JSON.stringify({ name: 'fixture', dependencies: { '@sample/missing': '1.0.0' } });
+    x.write('package.json', manifest);
+    x.write('package-lock.json', x.lock);
+    mkdirSync(x.path('node_modules'));
+    x.write('node_modules/original', 'keep');
+    assert.throws(() => migrateNpm(migrationPlan(x.root), version, ([cmd]) => {
+      if (cmd === 'import') x.write('pnpm-lock.yaml', 'lockfileVersion: 9.0');
+      else if (metadata) {
+        mkdirSync(x.path('node_modules'));
+        x.write('node_modules/.modules.yaml', JSON.stringify({
+          storeDir: join(x.dir, 'store', 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
+          included: { dependencies: true, devDependencies: false, optionalDependencies: true },
+        }));
+      }
+      return 0;
+    }), /Original project restored/);
+    assert.equal(x.read('node_modules/original'), 'keep');
+    assert.equal(x.read('package.json'), manifest);
+    assert.equal(x.read('package-lock.json'), x.lock);
+    assert(!existsSync(x.path('pnpm-lock.yaml')));
+    assert(!existsSync(x.path('.n27-migration.lock')));
+  }
 });
 
 test('production mode requires a pnpm lock and never migrates or trims a development tree', t => {

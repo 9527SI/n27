@@ -61,7 +61,7 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **从旧预览版升级时**，调整依赖类别前请先使用 alpha.6 或更高版本。旧版本可能在配置切换后移除开发依赖。alpha.3 在更换仓库时还可能重建整个 `node_modules`。请保留已有安装，在新副本中验证不同的配置。
+> **迁移前请先检查配置**。在 `lockfile-only=true`、`enable-modules-dir=false` 或 `symlink=false` 下，alpha.6 和更早的版本可能显示成功，但依赖无法加载。源码版已修复。alpha.5 及更早的版本还可能在配置切换后移除开发依赖，alpha.3 更换仓库时可能重建整个 `node_modules`。请保留已有安装，在新副本中验证。
 
 下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-0.1.0-alpha.6.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 

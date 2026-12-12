@@ -1,8 +1,10 @@
 import { createInterface } from 'node:readline/promises';
-import { mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runPnpm } from '../engine/pnpm.mjs';
+import { inspectLayout } from '../layout.mjs';
+import { isPackageName } from '../package-name.mjs';
 import { info, localDirectory, regular, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { migrationPlan } from './plan.mjs';
@@ -43,6 +45,27 @@ function checkFile(path, expected) {
 function moveAside(source, destination) {
   if (info(destination)) throw new Error('Recovery path already exists: ' + destination);
   renameSync(source, destination);
+}
+
+// An exit code alone cannot establish that an isolated install linked its
+// direct dependencies. Check the selected directories without loading code.
+function verifyDirectPackages(directory, pkg) {
+  const required = [];
+  for (const kind of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(pkg[kind] ?? {})) {
+      if (!Object.hasOwn(pkg.optionalDependencies ?? {}, name)) required.push({ kind, name });
+    }
+  }
+  if (!required.length) return;
+  const { issue, included } = inspectLayout(directory);
+  if (issue || !included) throw new Error('Cannot verify the new dependency layout.');
+  for (const { kind, name } of required) {
+    if (!included[kind]) continue;
+    if (!isPackageName(name) ||
+        !statSync(join(directory, 'node_modules', name), { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error('A required direct dependency is missing after installation.');
+    }
+  }
 }
 
 export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
@@ -99,6 +122,7 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
       checkFile(lock, lockBytes);
       checkFile(manifest, replacement);
       regular(pnpmLock);
+      verifyDirectPackages(directory, pkg);
       return backup;
     } catch (error) {
       try {

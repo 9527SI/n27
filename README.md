@@ -67,7 +67,7 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Upgrading from an earlier preview?** Use alpha.6 or newer before changing dependency categories. Older builds can prune development packages after a configuration change. Alpha.3 can also replace `node_modules` when switching stores. Preserve existing installations and use a fresh copy for a new layout. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
+> **Before migrating** read the [installation notice](docs/migration.md#preview-then-decide). With `lockfile-only=true`, `enable-modules-dir=false` or `symlink=false`, alpha.6 and earlier can report success with missing dependencies. Use the source build for this fix. Alpha.5 and earlier can prune development packages when settings change. Alpha.3 can also replace `node_modules` when switching stores. Keep existing installations intact and try a new layout in a fresh copy.
 
 Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-0.1.0-alpha.6.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
