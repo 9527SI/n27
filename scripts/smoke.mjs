@@ -5,16 +5,13 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { fixtureRegistry } from './fixture-registry.mjs';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const execute = promisify(execFile);
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const { path: scratch, cleanup } = createScratch('n27-smoke-');
-const env = {
-  ...process.env, CI: 'true', N27_STORE_DIR: join(scratch, 'store'),
-  npm_config_cache: join(scratch, 'cache'), npm_config_cache_dir: join(scratch, 'cache-pnpm'),
-  npm_config_userconfig: join(scratch, 'empty.npmrc'), npm_config_fetch_retries: '0',
-};
+let env;
 async function run(cwd, args, settings = env) {
   const result = await execute(process.execPath, args, { cwd, env: settings, timeout: 90000, windowsHide: true });
   return result.stdout.trim();
@@ -130,9 +127,11 @@ async function checkOptionalSelection() {
 
 let source;
 try {
-  await writeFile(env.npm_config_userconfig, '');
+  env = fixtureEnvironment(scratch);
   source = await fixtureRegistry(scratch, env);
+  // Only enable online resolution after the loopback registry is ready.
   env.npm_config_registry = source.registry;
+  delete env.npm_config_offline;
   await checkFirstLock();
   for (const p of [a, b, c, local]) await mkdir(p, { recursive: true });
   const config = p => 'package-import-method=' + (p === b ? 'hardlink' : 'copy') + '\n';
@@ -157,6 +156,11 @@ try {
   const lock = await readFile(join(a, 'pnpm-lock.yaml'), 'utf8');
   await writeFile(join(c, 'pnpm-lock.yaml'), lock);
   const requests = source.requests();
+  const demo = await run(a, [cli, 'demo'], { ...env, N27_LANG: 'zh_CN' });
+  assert.match(demo, /离线演示/);
+  assert.match(demo, /硬链接/);
+  assert.equal(source.requests(), requests, 'The demo contacted the project registry');
+  assert.equal(await readFile(join(a, 'pnpm-lock.yaml'), 'utf8'), lock);
   await run(c, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink']);
   assert.equal(source.requests(), requests, 'An offline install contacted the registry');
   assert.equal(await readFile(join(c, 'pnpm-lock.yaml'), 'utf8'), lock);

@@ -78,6 +78,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 refs --why is-number ../web` | Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
+| `n27 demo` | Kopien und Hardlinks offline in temporären Apps vergleichen. Ab alpha.10 verfügbar. |
 | `n27 lock` | Erste pnpm-Lockdatei ohne Installation erstellen. Ab alpha.10 für neue Projekte ohne Lockdateien und ohne `node_modules`. |
 | `n27 import` | Eine npm-Lockdatei importieren und das Original behalten. |
 

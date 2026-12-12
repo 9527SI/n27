@@ -78,6 +78,10 @@ n27 --version
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
+### 没有现成项目也能试
+
+从 alpha.10 起，在完整版中执行 [`n27 demo`](../quick-start.md) 即可离线体验。每组两个临时应用，安装同一个本地包，运行结果都必须是 `42`。看表格中「按文件 ID 去重」一行，就知道改用硬链接后少存了多少重复内容。演示使用独立仓库，结束后清理临时目录。
+
 ### 从源码运行
 
 在 N27 源码目录运行以下命令。演示会临时创建两个项目，第一个联网安装，第二个离线复用。两个项目都实际加载依赖并输出 `true`。
@@ -132,6 +136,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用) | `n27 refs --why is-number ./web` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
+| 离线对比独立副本和硬链接，无需提供项目（alpha.10 起） | `n27 demo` |
 | [生成首份 pnpm 锁文件](../migration.md#create-the-first-lockfile)，先不安装依赖（alpha.10 起） | `n27 lock` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |

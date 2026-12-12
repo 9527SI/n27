@@ -5,6 +5,7 @@ import { realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listInstalled } from '../src/engine/pnpm.mjs';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -21,16 +22,11 @@ const fixture = {
 };
 const compiler = join('node_modules', 'typescript', 'bin', 'tsc');
 
+let env;
 function run(cwd, args) {
   const result = spawnSync(process.execPath, args, {
     cwd, windowsHide: true, encoding: 'utf8', timeout: 120000,
-    env: {
-      ...process.env,
-      CI: 'true',
-      N27_STORE_DIR: join(work, 'pnpm-store'),
-      npm_config_registry: 'https://registry.npmjs.org/',
-      npm_config_cache: join(work, 'npm-cache'),
-    },
+    env,
   });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -48,7 +44,7 @@ function compile(cwd, output = 'build') {
 // resolve to the same installation. Keep assertion details path-free.
 async function checkCompilerPath(root) {
   const canonical = await realpath(root);
-  const [tree] = listInstalled(canonical);
+  const [tree] = listInstalled(canonical, env);
   const listed = tree.devDependencies?.typescript?.path;
   assert.equal(typeof listed, 'string', 'Expected a listed TypeScript development dependency.');
   const modules = join(canonical, 'node_modules');
@@ -61,6 +57,7 @@ async function checkCompilerPath(root) {
 }
 
 try {
+  env = { ...fixtureEnvironment(work, { online: true }), N27_STORE_DIR: join(work, 'pnpm-store') };
   mkdirSync(original);
   mkdirSync(second);
   writeFileSync(join(original, 'package.json'), JSON.stringify(fixture, null, 2) + '\n');

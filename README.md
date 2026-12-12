@@ -84,6 +84,10 @@ n27 --version
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
+### Try it without a project
+
+**Full CLI, alpha.10+** · Run [`n27 demo`](docs/quick-start.md) offline. N27 creates one local package, then runs it in pairs of temporary apps. Every app must return `42`. Compare **By file ID** to see what changed when the apps shared files. The demo uses a separate store and cleans up afterward.
+
 ### Run from source
 
 From the N27 checkout, install the pinned engine and try it in two temporary apps. No global pnpm installation is required. The first app downloads a dependency. The second installs from the store offline. Both run the same code.
@@ -125,6 +129,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | See [which direct dependencies brought it in](docs/references.md#trace-a-package) | `n27 refs --why is-number ./web` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
+| Compare copies and hard links offline, without choosing a project (alpha.10+) | `n27 demo` |
 | Create a [first pnpm lockfile](docs/migration.md#create-the-first-lockfile) without installing dependencies (alpha.10+) | `n27 lock` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |

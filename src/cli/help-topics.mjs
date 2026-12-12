@@ -7,6 +7,7 @@ export const examples = {
   add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E --import-method auto'],
   import: ['n27 doctor', 'n27 import'],
   lock: ['n27 lock', 'n27 install --prod'],
+  demo: ['n27 demo', 'n27 demo --json'],
   store: ['n27 store path'],
 };
 
@@ -17,6 +18,7 @@ const engineTopics = {
     add: 'Add a dependency to the current project. -E pins a version, -D adds a development dependency and -O adds an optional dependency.',
     import: 'Convert one npm lockfile to pnpm-lock.yaml for review. Start in a clean copy. An existing pnpm lockfile is never replaced.',
     lock: 'Create the first pnpm lockfile without installing dependencies. Start with a standalone package.json, no lockfiles and no node_modules. Review the result before n27 install --prod. Offline resolution needs cached metadata.',
+    demo: 'Compare copies and hard links offline. N27 creates temporary apps and a separate store, runs the apps and removes the demo. No project path is needed.',
     store: 'Show the store selected for the current project. Use a store on the same volume to enable hard links.',
   },
   'zh-CN': {
@@ -25,6 +27,7 @@ const engineTopics = {
     add: '在当前项目添加依赖。-E 固定版本，-D 添加开发依赖，-O 添加可选依赖。',
     import: '把一个 npm 锁文件转换成 pnpm-lock.yaml 供审阅。请在干净副本中运行。已有 pnpm 锁文件会保留。',
     lock: '只生成首份 pnpm 锁文件。请在有 package.json、没有锁文件和 node_modules 的独立项目运行。审阅后可用 n27 install --prod 仅安装运行依赖。离线解析需要缓存的包元数据。',
+    demo: '离线对比独立副本和硬链接。N27 会创建临时应用和独立仓库，运行并测量后清理演示目录。无需提供项目路径。',
     store: '显示当前项目选择的共享仓库。使用硬链接时，仓库和项目必须位于同一个卷。',
   },
   'zh-TW': {
@@ -33,6 +36,7 @@ const engineTopics = {
     add: '在目前專案新增套件。-E 固定版本，-D 新增開發相依套件，-O 新增選用套件。',
     import: '將一份 npm 鎖定檔轉為 pnpm-lock.yaml 以供檢查。請在乾淨的副本中執行。既有的 pnpm 鎖定檔會保留。',
     lock: '只產生第一份 pnpm 鎖定檔。請在有 package.json、沒有鎖定檔和 node_modules 的獨立專案中執行。檢閱後可用 n27 install --prod 僅安裝執行所需的相依套件。離線解析需要快取的套件中繼資料。',
+    demo: '離線比較獨立副本與硬連結。N27 會建立暫存應用程式及獨立儲存區，測試後清理示範目錄。無須提供專案路徑。',
     store: '顯示目前專案的共用儲存區。使用硬連結時，儲存區和專案必須位於同一磁碟區。',
   },
   ja: {
@@ -41,6 +45,7 @@ const engineTopics = {
     add: '依存パッケージを追加します。-E でバージョンを固定し、-D で開発用、-O で任意の依存関係を指定します。',
     import: '確認用に npm のロックファイルを pnpm-lock.yaml に変換します。クリーンなコピーで実行してください。既存の pnpm ロックファイルは保持されます。',
     lock: '依存関係をインストールせずに最初の pnpm ロックファイルを作成します。package.json があり、ロックファイルも node_modules もない単独のプロジェクトで実行してください。内容を確認後、n27 install --prod を実行できます。オフラインではキャッシュ済みのメタデータが必要です。',
+    demo: 'コピーとハードリンクをオフラインで比較します。専用の一時ストアとアプリを作成し、実行後に片付けます。プロジェクトのパスは不要です。',
     store: '現在のプロジェクトのストアを表示します。ハードリンクには同じボリュームが必要です。',
   },
   de: {
@@ -49,6 +54,7 @@ const engineTopics = {
     add: 'Fügt eine Abhängigkeit hinzu. -E fixiert die Version, -D markiert Entwicklungsabhängigkeiten und -O optionale Pakete.',
     import: 'Konvertiert eine npm-Lockdatei zur Prüfung in pnpm-lock.yaml. Verwende eine saubere Kopie. Vorhandene pnpm-Lockdateien bleiben erhalten.',
     lock: 'Erstellt die erste pnpm-Lockdatei ohne Installation. Verwende ein eigenständiges Projekt mit package.json, ohne Lockdateien und ohne node_modules. Prüfe das Ergebnis vor n27 install --prod. Offline werden zwischengespeicherte Metadaten benötigt.',
+    demo: 'Vergleicht Kopien und Hardlinks offline. N27 erstellt temporäre Apps mit einem eigenen Speicher und entfernt sie nach dem Test. Kein Projektpfad erforderlich.',
     store: 'Zeigt den Speicher des aktuellen Projekts. Für Hardlinks müssen beide auf demselben Volume liegen.',
   },
   es: {
@@ -57,6 +63,7 @@ const engineTopics = {
     add: 'Añade una dependencia. -E fija la versión, -D añade una dependencia de desarrollo y -O una opcional.',
     import: 'Convierte un archivo de bloqueo de npm en pnpm-lock.yaml para revisarlo. Usa una copia limpia. Se conserva cualquier archivo de bloqueo de pnpm existente.',
     lock: 'Crea el primer archivo de bloqueo de pnpm sin instalar dependencias. Usa un proyecto independiente con package.json, sin archivos de bloqueo ni node_modules. Revisa el resultado antes de ejecutar n27 install --prod. Sin conexión se necesitan metadatos en caché.',
+    demo: 'Compara copias y enlaces físicos sin conexión. N27 crea aplicaciones temporales y un almacén independiente, ejecuta las pruebas y limpia la carpeta. No hace falta un proyecto.',
     store: 'Muestra el almacén del proyecto. Para usar enlaces duros, el proyecto y el almacén deben estar en el mismo volumen.',
   },
   fr: {
@@ -65,6 +72,7 @@ const engineTopics = {
     add: 'Ajoute une dépendance. -E fixe la version, -D ajoute une dépendance de développement et -O une dépendance facultative.',
     import: 'Convertit un fichier de verrouillage npm en pnpm-lock.yaml pour examen. Utilisez une copie propre. Un fichier pnpm existant est conservé.',
     lock: 'Crée le premier fichier de verrouillage pnpm sans installer les dépendances. Choisissez un projet autonome avec package.json, sans fichier de verrouillage ni node_modules. Vérifiez le résultat avant n27 install --prod. Hors ligne, les métadonnées doivent déjà être en cache.',
+    demo: 'Compare les copies et les liens physiques hors ligne. N27 crée des applications temporaires et un dépôt dédié, puis supprime la démonstration après le test. Aucun chemin de projet requis.',
     store: 'Affiche le magasin du projet. Les liens physiques nécessitent que le projet et le magasin partagent le même volume.',
   },
   ru: {
@@ -73,6 +81,7 @@ const engineTopics = {
     add: 'Добавляет зависимость. -E фиксирует версию, -D указывает зависимость для разработки, -O указывает необязательную зависимость.',
     import: 'Преобразует один файл блокировки npm в pnpm-lock.yaml для проверки. Запускайте на чистой копии. Существующий файл pnpm сохраняется.',
     lock: 'Создаёт первый файл блокировки pnpm без установки зависимостей. Нужен отдельный проект с package.json, без файлов блокировки и node_modules. Проверьте результат перед запуском n27 install --prod. В автономном режиме нужны метаданные из кеша.',
+    demo: 'Сравнивает копии и жёсткие ссылки без сети. N27 создаёт временные приложения с отдельным хранилищем, запускает их и удаляет демонстрацию. Путь к проекту не нужен.',
     store: 'Показывает хранилище проекта. Для жёстких ссылок проект и хранилище должны находиться на одном томе.',
   },
 };

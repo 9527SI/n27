@@ -21,12 +21,12 @@ test('Inspect advertises only the three standalone read-only commands in every l
       assert(topic.includes(invocation));
       assert(topic.includes(messages[command]));
     }
-    assert.doesNotMatch(all, /\.mjs (?:add|install|lock|store|import|refs)\b/);
+    assert.doesNotMatch(all, /\.mjs (?:add|demo|install|lock|store|import|refs)\b/);
   }
 });
 
 test('Inspect rejects write operations, engine commands and inherited property names', async () => {
-  for (const command of ['add', 'install', 'import', 'lock', 'store', 'refs', 'constructor', 'toString', '__proto__']) {
+  for (const command of ['add', 'install', 'import', 'lock', 'demo', 'store', 'refs', 'constructor', 'toString', '__proto__']) {
     await assert.rejects(main(pkg.version, [command]), /read-only/);
   }
 });

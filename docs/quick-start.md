@@ -1,6 +1,24 @@
 # Quick start · 快速开始
 
-[中文项目首页](i18n/zh-CN.md)提供最快方式：在 N27 目录执行 `npm ci --ignore-scripts` 和 `npm run demo`。下面是同一流程的手动版，可以一步一步看，也方便把命令用到自己的测试项目。
+## Try it offline · 离线体验
+
+With the full CLI from alpha.10, run `n27 demo` from any directory. If you have the source checkout, install the pinned engine with `npm ci --ignore-scripts` first, then use `node bin/n27.mjs demo`. The single-file N27 Inspect download has no installation engine.
+
+从 alpha.10 起，在任意目录执行完整版的 `n27 demo`。使用源码时，先运行 `npm ci --ignore-scripts` 安装固定版本的引擎，再运行 `node bin/n27.mjs demo`。单文件 N27 Inspect 不含安装引擎。用 PowerShell 可以切换中文界面。
+
+~~~powershell
+$env:N27_LANG = "zh-CN"
+n27 demo
+n27 demo --json
+~~~
+
+The demo packs a local dependency in a temporary folder, creates a lockfile and installs it offline in two apps per method. All apps run the same function and must return `42`. Compare the **By file ID** row. The hard-linked pair can share the same bytes with each other and the temporary store. Those two sharing rows overlap. The totals cover only this package and actual disk allocation varies. If hard links are unavailable on the temporary volume, the report shows only the copy group and the JSON difference is `null`.
+
+演示会在临时目录创建一个本地依赖及锁文件。每组两个应用，离线安装后都必须返回 `42`。先看**按文件 ID 去重**一行。应用之间共用的文件也可能与临时仓库共用，所以两行共享字节数不能相加。只统计演示包，磁盘实际分配空间可能不同。临时卷不支持硬链接时只显示副本组，JSON 里的差值为 `null`。
+
+The demo uses its own store and configuration. It removes the temporary directory after the check. For a real registry package, use `npm run demo` in the source checkout or walk through the commands below. That example needs network access for the first install.
+
+演示使用独立仓库和配置，结束后会清理临时目录。想换成真实的公共包，可参考[中文项目首页](i18n/zh-CN.md)，在源码目录执行 `npm run demo`，或按下面的步骤手动尝试。这个例子首次安装需要联网。
 
 ## Install one package · 在第一个项目里试
 

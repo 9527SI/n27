@@ -12,6 +12,7 @@ const commands = {
   add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline] [--import-method MODE]',
   import: 'n27 import',
   lock: lockUsage,
+  demo: 'n27 demo [--json]',
   audit: auditUsage,
   backups: backupsUsage,
   doctor: doctorUsage,

@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const rounds = Number(process.argv[2] ?? '3');
@@ -19,7 +20,7 @@ const fixture = { name:'n27-bench-fixture', private:true, dependencies:{
 const manifest = JSON.stringify(fixture);
 const measurements = [];
 function run(args, cwd, env) {
-  const p = spawnSync(process.execPath, args, { cwd, env:{...process.env,...env}, encoding:'utf8', timeout:90000, windowsHide:true });
+  const p = spawnSync(process.execPath, args, { cwd, env, encoding:'utf8', timeout:90000, windowsHide:true });
   if (p.error) throw p.error;
   assert.equal(p.status, 0, p.stdout + p.stderr);
   return p.stdout.trim();
@@ -29,17 +30,13 @@ function timed(fn) {
   return { value: fn(), ms: Math.round(performance.now() - start) };
 }
 try {
-  const settings = join(work, 'empty.npmrc');
-  await writeFile(settings, '', { flag: 'wx' });
   for (let i=1; i<=rounds; i++) {
     const base = join(work, String(i));
     const resolved = join(base,'resolved'), cold = join(base,'cold'), warm = join(base,'warm');
-    const env = {
-      CI: 'true', npm_config_registry: 'https://registry.npmjs.org/', N27_STORE_DIR: join(base, 'install-store'),
-      npm_config_userconfig: settings, npm_config_cache: join(base, 'npm-cache'), npm_config_cache_dir: join(base, 'metadata'),
-    };
+    await mkdir(base);
+    const env = { ...fixtureEnvironment(base, { online: true }), N27_STORE_DIR: join(base, 'install-store') };
     for (const p of [resolved,cold,warm]) {
-      await mkdir(p,{recursive:true});
+      await mkdir(p);
       await writeFile(join(p,'package.json'), manifest);
     }
     const resolve = timed(() => run([cli, 'lock'], resolved, { ...env, N27_STORE_DIR: join(base, 'resolution-store') }));

@@ -78,6 +78,7 @@ npm run demo
 | `n27 refs --why is-number ../web` | 查看從頂層相依套件到目標套件的路徑範例。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
+| `n27 demo` | 離線比較獨立副本與硬式連結，無需指定專案。從 alpha.10 起提供。 |
 | `n27 lock` | 建立第一份 pnpm 鎖定檔，先不安裝相依套件。從 alpha.10 起，適用於沒有鎖定檔和 `node_modules` 的新專案。 |
 | `n27 import` | 匯入 npm 鎖定檔並保留原檔。 |
 

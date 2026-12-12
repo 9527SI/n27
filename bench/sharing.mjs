@@ -4,6 +4,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/audit/index.mjs';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -14,7 +15,7 @@ if (args.length !== Number(detail) + Number(compareStore)) {
   throw new Error('Usage: npm run bench:sharing -- [--detail] [--include-store]');
 }
 const { path: work, cleanup } = createScratch('n27-sharing-');
-const store = join(work, 'store');
+let env;
 const dependencies = { typescript: '5.9.3', 'is-odd': '3.0.1', 'is-number': '7.0.0' };
 const manifest = JSON.stringify({ name: 'sharing-fixture', private: true, dependencies });
 const seed = join(work, 'seed');
@@ -29,8 +30,7 @@ function install(name, method, frozen) {
     args.push('--offline', '--frozen-lockfile');
   }
   const { status, error, stdout, stderr } = spawnSync(process.execPath, args, {
-    cwd: path, timeout: 120000, encoding: 'utf8',
-    env: { ...process.env, CI: 'true', N27_STORE_DIR: store, npm_config_registry: 'https://registry.npmjs.org/' },
+    cwd: path, timeout: 120000, encoding: 'utf8', windowsHide: true, env,
   });
   if (error) throw error;
   assert.equal(status, 0, stdout + stderr);
@@ -38,6 +38,7 @@ function install(name, method, frozen) {
 }
 
 try {
+  env = fixtureEnvironment(work, { online: true });
   install('seed', 'copy', false);
   const result = { platform: process.platform, arch: process.arch, node: process.version, dependencies, projectsPerGroup: 3 };
   // Finish both groups before measuring. Even if the engine updates its store
@@ -47,7 +48,7 @@ try {
   for (const [method, roots] of cases) {
     const { projects, ...report } = await audit(roots, {
       redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
-      projectSharing: detail, includeStore: compareStore ? store : undefined,
+      projectSharing: detail, includeStore: compareStore ? env.N27_STORE_DIR : undefined,
     });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);

@@ -29,6 +29,10 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'audit') return runAudit(input);
   if (command === 'backups') return runBackups(input);
   if (command === 'doctor') return runDoctor(input);
+  if (command === 'demo') {
+    const { runDemo } = await import('./demo.mjs');
+    return runDemo(input);
+  }
   if (command === 'lock') {
     process.exitCode = runLock(process.cwd(), input);
     if (!process.exitCode) console.log('Created pnpm-lock.yaml without installing dependencies. Review it before a frozen install.');

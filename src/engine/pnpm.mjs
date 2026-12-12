@@ -40,7 +40,7 @@ function engine() {
 }
 
 export function runPnpm(input, root, options = {}) {
-  const env = { ...process.env, ...options.env };
+  const env = options.isolated ? { ...options.env } : { ...process.env, ...options.env };
   const store = env.N27_STORE_DIR;
   if (store) storeLocation(root, store);
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
@@ -85,7 +85,7 @@ export function runPnpm(input, root, options = {}) {
   if (input[0] === 'import') args.push('--config.package-manager-strict=false');
   const result = spawnSync(process.execPath, args, {
     cwd: root, env, stdio: options.stdio ?? (write ? ['ignore', 'inherit', 'inherit'] : 'inherit'),
-    shell: false, windowsHide: true,
+    shell: false, windowsHide: true, timeout: options.timeout,
     maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error?.code === 'ENOBUFS') throw new Error('pnpm output exceeded 64 MiB. Try a smaller project.');
@@ -100,9 +100,9 @@ export function runPnpm(input, root, options = {}) {
   return options.capture ? String(result.stdout ?? '') : (result.status ?? 1);
 }
 
-export function listInstalled(root) {
+export function listInstalled(root, isolatedEnv) {
   const text = runPnpm(['list', '--depth', 'Infinity', '--json'], root, {
-    stdio: 'pipe', capture: true,
+    stdio: 'pipe', capture: true, isolated: Boolean(isolatedEnv), env: isolatedEnv,
   });
   const result = JSON.parse(text);
   if (!Array.isArray(result)) throw new Error('Unexpected pnpm list output for ' + root);

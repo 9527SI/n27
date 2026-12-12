@@ -78,6 +78,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 refs --why is-number ../web` | Afficher des exemples de chemins depuis les dépendances directes. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
 | `n27 store path` | Afficher le magasin utilisé par le projet. |
+| `n27 demo` | Comparer des copies et des liens physiques hors ligne dans des applications temporaires. Dès alpha.10. |
 | `n27 lock` | Créer le premier fichier de verrouillage pnpm sans installer les dépendances. Dès alpha.10, dans un projet sans fichier de verrouillage ni `node_modules`. |
 | `n27 import` | Importer un fichier de verrouillage npm sans supprimer l’original. |
 

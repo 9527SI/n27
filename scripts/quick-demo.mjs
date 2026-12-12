@@ -3,15 +3,15 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const n27 = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const { path: demo, cleanup } = createScratch('n27-quick-demo-');
 const a = join(demo, 'app-a'), b = join(demo, 'app-b');
-const env = { ...process.env, N27_STORE_DIR: join(demo, 'store'),
-  npm_config_registry: 'https://registry.npmjs.org/' };
+let env;
 function run(cwd, args, quiet = false) {
-  const res = spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8',
+  const res = spawnSync(process.execPath, args, { cwd, env, windowsHide: true, encoding: 'utf8',
     timeout: 90000, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
   if (res.error) throw res.error;
   assert.equal(res.status, 0, res.stderr || 'N27 demo command failed');
@@ -23,6 +23,7 @@ function check(dir) {
   console.log('node -p "require(\'is-odd\')(3)" → ' + result);
 }
 try {
+  env = fixtureEnvironment(demo, { online: true });
   await mkdir(a); await mkdir(b);
   await writeFile(join(a, 'package.json'), JSON.stringify({ name:'n27-demo', private:true, version:'1.0.0' }));
   console.log('\n1. app-a: add one package (first run needs internet)');
@@ -35,7 +36,7 @@ try {
   run(b, [n27, 'install', '--offline', '--frozen-lockfile']);
   check(b);
   console.log('\n3. audit both apps without modifying them');
-  const audit = JSON.parse(run(a, [n27, 'audit', '--json', a, b], true));
+  const audit = JSON.parse(run(a, [n27, 'audit', '--redact', '--json', a, b], true));
   console.log('Logical: ' + audit.logicalBytes + ' B');
   console.log('Already hard-linked within the scan: ' + audit.hardlinkReuseBytes + ' B');
 } finally {

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/index.mjs';
 import { walk } from '../src/audit/walk.mjs';
+import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -37,11 +38,9 @@ async function measure(name, production) {
   const file = join(cwd, 'package.json');
   const lockfile = join(cwd, 'pnpm-lock.yaml');
   writeFileSync(file, manifest, { flag: 'wx' });
-  const env = {
-    ...process.env, CI: 'true', N27_STORE_DIR: store, npm_config_cache_dir: metadata,
-    npm_config_registry: 'https://registry.npmjs.org/', npm_config_userconfig: join(root, 'empty.npmrc'),
-    npm_config_cache: join(root, name + '-npm'), npm_config_fetch_retries: '2',
-  };
+  const settings = join(root, name + '-environment');
+  mkdirSync(settings);
+  const env = { ...fixtureEnvironment(settings, { online: true }), N27_STORE_DIR: store, npm_config_cache_dir: metadata };
   function run(...args) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd, env, timeout: 120000, windowsHide: true, encoding: 'utf8',
@@ -72,7 +71,6 @@ async function measure(name, production) {
 }
 
 try {
-  writeFileSync(join(root, 'empty.npmrc'), '', { flag: 'wx' });
   // Equal-length directory names keep generated path metadata comparable.
   const { lock: a, ...development } = await measure('build', false);
   const { lock: b, ...production } = await measure('serve', true);

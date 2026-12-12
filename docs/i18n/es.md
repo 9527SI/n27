@@ -78,6 +78,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 refs --why is-number ../web` | Muestra rutas desde las dependencias directas hasta el paquete. |
 | `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |
 | `n27 store path` | Muestra el almacén activo del proyecto. |
+| `n27 demo` | Comparar copias y enlaces físicos sin conexión en aplicaciones temporales. Desde alpha.10. |
 | `n27 lock` | Crear el primer archivo de bloqueo de pnpm sin instalar dependencias. Desde alpha.10 en proyectos sin archivos de bloqueo ni `node_modules`. |
 | `n27 import` | Importa un archivo de bloqueo de npm y conserva el original. |
 

@@ -1,6 +1,6 @@
 # Reproduce the measurements
 
-Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads.
+Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads. The package manager runs with a temporary home, configuration, store and caches. Registry examples use the public npm registry directly. They do not inherit private registry credentials or proxy settings.
 
 ## Scanner throughput
 

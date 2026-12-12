@@ -36,7 +36,7 @@ test('one root README and eight reachable languages with local assets', () => {
     for (const example of ['N27 Inspect', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
       'doctor --redact', 'doctor --prod', 'install --prod', 'audit --top', '--children', '--links-only', '--link-scope', '--project-sharing',
       '--include-store', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', 'refs --why', '--offline --frozen-lockfile',
-      'backups --compare', 'n27 lock']) {
+      'backups --compare', 'n27 lock', 'n27 demo']) {
       assert(text.includes(example), file + ': missing ' + example);
     }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');
@@ -60,7 +60,7 @@ test('one root README and eight reachable languages with local assets', () => {
 });
 
 test('all CLI topics have examples and translated explanations in every advertised language', () => {
-  const commands = ['add', 'audit', 'backups', 'doctor', 'import', 'install', 'lock', 'refs', 'store'];
+  const commands = ['add', 'audit', 'backups', 'demo', 'doctor', 'import', 'install', 'lock', 'refs', 'store'];
   assert.deepEqual(Object.keys(examples).sort(), commands);
   for (const locale of Object.keys(probes)) {
     assert.deepEqual(Object.keys(topics[locale]).sort(), commands);

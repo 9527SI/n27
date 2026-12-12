@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -63,6 +63,37 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   const files = ['package.json', 'pnpm-lock.yaml', 'node_modules/.modules.yaml', 'node_modules/keep.txt'];
   const snapshot = () => files.map(file => read(root, file));
   const before = snapshot();
+  if (firstLock) {
+    const temp = join(dir, 'demo temp');
+    mkdirSync(temp);
+    const prior = readdirSync(root);
+    const result = run(root, ['demo', '--json'], 0, 'unused-store', {
+      TMP: temp, TEMP: temp, TMPDIR: temp, N27_LANG: 'ja',
+      npm_config_pack_destination: join(dir, 'unused-output'),
+      npm_config_cache_dir: join(dir, 'unused-cache'),
+    });
+    const demo = JSON.parse(result);
+    assert.equal(demo.offline, true);
+    assert.equal(demo.runtimeResult, 42);
+    assert.equal(demo.projectsPerMethod, 2);
+    const size = BigInt(demo.copy.duplicateBytes);
+    assert(size > 65536n);
+    assert.equal(demo.copy.logicalBytes, String(2n * size));
+    assert.equal(demo.copy.uniqueFileBytes, demo.copy.logicalBytes);
+    assert.equal(demo.copy.sharedBytes, '0');
+    assert.equal(demo.copy.storeSharedBytes, '0');
+    assert.deepEqual(demo.hardlink, {
+      logicalBytes: demo.copy.logicalBytes, uniqueFileBytes: String(size),
+      sharedBytes: String(size), duplicateBytes: '0', storeSharedBytes: String(size),
+    });
+    assert.equal(demo.uniqueFileDifferenceBytes, String(size));
+    assert(!result.includes('unused-') && !result.includes('demo temp'));
+    assert.deepEqual(snapshot(), before);
+    assert.deepEqual(readdirSync(root), prior);
+    assert.deepEqual(readdirSync(temp), []);
+    for (const name of ['unused-store', 'unused-output', 'unused-cache']) assert(!existsSync(join(dir, name)));
+    console.log('Offline demo loaded four apps and left the project, store settings and temporary parent intact.');
+  }
   assert.match(run(root, frozen, 1, 'different'), /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   assert.deepEqual(snapshot(), before);
   run(root, frozen, 0, 'original', legacy ? {} : { npm_config_production: 'true' });

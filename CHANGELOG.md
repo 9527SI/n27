@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Check temporary directory identity before cleaning up demos, tests and benchmarks. Isolate benchmark metadata caches and verify that lockfile timing excludes installation.
+- Run `n27 demo` in the full CLI to compare copies and hard links offline. Two temporary apps per method use the same generated local package. N27 counts each file ID once across the apps and omits local paths.
+- Check temporary directory identity before cleaning up demos, tests and benchmarks. Use temporary settings and caches for example packages and verify that lockfile timing excludes installation.
 - Reduce reads during full audits of same-sized files of at least 1 MiB. A different first 16 KiB rules out a match. Every duplicate still requires a full SHA-256 comparison.
 - Create the first pnpm lockfile in a new standalone project with `n27 lock`. Review the resolved versions before installing only runtime dependencies with `n27 install --prod`. Existing lockfiles and dependency trees block the command.
 - Run `backups --compare` to measure the active dependency tree and all retained npm originals together. The report counts shared file IDs once and separates partial installs.
