@@ -7,6 +7,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlib } from 'node:zlib';
 import { topics, examples } from '../src/cli/inspect-topics.mjs';
+import { buildInstallArgs, buildInstallError } from './inspect-tools.mjs';
 import { exportAssets } from './export-assets.mjs';
 import { releaseFiles } from './release-files.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
@@ -93,14 +94,11 @@ try {
   for (const manifest of ['package.json', 'package-lock.json']) {
     copyFileSync(join(root, 'packaging', 'inspect', manifest), join(builder, manifest), constants.COPYFILE_EXCL);
   }
-  const install = spawnSync(process.execPath, [
-    npm, 'ci', '--omit=optional', '--no-bin-links', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline',
-  ], {
-    cwd: builder, timeout: 120000, windowsHide: true, encoding: 'utf8',
+  const install = spawnSync(process.execPath, [npm, ...buildInstallArgs], {
+    cwd: builder, timeout: 180000, windowsHide: true, encoding: 'utf8',
     env: { ...process.env, npm_config_registry: 'https://registry.npmjs.org/' },
   });
-  if (install.error) throw install.error;
-  assert.equal(install.status, 0, 'Could not install the locked Inspect build tools.');
+  if (install.error || install.status !== 0) throw buildInstallError(install);
   const fromBuilder = createRequire(join(builder, 'package.json'));
   const { rollup } = fromBuilder('@rollup/wasm-node');
   const { minify } = fromBuilder('terser');

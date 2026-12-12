@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { buildInstallArgs, buildInstallError } from '../../scripts/inspect-tools.mjs';
 import { inspectHelp, main } from '../../packaging/inspect/main.mjs';
 import { topics } from '../../src/cli/help-topics.mjs';
 import { examples as checks, topics as checkTopics } from '../../src/cli/inspect-topics.mjs';
@@ -23,7 +24,7 @@ test('Inspect advertises only the standalone read-only commands in every locale'
       if (command === 'scan') {
         assert.match(messages[command], /--top-copies/);
         assert.match(messages[command], /--package NAME/);
-        for (const option of ['--largest-packages', '--top-packages', '--package-names', '--summary']) {
+        for (const option of ['--largest-packages', '--top-packages', '--package-names', '--summary', '--html']) {
           assert(messages[command].includes(option));
         }
         assert.match(topic, /--measure --package typescript/);
@@ -53,4 +54,21 @@ test('the inspector build tool stays separate from runtime and is locked to npm 
     assert.match(dep.resolved, /^https:\/\/registry\.npmjs\.org\//);
     assert.match(dep.integrity, /^sha512-/);
   }
+});
+
+test('Inspect builder failures expose only known npm codes and numeric exit status', () => {
+  assert.equal(buildInstallArgs[0], 'ci');
+  assert(buildInstallArgs.includes('--ignore-scripts'));
+  const secret = 'https://private.invalid/path?token=hidden';
+  const reason = stderr => buildInstallError({ status: 1, stderr: stderr + '\r\n' + secret }).message;
+  assert.match(reason('npm error code E503'), /\(E503\)/);
+  assert.match(reason('npm ERR! code EINTEGRITY'), /\(EINTEGRITY\)/);
+  assert.match(reason('npm error code EAI_AGAIN'), /\(EAI_AGAIN\)/);
+  for (const line of ['npm error code PRIVATE_TOKEN', 'npm error code E404 ' + secret, secret]) {
+    assert.match(reason(line), /\(exit 1\)/);
+    assert.doesNotMatch(reason(line), /private|token|hidden/i);
+  }
+  const failure = buildInstallError({ error: { code: 'ETIMEDOUT', message: secret }, status: null });
+  assert.match(failure.message, /\(ETIMEDOUT\)/);
+  assert.doesNotMatch(failure.message, /private/);
 });
