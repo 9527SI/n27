@@ -236,7 +236,7 @@ test('both sites offer a Marketplace step pinned to the commit exercised in CI',
     const page = files.get(prefix + 'index.html');
     assert(page.includes('href="' + marketplace + '"'));
     assert(page.includes('id="copy-step"'));
-    assert(page.includes('<code id="step">- name: Measure node_modules\n  ' + pin + ' # v1.0.1</code>'));
+    assert(page.includes('<code id="step">- name: Measure node_modules\n  ' + pin + ' # v1.1.0</code>'));
   }
 });
 

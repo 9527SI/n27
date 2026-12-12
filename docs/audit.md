@@ -464,6 +464,22 @@ Suppose two projects contain the same 4 KiB file. Two paths are hard links to on
 
 JSON byte counts are decimal strings so scripts can convert them to `BigInt` without rounding. `--top N` accepts 1–100 and only limits the list. It never truncates the totals. `--links-only` skips the comparison and cannot be combined with `--top`.
 
+## Limit individual packages
+
+A 256 MiB deployment can meet its total budget even after one dependency grows from 8 to 40 MiB. From alpha.17, set separate limits for each installed package name. This example allows 32 MiB per name, at most 4 MiB of extra copies per name and 256 MiB in total.
+
+~~~sh
+n27 audit --max-package-bytes 33554432 --max-package-duplicate-bytes 4194304 --max-unique-file-bytes 268435456 --redact ../web ../api
+~~~
+
+N27 groups physical package names across all versions and selected projects. A file ID counts once per device. A group of same-volume duplicates counts toward a package only when every copy belongs to that one name. Unattributed bytes still count toward the corresponding overall limits. Add `--max-duplicate-bytes` to cap all extra copies together.
+
+- For a quick size check, use `--links-only --max-package-bytes 33554432`. A duplicate limit needs content comparison.
+- Each requested limit enables the first row of its ranking. Use `--largest-packages 5` or `--top-packages 5` to see more. Remove `--redact` only when you want to see local names and paths.
+- For a single `--package NAME`, set [the total file size](#limit-total-file-size) or [the total duplicate limit](#set-a-duplicate-budget) instead.
+
+Equality passes. A larger measurement exits with code 2 after writing the report. `--json` includes the measured rankings. `--html` shows each limit and its status without package names or paths. Use [the GitHub Action](github-action.md#set-a-per-package-limit) to check these limits after each install.
+
 ## Limit total file size
 
 From alpha.7, N27 accepts `--max-unique-file-bytes`. N27 counts a file once per device and file ID, even when several paths hard-link it. A separate copy adds its full length. This measures selected file lengths and excludes the external store.

@@ -242,6 +242,8 @@ ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 ${budgetStatus(t, t.combinedLimit, combinedLimit, budgets.combined)}
 ${budgetStatus(t, t.storeCopyLimit, storeCopyLimit, budgets.storeCopies)}
+${budgetStatus(t, t.packageLimit, options.packageLimit, budgets.packageSize?.over)}
+${budgetStatus(t, t.packageDuplicateLimit, options.packageDuplicateLimit, budgets.packageDuplicates?.over)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
 ${sharingTable(report, projects, t)}

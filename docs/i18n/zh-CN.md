@@ -134,8 +134,10 @@ npm run demo
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
+  uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
 ~~~
+
+从 Action v1.1.0 起，可用 [`max-package-bytes`](../github-action.md#set-a-per-package-limit) 限制每个包的总大小，用 `max-package-duplicate-bytes` 限制单个包的重复量。多个项目、多个版本按安装目录中的同一个包名合计，摘要不显示包名。
 
 先观察正常用量，再用 `max-duplicate-bytes` 设置上限。参数可能出现在 GitHub 日志里，请使用仓库内不含敏感信息的相对路径。
 
@@ -144,6 +146,7 @@ npm run demo
 
 | 需求 | 命令 |
 | --- | --- |
+| [检查每个包是否超过 32 MiB](../audit.md#limit-individual-packages)，跳过内容比对（alpha.17 起） | `n27 audit --links-only --max-package-bytes 33554432 --redact` |
 | 比较指定目录下第一层已安装的项目 | `n27 audit --children ../projects --top 5` |
 | 安装前检查目录、迁移条件和仓库所在卷 | `n27 doctor --redact ./web ./api` |
 | [确认已安装的 pnpm 项目没有缺少必需的直接依赖](../migration.md#check-installed-dependencies)（alpha.12 起）。 | `n27 doctor --installed --redact ./web ./api` |

@@ -3,7 +3,7 @@ import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRul
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
@@ -68,7 +68,13 @@ export function parseAuditArgs(args) {
     else paths.push(arg);
   }
   const { '--top': top, '--top-packages': topPackages, '--largest-packages': largestPackages } = ranks;
-  const { limit, combinedLimit, storeCopyLimit } = limits;
+  const { limit, combinedLimit, storeCopyLimit, packageLimit, packageDuplicateLimit } = limits;
+  if (packageName && (packageLimit !== undefined || packageDuplicateLimit !== undefined)) {
+    throw new Error('For --package, use --max-unique-file-bytes or --max-duplicate-bytes.');
+  }
+  if (linksOnly && packageDuplicateLimit !== undefined) {
+    throw new Error('--max-package-duplicate-bytes requires a full audit. Omit --links-only.');
+  }
   validateFolderRule(expectFolder, packageName);
   if (lookupStore && (includeStore || compareStore || linksOnly)) {
     throw new Error('Use --lookup-store PATH without --include-store, --compare-store or --links-only.');
@@ -88,7 +94,9 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, progress, linksOnly, linkScope, projectSharing,
-    redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, ...(lookupStore && { lookupStore }), compareStore, expectFolder, package: packageName };
+    redact: redact || html, top, topPackages: topPackages || Number(packageDuplicateLimit !== undefined),
+    largestPackages: largestPackages || Number(packageLimit !== undefined), ...limits,
+    includeStore, ...(lookupStore && { lookupStore }), compareStore, expectFolder, package: packageName };
 }
 
 export function bytes(value) {
@@ -240,6 +248,13 @@ export async function runAudit(args) {
   }
   if (budgets.unique) {
     console.error('Unique file byte budget exceeded (' + result.uniqueFileBytes + ' > ' + options.uniqueLimit + ').');
+  }
+  if (budgets.packageSize?.over) {
+    console.error('Per-package file budget exceeded (' + budgets.packageSize.bytes + ' > ' + options.packageLimit + ').');
+  }
+  if (budgets.packageDuplicates?.over) {
+    console.error('Per-package duplicate budget exceeded (' + budgets.packageDuplicates.bytes +
+      ' > ' + options.packageDuplicateLimit + ').');
   }
   if (budgets.combined) {
     console.error('Combined project and store budget exceeded (' + result.store.combinedUniqueFileBytes +

@@ -33,6 +33,7 @@ function setup(t) {
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
         INPUT_PACKAGE: '', 'INPUT_EXPECT-FOLDER': '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
         'INPUT_COMPARE-STORE': 'false', 'INPUT_LOOKUP-STORE': '', 'INPUT_MAX-STORE-COPY-BYTES': '',
+        'INPUT_MAX-PACKAGE-BYTES': '', 'INPUT_MAX-PACKAGE-DUPLICATE-BYTES': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', 'INPUT_MAX-COMBINED-BYTES': '', ...custom,
       },
     });
@@ -82,6 +83,8 @@ test('the Action guide documents every input and output used in CI', () => {
   }
   assert.equal(ci.match(/max-combined-bytes: '15'/g)?.length, 2);
   assert.equal(ci.match(/max-store-copy-bytes: '5'/g)?.length, 2);
+  assert.equal(ci.match(/max-package-bytes: '11'/g)?.length, 2);
+  assert.equal(ci.match(/max-package-duplicate-bytes: '0'/g)?.length, 2);
   assert.equal(ci.match(/expect-folder: present/g)?.length, 2);
   const outputs = read('action.yml').split('\noutputs:\n')[1].split('\nruns:\n')[0];
   const names = [...outputs.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]);
@@ -435,4 +438,49 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
     assert.equal(run({ GITHUB_WORKSPACE: short, GITHUB_OUTPUT: existing }).code, 1);
   }
   assert.equal(readFileSync(existing, 'utf8'), 'preserve');
+});
+
+test('per-package limits expose numeric peaks and unassigned bytes without disclosing names', t => {
+  const { workspace, run } = setup(t);
+  for (const name of ['private web', 'apps/private api']) {
+    const dir = join(workspace, name, 'node_modules', '@private', 'tool');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'one'), 'copy');
+  }
+  const large = join(workspace, 'private web', 'node_modules', 'private-large');
+  mkdirSync(large);
+  writeFileSync(join(large, 'data'), '0123456789');
+  linkSync(join(large, 'data'), join(large, 'hardlink'));
+  const size = 'INPUT_MAX-PACKAGE-BYTES', extra = 'INPUT_MAX-PACKAGE-DUPLICATE-BYTES';
+  const ok = run({ [size]: '10', [extra]: '4' });
+  assert.equal(ok.code, 0, ok.stderr);
+  assert.match(ok.out, /^largest-package-bytes=10$/m);
+  assert.match(ok.out, /^largest-package-duplicate-bytes=4$/m);
+  assert.match(ok.out, /^unattributed-file-bytes=12$/m);
+  assert.match(ok.out, /^unattributed-duplicate-bytes=6$/m);
+  assert.match(ok.out, /^over-budget=false$/m);
+  const over = run({ [size]: '9', [extra]: '3' });
+  assert.equal(over.code, 2);
+  assert.equal(over.out, ok.out.replace('over-budget=false', 'over-budget=true'));
+  assert.match(over.markdown, /Largest package by file ID \| 10 \| 9 \(exceeded\)/);
+  assert.match(over.markdown, /Most extra bytes in one package \| 4 \| 3 \(exceeded\)/);
+  assert.match(over.markdown, /Bytes without one owner/);
+  assert.equal((over.stderr.match(/::error::/g) ?? []).length, 2);
+  const quick = run({ [size]: '10', 'INPUT_LINKS-ONLY': 'true' });
+  assert.equal(quick.code, 0);
+  assert.match(quick.out, /^largest-package-bytes=10$/m);
+  assert.doesNotMatch(quick.out, /package-duplicate|unattributed-duplicate/);
+  const full = run({ [extra]: '4', 'INPUT_MAX-DUPLICATE-BYTES': '9' });
+  assert.equal(full.code, 2);
+  assert.match(full.out, /^duplicate-bytes=10$/m);
+  assert.match(full.out, /^largest-package-duplicate-bytes=4$/m);
+  assert.doesNotMatch(full.out, /largest-package-bytes|unattributed-file/);
+  for (const invalid of [
+    { [size]: '1.5' }, { [extra]: '-2' }, { [size]: '0', INPUT_PACKAGE: 'private-large' },
+    { [extra]: '10', INPUT_PACKAGE: '@private/tool' }, { [extra]: '0', 'INPUT_LINKS-ONLY': 'true' },
+  ]) {
+    const result = run(invalid);
+    assert.equal(result.code, 1);
+    assert.equal(result.out + result.markdown, '');
+  }
 });

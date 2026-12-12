@@ -71,7 +71,7 @@ Run the [N27 GitHub Action](docs/github-action.md) after your existing install. 
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
+  uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
 ~~~
 
 Start with the report, then set `max-duplicate-bytes` based on a typical run. GitHub may log inputs. Use non-sensitive, checkout-relative paths.
@@ -137,6 +137,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 | Goal | Command |
 | --- | --- |
 | Compare projects one level below a folder | `n27 audit --children ../projects --top 5` |
+| [Limit each package to 32 MiB](docs/audit.md#limit-individual-packages) in CI (alpha.17+) | `n27 audit --links-only --max-package-bytes 33554432 --redact` |
 | Limit duplicates to 100 MiB in CI | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | Check the project layout and store volume before installing | `n27 doctor --redact ./web ./api` |
 | [Check required direct packages](docs/migration.md#check-installed-dependencies) in installed pnpm projects (alpha.12+). | `n27 doctor --installed --redact ./web ./api` |

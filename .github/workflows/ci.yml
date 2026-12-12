@@ -207,20 +207,22 @@ jobs:
             ${{ steps.sample.outputs.dir }}/second
           project-sharing: 'true'
           link-scope: 'true'
-          package: lib
+          max-package-bytes: '11'
+          max-package-duplicate-bytes: '0'
           lookup-store: ${{ steps.sample.outputs.dir }}/copies
           max-store-copy-bytes: '6'
       - name: Check the standalone Action as an external consumer
         id: marketplace
         if: matrix.node == 24
-        uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
+        uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
             ${{ steps.sample.outputs.dir }}/second
           project-sharing: 'true'
           link-scope: 'true'
-          package: lib
+          max-package-bytes: '11'
+          max-package-duplicate-bytes: '0'
           lookup-store: ${{ steps.sample.outputs.dir }}/copies
           max-store-copy-bytes: '6'
       - name: Compare action outputs with a fresh CLI audit
@@ -273,6 +275,8 @@ jobs:
           const targeted = JSON.parse(process.env.TARGETED);
           require('node:assert/strict').deepEqual(targeted, JSON.parse(process.env.MARKETPLACE));
           if (targeted['store-lookup-addresses'] !== '2' || targeted['store-lookup-files'] !== '1' ||
+          targeted['largest-package-bytes'] !== '11' || targeted['largest-package-duplicate-bytes'] !== '0' ||
+          targeted['unattributed-file-bytes'] !== '0' || targeted['unattributed-duplicate-bytes'] !== '0' ||
           targeted['store-copy-bytes'] !== '5' || targeted['store-unique-file-bytes'] ||
           targeted['combined-unique-file-bytes'] || targeted['over-budget'] !== 'false')
           throw new Error('Targeted lookup did not report the expected store match');

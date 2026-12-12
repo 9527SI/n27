@@ -101,6 +101,16 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 17) {
+    const caps = ['audit', '--max-package-bytes', '8', '--max-package-duplicate-bytes', '4'];
+    const packages = JSON.parse(run([...caps, '--json', '--redact']));
+    assert.deepEqual(packages.largestPackages, [{ files: 2, uniqueFileBytes: '8' }]);
+    assert.equal(packages.topPackages[0].duplicateBytes, '4');
+    assert.match(run([...caps, '--html']), /Duplicate byte limit per package/);
+    run(['audit', '--links-only', '--max-package-bytes', '7', '--redact'], 2);
+    run(['audit', '--max-package-duplicate-bytes', '3', '--redact'], 2);
+    run([...caps, '--links-only'], 1);
+  }
   if (revision >= 16) {
     verifyImports(file, project);
     if (reference) verifyImports(reference, project);

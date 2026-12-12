@@ -327,3 +327,74 @@ test('screening skips unique ends, retains original snapshots and closes files b
   await assert.rejects(screenLargeFiles([[sameHeader, first]], buffers), /File changed/);
   assert.equal(await digestSample(different, buffers[1]), expected);
 });
+
+test('per-package budgets cover every version, separate ownership gaps and keep full rankings', async t => {
+  const { roots, a, b } = await setup(t);
+  const first = join(a, '@private', 'lib');
+  const second = join(b, '.pnpm', '@private+lib@2', 'node_modules', '@private', 'lib');
+  const large = join(a, 'private-large');
+  for (const path of [first, second, large]) await mkdir(path, { recursive: true });
+  await writeFile(join(first, 'x'), 'code');
+  await link(join(first, 'x'), join(second, 'alias'));
+  await writeFile(join(second, 'x'), 'code');
+  await writeFile(join(large, 'file'), '0123456789');
+  // Ambiguous hard links and duplicate root files lack a single package owner.
+  await writeFile(join(first, 'shared'), 'ab');
+  await link(join(first, 'shared'), join(large, 'shared'));
+  for (const dir of [a, b]) await writeFile(join(dir, 'metadata'), 'x');
+  const run = (...args) => cliAudit(...args, '--redact', ...roots);
+  const size = '--max-package-bytes', duplicates = '--max-package-duplicate-bytes';
+  const exact = run(size, '10', duplicates, '4', '--json');
+  assert.equal(exact.status, 0, exact.stderr);
+  assert.doesNotMatch(exact.stdout, /private/);
+  const report = JSON.parse(exact.stdout);
+  assert.deepEqual(report.largestPackages, [{ files: 1, uniqueFileBytes: '10' }]);
+  assert.equal(report.topPackages[0].duplicateBytes, '4');
+  assert.equal(report.otherPackageUniqueFileBytes, '8');
+  assert.equal(report.unattributedUniqueFileBytes, '4');
+  assert.equal(report.unattributedDuplicateBytes, '1');
+  assert.equal(report.sameVolumeDuplicateBytes, '5');
+  assert.equal(report.uniqueFileBytes, '22');
+  const over = run(size, '9', duplicates, '3', '--json');
+  assert.equal(over.status, 2);
+  assert.match(over.stderr, /Per-package file budget exceeded \(10 > 9\)/);
+  assert.match(over.stderr, /Per-package duplicate budget exceeded \(4 > 3\)/);
+  assert.deepEqual(JSON.parse(over.stdout), report);
+  const expanded = run(size, '9', '--links-only', '--largest-packages', '5', '--json');
+  assert.equal(expanded.status, 2);
+  assert.equal(JSON.parse(expanded.stdout).largestPackages.length, 2);
+  assert.equal(JSON.parse(expanded.stdout).sameVolumeDuplicateBytes, null);
+  const html = run(size, '10', duplicates, '3', '--html');
+  assert.equal(html.status, 2);
+  assert.match(html.stdout, /File size limit per package/);
+  assert.match(html.stdout, /Duplicate byte limit per package/);
+  assert.doesNotMatch(html.stdout + html.stderr, /private/);
+});
+
+test('package limits require the right measurement and use exact byte arithmetic', async t => {
+  const size = '--max-package-bytes', duplicates = '--max-package-duplicate-bytes';
+  for (const flag of [size, duplicates]) {
+    for (const value of ['', '-1', '2.5', '01', '1e4', '1'.repeat(31)]) {
+      assert.throws(() => parseAuditArgs([flag, value]), /nonnegative/);
+    }
+    assert.throws(() => parseAuditArgs([flag, '0', flag, '1']), /once/);
+    assert.throws(() => parseAuditArgs([flag, '1', '--package', 'lib']), /--package/);
+  }
+  assert.throws(() => parseAuditArgs([duplicates, '0', '--links-only']), /full audit/);
+  assert.throws(() => checkBudgets({}, { packageLimit: 0n }), /ranking/);
+  assert.throws(() => checkBudgets({}, { packageDuplicateLimit: 0n }), /ranking/);
+  const value = '9007199254740993';
+  const result = checkBudgets({ largestPackages: [{ uniqueFileBytes: value }], topPackages: [] },
+    { packageLimit: BigInt(value) - 1n, packageDuplicateLimit: 0n });
+  assert.equal(result.over, true);
+  assert.deepEqual(result.packageSize, { bytes: value, over: true });
+  assert.deepEqual(result.packageDuplicates, { bytes: '0', over: false });
+  const { a, roots } = await setup(t);
+  await writeFile(join(a, 'metadata'), 'outside');
+  const empty = cliAudit(size, '0', duplicates, '0', '--json', '--redact', ...roots);
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(JSON.parse(empty.stdout).unattributedUniqueFileBytes, '7');
+  const global = cliAudit(size, '0', '--max-unique-file-bytes', '6', '--json', '--redact', ...roots);
+  assert.equal(global.status, 2);
+  assert.match(global.stderr, /Unique file byte budget exceeded/);
+});

@@ -1,16 +1,16 @@
 # Measure node_modules in GitHub Actions
 
-[GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit) · [v1.0.1 release](https://github.com/9527SI/n27-action/releases/tag/v1.0.1) · [Copy a workflow step](https://9527si.github.io/n27/#ci)
+[GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit) · [v1.1.0 release](https://github.com/9527SI/n27-action/releases/tag/v1.1.0) · [Copy a workflow step](https://9527si.github.io/n27/#ci)
 
 Add N27 **after your existing dependency install**. It scans the runner's local files, writes counts to the job summary and exposes exact byte totals to later steps. It runs directly from the action repository with Node built-ins. No npm setup for N27, access token or project code execution is needed for this scan.
 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
+  uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
 ~~~
 
-The [standalone action](https://github.com/9527SI/n27-action/tree/6be59875fd7ad422fa67ac759dd474b30f08c189) ships only the audit code. The examples below also show the equivalent step from the [N27 CLI repository](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f). Both use the same inputs, outputs and byte limits. Choose one source for your workflow.
+The [standalone action](https://github.com/9527SI/n27-action/tree/7cb1e8982299b61ccabf892bd045160a1c09f107) ships only the audit code. The examples below also show the equivalent step from the [N27 CLI repository](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f). The earlier CLI repository revision supports the original limits. Use the standalone v1.1.0 commit for per-package limits.
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
 
@@ -79,7 +79,7 @@ If your checkout uses `.pnpm-store` and expects TypeScript files to share the sa
 
 ~~~yaml
 - name: Check TypeScript for separate copies
-  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
+  uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
   with:
     package: typescript
     expect-folder: present
@@ -152,7 +152,9 @@ You can combine these limits in a full scan. With `links-only: 'true'` the summa
 | --- | --- |
 | `max-unique-file-bytes` | Limit the total length of distinct files by device and file ID, including one copy per hard-linked file. |
 | `max-combined-bytes` | Limit project and store bytes after subtracting shared file IDs. Requires `include-store`. |
-| `max-store-copy-bytes` | Limit separate project copies with matching content in the store. Requires `compare-store`. |
+| `max-store-copy-bytes` | Limit separate project copies with matching content in the store. Requires `compare-store` or `lookup-store`. |
+| `max-package-bytes` | File bytes per package name, counting each file ID once. Supports `links-only`. Omit `package`. |
+| `max-package-duplicate-bytes` | Extra bytes per package name on the same volume. Requires a full scan. Omit `package`. |
 | `max-duplicate-bytes` | Limit extra copies with equal content on the same volume, after counting each file ID once. |
 
 A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-combined-bytes` adds store file lengths. The other limits apply to selected project files. A project file can count toward both content limits, so do not add those totals together.
@@ -176,6 +178,22 @@ For example, two copies of the compiler in `web` should not conceal a missing co
 ~~~
 
 On a mismatch the step fails after writing the outputs and summary. `folder-mismatches` counts affected projects and the summary lists up to ten numbered examples. `over-budget` still describes only byte limits.
+
+## Set a per-package limit
+
+Large packages can stay hidden under a generous overall budget. With v1.1.0 or later, choose a maximum per package name. For example, allow 32 MiB per package and at most 4 MiB in extra copies of any one package.
+
+~~~yaml
+- name: Check individual dependencies
+  uses: 9527SI/n27-action@7cb1e8982299b61ccabf892bd045160a1c09f107
+  with:
+    max-package-bytes: '33554432'
+    max-package-duplicate-bytes: '4194304'
+~~~
+
+N27 groups all versions of each installed package name across the selected projects. It counts each file ID once. Duplicate contents count against a package only if the entire group belongs to that name. The largest package and the package with the most extra bytes can differ. Neither name appears in the job summary.
+
+For a local check, use [the per-package CLI limits](audit.md#limit-individual-packages) in alpha.17 or later. Keep a total budget too. For example, a shared license file with two package owners counts toward the overall limit but neither individual limit. The summary shows bytes that could not be attributed to one owner.
 
 ## Choose a limit
 
@@ -209,6 +227,10 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `store-lookup-files` | Regular files found at these addresses, with `lookup-store` |
 | `store-copy-files` | Nonempty project file IDs with separate store matches, with `compare-store` or `lookup-store` |
 | `store-copy-bytes` | Sum of those project file lengths, empty unless `compare-store` or `lookup-store` is enabled |
+| `largest-package-bytes` | Highest file-ID total across individual package names, with `max-package-bytes` |
+| `unattributed-file-bytes` | File bytes without one package owner, with `max-package-bytes` |
+| `largest-package-duplicate-bytes` | Highest duplicate total across individual package names, with `max-package-duplicate-bytes` |
+| `unattributed-duplicate-bytes` | Extra bytes without one package owner, with `max-package-duplicate-bytes` |
 | `over-budget` | `true` when a byte limit is exceeded, otherwise `false` |
 
 ## Scope and privacy
