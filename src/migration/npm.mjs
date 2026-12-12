@@ -1,42 +1,36 @@
 import { createInterface } from 'node:readline/promises';
-import {
-  closeSync, lstatSync, mkdtempSync, openSync, readFileSync, realpathSync,
-  renameSync, unlinkSync, writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runPnpm } from '../engine/pnpm.mjs';
+import {
+  checkStandalone, info, localDirectory, lockfiles, regular, sameEntry, withProjectLock,
+} from '../project.mjs';
 
-const info = path => {
-  try { return lstatSync(path); }
-  catch (err) { if (err.code === 'ENOENT') return null; throw err; }
-};
-function regular(path) {
-  const i = info(path);
-  if (!i?.isFile() || i.isSymbolicLink()) throw new Error('Expected a regular file: ' + path);
-}
-function localDirectory(path) {
-  const i = info(path);
-  if (!i?.isDirectory() || i.isSymbolicLink() || relative(path,realpathSync(path)) !== '') {
-    throw new Error('Migration will not move a linked or non-directory path: ' + path);
-  }
-}
-
-export function migrationPlan(root, npmLocks, foreign, pkg) {
-  if (npmLocks.length !== 1 || foreign.length) throw new Error('Multiple package managers or npm lockfiles detected; migrate in a clean copy manually.');
-  if (pkg.workspaces || info(join(root,'pnpm-workspace.yaml'))) throw new Error('Workspace migration needs individual review; use the manual import workflow.');
-  if (pkg.packageManager && !/^(npm|pnpm)@/.test(pkg.packageManager)) throw new Error('packageManager is not npm or pnpm; migrate manually.');
+export function migrationPlan(root) {
   const directory = realpathSync(root);
-  if (relative(directory,root) !== '') throw new Error('Run from the physical project directory.');
-  const manifest = join(directory,'package.json'), lock = join(directory,npmLocks[0]), modules = join(directory,'node_modules');
-  regular(manifest); regular(lock);
-  const current = readFileSync(manifest);
-  const lockBytes = readFileSync(lock);
-  if (info(modules)) localDirectory(modules);
-  const hasModules = Boolean(info(modules));
-  if (hasModules && info(join(modules,'.modules.yaml'))) {
-    throw new Error('This folder has a pnpm install but no pnpm lockfile; use a clean copy.');
+  if (relative(directory, root) !== '') throw new Error('Run from the physical project directory.');
+  const { hasPnpmLock, npmLocks, foreign } = lockfiles(directory);
+  if (hasPnpmLock || npmLocks.length !== 1 || foreign.length) {
+    throw new Error('Expected exactly one npm lockfile and no other lockfile. Migrate in a clean copy.');
   }
-  return {directory,manifest,lock,modules,hasModules,current,lockBytes,pkg};
+  const manifest = join(directory, 'package.json');
+  const lock = join(directory, npmLocks[0]);
+  const modules = join(directory, 'node_modules');
+  const manifestStat = regular(manifest);
+  const current = readFileSync(manifest);
+  const pkg = JSON.parse(current.toString('utf8'));
+  checkStandalone(directory, pkg);
+  if (pkg.packageManager && !/^(npm|pnpm)@/.test(pkg.packageManager)) {
+    throw new Error('packageManager is not npm or pnpm. Migrate manually.');
+  }
+  const moduleStat = info(modules) && localDirectory(modules);
+  if (moduleStat && info(join(modules, '.modules.yaml'))) {
+    throw new Error('This folder has a pnpm install but no pnpm lockfile. Use a clean copy.');
+  }
+  return {
+    directory, manifest, lock, modules, manifestStat, moduleStat, current,
+    lockStat: regular(lock), lockBytes: readFileSync(lock), pkg,
+  };
 }
 
 export async function askMigration(plan, explicit, io = {}) {
@@ -55,67 +49,87 @@ export async function askMigration(plan, explicit, io = {}) {
   } finally { rl.close(); }
 }
 
-export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
-  const {directory,manifest,lock,modules,hasModules,current,lockBytes,pkg} = plan;
-  const pnpmLock=join(directory,'pnpm-lock.yaml');
-  const marker=join(directory,'.n27-migration.lock');
-  let fd;
-  try { fd=openSync(marker,'wx'); }
-  catch (err) { if (err.code==='EEXIST') throw new Error('A migration is running or interrupted. Inspect the backup before removing .n27-migration.lock.'); throw err; }
-  let backup, moved=false, touched=false, keepMarker=false;
-  try {
-    if (!readFileSync(manifest).equals(current) || !readFileSync(lock).equals(lockBytes) ||
-      hasModules!==Boolean(info(modules)) || info(pnpmLock)) {
-      throw new Error('Project changed after the migration prompt. No dependency files were modified.');
-    }
-    if (hasModules) localDirectory(modules);
-    backup=mkdtempSync(join(directory,'.n27-migration-'));
-    writeFileSync(join(backup,'package.json'),current,{flag:'wx'});
-    writeFileSync(join(backup,'npm-lock.original'),lockBytes,{flag:'wx'});
-    writeFileSync(join(backup,'recovery.txt'),
-      'Original npm package.json and npm lock backup. If present, original node_modules was moved here. Do not commit this folder.\n',
-      {flag:'wx'});
-    if (hasModules) {
-      renameSync(modules,join(backup,'node_modules'));
-      moved=true;
-    }
-    touched=true;
-    const manager='pnpm@'+pnpmVersion;
-    if (pkg.packageManager!==manager) {
-      const nl=current.includes(Buffer.from('\r\n'))?'\r\n':'\n';
-      writeFileSync(manifest,JSON.stringify({...pkg,packageManager:manager},null,2).replaceAll('\n',nl)+nl);
-    }
-    if (run(['import'],directory)!==0 || !info(pnpmLock)?.isFile()) throw new Error('pnpm import failed.');
-    if (run(['install','--frozen-lockfile','--ignore-scripts','--config.side-effects-cache=false'],directory)!==0) {
-      throw new Error('Frozen installation failed.');
-    }
-    regular(lock);
-    if (!readFileSync(lock).equals(lockBytes)) throw new Error('Original npm lockfile changed unexpectedly.');
-    return backup;
-  } catch (err) {
-    if (!backup) throw err;
-    try {
-      if (touched) {
-        if (info(modules)) {
-          localDirectory(modules);
-          renameSync(modules,join(backup,'failed-node_modules'));
-        }
-        if (info(pnpmLock)) {
-          regular(pnpmLock);
-          renameSync(pnpmLock,join(backup,'failed-pnpm-lock.yaml'));
-        }
-        writeFileSync(manifest,current);
-        if (info(lock)) regular(lock);
-        if (!info(lock) || !readFileSync(lock).equals(lockBytes)) writeFileSync(lock,lockBytes);
-      }
-      if (moved) renameSync(join(backup,'node_modules'),modules);
-    } catch (recovery) {
-      keepMarker=true;
-      throw new Error(err.message + ' Automatic rollback incomplete: ' + recovery.message + ' Backup: ' + backup);
-    }
-    throw new Error(err.message + ' Original project restored. Backup: ' + backup);
-  } finally {
-    closeSync(fd);
-    if (!keepMarker) unlinkSync(marker);
+function revalidate(plan) {
+  const next = migrationPlan(plan.directory);
+  if (!sameEntry(plan.manifestStat, next.manifestStat) || !next.current.equals(plan.current) ||
+      !sameEntry(plan.lockStat, next.lockStat) || !next.lockBytes.equals(plan.lockBytes) ||
+      ((plan.moduleStat || next.moduleStat) && !sameEntry(plan.moduleStat, next.moduleStat))) {
+    throw new Error('Project changed after the migration prompt. No dependency files were modified.');
   }
+  return next;
+}
+
+function checkFile(path, expected) {
+  regular(path);
+  if (!readFileSync(path).equals(expected)) throw new Error('Unexpected edit to ' + path);
+}
+
+function moveAside(source, destination) {
+  if (info(destination)) throw new Error('Recovery path already exists: ' + destination);
+  renameSync(source, destination);
+}
+
+export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
+  return withProjectLock(plan.directory, retainMarker => {
+    const { directory, manifest, lock, modules, moduleStat, current, lockBytes, pkg, manifestStat } = revalidate(plan);
+    const pnpmLock = join(directory, 'pnpm-lock.yaml');
+    const backup = mkdtempSync(join(directory, '.n27-migration-'));
+    const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600 });
+    save('package.json', current);
+    save('npm-lock.original', lockBytes);
+    save('recovery.txt', 'Original npm manifest, lockfile and (if present) node_modules. Keep this folder private.\n');
+    const manager = 'pnpm@' + pnpmVersion;
+    const newline = current.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
+    const replacement = pkg.packageManager === manager ? current : Buffer.from(
+      JSON.stringify({ ...pkg, packageManager: manager }, null, 2).replaceAll('\n', newline) + newline
+    );
+    function replaceManifest(data, expected) {
+      const temp = join(backup, 'manifest.new');
+      writeFileSync(temp, data, { flag: 'wx', mode: Number(manifestStat.mode & 0o777n) });
+      checkFile(manifest, expected);
+      renameSync(temp, manifest);
+    }
+    let moved = false;
+    let replaced = false;
+    let started = false;
+    try {
+      if (moduleStat) {
+        moveAside(modules, join(backup, 'node_modules'));
+        moved = true;
+      }
+      if (!replacement.equals(current)) {
+        replaceManifest(replacement, current);
+        replaced = true;
+      }
+      started = true;
+      if (run(['import'], directory) !== 0 || !info(pnpmLock)?.isFile()) throw new Error('pnpm import failed.');
+      regular(pnpmLock);
+      if (run(['install', '--frozen-lockfile', '--ignore-scripts'], directory) !== 0) {
+        throw new Error('Frozen installation failed.');
+      }
+      checkFile(lock, lockBytes);
+      checkFile(manifest, replacement);
+      regular(pnpmLock);
+      return backup;
+    } catch (error) {
+      try {
+        if (started && info(modules)) {
+          localDirectory(modules);
+          moveAside(modules, join(backup, 'failed-node_modules'));
+        }
+        if (started && info(pnpmLock)) {
+          regular(pnpmLock);
+          moveAside(pnpmLock, join(backup, 'failed-pnpm-lock.yaml'));
+        }
+        if (moved) moveAside(join(backup, 'node_modules'), modules);
+        if (replaced) replaceManifest(current, replacement);
+        checkFile(manifest, current);
+        checkFile(lock, lockBytes);
+      } catch (recovery) {
+        retainMarker();
+        throw new Error(error.message + ' Automatic rollback incomplete: ' + recovery.message + ' Backup: ' + backup);
+      }
+      throw new Error(error.message + ' Original project restored. Backup: ' + backup);
+    }
+  });
 }

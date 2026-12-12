@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
+import { withProjectLock } from '../../src/project.mjs';
+
+const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+const version = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).dependencies.pnpm;
+
+function fixture(t) {
+  const temp = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(temp, 'n27-protection-'));
+  t.after(() => {
+    assert.match(relative(temp, realpathSync(dir)), /^n27-protection-[a-z0-9]+$/i);
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  });
+  const root = join(dir, 'app');
+  mkdirSync(root);
+  const path = (...args) => join(root, ...args);
+  const write = (name, value) => writeFileSync(path(name), value);
+  const read = name => readFileSync(path(name), 'utf8');
+  const pkg = JSON.stringify({ name: 'sample', private: true, scripts: { postinstall: 'node missing.cjs' } });
+  const lock = JSON.stringify({ name: 'sample', lockfileVersion: 3, packages: { '': { name: 'sample' } } });
+  write('package.json', pkg);
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: root, encoding: 'utf8', timeout: 30000,
+      env: { ...process.env, CI: 'true', N27_STORE_DIR: join(dir, 'store'), npm_config_offline: 'true' },
+    });
+    if (result.error) throw result.error;
+    return result;
+  };
+  return { dir, root, path, read, write, run, lock, pkg };
+}
+
+test('real import and frozen install ignore scripts and hooks, keep npm data and respect the explicit store', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  x.write('.npmrc', 'ignore-pnpmfile=false\nignore-scripts=false\nstore-dir=other\nmodules-dir=wrong\n');
+  x.write('.pnpmfile.cjs', 'throw new Error("unexpected hook")');
+  mkdirSync(x.path('node_modules'));
+  x.write('node_modules/marker', 'untouched');
+  const store = x.run('store', 'path');
+  assert.equal(store.status, 0, store.stderr + store.stdout);
+  assert.equal(relative(join(x.dir, 'store'), store.stdout.trim()), 'v10');
+  const result = x.run('install', '--migrate');
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.equal(x.read('package-lock.json'), x.lock);
+  assert.equal(JSON.parse(x.read('package.json')).packageManager, 'pnpm@' + version);
+  const backups = readdirSync(x.root).filter(s => s.startsWith('.n27-migration-'));
+  assert.equal(backups.length, 1);
+  assert.equal(x.read(join(backups[0], 'node_modules', 'marker')), 'untouched');
+  assert.equal(x.read(join(backups[0], 'package.json')), x.pkg);
+  assert(!existsSync(x.path('wrong')));
+  assert(!existsSync(x.path('.n27-migration.lock')));
+  const again = x.run('install', '--offline', '--frozen-lockfile');
+  assert.equal(again.status, 0, again.stderr + again.stdout);
+});
+
+test('no implicit replacement of unmanaged modules or linked directories', t => {
+  const x = fixture(t);
+  const mods = x.path('node_modules');
+  const external = join(x.dir, 'other');
+  mkdirSync(mods);
+  x.write('node_modules/marker', 'keep');
+  assert.match(x.run('install', '--offline').stderr, /not a recognized/);
+  renameSync(mods, external);
+  symlinkSync(external, mods, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.match(x.run('add', 'x').stderr, /physical directory/);
+  assert.equal(x.read('node_modules/marker'), 'keep');
+  assert.equal(x.read('package.json'), x.pkg);
+});
+
+test('frozen, conflicting, and workspace projects never enter automatic migration', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  assert.match(x.run('install', '--migrate', '--frozen-lockfile').stderr, /requires an existing/);
+  x.write('yarn.lock', 'foreign');
+  assert.match(x.run('import').stderr, /lockfiles/);
+  writeFileSync(join(x.dir, 'pnpm-workspace.yaml'), "packages: ['app']\n");
+  assert.match(x.run('install', '--migrate').stderr, /workspace/);
+  assert.equal(x.read('package.json'), x.pkg);
+  assert(!existsSync(x.path('pnpm-lock.yaml')));
+});
+
+test('all writers respect an interrupted operation and leave its marker intact', t => {
+  const x = fixture(t);
+  withProjectLock(x.root, () => {
+    assert.match(x.run('install', '--offline').stderr, /running or interrupted/);
+    assert.match(x.run('add', 'x').stderr, /running or interrupted/);
+    x.write('package-lock.json', x.lock);
+    assert.match(x.run('import').stderr, /running or interrupted/);
+    assert.match(x.run('install', '--migrate').stderr, /running or interrupted/);
+    assert(existsSync(x.path('.n27-migration.lock')));
+  });
+  assert(!existsSync(x.path('.n27-migration.lock')));
+  assert.equal(x.read('package.json'), x.pkg);
+});
+
+test('a changed directory or hard-linked manifest invalidates the approved plan', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  mkdirSync(x.path('node_modules'));
+  const plan = migrationPlan(x.root);
+  renameSync(x.path('node_modules'), x.path('previous'));
+  mkdirSync(x.path('node_modules'));
+  assert.throws(() => migrateNpm(plan, version), /Project changed/);
+  const next = migrationPlan(x.root);
+  linkSync(x.path('package.json'), join(x.dir, 'copy'));
+  assert.throws(() => migrateNpm(next, version), /unlinked regular file/);
+  assert.equal(readFileSync(join(x.dir, 'copy'), 'utf8'), x.pkg);
+  assert(!existsSync(x.path('.n27-migration.lock')));
+});
+
+test('an intervening edit during rollback survives and preserves the recovery marker', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  mkdirSync(x.path('node_modules'));
+  x.write('node_modules/before', 'keep');
+  assert.throws(() => migrateNpm(migrationPlan(x.root), version, () => {
+    x.write('package.json', '{"name":"changed"}');
+    return 1;
+  }), /rollback incomplete/);
+  assert.equal(x.read('package.json'), '{"name":"changed"}');
+  assert.equal(x.read('node_modules/before'), 'keep');
+  assert(existsSync(x.path('.n27-migration.lock')));
+  const backup = readdirSync(x.root).find(s => s.startsWith('.n27-migration-'));
+  assert.equal(x.read(join(backup, 'package.json')), x.pkg);
+});
