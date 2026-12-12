@@ -34,7 +34,7 @@ function setup(t) {
         ...process.env, GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace,
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
-        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false',
+        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_INCLUDE-STORE': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', ...custom,
       },
     });
@@ -92,6 +92,43 @@ test('a filtered action measures a single installed package without reading cont
   assert.equal(both.stderr.match(/::error::/g).length, 2);
 });
 
+test('the Action reports store overlap without extending project limits or exposing store paths', t => {
+  const { workspace, run } = setup(t);
+  const name = 'private store';
+  const store = join(workspace, name, 'v10');
+  for (const folder of ['index', 'files']) mkdirSync(join(store, folder), { recursive: true });
+  linkSync(join(workspace, 'private web', 'node_modules', 'private.js'), join(store, 'files', 'shared'));
+  writeFileSync(join(store, 'index', 'private-index'), '12345');
+  const options = {
+    'INPUT_LINK-SCOPE': 'true', 'INPUT_INCLUDE-STORE': name, 'INPUT_MAX-UNIQUE-FILE-BYTES': '12', 'INPUT_LINKS-ONLY': 'true',
+  };
+  const result = run(options);
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.out, /within-scan-bytes=6\nalso-outside-bytes=6\nunknown-link-bytes=0/);
+  assert.match(result.out, /store-unique-file-bytes=11\nstore-shared-bytes=6\ncombined-unique-file-bytes=17/);
+  assert.match(result.markdown, /Also linked elsewhere \| 1 \| 6/);
+  assert.match(result.markdown, /Combined \| 17/);
+  assert.match(result.markdown, /Within budget/);
+  const scope = run({ 'INPUT_LINK-SCOPE': 'true' });
+  assert.match(scope.out, /also-outside-bytes=6/);
+  assert.doesNotMatch(scope.out, /store-/);
+  const full = run({ 'INPUT_INCLUDE-STORE': name + '/v10' });
+  assert.match(full.out, /combined-unique-file-bytes=17/);
+  assert.doesNotMatch(full.out, /also-outside-bytes/);
+  const missing = run({ ...options, INPUT_PACKAGE: 'private-absent' });
+  assert.match(missing.out, /store-shared-bytes=0\ncombined-unique-file-bytes=11/);
+  assert.match(missing.out, /matched-folders=0/);
+  const outside = join(workspace, '..', 'private-external');
+  mkdirSync(outside);
+  symlinkSync(outside, join(workspace, 'private-alias'), process.platform === 'win32' ? 'junction' : 'dir');
+  for (const path of ['.', '../private-external', 'private-alias', 'private web/node_modules',
+    'private web', store, name + '\n' + name, name + '/..', 'C:/private', 'private-missing']) {
+    const failed = run({ ...options, 'INPUT_INCLUDE-STORE': path });
+    assert.equal(failed.code, 1);
+    assert.equal(failed.out + failed.markdown, '');
+  }
+});
+
 test('GitHub Action refuses paths outside the checkout, redirected inputs and unsafe output files', t => {
   const { workspace, run } = setup(t);
   const outside = join(workspace, '..', 'private-outside');
@@ -107,6 +144,7 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
   for (const input of [
     { INPUT_PACKAGE: '@private/thing@1' }, { INPUT_PACKAGE: 'private\nforged=1' },
     { 'INPUT_MAX-UNIQUE-FILE-BYTES': '-3' }, { 'INPUT_LINKS-ONLY': 'auto' },
+    { 'INPUT_LINK-SCOPE': 'yes' },
     { 'INPUT_LINKS-ONLY': 'true', 'INPUT_MAX-DUPLICATE-BYTES': '0' },
   ]) {
     const invalid = run(input);

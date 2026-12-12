@@ -17,6 +17,14 @@ inputs:
     description: Skip content hashing. Use true for file-ID totals without a duplicate budget.
     required: false
     default: 'false'
+  link-scope:
+    description: Group selected project bytes by hard-link count, including links outside the selection.
+    required: false
+    default: 'false'
+  include-store:
+    description: Optional checkout-relative pnpm 10 store or v10 directory. Measure its overlap with the selected projects.
+    required: false
+    default: ''
   max-unique-file-bytes:
     description: Optional decimal byte limit after counting hard links once. Works with links-only.
     required: false
@@ -40,6 +48,18 @@ outputs:
     description: Logical file bytes already shared by hard link within the scan.
   duplicate-bytes:
     description: Extra bytes of equal content in separate files on the same volume. Empty when links-only is true.
+  within-scan-bytes:
+    description: Bytes whose reported hard links are all within the selected project files. Requires link-scope.
+  also-outside-bytes:
+    description: Bytes with additional hard links beyond the selected project files. Requires link-scope.
+  unknown-link-bytes:
+    description: Bytes without usable link counts or file IDs. Requires link-scope.
+  store-unique-file-bytes:
+    description: Bytes in the selected store by file ID. Requires include-store.
+  store-shared-bytes:
+    description: Bytes observed by file ID in both the selected project files and store. Requires include-store.
+  combined-unique-file-bytes:
+    description: Combined project and store bytes by file ID after subtracting overlap. Requires include-store.
   over-budget:
     description: True when at least one measured total exceeds its configured limit.
 runs:

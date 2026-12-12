@@ -73,6 +73,31 @@ jobs:
           package: pnpm
           links-only: 'true'
           max-unique-file-bytes: '16777216'
+      - name: Prepare a project with a file shared by its store
+        id: sample
+        if: matrix.node == 24
+        run: |
+          node -e "const fs = require('node:fs');
+          const dir = fs.mkdtempSync('n27-action-');
+          for (const folder of ['/project/node_modules/lib', '/store/v10/files', '/store/v10/index'])
+            fs.mkdirSync(dir + folder, {recursive:true});
+          const file = dir + '/store/v10/files/shared';
+          fs.writeFileSync(file, 'shared');
+          fs.linkSync(file, dir + '/project/node_modules/lib/shared');
+          fs.writeFileSync(dir + '/project/node_modules/lib/local', 'local');
+          fs.writeFileSync(dir + '/store/v10/index/metadata', 'meta');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'dir=' + dir + '\n')"
+      - name: Verify workspace store and project measurements
+        id: shared
+        if: matrix.node == 24
+        uses: ./
+        with:
+          projects: ${{ steps.sample.outputs.dir }}/project
+          package: lib
+          link-scope: 'true'
+          links-only: 'true'
+          include-store: ${{ steps.sample.outputs.dir }}/store
+          max-unique-file-bytes: '11'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
@@ -88,8 +113,18 @@ jobs:
           PUBLIC_ENGINE_MATCHES: ${{ steps.published-engine.outputs.matched-folders }}
           PUBLIC_ENGINE_UNIQUE: ${{ steps.published-engine.outputs.unique-file-bytes }}
           PUBLIC_ENGINE_DUPLICATES: ${{ steps.published-engine.outputs.duplicate-bytes }}
+          LINKED_OUTSIDE: ${{ steps.shared.outputs.also-outside-bytes }}
+          INTERNAL: ${{ steps.shared.outputs.within-scan-bytes }}
+          UNKNOWN_LINKS: ${{ steps.shared.outputs.unknown-link-bytes }}
+          STORE_BYTES: ${{ steps.shared.outputs.store-unique-file-bytes }}
+          SHARED_BYTES: ${{ steps.shared.outputs.store-shared-bytes }}
+          COMBINED_BYTES: ${{ steps.shared.outputs.combined-unique-file-bytes }}
         run: >-
           node -e "const {execFileSync} = require('node:child_process');
+          if (process.env.LINKED_OUTSIDE !== '6' || process.env.INTERNAL !== '5' ||
+          process.env.UNKNOWN_LINKS !== '0' || process.env.STORE_BYTES !== '10' ||
+          process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
+          throw new Error('Store and project measurements disagree');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
           '--redact', '--package', 'pnpm', '--links-only', '--max-unique-file-bytes', '16777216']));

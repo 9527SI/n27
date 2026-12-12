@@ -4,9 +4,10 @@ import { audit } from '../src/audit/index.mjs';
 import { checkBudgets, parseBudget } from '../src/audit/budget.mjs';
 import { isPackageName } from '../src/package-name.mjs';
 
-function selectProjects(workspace, input) {
+function directories(workspace, input, single = false) {
   if (!isAbsolute(workspace)) throw new Error();
   const root = realpathSync(workspace);
+  if (single && /[\r\n]/.test(input)) throw new Error();
   const paths = input.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (!paths.length) throw new Error();
   return paths.map(path => {
@@ -19,8 +20,29 @@ function selectProjects(workspace, input) {
       const s = lstatSync(dir);
       if (!s.isDirectory() || s.isSymbolicLink() || relative(dir, realpathSync(dir))) throw new Error();
     }
+    if (single && dir === root) throw new Error();
     return dir;
   });
+}
+
+function summaryDetails({ linkScope, store }) {
+  const lines = [];
+  if (linkScope) {
+    lines.push('### Project hard links', '',
+      '| File IDs by link count | Files | Bytes |', '| --- | ---: | ---: |',
+      ...[['All links within selection', linkScope.withinScan], ['Also linked elsewhere', linkScope.alsoOutside],
+        ['Unknown', linkScope.unknown]].map(([title, row]) => '| ' + title + ' | ' + row.files + ' | ' + row.bytes + ' |'),
+      '', 'These rows divide the selected project total. Other links can belong to any directory.', '');
+  }
+  if (store) {
+    lines.push('### Projects and selected pnpm store', '',
+      '| Measurement | Bytes by unique file ID |', '| --- | ---: |',
+      '| Store | ' + store.uniqueFileBytes + ' |',
+      '| Subtract files also in the projects (' + store.sharedFiles + ') | ' + store.sharedBytes + ' |',
+      '| Combined | ' + store.combinedUniqueFileBytes + ' |', '',
+      'The store can include unrelated packages. Filters and limits apply to project files only.', '');
+  }
+  return lines;
 }
 
 // Append only to the regular files prepared by the runner. Never create paths
@@ -52,13 +74,19 @@ async function run(env) {
     const mode = (env['INPUT_LINKS-ONLY'] ?? 'false').trim().toLowerCase();
     const linksOnly = mode === 'true';
     if (!['true', 'false'].includes(mode) || (linksOnly && limit !== undefined)) throw new Error();
+    error = 'Set link-scope to true or false.';
+    const scope = (env['INPUT_LINK-SCOPE'] ?? 'false').trim().toLowerCase();
+    if (!['true', 'false'].includes(scope)) throw new Error();
     error = 'Choose an exact package name without paths, globs or version ranges.';
     const packageName = env.INPUT_PACKAGE?.trim() || undefined;
     if (packageName && !isPackageName(packageName)) throw new Error();
     error = 'Choose existing project folders within the checkout, one per line. Use forward slashes and avoid links.';
-    const projects = selectProjects(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
+    const projects = directories(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
+    error = 'Choose one physical pnpm 10 store directory inside the checkout for include-store.';
+    const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
+    const includeStore = storeInput ? directories(env.GITHUB_WORKSPACE, storeInput, true)[0] : undefined;
     error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
-    const result = await audit(projects, { redact: true, linksOnly, package: packageName });
+    const result = await audit(projects, { redact: true, linksOnly, linkScope: scope === 'true', includeStore, package: packageName });
     const budgets = checkBudgets(result, { limit, uniqueLimit });
     const metrics = {
       projects: result.projects.length,
@@ -68,6 +96,16 @@ async function run(env) {
       'unique-file-bytes': result.uniqueFileBytes,
       'hardlink-reuse-bytes': result.hardlinkReuseBytes,
       'duplicate-bytes': result.sameVolumeDuplicateBytes ?? '',
+      ...(result.linkScope && {
+        'within-scan-bytes': result.linkScope.withinScan.bytes,
+        'also-outside-bytes': result.linkScope.alsoOutside.bytes,
+        'unknown-link-bytes': result.linkScope.unknown.bytes,
+      }),
+      ...(result.store && {
+        'store-unique-file-bytes': result.store.uniqueFileBytes,
+        'store-shared-bytes': result.store.sharedBytes,
+        'combined-unique-file-bytes': result.store.combinedUniqueFileBytes,
+      }),
       'over-budget': budgets.over,
     };
     const limited = limit !== undefined || uniqueLimit !== undefined;
@@ -85,7 +123,8 @@ async function run(env) {
       '| Already hard-linked | ' + result.hardlinkReuseBytes + ' | — |',
       '| Extra copies on the same volume | ' + (result.sameVolumeDuplicateBytes ?? 'Not measured') +
         ' | ' + showLimit(limit, budgets.duplicate) + ' |', '',
-      'Read-only scan. Copy-on-write sharing and external stores are outside these measurements.',
+      ...summaryDetails(result),
+      'Read-only scan. File lengths cannot measure copy-on-write sharing or predict free space.',
     ].join('\n'), env.GITHUB_WORKSPACE);
     console.log('N27 measured ' + result.uniqueFileBytes + ' bytes by unique file ID across ' + metrics.files + ' file paths.');
     if (budgets.duplicate) console.error('::error::N27 duplicate bytes exceeded the limit of ' + limit + ' bytes.');
