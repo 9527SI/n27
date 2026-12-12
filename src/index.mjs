@@ -12,16 +12,20 @@ function selectedProjects(paths) {
 /** Measure existing dependency directories without running project code. */
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
-  const { top = 0, linksOnly = false, redact = false } = options;
+  const { top = 0, linksOnly = false, redact = false, signal } = options;
   if (typeof linksOnly !== 'boolean' || typeof redact !== 'boolean') {
     throw new TypeError('linksOnly and redact must be booleans.');
+  }
+  if (signal !== undefined && !(signal instanceof AbortSignal)) {
+    throw new TypeError('signal must be an AbortSignal.');
   }
   if (!Number.isInteger(top) || top < 0 || top > 100 || (top && linksOnly)) {
     throw new RangeError('Use top 1–100 for a full audit or omit it when using linksOnly.');
   }
-  try { return await scan(roots, { top, linksOnly, redact }); }
+  try { return await scan(roots, { top, linksOnly, redact, signal }); }
   catch (error) {
     if (!redact) throw error;
+    if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');
     throw new Error('Audit failed. Check paths, access and concurrent changes.');
   }
 }

@@ -1,6 +1,16 @@
 # Reproduce the measurements
 
-Use Node.js 22+ and run `npm ci --ignore-scripts` in the N27 checkout first. Both benchmarks use temporary projects and stores. The first download requires access to the public npm registry.
+Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The two install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads.
+
+## Scanner throughput
+
+~~~sh
+node bench/audit.mjs 512
+~~~
+
+This creates 512 synthetic packages in each of three temporary projects. For each package the projects share one file by hard link, hold three independent copies of another file and hold three different files of the same size. This gives 4,608 paths, 3,584 file IDs, 1,056,256 already shared bytes and 1,056,256 duplicate bytes. The benchmark checks every total, including for the top 100 groups.
+
+Each mode runs three times, rotating the starting mode. JSON output includes individual times, median milliseconds and paths per second. Fixture creation and cleanup are outside the timings. Use a hard-link-capable local volume and compare results on the same machine. Caching and antivirus scanning can affect timings. Omit the count for 256 packages or pass a number from 1 to 2,048.
 
 ## File sharing
 

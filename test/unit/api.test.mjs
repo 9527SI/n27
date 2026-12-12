@@ -26,6 +26,11 @@ test('public API accepts explicit arrays and leaves its inputs unchanged', async
   assert.equal(report.topDuplicates[0].copies, 2);
   assert.doesNotMatch(JSON.stringify([preflight, report]), /n27-public/);
   assert.equal((await audit(roots, { linksOnly: true })).sameVolumeDuplicateBytes, null);
+  const controller = new AbortController();
+  const pending = audit(roots, { signal: controller.signal, redact: true });
+  controller.abort(new Error('private-n27-abort'));
+  await assert.rejects(pending, err => err.name === 'AbortError' && !err.message.includes('private'));
+  assert.equal((await audit(roots)).sameVolumeDuplicateBytes, '9');
 });
 
 test('API validation rejects implicit scans, string iteration, and invalid options', async () => {
@@ -35,6 +40,9 @@ test('API validation rejects implicit scans, string iteration, and invalid optio
   }
   await assert.rejects(audit(['.'], { linksOnly: true, top: 3 }), RangeError);
   await assert.rejects(audit(['.'], { redact: 'false' }), TypeError);
+  await assert.rejects(audit(['.'], { signal: {} }), TypeError);
+  const reason = new Error('cancelled before scanning');
+  await assert.rejects(audit(['.'], { signal: AbortSignal.abort(reason) }), e => e === reason);
   assert.throws(() => doctor(['.'], { store: true }), TypeError);
   const missing = join(tmpdir(), 'private-n27-missing-' + process.pid);
   await assert.rejects(audit([missing], { redact: true }), err =>

@@ -98,3 +98,31 @@ test('audit flags can follow paths and reject incompatible or unbounded requests
   assert.throws(() => parseAuditArgs(['--delete']), /Usage/);
   assert.deepEqual(parseAuditArgs(['a', '--json', '--', '-b']).paths, ['a', '-b']);
 });
+
+test('parallel scans rank ties and hardlink aliases deterministically', async t => {
+  const { roots, a, b } = await setup(t);
+  const original = join(a, 'z', 'linked');
+  for (const folder of ['a', 'b', 'c', 'z']) await mkdir(join(a, folder));
+  await writeFile(original, 'duplicate');
+  await link(original, join(a, 'a', 'linked'));
+  await writeFile(join(b, 'copy'), 'duplicate');
+  const expected = [{ fileBytes: '9', duplicateBytes: '9', copies: 2, example: 'project-1/node_modules/a/linked' }];
+  for (let i = 0; i < 16; i++) {
+    const name = 'group-' + String(i).padStart(2, '0');
+    const data = Buffer.alloc(2 + i % 4, i);
+    const copies = 2 + i % 5;
+    const dir = join(a, i % 2 ? 'b' : 'c');
+    for (let j = 0; j < copies; j++) await writeFile(join(dir, name + '-' + j), data);
+    expected.push({
+      fileBytes: String(data.length), duplicateBytes: String(data.length * (copies - 1)), copies,
+      example: 'project-1/node_modules/' + (i % 2 ? 'b' : 'c') + '/' + name + '-0',
+    });
+  }
+  expected.sort((x, y) => Number(y.duplicateBytes) - Number(x.duplicateBytes) || (x.example < y.example ? -1 : 1));
+  for (const top of [3, 10, 100, 3]) {
+    const result = await audit(roots, { top });
+    assert.deepEqual(result.topDuplicates, expected.slice(0, top));
+    assert.equal(result.hardlinkReuseBytes, '9');
+    assert.equal(result.sameVolumeDuplicateBytes, String(expected.reduce((sum, group) => sum + Number(group.duplicateBytes), 0)));
+  }
+});

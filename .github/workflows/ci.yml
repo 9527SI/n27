@@ -33,6 +33,9 @@ jobs:
           package-manager-cache: false
       - name: Check audit and doctor before installing dependencies
         run: node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs test/unit/doctor.test.mjs test/unit/children.test.mjs test/unit/api.test.mjs
+      - name: Compare hard links, copies and distinct content without a package manager
+        if: matrix.node == 24
+        run: node bench/audit.mjs 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - name: Check package contents and offline installation with an empty npm cache

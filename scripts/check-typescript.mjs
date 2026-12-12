@@ -81,7 +81,7 @@ try {
     "import { audit, doctor, type AuditReport, type DoctorReport } from 'n27'",
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true })",
-    "const result: AuditReport = await audit(roots, { top: 5 })",
+    "const result: AuditReport = await audit(roots, { top: 5, signal: new AbortController().signal })",
     "if (result.sameVolumeDuplicateBytes !== null) BigInt(result.sameVolumeDuplicateBytes)",
     "// @ts-expect-error require explicit project arrays",
     "doctor('.')",

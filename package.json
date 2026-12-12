@@ -26,6 +26,7 @@
     "test:windows": "node scripts/check-windows.mjs",
     "smoke": "node scripts/smoke.mjs",
     "bench": "node bench/install.mjs",
+    "bench:audit": "node bench/audit.mjs",
     "bench:sharing": "node bench/sharing.mjs",
     "demo": "node scripts/quick-demo.mjs",
     "build:windows": "node scripts/build-windows.mjs"

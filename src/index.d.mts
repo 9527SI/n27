@@ -8,6 +8,8 @@ export interface AuditOptions {
   linksOnly?: boolean;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
+  /** Cancel pending work and close files before rejecting the Promise. */
+  signal?: AbortSignal;
 }
 
 export interface DuplicateGroup {

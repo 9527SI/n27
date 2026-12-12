@@ -1,27 +1,33 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, opendir, realpath } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const stats = { bigint: true };
-const inside = (parent, child) => {
-  const path = relative(parent, child);
-  return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep);
-};
 const identity = (s, path) => s.ino === 0n ? path : s.dev + ':' + s.ino;
+const pathKey = process.platform === 'win32' ? path => path.toLowerCase() : path => path;
 
-// Keep at most one directory handle and a small batch of pending stat calls.
-async function walk(root, visit) {
+// Drain in-flight filesystem operations before rejecting, including on abort.
+async function settle(tasks) {
+  const results = await Promise.allSettled(tasks);
+  const error = results.find(r => r.status === 'rejected');
+  if (error) throw error.reason;
+  return results.map(r => r.value);
+}
+
+// Keep at most four handles open and 16 pending file stats per directory.
+async function walk(root, visit, signal) {
   const pending = [root];
-  while (pending.length) {
-    const directory = pending.pop();
+  async function scan(directory) {
+    signal?.throwIfAborted();
     const current = await lstat(directory, stats);
     if (current.isSymbolicLink() || !current.isDirectory()) {
       throw new Error('Not a physical node_modules directory: ' + directory);
     }
     const batch = [];
     async function flush() {
-      const entries = await Promise.all(batch.map(path => lstat(path, stats)));
+      const entries = await settle(batch.map(path => lstat(path, stats)));
+      signal?.throwIfAborted();
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
         if (s.isDirectory()) pending.push(batch[i]);
@@ -30,11 +36,14 @@ async function walk(root, visit) {
       batch.length = 0;
     }
     for await (const entry of await opendir(directory)) {
-      if (!entry.isSymbolicLink()) batch.push(join(directory, entry.name));
-      if (batch.length === 32) await flush();
+      signal?.throwIfAborted();
+      if (entry.isDirectory()) pending.push(join(directory, entry.name));
+      else if (entry.isFile()) batch.push(join(directory, entry.name));
+      if (batch.length === 16) await flush();
     }
     if (batch.length) await flush();
   }
+  while (pending.length) await settle(pending.splice(-4).map(scan));
 }
 
 function checkSnapshot(file, stat) {
@@ -44,7 +53,7 @@ function checkSnapshot(file, stat) {
   }
 }
 
-async function digest(file, buffer) {
+async function digest(file, buffer, signal) {
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const handle = await open(file.path, flags);
   try {
@@ -52,6 +61,7 @@ async function digest(file, buffer) {
     const hash = createHash('sha256');
     let total = 0n;
     while (total < file.size) {
+      signal?.throwIfAborted();
       const { bytesRead } = await handle.read(buffer, 0, buffer.length, null);
       if (!bytesRead) break;
       hash.update(buffer.subarray(0, bytesRead));
@@ -69,54 +79,68 @@ function rank(a, b) {
   return a.example < b.example ? -1 : a.example > b.example ? 1 : 0;
 }
 
-async function compareContents(buckets, roots, top) {
+function promote(leaders, group, top) {
+  const index = leaders.indexOf(group);
+  if (index >= 0) leaders.splice(index, 1);
+  else if (leaders.length === top && rank(group, leaders.at(-1)) >= 0) return;
+  let start = 0, end = leaders.length;
+  while (start < end) {
+    const middle = (start + end) >>> 1;
+    if (rank(group, leaders[middle]) < 0) end = middle;
+    else start = middle + 1;
+  }
+  leaders.splice(start, 0, group);
+  if (leaders.length > top) leaders.pop();
+}
+
+async function compareContents(buckets, roots, top, signal) {
   let duplicate = 0n;
   const leaders = [];
   // Share one iterator and four fixed buffers across all size groups.
   function* candidates() {
-    for (const files of buckets.values()) {
+    for (const [key, files] of buckets) {
+      buckets.delete(key);
       if (files.length < 2) continue;
       const seen = new Map();
-      for (const file of files) yield { file, seen };
+      while (files.length) yield { file: files.pop(), seen };
     }
   }
   const work = candidates();
   async function worker() {
     const buffer = Buffer.allocUnsafe(128 * 1024);
     for (const { file, seen } of work) {
-      const key = await digest(file, buffer);
-      const example = top ? 'project-' + (file.project + 1) + '/' +
-        relative(roots[file.project], file.path).split(sep).join('/') : '';
+      signal?.throwIfAborted();
+      const key = await digest(file, buffer, signal);
+      if (!top) {
+        if (seen.has(key)) duplicate += file.size;
+        else seen.set(key, true);
+        continue;
+      }
+      const example = 'project-' + (file.project + 1) + '/' +
+        relative(roots[file.project], file.path).split(sep).join('/');
       const group = seen.get(key);
       if (!group) {
         seen.set(key, { bytes: 0n, copies: 1, example, size: file.size });
         continue;
       }
       duplicate += file.size;
-      if (!top) continue;
       group.bytes += file.size;
       group.copies++;
       if (example < group.example) group.example = example;
-      if (!leaders.includes(group)) leaders.push(group);
-      leaders.sort(rank);
-      if (leaders.length > top) leaders.pop();
+      promote(leaders, group, top);
     }
   }
-  const results = await Promise.allSettled(Array.from({ length: 4 }, worker));
-  const error = results.find(r => r.status === 'rejected');
-  if (error) throw error.reason;
+  await settle(Array.from({ length: 4 }, worker));
   return { duplicate, leaders };
 }
 
-async function projectRoots(paths) {
+async function projectRoots(paths, signal) {
   const roots = [];
-  const seen = new Set();
+  const seen = new Set(), trees = new Set();
   for (const input of paths) {
+    signal?.throwIfAborted();
     const root = await realpath(resolve(input));
     const directory = join(root, 'node_modules');
-    if (roots.some(r => inside(join(r, 'node_modules'), root) || inside(directory, r))) {
-      throw new Error('Audit roots overlap through node_modules: ' + root);
-    }
     const dir = await lstat(directory, stats).catch(error => {
       if (error.code === 'ENOENT') throw new Error('No node_modules in ' + root);
       throw error;
@@ -125,39 +149,56 @@ async function projectRoots(paths) {
     const key = identity(dir, directory);
     if (seen.has(key)) continue;
     seen.add(key);
+    trees.add(pathKey(directory));
     roots.push(root);
+  }
+  // Compare each root with its ancestors instead of all pairs of projects.
+  for (const root of roots) {
+    for (let path = root; ; path = dirname(path)) {
+      if (trees.has(pathKey(path))) throw new Error('Audit roots overlap through node_modules: ' + root);
+      if (path === dirname(path)) break;
+    }
   }
   return roots;
 }
 
-export async function audit(paths, { top = 0, linksOnly = false, redact = false } = {}) {
+export async function audit(paths, { top = 0, linksOnly = false, redact = false, signal } = {}) {
   if (!Number.isInteger(top) || top < 0 || top > 100 || (linksOnly && top)) {
     throw new Error('Use a top count from 1 to 100 with a full audit.');
   }
-  const roots = await projectRoots(paths);
-  const projects = [], nodes = new Set(), buckets = new Map();
+  const roots = await projectRoots(paths, signal);
+  const projects = [], nodes = new Map(), buckets = new Map();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
     await walk(join(root, 'node_modules'), (path, s) => {
       projectBytes += s.size;
       files++;
-      if (s.nlink > 1n) {
-        const key = identity(s, path);
-        if (nodes.has(key)) return;
-        nodes.add(key);
+      const key = s.nlink > 1n ? identity(s, path) : null;
+      if (key && nodes.has(key)) {
+        // Parallel traversal must not change which alias appears in --top.
+        const prior = nodes.get(key);
+        if (prior && prior.project === project && path < prior.path) prior.path = path;
+        return;
       }
       unique += s.size;
-      if (linksOnly || !s.size) return;
+      if (linksOnly || !s.size) {
+        if (key) nodes.set(key, null);
+        return;
+      }
       const group = s.dev + ':' + s.size;
       if (!buckets.has(group)) buckets.set(group, []);
       const { dev, ino, size, mtimeNs, ctimeNs } = s;
-      buckets.get(group).push({ path, dev, ino, size, mtimeNs, ctimeNs, project });
-    });
+      const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
+      if (key) nodes.set(key, top ? file : null);
+      buckets.get(group).push(file);
+    }, signal);
     logical += projectBytes;
     projects.push({ root: redact ? 'project-' + (project + 1) : root, files, logicalBytes: String(projectBytes) });
   }
-  const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top);
+  nodes.clear();
+  const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top, signal);
+  signal?.throwIfAborted();
   const report = {
     projects,
     logicalBytes: String(logical),
