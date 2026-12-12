@@ -96,11 +96,13 @@ export function verifyInspect(parent, file, version, reference) {
     assert.equal(scan.totals.uniqueFileBytes, '8');
     assert.equal(scan.totals.sameVolumeDuplicateBytes, null);
     assert.equal(scan.projects[0].path, undefined);
-    const summary = JSON.parse(run(['scan', '.', '--summary', '--measure', '--json']));
-    assert.deepEqual(summary.projects, []);
-    assert.equal(summary.summary.discovered, scan.projects.length);
-    assert.deepEqual(summary.totals, scan.totals);
-    run(['scan', '.', '--summary', '--paths'], 1);
+    if (revision >= 16) {
+      const summary = JSON.parse(run(['scan', '.', '--summary', '--measure', '--json']));
+      assert.deepEqual(summary.projects, []);
+      assert.equal(summary.summary.discovered, scan.projects.length);
+      assert.deepEqual(summary.totals, scan.totals);
+      run(['scan', '.', '--summary', '--paths'], 1);
+    }
     assert.equal(JSON.parse(run(['scan', '.', '--duplicates', '--json'])).totals.sameVolumeDuplicateBytes, '4');
   }
   if (revision >= 12) {
