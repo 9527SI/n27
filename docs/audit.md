@@ -404,6 +404,28 @@ Only extra IDs with every link inside a single project add to its `extraCopyByte
 - `ranking.assignedBytes` includes results beyond the display limit. Add `ranking.unassignedBytes` to recover `totals.sameVolumeDuplicateBytes`. These fields require at least one measured project. Check `partial` and `ranking.review` even with an empty list.
 - A high score is a reason to check which package could share a store on a fresh installation. Files with separate IDs might already share disk blocks. Keep the existing files intact.
 
+### Find project copies already in a store
+
+From alpha.17, use a folder and an explicit **local pnpm 10 store on the same volume**. The first example checks one dependency across projects. The second compares all installed packages and returns totals and a short package ranking.
+
+~~~sh
+n27 scan ./projects --duplicates --lookup-store ./store --package typescript --top-store-copies 5
+n27 scan ./projects --duplicates --lookup-store ./store --largest-packages 5 --summary --json
+~~~
+
+Pass the store directory or its `v10` child. N27 skips the selected store during project discovery. It never selects a store from project configuration. The lookup checks [content addresses](#look-up-a-package-in-a-large-store) for the selected nonempty files. It reads candidate contents. It does not enumerate the store index or compute the entire store's size. A different volume, missing store layout, link in the selected store path or replacement of a checked directory stops verification.
+
+| What you want to know | JSON field |
+| --- | --- |
+| How many project bytes already use the same file ID as the store? | `totals.storeLookup.sharedBytes` |
+| How many use separate IDs with verified matching contents? | `totals.storeLookup.separateCopies.bytes` |
+| Which separate IDs belong to only one project in this scan? | `projects[].onlyHereStoreCopyBytes` |
+| How many of the separate bytes already span several projects? | `totals.sharedAcrossProjects.storeCopyBytes` |
+
+`--top-store-copies N` ranks 1–100 projects by `onlyHereStoreCopyBytes` and omits zero scores. It requires `--lookup-store` and excludes `--summary`, `--top` and `--top-copies`. The ranking adds up all scored projects in `ranking.assignedBytes`, including those below the cutoff. The remaining `ranking.unassignedBytes` count matches shared by multiple projects once. Together they equal the separate store copies. Project duplicates can overlap these bytes. Never add both totals.
+
+For example, if two apps link to the store and one app has a separate copy of the same compiler, only the third app scores. If two apps share one ID with each other but that ID is separate from the store, neither app receives that score. Use `--paths` only for local investigation. Check `partial` before using any result. Other hard links and copy-on-write can affect actual disk use. The scan changes no files.
+
 ## Compare a folder of projects
 
 ~~~sh

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Find separate project files that match an explicit local pnpm 10 store with `scan --duplicates --lookup-store PATH`. Rank projects by verified matching bytes with `--top-store-copies N`. The folder scan skips the store during discovery and looks up content addresses without listing the full store.
+
 ## 0.1.0-alpha.16
 
 - Help agents start with compact disk reports, verify install reuse and preview instruction updates. `n27 skill update --apply` preserves a recognized original outside discovery and declines edited skills.

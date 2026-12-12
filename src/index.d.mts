@@ -306,13 +306,18 @@ interface ScanSettings {
 type ScanRows = { summary?: false; paths?: boolean };
 type ScanDisplay = { summary: true; paths?: false; top?: never } | (ScanRows & { top?: number });
 
+type ScanStore =
+  | { lookupStore?: never; topStoreCopies?: never }
+  | { mode: 'duplicates'; lookupStore: string; topStoreCopies?: never }
+  | (ScanRows & { mode: 'duplicates'; lookupStore: string; topStoreCopies: number; topCopies?: never; top?: never });
+
 type ScanPackages =
   | { package?: string; largestPackages?: never; topPackages?: never; packageNames?: false }
   | { package?: never; largestPackages: number; topPackages?: never; packageNames?: boolean }
   | { mode: 'duplicates'; package?: never; largestPackages?: number; topPackages: number; packageNames?: boolean };
 
 /** Discovery is the default. Comparing file contents requires mode 'duplicates'. */
-export type ScanOptions = ScanSettings & (
+export type ScanOptions = ScanSettings & ScanStore & (
   | (ScanDisplay & { mode?: 'discover'; package?: never; top?: never; topCopies?: never;
       topPackages?: never; largestPackages?: never; packageNames?: false })
   | (ScanDisplay & ScanPackages & { mode: 'measure' | 'duplicates'; topCopies?: never })
@@ -334,6 +339,9 @@ export interface ScanProject {
   sharedBytes?: ByteCount;
   onlyHereBytes?: ByteCount;
   onlyHereLinks?: ProjectSharing['onlyHereLinks'];
+  /** Present with lookupStore. Both exclude IDs shared with other selected projects. */
+  onlyHereStoreSharedBytes?: ByteCount;
+  onlyHereStoreCopyBytes?: ByteCount;
   /** Present for rows ranked by topCopies. */
   extraCopyBytes?: ByteCount;
 }
@@ -347,12 +355,12 @@ export interface ScanSummary {
 }
 
 export interface ScanRanking {
-  by: 'onlyHereLinks.withinScanBytes' | 'extraCopyBytes';
+  by: 'onlyHereLinks.withinScanBytes' | 'extraCopyBytes' | 'onlyHereStoreCopyBytes';
   limit: number;
   discovered: number;
   omitted: number;
   review: number;
-  /** With topCopies, includes assignments to rows outside the display limit. */
+  /** With topCopies or topStoreCopies, includes assignments to rows outside the display limit. */
   assignedBytes?: ByteCount;
   unassignedBytes?: ByteCount;
 }
@@ -372,10 +380,11 @@ export interface ScanReport {
   summary?: ScanSummary;
   /** Absent for discovery and when no installation was measured. */
   totals?: DependencySize & Pick<AuditReport,
-    'largestPackages' | 'otherPackageUniqueFileBytes' | 'unattributedUniqueFileBytes' |
+    'storeLookup' | 'otherPackageStoreSharedBytes' | 'otherPackageStoreCopyBytes' |
+    'unattributedStoreSharedBytes' | 'unattributedStoreCopyBytes' | 'largestPackages' | 'otherPackageUniqueFileBytes' | 'unattributedUniqueFileBytes' |
     'topPackages' | 'otherPackageDuplicateBytes' | 'unattributedDuplicateBytes'> & {
     linkScope: LinkScope;
-    sharedAcrossProjects: LinkCounts;
+    sharedAcrossProjects: NonNullable<AuditReport['sharedAcrossProjects']>;
     sameVolumeDuplicateBytes: ByteCount | null;
     matchedFolders?: number;
   };

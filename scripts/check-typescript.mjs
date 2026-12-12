@@ -135,6 +135,18 @@ try {
     "const names = await scan('..', { mode: 'duplicates', topPackages: 3, topCopies: 2, packageNames: true })",
     "const owner: string | undefined = names.totals?.topPackages?.[0]?.name",
     "const largest: bigint = BigInt(sizes.totals?.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
+    "const found = await scan('..', { mode: 'duplicates', lookupStore: '../store', topStoreCopies: 3, paths: true })",
+    "const storeFiles: number = found.totals?.storeLookup?.addresses ?? 0",
+    "const storeMatch: bigint = BigInt(found.projects[0]?.onlyHereStoreCopyBytes ?? 0)",
+    "const storeAliases: bigint = BigInt(found.totals?.sharedAcrossProjects.storeSharedBytes ?? 0)",
+    "// @ts-expect-error compare store files only with permission to read content",
+    "await scan('..', { mode: 'measure', lookupStore: '../store' })",
+    "// @ts-expect-error an explicit store is required to rank verified store matches",
+    "await scan('..', { mode: 'duplicates', topStoreCopies: 1 })",
+    "// @ts-expect-error store rankings require project rows",
+    "await scan('..', { mode: 'duplicates', lookupStore: '../store', topStoreCopies: 2, summary: true })",
+    "// @ts-expect-error use only one project ranking",
+    "await scan('..', { mode: 'duplicates', lookupStore: '../store', topStoreCopies: 1, topCopies: 1 })",
     "// @ts-expect-error package rankings do not accept a single package filter",
     "await scan('..', { mode: 'duplicates', topPackages: 3, package: 'typescript' })",
     "// @ts-expect-error metadata does not establish duplicate contents",
@@ -344,6 +356,20 @@ try {
   assert.deepEqual(selective.sharedAcrossProjects, mixed.sharedAcrossProjects);
   assert.deepEqual(selective.projects, mixed.projects);
   assert(selective.storeLookup.files < mixed.store.files);
+  const inventory = JSON.parse(run(original, [
+    cli, 'scan', work, '--package', 'typescript', '--duplicates', '--lookup-store', join(work, 'pnpm-store'),
+    '--top-store-copies', '1', '--paths', '--json',
+  ]));
+  assert.equal(inventory.partial, false);
+  assert.equal(inventory.matchedProjects, 3);
+  assert.deepEqual(inventory.totals.storeLookup, selective.storeLookup);
+  assert.deepEqual(inventory.totals.sharedAcrossProjects, selective.sharedAcrossProjects);
+  assert.equal(inventory.ranking.by, 'onlyHereStoreCopyBytes');
+  assert.equal(inventory.ranking.assignedBytes, independentCopies.bytes);
+  assert.equal(inventory.ranking.unassignedBytes, '0');
+  assert.equal(inventory.projects[0].path, 'independent');
+  assert.equal(inventory.projects[0].onlyHereStoreCopyBytes, independentCopies.bytes);
+  console.log('Folder lookup matched the explicit TypeScript audit and ranked the separate installation first.');
   console.log('TypeScript lookup checked ' + selective.storeLookup.files + ' of ' + mixed.store.files + ' store files.');
   console.log('Separate TypeScript files matching the store by content: ' + independentCopies.files +
     ' files, ' + independentCopies.bytes + ' bytes.');

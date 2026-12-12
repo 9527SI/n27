@@ -13,7 +13,7 @@ function selectedProjects(paths) {
 }
 
 const limitNames = { depth: 'maxDepth', projects: 'maxProjects', directories: 'maxDirs' };
-const scanKeys = new Set(['mode', 'package', 'packageNames', 'volume', 'paths', 'summary', 'signal', 'onProgress',
+const scanKeys = new Set(['mode', 'package', 'packageNames', 'lookupStore', 'volume', 'paths', 'summary', 'signal', 'onProgress',
   ...Array.from(scanBounds.values(), ([key]) => limitNames[key] ?? key)]);
 
 function checkProgress(signal, onProgress) {
@@ -37,7 +37,7 @@ export async function scan(directory, options = {}) {
   }
   const input = Object.assign(Object.create(null), options);
   const { mode = 'discover', package: name, volume = false, paths = false, summary = false,
-    packageNames = false, signal, onProgress } = input;
+    packageNames = false, lookupStore, signal, onProgress } = input;
   if (!['discover', 'measure', 'duplicates'].includes(mode)) {
     throw new TypeError('mode must be discover, measure or duplicates.');
   }
@@ -46,7 +46,7 @@ export async function scan(directory, options = {}) {
   }
   if (name !== undefined && !isPackageName(name)) throw new TypeError('Pass one exact package name.');
   checkProgress(signal, onProgress);
-  const settings = { volume, paths, summary, packageNames, measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
+  const settings = { volume, paths, summary, packageNames, lookupStore, measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
   const limits = {};
   for (const [key, fallback, max] of scanBounds.values()) {
     const field = limitNames[key] ?? key;

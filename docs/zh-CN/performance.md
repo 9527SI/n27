@@ -158,6 +158,8 @@ node bench/audit.mjs 512
 
 Windows、Node.js 26.13.0 实测，全仓比对查看 4,160 个文件，耗时 108.65 毫秒。[定向查询](../audit.md#look-up-a-package-in-a-large-store)只找到 64 个相关文件，耗时 25.36 毫秒。两者都测得 16 KiB 共用文件和 48 KiB 经过内容核对的独立副本。定向查询不统计整个仓库的大小。用 `npm run bench:lookup -- 0` 可比较没有无关文件时的表现。
 
+从 alpha.17 起，同一脚本还会在计时外检查[指定仓库的目录扫描](../audit.md#find-project-copies-already-in-a-store)。项目和仓库放在同一个上级目录下，发现项目时只遍历上级目录和项目本身，再按内容地址找到相同的 64 个仓库文件。项目内部没有重复文件，仍然有 48 KiB 的单独副本与仓库匹配。这两项统计回答的是不同问题。
+
 ## 安装计时
 
 ~~~sh

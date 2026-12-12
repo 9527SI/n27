@@ -43,6 +43,7 @@ node n27-inspect-0.1.0-alpha.16.mjs backups --compare --redact ../web
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
 - From alpha.12, add `--installed` to `doctor` to [check required direct dependencies](migration.md#check-installed-dependencies) in pnpm projects. This requires an existing installation and skips external link targets.
+- From alpha.17, [compare a folder with a pnpm 10 store](audit.md#find-project-copies-already-in-a-store) with `scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`. Supply both paths explicitly.
 - From alpha.16, [rank packages across a folder](audit.md#rank-packages-across-a-folder) with `scan ../projects --measure --largest-packages 5 --summary`. To compare contents, use `scan ../projects --duplicates --top-packages 5 --top-copies 5`. Keep package names private unless needed.
 - From alpha.15, [measure a single package](audit.md#find-one-package-across-projects) with `scan ../projects --measure --package typescript` or [rank independent copies](audit.md#rank-independent-copies) with `scan ../projects --duplicates --top-copies 5`.
 - From alpha.11, [follow a long scan](audit.md#follow-a-long-scan) with `--progress`. It writes only counts and scan phases to stderr.

@@ -1,11 +1,13 @@
 import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { audit } from './audit/index.mjs';
+import { storeFolders } from './audit/store.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from './project.mjs';
 
 export const scanBounds = new Map([
   ['--top', ['top', undefined, 100]],
   ['--top-copies', ['topCopies', undefined, 100]],
+  ['--top-store-copies', ['topStoreCopies', undefined, 100]],
   ['--top-packages', ['topPackages', undefined, 100]],
   ['--largest-packages', ['largestPackages', undefined, 100]],
   ['--max-depth', ['depth', 32, 128]],
@@ -24,6 +26,21 @@ const locks = new Map([['pnpm-lock.yaml', 'pnpm'], ['package-lock.json', 'npm'],
 const reserved = path => path.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s));
 
 export function resolveScan(path, options, limits) {
+  if (options.lookupStore !== undefined) {
+    const store = options.lookupStore;
+    if (!options.duplicates || typeof store !== 'string' || !store.trim() || /[\x00-\x1f]/.test(store)) {
+      throw new TypeError('--lookup-store requires --duplicates and an explicit pnpm 10 store directory.');
+    }
+    const resolved = resolve(store);
+    if (reserved(resolved) || dirname(resolved) === resolved ||
+        (process.platform === 'win32' && (!/^[a-z]:\\/i.test(resolved) || /^[a-z]:(?![\\/])/i.test(store)))) {
+      throw new TypeError('Choose a local pnpm 10 store outside dependencies and backups.');
+    }
+    options = { ...options, lookupStore: resolved };
+  }
+  if (options.topStoreCopies && (!options.lookupStore || options.top || options.topCopies || options.summary)) {
+    throw new TypeError('Use --top-store-copies with --lookup-store and no other project ranking or --summary.');
+  }
   const ranked = options.topPackages || options.largestPackages;
   if (options.packageNames && !ranked) throw new TypeError('--package-names requires a package ranking.');
   if (ranked && options.package) throw new TypeError('Package rankings cannot be combined with --package.');
@@ -88,23 +105,47 @@ function summarize(report) {
 
 // Rank only after auditing the full selection. Removing a project before
 // measurement can misclassify links that connect two different projects.
-function rank(report, limit, copies) {
+function rank(report, limit, by) {
   const desc = (a, b) => Number(BigInt(b) - BigInt(a));
-  const rows = report.projects.filter(p => copies ? p.extraCopyBytes && p.extraCopyBytes !== '0' :
+  const copies = by !== 'onlyHereLinks.withinScanBytes';
+  const score = p => copies ? p[by] : p.onlyHereLinks.withinScanBytes;
+  const rows = report.projects.filter(p => copies ? p[by] && p[by] !== '0' :
     p.onlyHereLinks && p.matchedFolders !== 0);
-  const score = p => copies ? p.extraCopyBytes : p.onlyHereLinks.withinScanBytes;
   rows.sort((a, b) => desc(score(a), score(b)) || desc(a.uniqueFileBytes, b.uniqueFileBytes));
   report.ranking = {
-    by: copies ? 'extraCopyBytes' : 'onlyHereLinks.withinScanBytes', limit, discovered: report.projects.length,
+    by, limit, discovered: report.projects.length,
     omitted: report.projects.length - Math.min(rows.length, limit),
     review: report.projects.filter(p => p.review).length,
   };
   if (copies && report.totals) {
-    const assigned = rows.reduce((sum, p) => sum + BigInt(p.extraCopyBytes), 0n);
+    const assigned = rows.reduce((sum, p) => sum + BigInt(score(p)), 0n);
+    const total = by === 'extraCopyBytes' ? report.totals.sameVolumeDuplicateBytes :
+      report.totals.storeLookup.separateCopies.bytes;
     report.ranking.assignedBytes = String(assigned);
-    report.ranking.unassignedBytes = String(BigInt(report.totals.sameVolumeDuplicateBytes) - assigned);
+    report.ranking.unassignedBytes = String(BigInt(total) - assigned);
   }
   report.projects = rows.slice(0, limit);
+}
+
+// Pin an explicitly requested lookup before discovery. Never enumerate
+// the store as a project tree, even when it sits under the selected folder.
+function pinStore(root, device, store) {
+  const directories = new Map([[store, localDirectory(store)]]);
+  const [, index] = storeFolders([root], store, directories, true);
+  directories.set(index, localDirectory(index));
+  const ids = new Set();
+  for (const stat of directories.values()) {
+    if (stat.dev !== device || !stat.ino) throw new Error('Choose a physical store on the selected volume.');
+    ids.add(stat.ino);
+  }
+  return {
+    ids,
+    verify() {
+      for (const [path, stat] of directories) {
+        if (!sameEntry(stat, localDirectory(path))) throw new Error('Selected store changed.');
+      }
+    },
+  };
 }
 
 // The default pass uses names and metadata only. Do not parse a manifest,
@@ -117,7 +158,9 @@ export async function scanProjects(options, { signal, progress } = {}) {
   const root = physicalPath(options.root);
   if (reserved(root) || (dirname(root) === root) !== Boolean(volume) ||
       !sameEntry(base, localDirectory(root))) throw new Error('Unexpected scan root.');
+  const store = options.lookupStore ? pinStore(root, base.dev, options.lookupStore) : null;
   const verifyRoot = () => {
+    store?.verify();
     if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   };
   const queue = [root], seen = new Set(), selected = [];
@@ -127,6 +170,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
   function inScope(stat) {
     if (stat.dev !== base.dev) { skipped.otherVolumes++; return false; }
     if (!stat.ino || !stat.isDirectory()) return true;
+    if (store?.ids.has(stat.ino)) { skipped.excluded++; return false; }
     if (seen.has(stat.ino)) { skipped.links++; return false; }
     seen.add(stat.ino);
     return true;
@@ -207,6 +251,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
   report.partial ||= Boolean(report.stoppedBy || skipped.unavailable || skipped.depth);
   if (selected.length) {
     const verify = () => {
+      verifyRoot();
       for (const { dir, modules, path } of selected) {
         if (!sameEntry(dir, localDirectory(path)) || !sameEntry(modules, localDirectory(join(path, 'node_modules')))) {
           throw new Error('Dependency directory changed.');
@@ -220,6 +265,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
     };
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
+      lookupStore: options.lookupStore,
       package: options.package, topPackages: options.topPackages, largestPackages: options.largestPackages,
       redact: !options.packageNames, signal, onProgress: progress,
       scanEntry(stat, index) {
@@ -248,7 +294,9 @@ export async function scanProjects(options, { signal, progress } = {}) {
     }
   }
   if (options.summary) summarize(report);
-  if (options.top || options.topCopies) rank(report, options.top ?? options.topCopies, Boolean(options.topCopies));
+  if (options.top) rank(report, options.top, 'onlyHereLinks.withinScanBytes');
+  if (options.topCopies) rank(report, options.topCopies, 'extraCopyBytes');
+  if (options.topStoreCopies) rank(report, options.topStoreCopies, 'onlyHereStoreCopyBytes');
   verifyRoot();
   return report;
 }

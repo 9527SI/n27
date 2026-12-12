@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import syncFs from 'node:fs';
 import fs from 'node:fs/promises';
@@ -7,6 +8,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { join, parse, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { scan } from '../../src/index.mjs';
 import { audit } from '../../src/audit/index.mjs';
 import { assignExtra } from '../../src/audit/candidates.mjs';
 import { parseScanArgs } from '../../src/cli/scan.mjs';
@@ -814,4 +816,197 @@ test('large inventories yield to cancellation and leave all directories readable
   assert.equal(retry.directories, 82);
   assert.equal(retry.projects.length, 1);
   assert.equal(retry.partial, false);
+});
+
+function scanStore(t) {
+  const fixtureData = fixture(t);
+  const { parent } = fixtureData;
+  const store = join(parent, 'private-store');
+  const version = join(store, 'v10');
+  for (const child of ['index', 'files']) mkdirSync(join(version, child), { recursive: true });
+  const addStoreFile = (contents, data = contents, suffix = '') => {
+    const key = createHash('sha512').update(contents).digest('hex');
+    const shard = join(version, 'files', key.slice(0, 2));
+    mkdirSync(shard, { recursive: true });
+    const path = join(shard, key.slice(2) + suffix);
+    writeFileSync(path, data, { flag: 'wx' });
+    return path;
+  };
+  return { ...fixtureData, store, version, addStoreFile };
+}
+
+test('folder lookup counts store aliases, separate IDs and project duplicates independently', async t => {
+  const { parent, store, version, addStoreFile, add, run } = scanStore(t);
+  const [a, b, c] = ['a', 'b', 'c'].map(name => {
+    const dir = join(add(name).modules, 'secret-tool');
+    mkdirSync(dir);
+    return dir;
+  });
+  // Project discovery must not enter the selected store or process its index.
+  writeFileSync(join(version, 'index', 'package.json'), 'never read');
+  const shared = addStoreFile('shared');
+  linkSync(shared, join(a, 'shared'));
+  linkSync(shared, join(b, 'shared'));
+  linkSync(addStoreFile('hello'), join(a, 'alias'));
+  addStoreFile('both');
+  writeFileSync(join(a, 'both'), 'both');
+  linkSync(join(a, 'both'), join(b, 'both'));
+  addStoreFile('one');
+  writeFileSync(join(a, 'small'), 'one');
+  addStoreFile('copy-two', 'copy-two', '-exec');
+  for (const dir of [b, c]) writeFileSync(join(dir, 'large'), 'copy-two');
+
+  const flags = [parent, '--duplicates', '--lookup-store', store];
+  const full = await scanProjects(parseScanArgs(flags));
+  assert.doesNotMatch(JSON.stringify(full), /secret|private/);
+  assert.equal(full.partial, false);
+  assert.equal(full.projects.length, 3);
+  assert.equal(full.totals.uniqueFileBytes, '34');
+  assert.equal(full.totals.sameVolumeDuplicateBytes, '8');
+  assert.equal(full.totals.storeLookup.addresses, 5);
+  assert.equal(full.totals.storeLookup.sharedBytes, '11');
+  assert.deepEqual(full.totals.storeLookup.separateCopies, { files: 4, bytes: '23' });
+  assert.equal(full.totals.sharedAcrossProjects.storeSharedBytes, '6');
+  assert.equal(full.totals.sharedAcrossProjects.storeCopyBytes, '4');
+  assert.deepEqual(full.projects.map(row => row.onlyHereStoreSharedBytes), ['5', '0', '0']);
+  assert.deepEqual(full.projects.map(row => row.onlyHereStoreCopyBytes), ['3', '8', '8']);
+
+  const ranks = [...flags, '--top-store-copies', '1', '--largest-packages', '1', '--top-packages', '1'];
+  const json = run(...ranks, '--json', '--progress');
+  assert.equal(json.status, 0, json.stderr);
+  const report = JSON.parse(json.stdout);
+  assert.deepEqual(report.ranking, {
+    // None of the three apps has a lockfile, including the omitted rows.
+    by: 'onlyHereStoreCopyBytes', limit: 1, discovered: 3, omitted: 2, review: 3,
+    assignedBytes: '19', unassignedBytes: '4',
+  });
+  assert.deepEqual(report.projects, [full.projects[1]]);
+  assert.equal(report.totals.largestPackages[0].storeCopyBytes, '23');
+  assert.equal(report.totals.topPackages[0].duplicateBytes, '8');
+  const text = run(...ranks);
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /separate copies matching the store/);
+  assert.match(text.stdout, /Store copies in just one project: 19 B.*across multiple projects: 4 B/);
+  assert.match(text.stdout, /Shared file IDs: 2 files.*11 B/);
+  const summary = await scan(parent, { mode: 'duplicates', lookupStore: version, package: 'secret-tool', summary: true });
+  assert.doesNotMatch(JSON.stringify(summary), /secret|private/);
+  assert.deepEqual(summary.projects, []);
+  assert.equal(summary.summary.discovered, 3);
+  assert.equal(summary.matchedProjects, 3);
+  assert.deepEqual(summary.totals.storeLookup, full.totals.storeLookup);
+  const top = await scan(parent, { mode: 'duplicates', lookupStore: store, topStoreCopies: 1, paths: true });
+  assert.equal(top.projects[0].path, 'b');
+  assert.deepEqual(top.ranking, report.ranking);
+  const copies = await scan(parent, { mode: 'duplicates', lookupStore: store, topCopies: 2 });
+  assert.equal(copies.ranking.assignedBytes, '8');
+  assert.deepEqual(copies.totals.storeLookup, full.totals.storeLookup);
+});
+
+test('folder lookup requires explicit content access and verifies bytes behind store addresses', async t => {
+  const { parent, store, addStoreFile, add, run } = scanStore(t);
+  const flags = [parent, '--duplicates', '--lookup-store', store];
+  const rank = ['--top-store-copies', '2'];
+  for (const argv of [[parent, '--lookup-store', store], [parent, '--measure', '--lookup-store', store],
+    [parent, '--duplicates', ...rank], [...flags, '--lookup-store', store], [...flags, ...rank, '--top', '3'],
+    [...flags, ...rank, '--summary'], [...flags, ...rank, '--top-copies', '2'], [...flags, ...rank, ...rank],
+    [...flags, '--top-store-copies', '101'], [...flags, '--top-store-copies', '0'], [parent, '--duplicates', '--lookup-store'],
+    [parent, '--duplicates', '--lookup-store', '--json'], [parent, '--duplicates', '--lookup-store', ' '],
+    [parent, '--duplicates', '--lookup-store', join(parent, 'node_modules', 'store')]]) {
+    assert.throws(() => parseScanArgs(argv), undefined, argv.join(' '));
+  }
+  const empty = await scanProjects(parseScanArgs([...flags, ...rank]));
+  assert.deepEqual(empty.projects, []);
+  assert.equal(empty.totals, undefined);
+  for (const options of [{ lookupStore: store }, { mode: 'measure', lookupStore: store },
+    { mode: 'duplicates', lookupStore: false }, { mode: 'duplicates', topStoreCopies: 1 },
+    { mode: 'duplicates', lookupStore: store, topStoreCopies: 1, top: 1 }]) {
+    await assert.rejects(scan(parent, options), TypeError);
+  }
+  const { modules } = add('app');
+  writeFileSync(join(modules, 'main.js'), 'one');
+  addStoreFile('one', 'two');
+  const result = await scanProjects(parseScanArgs([...flags, ...rank]));
+  assert.deepEqual(result.projects, []);
+  assert.equal(result.ranking.assignedBytes, '0');
+  assert.equal(result.totals.storeLookup.files, 1);
+  assert.equal(result.totals.storeLookup.separateCopies.bytes, '0');
+  const missing = run(parent, '--duplicates', '--lookup-store', join(parent, 'private-missing'));
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /pnpm 10 store on the same volume/);
+  const alias = join(parent, 'private-alias');
+  symlinkSync(store, alias, kind);
+  assert.equal(run(parent, '--duplicates', '--lookup-store', alias).status, 1);
+});
+
+test('folder lookup aborts if the selected store moves during discovery', async t => {
+  const { parent, store, version, add } = scanStore(t);
+  add('app');
+  let moved = false;
+  await assert.rejects(scan(parent, {
+    mode: 'duplicates', lookupStore: store,
+    onProgress(event) {
+      if (event.phase !== 'discovery' || moved) return;
+      moved = true;
+      syncFs.renameSync(join(version, 'files'), join(version, 'old'));
+      mkdirSync(join(version, 'files'));
+    },
+  }), error => /Scan failed/.test(error.message) && !error.message.includes(parent));
+  assert(moved);
+});
+
+test('a store on another device is rejected before scanning a project', async t => {
+  const { store, parent, version, add } = scanStore(t);
+  add('app');
+  const files = join(version, 'files');
+  const { lstatSync } = syncFs;
+  let progress = false;
+  t.mock.method(syncFs, 'lstatSync', (path, options) => {
+    const result = lstatSync(path, options);
+    if (path === files && options?.bigint) result.dev += 1n;
+    return result;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(scanProjects(parseScanArgs([parent, '--duplicates', '--lookup-store', store]), {
+      progress: () => { progress = true; },
+    }), /selected volume/);
+    assert(!progress);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('locked files of different lengths never contribute addresses to a partial store ranking', async t => {
+  const { store, parent, addStoreFile, add } = scanStore(t);
+  addStoreFile('same');
+  const { modules } = add('b');
+  const locked = new Set();
+  for (const data of ['same', 'longer']) {
+    const file = join(modules, data);
+    writeFileSync(file, data);
+    locked.add(file);
+  }
+  writeFileSync(join(add('a').modules, 'file'), 'same');
+  const { open } = fs;
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    if (locked.has(path)) throw Object.assign(new Error('private'), { code: 'EBUSY' });
+    return open(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    const result = await scan(parent, { mode: 'duplicates', lookupStore: store, topStoreCopies: 2 });
+    assert(result.partial);
+    assert.equal(result.skipped.unavailable, 2);
+    assert.equal(result.totals.sameVolumeDuplicateBytes, '0');
+    assert.equal(result.totals.storeLookup.addresses, 1);
+    assert.equal(result.totals.storeLookup.separateCopies.bytes, '4');
+    assert.equal(result.ranking.assignedBytes, '4');
+    assert.equal(result.projects.length, 1);
+    assert.equal(result.projects[0].id, 'project-1');
+    assert.doesNotMatch(JSON.stringify(result), /private/);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });

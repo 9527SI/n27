@@ -258,6 +258,17 @@ export function verifyInspect(parent, file, version, reference) {
         });
         assert.equal(report.store, undefined);
         assert.match(run([...lookup, '--html'], 2), /id="store-lookup"/);
+        if (revision >= 17) {
+          const args = ['scan', '.', '--duplicates', '--lookup-store', store, '--top-store-copies', '1'];
+          const raw = run([...args, '--json']);
+          assert(!raw.includes('private-inspect'));
+          const found = JSON.parse(raw);
+          assert.equal(found.partial, false);
+          assert.deepEqual(found.totals.storeLookup, report.storeLookup);
+          assert.equal(found.projects[0].onlyHereStoreCopyBytes, '8');
+          assert.equal(found.ranking.assignedBytes, '8');
+          run(['scan', '.', '--measure', '--lookup-store', store], 1);
+        }
       }
       assert.match(run([...compare, '--html']), /Separate project copies/);
       const strict = [...compare, '--max-store-copy-bytes', '0'];

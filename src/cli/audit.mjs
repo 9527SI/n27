@@ -106,12 +106,23 @@ export function bytes(value) {
 
 const label = s => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '\ufffd');
 
-const storeSizes = (shared, copies) => shared === undefined ? '' :
+export const storeSizes = (shared, copies) => shared === undefined ? '' :
   '  also in store: ' + bytes(shared) + (copies === undefined ? '' : '  separate store copies: ' + bytes(copies));
 
 export function linkSummary({ withinScanBytes, alsoOutsideBytes, unknownBytes }) {
   return 'all links here: ' + bytes(withinScanBytes) + '  linked outside: ' + bytes(alsoOutsideBytes) +
     '  unknown: ' + bytes(unknownBytes);
+}
+
+export function appendStoreLookup(lines, report) {
+  if (report.storeLookup) {
+    const { addresses, files, sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
+    lines.push('', 'Targeted pnpm 10 lookup (no store total)');
+    lines.push('  Content addresses: ' + addresses + '  store files found: ' + files);
+    lines.push('  Shared file IDs: ' + sharedFiles + ' files  ' + bytes(sharedBytes));
+    lines.push('  Separate project copies matching the store: ' + separateCopies.files + ' files  ' + bytes(separateCopies.bytes));
+    lines.push('  Selected nonempty files on the same volume only. Matches may overlap project duplicates.');
+  }
 }
 
 export function appendPackageRanks(lines, report) {
@@ -181,14 +192,7 @@ export function printAudit(report) {
     }
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
   }
-  if (report.storeLookup) {
-    const { addresses, files, sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
-    lines.push('', 'Targeted pnpm 10 lookup (no store total)');
-    lines.push('  Content addresses: ' + addresses + '  store files found: ' + files);
-    lines.push('  Shared file IDs: ' + sharedFiles + ' files  ' + bytes(sharedBytes));
-    lines.push('  Separate project copies matching the store: ' + separateCopies.files + ' files  ' + bytes(separateCopies.bytes));
-    lines.push('  Selected nonempty files on the same volume only. Matches may overlap project duplicates.');
-  }
+  appendStoreLookup(lines, report);
   const common = report.sharedAcrossProjects;
   if (common?.storeSharedBytes !== undefined) {
     lines.push('', 'Store matches by project (each file ID counts in one row)');

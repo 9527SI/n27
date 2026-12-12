@@ -1,8 +1,8 @@
-import { appendPackageRanks, bytes, linkSummary } from './audit.mjs';
+import { appendPackageRanks, appendStoreLookup, bytes, linkSummary, storeSizes } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json']);
 
@@ -12,7 +12,11 @@ export function parseScanArgs(args) {
   let path;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--package') {
+    if (arg === '--lookup-store' && options.lookupStore === undefined) {
+      const value = args[++i];
+      if (!value || value.startsWith('-')) throw new Error('Pass one directory to --lookup-store.');
+      options.lookupStore = value;
+    } else if (arg === '--package') {
       if (options.package || !isPackageName(args[++i])) throw new Error('Use --package once with an exact package name.');
       options.package = args[i];
     } else if (arg === '--package-names' && !options.packageNames) {
@@ -48,14 +52,19 @@ function format(report) {
   if (filtered) lines.push('Package filter: ' + (totals?.matchedFolders ?? 0) + ' physical folders in ' +
     report.matchedProjects + ' projects. Sizes cover matching files only.');
   const copies = ranking?.by === 'extraCopyBytes';
+  const storeCopies = ranking?.by === 'onlyHereStoreCopyBytes';
   if (ranking) lines.push('Showing ' + projects.length + ' installed projects by ' +
-    (copies ? 'independent extra copies. ' : 'bytes linked only within one project. ') +
+    (copies ? 'independent extra copies. ' : storeCopies ? 'separate copies matching the store. ' :
+      'bytes linked only within one project. ') +
     ranking.omitted + ' rows omitted · ' + ranking.review + ' flagged for review across all projects.');
   for (const row of projects) {
     const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
     const size = row.files === undefined ? '' : ' · ' + bytes(row.uniqueFileBytes) + ' by ID, ' + bytes(row.onlyHereBytes) + ' only here';
     const matches = row.matchedFolders === undefined ? '' : ' · matching folders: ' + row.matchedFolders;
     lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + matches + size);
+    if (row.onlyHereStoreSharedBytes !== undefined) {
+      lines.push('  Only here' + storeSizes(row.onlyHereStoreSharedBytes, row.onlyHereStoreCopyBytes));
+    }
     if (copies) lines.push('  Extra copies: ' + bytes(row.extraCopyBytes));
     if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks));
   }
@@ -65,6 +74,13 @@ function format(report) {
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
     if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +
       ' · unassigned: ' + bytes(ranking.unassignedBytes) + '. One baseline per content group.');
+    if (totals.storeLookup) {
+      appendStoreLookup(lines, totals);
+      const group = totals.sharedAcrossProjects;
+      lines.push('  Shared across projects' + storeSizes(group.storeSharedBytes, group.storeCopyBytes));
+      if (storeCopies) lines.push('  Store copies in just one project: ' + bytes(ranking.assignedBytes) +
+        ' · across multiple projects: ' + bytes(ranking.unassignedBytes));
+    }
     appendPackageRanks(lines, totals);
     lines.push('Only here is relative to this selection. These byte counts do not predict free space.');
   }
@@ -79,7 +95,10 @@ export async function runScan(args) {
     : 'N27 [' + event.phase + '] project files ' + event.projectFiles + ' · bytes read for hashing ' + event.contentBytesRead) : undefined;
   let report;
   try { report = await scanProjects(options, { progress }); }
-  catch { throw new Error('Scan failed. Check physical folders, access or concurrent changes. Pause installers and retry.'); }
+  catch {
+    const store = options.lookupStore ? ' Use an existing pnpm 10 store on the same volume.' : '';
+    throw new Error('Scan failed.' + store + ' Check physical folders and access. Pause installers and retry.');
+  }
   console.log(options.json ? JSON.stringify(report, null, 2) : format(report));
   if (report.partial) process.exitCode = 2;
 }

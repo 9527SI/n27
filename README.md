@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.16" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.17" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -148,6 +148,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 | Find [separate copies of store files](docs/audit.md#find-separate-copies-of-store-files) on the same volume (alpha.11+). | `n27 audit --include-store ./store --compare-store --progress ./web` |
 | [How much of each large package matches a separate store file?](docs/audit.md#store-matches-by-package) (alpha.12+) | `n27 audit --include-store ./store --compare-store --largest-packages 5 ./web` |
 | Limit the [combined project and store size](docs/audit.md#limit-projects-and-store-together) to 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
+| [Find projects with separate store copies](docs/audit.md#find-project-copies-already-in-a-store) in a folder (alpha.17+) | `n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |

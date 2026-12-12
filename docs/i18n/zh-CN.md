@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.16"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.17"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -79,6 +79,8 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 只看三个 `node_modules` 目录，按文件 ID 去重后，两组相差 **45.11 MiB**。把同一个 pnpm 仓库也算进去，复制组是 **90.28 MiB**，硬链接组是 **22.61 MiB**。硬链接组已有 144 个文件和仓库共用同一文件 ID。
 
 [切换两种统计范围](https://9527si.github.io/n27/zh-CN/#benchmark) · [在本机复现](../zh-CN/performance.md)。这些数字表示文件长度。实际可用空间还受磁盘分配、压缩、写时复制和依赖重合度影响。
+
+**哪些副本已经在 pnpm 仓库里？** 从 alpha.17 起，可以用 [`n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`](../audit.md#find-project-copies-already-in-a-store) 在同一卷上核对。即使单个项目内部没有重复文件，也可能存有与仓库内容相同的独立副本。
 
 **哪个项目有最多独立副本？** 从 alpha.15 起，`n27 scan ./projects --duplicates --top-copies 10` 可[按独立重复字节数排序](../audit.md#rank-independent-copies)。这项检查需要读取依赖内容，已经跨项目共享的文件不会算进单个项目的分数。
 

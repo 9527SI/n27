@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { linkSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { audit } from '../src/audit/index.mjs';
+import { scan } from '../src/index.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const unrelated = Number(process.argv[2] ?? 4096);
@@ -18,6 +19,7 @@ const timings = { lookup: [], full: [] };
 const results = {};
 try {
   mkdirSync(pkg, { recursive: true });
+  writeFileSync(join(project, 'package.json'), '{}', { flag: 'wx' });
   mkdirSync(join(store, 'index'), { recursive: true });
   for (let i = 0; i < unrelated + 64; i++) {
     const bytes = Buffer.alloc(1024);
@@ -49,6 +51,23 @@ try {
   for (const [name, times] of Object.entries(timings)) {
     results[name].medianMs = Number(times.sort((a, b) => a - b)[2].toFixed(2));
   }
+  // The store is under the selected parent. Discover only the app and
+  // probe the same 64 files even if the store has many unrelated entries.
+  const found = await scan(parent, {
+    mode: 'duplicates', lookupStore: join(parent, 'store'), package: 'selected', topStoreCopies: 1,
+  });
+  assert.equal(found.partial, false);
+  assert.equal(found.directories, 2);
+  assert.equal(found.installed, 1);
+  assert.equal(found.totals.storeLookup.files, results.lookup.storeFiles);
+  assert.equal(found.totals.storeLookup.sharedBytes, '16384');
+  assert.equal(found.totals.sameVolumeDuplicateBytes, '0');
+  assert.equal(found.ranking.assignedBytes, '49152');
+  assert.equal(found.ranking.unassignedBytes, '0');
+  results.scan = {
+    directories: found.directories, storeFiles: found.totals.storeLookup.files,
+    projectDuplicateBytes: found.totals.sameVolumeDuplicateBytes, storeCopyBytes: found.ranking.assignedBytes,
+  };
   console.log(JSON.stringify({ node: process.version, platform: process.platform, unrelated, ...results }));
 } finally {
   cleanup();

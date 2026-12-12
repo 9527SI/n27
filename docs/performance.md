@@ -55,6 +55,8 @@ Run `npm run bench:lookup -- 4096` on a volume supporting hard links. The offlin
 
 Both counted 16 KiB shared and 48 KiB in verified separate copies. Only the first mode measures the entire store. Timing varies with storage and the fraction selected. Try `npm run bench:lookup -- 0` to remove unrelated files.
 
+From alpha.17, the same benchmark checks [folder discovery with a selected store](audit.md#find-project-copies-already-in-a-store) outside the timer. The project and store are siblings. The scan opens two directories for discovery (their parent and the app), then finds the same 64 store files. No two files inside the project match each other. The store still holds separate matches for 48 KiB. This is why a zero project duplicate count can coexist with separate copies in a store.
+
 ## File sharing
 
 ~~~sh
