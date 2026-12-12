@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { checkModules, info } from './project.mjs';
+import { checkModules, info, readSmall } from './project.mjs';
 import { versionedStore } from './store.mjs';
 
 export const productionLockMessage = 'A production install requires pnpm-lock.yaml. Prepare the lockfile separately and use a clean copy.';
@@ -24,9 +23,8 @@ export function inspectLayout(root, store, { production = false } = {}) {
   const path = join(modules, '.modules.yaml');
   const entry = info(path);
   if (!entry) return {};
-  if (entry.size > 8n * 1024n * 1024n) return unknown();
   let metadata;
-  try { metadata = JSON.parse(readFileSync(path, 'utf8')); }
+  try { metadata = JSON.parse(readSmall(path, 8n * 1024n * 1024n, entry).toString('utf8')); }
   catch { return unknown(); }
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return unknown();
   const { storeDir, virtualStoreDir, nodeLinker, included } = metadata;

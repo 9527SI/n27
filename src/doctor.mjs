@@ -1,8 +1,8 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkStandalone, info, lockfiles, regular } from './project.mjs';
+import { checkStandalone, info, lockfiles, readManifest } from './project.mjs';
 import { inspectLayout, productionLockMessage } from './layout.mjs';
-import { migrationPlan } from './migration/plan.mjs';
+import { migrationLayout } from './migration/plan.mjs';
 import { storeLocation } from './store.mjs';
 
 function inspect(root, store, production) {
@@ -21,16 +21,13 @@ function inspect(root, store, production) {
   } catch {
     block('invalid-store', 'Choose an absolute N27_STORE_DIR separate from the project root, node_modules, .git and migration backups.');
   }
-  let pkg;
-  try {
-    const manifest = join(root, 'package.json');
-    regular(manifest);
-    pkg = JSON.parse(readFileSync(manifest, 'utf8'));
-    if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) throw new Error();
-  } catch {
-    block('manifest', 'A readable, unlinked package.json containing a JSON object is required.');
+  let manifest;
+  try { manifest = readManifest(root); }
+  catch {
+    block('manifest', 'Use an unlinked package.json up to 8 MiB containing a valid UTF-8 JSON object.');
     return report;
   }
+  const { pkg } = manifest;
   try { checkStandalone(root, pkg); }
   catch (error) {
     if (error.code === 'N27_MIGRATION_BACKUP') block('migration-backup', error.message);
@@ -51,7 +48,7 @@ function inspect(root, store, production) {
     block('production-lock', productionLockMessage);
   } else if (locks.npmLocks.length && !locks.hasPnpmLock) {
     try {
-      migrationPlan(root);
+      migrationLayout(root, manifest);
       report.migration = true;
       review('npm-migration', 'An npm import needs approval. Keep a clean copy and allow space for a backup.');
     } catch {

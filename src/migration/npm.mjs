@@ -1,15 +1,33 @@
 import { createInterface } from 'node:readline/promises';
-import { mkdtempSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, fsyncSync, mkdtempSync, openSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { inspectLayout } from '../layout.mjs';
 import { isPackageName } from '../package-name.mjs';
-import { info, localDirectory, regular, sameEntry } from '../project.mjs';
+import { info, localDirectory, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
-import { migrationPlan } from './plan.mjs';
+import { migrationLayout } from './plan.mjs';
 
-export { migrationPlan };
+function lockDigest(path, stat, destination) {
+  const hash = createHash('sha256');
+  const output = destination ? openSync(destination, 'wx', 0o600) : undefined;
+  try {
+    readChunks(path, stat, chunk => {
+      hash.update(chunk);
+      if (output !== undefined) writeFileSync(output, chunk);
+    });
+    if (output !== undefined) fsyncSync(output);
+    return hash.digest('hex');
+  } finally {
+    if (output !== undefined) closeSync(output);
+  }
+}
+
+export function migrationPlan(root) {
+  const plan = migrationLayout(root);
+  return { ...plan, lockSha256: lockDigest(plan.lock, plan.lockStat) };
+}
 
 export async function askMigration(plan, explicit, io = {}) {
   if (explicit) return true;
@@ -30,7 +48,7 @@ export async function askMigration(plan, explicit, io = {}) {
 function revalidate(plan) {
   const next = migrationPlan(plan.directory);
   if (!sameEntry(plan.manifestStat, next.manifestStat) || !next.current.equals(plan.current) ||
-      !sameEntry(plan.lockStat, next.lockStat) || !next.lockBytes.equals(plan.lockBytes) ||
+      !sameEntry(plan.lockStat, next.lockStat) || next.lockSha256 !== plan.lockSha256 ||
       ((plan.moduleStat || next.moduleStat) && !sameEntry(plan.moduleStat, next.moduleStat))) {
     throw new Error('Project changed after the migration prompt. No dependency files were modified.');
   }
@@ -38,8 +56,14 @@ function revalidate(plan) {
 }
 
 function checkFile(path, expected) {
-  regular(path);
-  if (!readFileSync(path).equals(expected)) throw new Error('Unexpected edit to ' + path);
+  const stat = regular(path);
+  if (stat.size !== BigInt(expected.length) || !readSmall(path, stat.size, stat).equals(expected)) {
+    throw new Error('Unexpected edit to ' + path);
+  }
+}
+
+function checkLock(path, expected) {
+  if (lockDigest(path, regular(path)) !== expected) throw new Error('Unexpected edit to ' + path);
 }
 
 function moveAside(source, destination) {
@@ -70,7 +94,7 @@ function verifyDirectPackages(directory, pkg) {
 
 export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
   return withProjectLock(plan.directory, retainMarker => {
-    const { directory, manifest, lock, modules, moduleStat, current, lockBytes, pkg, manifestStat } = revalidate(plan);
+    const { directory, manifest, lock, modules, moduleStat, current, lockStat, lockSha256, pkg, manifestStat } = revalidate(plan);
     const pnpmLock = join(directory, 'pnpm-lock.yaml');
     const backup = mkdtempSync(join(directory, '.n27-migration-'));
     const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600, flush: true });
@@ -79,16 +103,17 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
     save('.gitignore', '*\n');
     save('.npmignore', '*\n');
     save('package.json', current);
-    save('npm-lock.original', lockBytes);
+    const savedLock = join(backup, 'npm-lock.original');
+    if (lockDigest(lock, lockStat, savedLock) !== lockSha256) throw new Error('Lockfile changed during backup.');
     const hash = data => createHash('sha256').update(data).digest('hex');
     const record = Buffer.from(JSON.stringify({
-      version: 1, lockfile: basename(lock), manifestSha256: hash(current), lockSha256: hash(lockBytes),
+      version: 1, lockfile: basename(lock), manifestSha256: hash(current), lockSha256,
     }, null, 2) + '\n');
     save('recovery.json', record);
     save('recovery.txt', 'Original npm manifest, lockfile and (if present) node_modules. Keep this folder private.\n');
     // Verify the saved data before moving the original directory or changing the project.
     checkFile(join(backup, 'package.json'), current);
-    checkFile(join(backup, 'npm-lock.original'), lockBytes);
+    checkLock(savedLock, lockSha256);
     checkFile(join(backup, 'recovery.json'), record);
     const manager = 'pnpm@' + pnpmVersion;
     const newline = current.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
@@ -119,7 +144,7 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
       if (run(['install', '--frozen-lockfile', '--ignore-scripts'], directory) !== 0) {
         throw new Error('Frozen installation failed.');
       }
-      checkFile(lock, lockBytes);
+      checkLock(lock, lockSha256);
       checkFile(manifest, replacement);
       regular(pnpmLock);
       verifyDirectPackages(directory, pkg);
@@ -137,7 +162,7 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
         if (moved) moveAside(join(backup, 'node_modules'), modules);
         if (replaced) replaceManifest(current, replacement);
         checkFile(manifest, current);
-        checkFile(lock, lockBytes);
+        checkLock(lock, lockSha256);
       } catch (recovery) {
         retainMarker();
         throw new Error(error.message + ' Automatic rollback incomplete: ' + recovery.message + ' Backup: ' + backup);

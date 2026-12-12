@@ -4,6 +4,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, realpa
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { migrationPlan, migrateNpm, askMigration } from '../../src/migration/npm.mjs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, readdirSync, truncateSync } from 'node:fs';
+import { readChunks, regular } from '../../src/project.mjs';
 function fixture(t) {
  const tmp=realpathSync(tmpdir());
  const d=mkdtempSync(join(tmp,'n27-migrate-test-'));
@@ -16,7 +19,7 @@ function fixture(t) {
  writeFileSync(lock,'{"lockfileVersion":3}');
  mkdirSync(modules);
  writeFileSync(join(modules,'original-marker'),'keep');
- return {d,manifest,lock,modules,pkg,original,plan:migrationPlan(d,['package-lock.json'],[],pkg)};
+ return {d,manifest,lock,modules,pkg,original,plan:migrationPlan(d)};
 }
 test('opt-in migration preserves npm lock and backs up old dependencies',t=>{
  const x=fixture(t),calls=[];
@@ -53,4 +56,55 @@ test('noninteractive calls require explicit approval',async t=>{
  const x=fixture(t);
  await assert.rejects(askMigration(x.plan,false,{stdin:{isTTY:false},stdout:{isTTY:false}}),/no files changed/);
  assert.equal(await askMigration(x.plan,true),true);
+});
+
+test('large locks are streamed without retaining their contents in an approved plan', t => {
+  const x = fixture(t);
+  const bytes = Buffer.from(JSON.stringify({ description: 'a'.repeat(1024 * 1024 + 17), lockfileVersion: 3 }));
+  writeFileSync(x.lock, bytes);
+  const plan = migrationPlan(x.d);
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  assert.equal(plan.lockSha256, digest);
+  assert(!('lockBytes' in plan));
+  const backup = migrateNpm(plan, '10.34.10', ([cmd]) => {
+    if (cmd === 'import') writeFileSync(join(x.d, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0');
+    else mkdirSync(x.modules);
+    return 0;
+  });
+  assert.deepEqual(readFileSync(join(backup, 'npm-lock.original')), bytes);
+  assert.equal(JSON.parse(readFileSync(join(backup, 'recovery.json'))).lockSha256, digest);
+  assert.deepEqual(readFileSync(x.lock), bytes);
+});
+
+test('a same-length lock edit after approval stops before backup or package manager access', t => {
+  const x = fixture(t);
+  const edited = '{"lockfileVersion":2}';
+  writeFileSync(x.lock, edited);
+  const before = readdirSync(x.d).sort();
+  assert.throws(() => migrateNpm(x.plan, '10.34.10', () => assert.fail('unexpected engine call')), /Project changed/);
+  assert.deepEqual(readdirSync(x.d).sort(), before);
+  assert.equal(readFileSync(x.lock, 'utf8'), edited);
+  assert.equal(readFileSync(x.manifest, 'utf8'), x.original);
+  assert.equal(readFileSync(join(x.modules, 'original-marker'), 'utf8'), 'keep');
+});
+
+test('snapshot reads reject short and growing files and close the handle on interruption', t => {
+  const x = fixture(t);
+  for (const change of [() => truncateSync(x.lock, 1), () => appendFileSync(x.lock, 'x')]) {
+    writeFileSync(x.lock, Buffer.alloc(300000, 1));
+    const stat = regular(x.lock);
+    let total = 0;
+    assert.throws(() => readChunks(x.lock, stat, chunk => {
+      assert(chunk.length <= 128 * 1024);
+      if (!total) change();
+      total += chunk.length;
+    }), /File changed/);
+    assert(total > 0 && total <= 300000);
+  }
+  const failure = new Error('consumer interrupted');
+  assert.throws(() => readChunks(x.lock, regular(x.lock), () => { throw failure; }), e => e === failure);
+  writeFileSync(x.lock, 'restored');
+  const chunks = [];
+  readChunks(x.lock, regular(x.lock), chunk => chunks.push(chunk.toString()));
+  assert.deepEqual(chunks, ['restored']);
 });

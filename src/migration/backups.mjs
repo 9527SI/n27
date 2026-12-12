@@ -1,8 +1,8 @@
-import { readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { readdirSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { digest } from '../audit/digest.mjs';
 import { audit } from '../audit/index.mjs';
-import { info, localDirectory, regular } from '../project.mjs';
+import { info, localDirectory, readSmall, regular } from '../project.mjs';
 
 const validDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const locks = new Set(['package-lock.json', 'npm-shrinkwrap.json']);
@@ -15,8 +15,7 @@ async function checkPair(directory, buffer) {
   const record = join(directory, 'recovery.json');
   const a = regular(manifest), b = regular(lock);
   if (!info(record)) return { integrity: 'unverified', lockfile: null };
-  if (regular(record).size > 4096n) throw new Error('Unexpected recovery record size.');
-  const data = JSON.parse(readFileSync(record, 'utf8'));
+  const data = JSON.parse(readSmall(record, 4096n).toString('utf8'));
   if (data?.version !== 1 || !locks.has(data.lockfile) ||
       !validDigest(data.manifestSha256) || !validDigest(data.lockSha256)) {
     throw new Error('Invalid recovery record.');

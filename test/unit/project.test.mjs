@@ -389,3 +389,25 @@ test('invalid method requests stop before migration, lock acquisition or package
     assert(!existsSync(join(x.dir, 'store')));
   }
 });
+
+test('invalid, oversized and non-object manifests stop before migration and never echo their contents', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  const before = readdirSync(x.root).sort();
+  for (const invalid of [
+    'null', '[]', '"private-value"', '{"private-value":oops}', Buffer.from([123, 34, 255, 34, 58, 49, 125]),
+    Buffer.alloc(8 * 1024 * 1024 + 1, 32),
+  ]) {
+    x.write('package.json', invalid);
+    const check = x.run('doctor', '--json', '--redact');
+    assert.equal(check.status, 1);
+    assert.equal(JSON.parse(check.stdout).projects[0].findings[0].code, 'manifest');
+    const install = x.run('install', '--migrate');
+    assert.equal(install.status, 1);
+    assert.match(install.stderr, /package\.json/);
+    assert.doesNotMatch(check.stdout + check.stderr + install.stderr + install.stdout, /private-value/);
+    assert.deepEqual(readdirSync(x.root).sort(), before);
+    assert.deepEqual(readFileSync(x.path('package.json')), Buffer.from(invalid));
+    assert.equal(x.read('package-lock.json'), x.lock);
+  }
+});

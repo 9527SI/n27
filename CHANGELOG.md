@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stream npm lockfiles during migration and verify the saved copy before moving dependencies. Keep preflight checks independent of lockfile size. Reject malformed, non-object or oversized project manifests without printing their contents.
 - Make installed dependencies available to Node even with conflicting `lockfile-only`, `enable-modules-dir` or `symlink` settings. Check selected direct dependencies after migration and start rollback if any required directory is missing.
 - Keep up to four directory scans busy as new folders appear. Stop sibling work on errors and drop unique file sizes before hashing.
 - Set a size limit by unique file ID with `audit --max-unique-file-bytes`. Use the metadata-only mode for fast checks or combine both budgets in a full scan.

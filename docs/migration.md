@@ -19,6 +19,8 @@ From a source checkout, this preflight needs only Node.js. It checks the selecte
 
 The check does not test registry connectivity, disk capacity, package compatibility or lockfile consistency. Use `--redact` to replace local paths with numbered labels.
 
+The source build reads an unlinked `package.json` containing a UTF-8 JSON object up to 8 MiB. This limit applies to the project manifest. An npm lockfile can be larger. Doctor checks its file type and location without reading its contents. Migration reads it in chunks up to 128 KiB, checks for changes after approval and verifies the backup against the SHA-256 digest before moving the old dependencies. The package manager can still use additional memory during import.
+
 ### Changing a store or layout
 
 The source build checks the layout recorded by the bundled pnpm before an install or add. Run `n27 doctor --redact` to see the same findings without starting the package manager. To inspect a path that starts with a dash, put it after `--`.

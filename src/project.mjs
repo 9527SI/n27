@@ -1,8 +1,11 @@
-import { lstatSync, readdirSync, realpathSync } from 'node:fs';
+import {
+  closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readSync, realpathSync,
+} from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 export const info = path => lstatSync(path, { throwIfNoEntry: false, bigint: true });
 export const sameEntry = (a, b) => Boolean(a && b && a.dev === b.dev && a.ino === b.ino);
+const chunkBytes = 128 * 1024;
 
 export function regular(path) {
   const s = info(path);
@@ -10,6 +13,53 @@ export function regular(path) {
     throw new Error('Expected an unlinked regular file: ' + path);
   }
   return s;
+}
+
+// Read no more than the original length, even if a writer is appending to
+// the file. The callback must consume the slice before the next read.
+export function readChunks(path, snapshot, consume) {
+  const changed = () => { throw new Error('File changed while reading: ' + path); };
+  function verify(s) {
+    if (!s.isFile() || s.nlink !== 1n || !sameEntry(snapshot, s) || s.size !== snapshot.size ||
+        s.mtimeNs !== snapshot.mtimeNs || s.ctimeNs !== snapshot.ctimeNs) changed();
+  }
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+  try {
+    verify(fstatSync(fd, { bigint: true }));
+    const buffer = Buffer.allocUnsafe(Math.min(chunkBytes, Number(snapshot.size)));
+    let left = snapshot.size;
+    while (left > 0n) {
+      const n = readSync(fd, buffer, 0, Math.min(buffer.length, Number(left)), null);
+      if (!n) changed();
+      consume(buffer.subarray(0, n));
+      left -= BigInt(n);
+    }
+    verify(fstatSync(fd, { bigint: true }));
+    verify(regular(path));
+  } finally { closeSync(fd); }
+}
+
+export function readSmall(path, limit, stat = regular(path)) {
+  if (stat.size > limit) throw new Error('Unexpected file size: ' + path);
+  const data = Buffer.allocUnsafe(Number(stat.size));
+  let offset = 0;
+  readChunks(path, stat, chunk => { offset += chunk.copy(data, offset); });
+  return data;
+}
+
+export function readManifest(root) {
+  const manifest = join(root, 'package.json');
+  const manifestStat = regular(manifest);
+  const limit = 8n * 1024n * 1024n;
+  if (manifestStat.size > limit) throw new Error('package.json exceeds the 8 MiB manifest limit.');
+  const current = readSmall(manifest, limit, manifestStat);
+  let pkg;
+  try { pkg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(current)); }
+  catch { throw new Error('Expected valid UTF-8 JSON in package.json.'); }
+  if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
+    throw new Error('Expected a JSON object in package.json.');
+  }
+  return { manifest, manifestStat, current, pkg };
 }
 
 export function localDirectory(path) {

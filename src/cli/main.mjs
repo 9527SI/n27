@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { runAudit } from './audit.mjs';
@@ -7,7 +6,7 @@ import { runDoctor } from './doctor.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
-import { checkStandalone, info, lockfiles, regular } from '../project.mjs';
+import { checkStandalone, info, lockfiles, readManifest } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { inspectLayout, productionLockMessage } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
@@ -33,8 +32,7 @@ export async function main(argv = process.argv.slice(2)) {
   const root = process.cwd();
   const manifest = join(root, 'package.json');
   if (!info(manifest)) throw new Error('Run from the target package.json directory.');
-  regular(manifest);
-  const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+  const { pkg } = readManifest(root);
   if (command === 'store') {
     if (input.length !== 1 || input[0] !== 'path') throw new Error('Usage: n27 store path');
     process.exitCode = runPnpm(['store', 'path'], root);
