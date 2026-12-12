@@ -8,7 +8,15 @@
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
-Node.js 22 ou une version ultérieure suffit pour analyser les projets depuis les sources. Pour installer des paquets, configurez le moteur comme indiqué ci-dessous. [Installation](../../README.md#installation)
+Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
+
+~~~sh
+node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+~~~
+
+[Commandes d’Inspect](../inspect.md) · [Installer la CLI complète](../../README.md#installation)
+
+### Exécution à partir des sources
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -21,8 +29,6 @@ node bin/n27.mjs audit --package typescript ../web ../api
 Dans la [version du dépôt](../audit.md#rank-packages), `--top-packages 5` classe les paquets par volume de doublons. Les copies sans attribution unique sont comptées à part. Ajoutez `--redact` pour masquer les noms.
 
 Sur [trois projets de test sous Windows](../performance.md#file-sharing), les liens physiques ont réduit le volume compté par identifiant de fichier de 67,69 à 22,59 Mio. Le magasin externe est exclu. L’espace réellement libéré dépend du système de fichiers.
-
-Pour une première mesure, [N27 Inspect](../inspect.md) tient dans un seul fichier JavaScript. Il fonctionne hors ligne avec Node.js 22 ou une version plus récente et se limite à `audit`, `doctor` et `backups`.
 
 ## Démarrage rapide
 
@@ -49,7 +55,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | --- | --- |
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 doctor --prod` → `n27 install --prod` | Vérifier une copie de déploiement vierge et omettre les dépendances de développement en conservant le fichier de verrouillage pnpm. |
-| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Dans la version du dépôt, une [limite par identifiant de fichier](../audit.md#limit-total-file-size) permet de détecter une seule copie du compilateur lors du déploiement. |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | À partir de la version alpha.7, une [limite par identifiant de fichier](../audit.md#limit-total-file-size) permet de détecter une seule copie du compilateur lors du déploiement. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit --children ../projects` | Analyser les projets installés dans les sous-dossiers directs. |
 | `n27 doctor --redact ../web ../api` | Vérifier la structure, les besoins de migration et le volume du magasin avant installation. |
@@ -73,6 +79,8 @@ N27 utilise pnpm pour l’installation. Les mêmes fichiers peuvent partager l�
 ![Schéma de conception](../assets/n27-shared-versions.svg)
 
 ## Avant de migrer
+
+> Pour migrer depuis npm, utilisez au moins la version alpha.7. Les versions antérieures pouvaient annoncer une installation réussie malgré l’absence de liens vers les paquets. [Guide de migration](../migration.md#preview-then-decide)
 
 Consultez le guide et testez dans une copie propre. Entre volumes, des copies peuvent être créées. Les scripts d’installation sont désactivés dans cette version alpha. [Guide de migration](../quick-start.md#migrate-an-npm-project)
 

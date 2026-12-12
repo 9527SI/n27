@@ -10,7 +10,7 @@ node bin/n27.mjs audit --json --redact ../web ../api
 
 ## Offline HTML report
 
-In the source checkout, `--html` prints a self-contained report to stdout. Use a new filename. Both examples refuse to overwrite an existing file.
+The `--html` option prints a self-contained report to stdout. Use a new filename. Both examples refuse to overwrite an existing file.
 
 **Bash or zsh**
 
@@ -58,7 +58,7 @@ Choose 1–100 rows. Ties use the physical name in ascending order. Combine with
 
 ## Measure one package
 
-In the source build, add `--package` to focus on one exact package directory name.
+Add `--package` to focus on one exact package directory name.
 
 ~~~sh
 node bin/n27.mjs audit --package typescript --top 5 ../web ../api
@@ -111,7 +111,7 @@ JSON byte counts are decimal strings so scripts can convert them to `BigInt` wit
 
 ## Limit total file size
 
-The source build accepts `--max-unique-file-bytes`. N27 counts a file once per device and file ID, even when several paths hard-link it. A separate copy adds its full length. This measures selected file lengths and excludes the external store.
+From alpha.7, N27 accepts `--max-unique-file-bytes`. N27 counts a file once per device and file ID, even when several paths hard-link it. A separate copy adds its full length. This measures selected file lengths and excludes the external store.
 
 Suppose the built application runs without TypeScript. Even one 22 MiB copy of the compiler would pass a zero-duplicate check. Run the following from an N27 checkout to flag any nonempty files under physical TypeScript directories in the deployment copy.
 

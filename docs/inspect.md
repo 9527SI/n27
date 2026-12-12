@@ -12,15 +12,16 @@ It needs Node.js 22 or newer and runs offline. It includes no package manager, i
 
 ## Run the file
 
-Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.6 filename.
+Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.7 filename.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.6.mjs --version
-node n27-inspect-0.1.0-alpha.6.mjs doctor --redact ../web ../api
-node n27-inspect-0.1.0-alpha.6.mjs audit --top 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.6.mjs audit --top-packages 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.6.mjs audit --package typescript --json --redact ../web ../api
-node n27-inspect-0.1.0-alpha.6.mjs backups --measure --redact ../web
+node n27-inspect-0.1.0-alpha.7.mjs --version
+node n27-inspect-0.1.0-alpha.7.mjs doctor --redact ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --top 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --package typescript --json --redact ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --links-only --package typescript --max-unique-file-bytes 0 ../runtime
+node n27-inspect-0.1.0-alpha.7.mjs backups --measure --redact ../web
 ~~~
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.

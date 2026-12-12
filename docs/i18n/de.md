@@ -8,7 +8,15 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Die Prüfung bestehender Projekte benötigt nur Node.js 22 oder neuer. Für Installationen richtest du die Engine wie unten beschrieben ein. [Installation](../../README.md#installation)
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+
+~~~sh
+node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+~~~
+
+[Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
+
+### Aus dem Quellcode ausführen
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -21,8 +29,6 @@ node bin/n27.mjs audit --package typescript ../web ../api
 Im [Quellcode](../audit.md#rank-packages) zeigt `--top-packages 5` die Pakete mit den meisten doppelten Bytes. Kopien ohne eindeutige Zuordnung stehen separat. `--redact` blendet Paketnamen aus.
 
 In [drei Testprojekten unter Windows](../performance.md#file-sharing) sank die nach Datei-ID gezählte Datenmenge mit Hardlinks von 67,69 auf 22,59 MiB. Der externe Speicher ist ausgenommen. Wie viel Platz tatsächlich frei wird, hängt vom Dateisystem ab.
-
-Für eine erste Messung genügt [N27 Inspect](../inspect.md). Die einzelne JavaScript-Datei läuft mit Node.js 22 oder neuer offline. Sie enthält nur die Befehle `audit`, `doctor` und `backups`.
 
 ## Schnellstart
 
@@ -49,7 +55,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 doctor --prod` → `n27 install --prod` | Eine neue Bereitstellungskopie prüfen und mit fester pnpm-Lockdatei ohne Entwicklungsabhängigkeiten installieren. |
-| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Im Quellcode erkennt das [Größenlimit nach Datei-ID](../audit.md#limit-total-file-size) bereits eine installierte Compilerkopie im Zielordner. |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Ab alpha.7 erkennt das [Größenlimit nach Datei-ID](../audit.md#limit-total-file-size) bereits eine installierte Compilerkopie im Zielordner. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
 | `n27 doctor --redact ../web ../api` | Projektlayout, mögliche Migration und Speicherlaufwerk vor der Installation prüfen. |
@@ -73,6 +79,8 @@ N27 verwendet pnpm zur Installation. Gleiche Dateien können auf demselben Volum
 ![Entwurfsdiagramm](../assets/n27-shared-versions.svg)
 
 ## Vor der Migration
+
+> Für die Migration von npm empfiehlt sich mindestens alpha.7. Bei älteren Versionen können die Verknüpfungen fehlen, obwohl die Installation erfolgreich erscheint. [Hinweise zur Migration](../migration.md#preview-then-decide)
 
 Zuerst in einer sauberen Kopie testen und den Migrationsleitfaden lesen. Zwischen Volumes können Dateien kopiert werden. Installationsskripte sind in der Alpha deaktiviert. [Migration](../quick-start.md#migrate-an-npm-project)
 

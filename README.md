@@ -10,16 +10,16 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.6**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.6) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.7**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.7) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-inspect-0.1.0-alpha.6.mjs) (80.6 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) (87.4 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.6.mjs audit --top 5 ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --top 5 ../web ../api
 ~~~
 
 Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
@@ -67,16 +67,16 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Before migrating** read the [installation notice](docs/migration.md#preview-then-decide). With `lockfile-only=true`, `enable-modules-dir=false` or `symlink=false`, alpha.6 and earlier can report success with missing dependencies. Use the source build for this fix. Alpha.5 and earlier can prune development packages when settings change. Alpha.3 can also replace `node_modules` when switching stores. Keep existing installations intact and try a new layout in a fresh copy.
+> **Before migrating** read the [installation notice](docs/migration.md#preview-then-decide). With `lockfile-only=true`, `enable-modules-dir=false` or `symlink=false`, alpha.6 and earlier can report success with missing dependencies. Use alpha.7 or later. Alpha.5 and earlier can prune development packages when settings change. Alpha.3 can also replace `node_modules` when switching stores. Keep existing installations intact and try a new layout in a fresh copy.
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-0.1.0-alpha.6.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-0.1.0-alpha.7.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.6.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.7.tgz
 n27 --version
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-windows-0.1.0-alpha.6.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.6)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-windows-0.1.0-alpha.7.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.7)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
@@ -111,16 +111,16 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
-| In the source build, use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
+| Use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
 | Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |
-| See examples for one command (source build) | `n27 help audit en` |
+| See examples for one command | `n27 help audit en` |
 
-In the source build, each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
+Each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
 
 ## Leave build tools in the build checkout
 

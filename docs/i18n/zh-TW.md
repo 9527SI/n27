@@ -8,7 +8,15 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-只需 Node.js 22 以上即可從原始碼掃描既有專案。安裝功能另需執行下方的設定步驟。 [安裝總覽](../../README.md#installation)
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+
+~~~sh
+node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+~~~
+
+[Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
+
+### 從原始碼執行
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -21,8 +29,6 @@ node bin/n27.mjs audit --package typescript ../web ../api
 [原始碼版](../audit.md#rank-packages)可用 `--top-packages 5` 找出重複副本占用最多的套件。無法歸給單一套件的檔案會另行統計。加上 `--redact` 可隱藏套件名稱。
 
 在 [Windows 的三個測試專案](../performance.md#file-sharing)中，使用硬連結後，依檔案 ID 去重的大小從 67.69 MiB 降到 22.59 MiB。統計不含外部儲存區，實際可用空間會受到檔案系統影響。
-
-只想檢查容量時，可以使用 [N27 Inspect](../inspect.md)。只需一個 JavaScript 檔案與 Node.js 22 以上版本，即可離線執行 `audit`、`doctor` 和 `backups`。
 
 ## 快速開始
 
@@ -49,7 +55,7 @@ npm run demo
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 doctor --prod` → `n27 install --prod` | 檢查全新部署副本，依照現有 pnpm 鎖定檔略過開發相依套件。 |
-| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | 原始碼版支援[依檔案 ID 設定上限](../audit.md#limit-total-file-size)，可發現部署副本中多出的單份編譯器。 |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 起支援[依檔案 ID 設定上限](../audit.md#limit-total-file-size)，可發現部署副本中多出的單份編譯器。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |
 | `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |
@@ -73,6 +79,8 @@ npm run demo
 ![設計示意圖](../assets/n27-shared-versions.svg)
 
 ## 遷移既有專案前
+
+> 從 npm 遷移時，請使用 alpha.7 以上版本。舊版可能顯示安裝成功，但缺少套件連結。請保留原始備份，並閱讀[遷移注意事項](../migration.md#preview-then-decide)。
 
 先用乾淨的副本，並閱讀遷移說明。跨磁碟區可能改用複製；目前不執行安裝的生命週期指令碼。 [遷移說明](../quick-start.md#migrate-an-npm-project)
 

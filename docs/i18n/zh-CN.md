@@ -11,10 +11,10 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-inspect-0.1.0-alpha.6.mjs)（80.6 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs)（87.4 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.6.mjs audit --top 5 ../web ../api
+node n27-inspect-0.1.0-alpha.7.mjs audit --top 5 ../web ../api
 ~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
@@ -61,16 +61,16 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **迁移前请先检查配置**。在 `lockfile-only=true`、`enable-modules-dir=false` 或 `symlink=false` 下，alpha.6 和更早的版本可能显示成功，但依赖无法加载。源码版已修复。alpha.5 及更早的版本还可能在配置切换后移除开发依赖，alpha.3 更换仓库时可能重建整个 `node_modules`。请保留已有安装，在新副本中验证。
+> **迁移前请先检查配置**。在 `lockfile-only=true`、`enable-modules-dir=false` 或 `symlink=false` 下，alpha.6 和更早的版本可能显示成功，但依赖无法加载。请升级至 alpha.7 或更高版本。alpha.5 及更早的版本还可能在配置切换后移除开发依赖，alpha.3 更换仓库时可能重建整个 `node_modules`。请保留已有安装，在新副本中验证。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-0.1.0-alpha.6.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-0.1.0-alpha.7.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.6.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.7.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.6/n27-windows-0.1.0-alpha.6.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.6)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-windows-0.1.0-alpha.7.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.7)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
@@ -93,7 +93,7 @@ npm run demo
 
 从 alpha.4 起，N27 还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
 
-源码版可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
+可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 
 也可以在项目安装依赖之后加上这一步。[N27 GitHub Action](../github-action.md) 会把依赖大小、已复用字节和重复字节写入工作流摘要，无需额外安装 N27 或授予仓库写权限。先观察正常用量，再用 `max-duplicate-bytes` 设置上限。工作流参数可能出现在 GitHub 日志中，请只使用仓库内的相对路径。[部署目录检查示例](../github-action.md#keep-a-build-tool-out-of-a-deployment)可以在不读取文件内容的情况下检查是否多装了编译器。
 
@@ -116,7 +116,7 @@ npm run demo
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
-| 源码版支持[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
+| 使用[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |

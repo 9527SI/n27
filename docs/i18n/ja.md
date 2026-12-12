@@ -8,7 +8,15 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-既存のプロジェクトの監査には Node.js 22 以降だけで十分です。パッケージのインストールには以下の手順でエンジンを準備してください。 [インストール](../../README.md#installation)
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+
+~~~sh
+node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+~~~
+
+[Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
+
+### ソースから実行する
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -21,8 +29,6 @@ node bin/n27.mjs audit --package typescript ../web ../api
 [ソース版](../audit.md#rank-packages)では `--top-packages 5` で重複分の大きいパッケージを確認できます。複数の名前にまたがる重複は別に集計します。`--redact` でパッケージ名を隠せます。
 
 [Windows 上の 3 つのテストプロジェクト](../performance.md#file-sharing)では、ハードリンクによりファイル ID ごとの合計が 67.69 MiB から 22.59 MiB に減りました。外部ストアは集計対象外です。実際の空き容量はファイルシステムにより異なります。
-
-容量の確認だけなら [N27 Inspect](../inspect.md) を使えます。Node.js 22 以降でオフライン実行できる単一の JavaScript ファイルです。利用できるのは `audit`、`doctor`、`backups` の 3 コマンドです。
 
 ## クイックスタート
 
@@ -49,7 +55,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | --- | --- |
 | `n27 install` | 現在のプロジェクトの依存をインストール。 |
 | `n27 doctor --prod` → `n27 install --prod` | 新しいデプロイ用コピーを確認し、pnpm ロックファイルを固定して開発用依存を省く。 |
-| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | ソース版では[ファイル ID ごとのサイズ制限](../audit.md#limit-total-file-size)でデプロイ先に残ったコンパイラを検出できます。 |
+| `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 以降では[ファイル ID ごとのサイズ制限](../audit.md#limit-total-file-size)でデプロイ先に残ったコンパイラを検出できます。 |
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
 | `n27 audit --children ../projects` | 直下にあるインストール済みプロジェクトだけを監査。 |
 | `n27 doctor --redact ../web ../api` | インストール前にプロジェクトの構成、移行の必要性、ストアのボリュームを確認。 |
@@ -73,6 +79,8 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 ![設計図](../assets/n27-shared-versions.svg)
 
 ## 既存プロジェクトを移行する前に
+
+> npm からの移行には alpha.7 以降をお使いください。以前のバージョンでは、パッケージへのリンクがなくてもインストールが成功と表示されることがあります。[移行時の注意点](../migration.md#preview-then-decide)
 
 先に移行ガイドを確認し、クリーンなコピーで試します。別ボリュームではコピーになる場合があります。アルファ版ではインストール時のスクリプトは無効です。 [移行ガイド](../quick-start.md#migrate-an-npm-project)
 
