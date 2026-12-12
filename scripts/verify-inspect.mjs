@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 // Both the release builder and the public download check run this fixture.
 // The caller owns and removes the temporary parent.
-export function verifyInspect(parent, file, version) {
+export function verifyInspect(parent, file, version, reference) {
   const project = mkdtempSync(join(parent, 'private-inspect-'));
   const modules = join(project, 'node_modules', 'private-lib');
   mkdirSync(modules, { recursive: true });
@@ -24,11 +24,18 @@ export function verifyInspect(parent, file, version) {
     // Exercise the release with filesystem reads enabled but without a write
     // or child-process grant. Doctor also checks workspace markers in ancestors.
     const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
-    const result = spawnSync(process.execPath, [permission, '--allow-fs-read=*', file, ...args], {
+    const execute = path => spawnSync(process.execPath, [permission, '--allow-fs-read=*', path, ...args], {
       cwd: project, timeout: 15000, windowsHide: true, encoding: 'utf8',
       env: { ...process.env, N27_STORE_DIR: '', N27_LANG: 'en', npm_config_offline: 'true' },
     });
+    const result = execute(file);
     if (result.error) throw result.error;
+    if (reference && (args.includes('--json') || args.includes('--html') || args[0] === 'help')) {
+      const expected = execute(reference);
+      if (expected.error) throw expected.error;
+      assert.equal(result.status, expected.status, 'Exit status differs from the unminified program');
+      assert.equal(result.stdout, expected.stdout, 'Report differs from the unminified program');
+    }
     assert.equal(result.status, status, result.stderr);
     assert.doesNotMatch(result.stdout + result.stderr, /private-project|private-inspect|private-lib/);
     if (args.includes('--progress')) assert.match(result.stderr, /\[complete\].*project files 3.*bytes read for hashing 8/);

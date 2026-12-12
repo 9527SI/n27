@@ -35,9 +35,11 @@ test('the inspector build tool stays separate from runtime and is locked to npm 
   const builder = JSON.parse(readFileSync(new URL('../../packaging/inspect/package.json', import.meta.url)));
   const lock = JSON.parse(readFileSync(new URL('../../packaging/inspect/package-lock.json', import.meta.url)));
   assert.equal(builder.private, true);
-  assert.equal(pkg.dependencies['@rollup/wasm-node'], undefined);
+  for (const [name, version] of Object.entries(builder.dependencies)) {
+    assert.equal(pkg.dependencies[name], undefined);
+    assert.equal(lock.packages['node_modules/' + name].version, version);
+  }
   assert.deepEqual(lock.packages[''].dependencies, builder.dependencies);
-  assert.equal(lock.packages['node_modules/@rollup/wasm-node'].version, builder.dependencies['@rollup/wasm-node']);
   for (const [name, dep] of Object.entries(lock.packages)) {
     if (!name) continue;
     assert.match(dep.resolved, /^https:\/\/registry\.npmjs\.org\//);

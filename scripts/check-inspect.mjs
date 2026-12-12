@@ -17,7 +17,42 @@ const { path: scratch, cleanup } = createScratch('n27-inspect-');
 const builder = join(scratch, 'builder');
 const name = 'n27-inspect-' + version + '.mjs';
 const file = join(scratch, name);
-const permitted = new Set(['node:fs', 'node:fs/promises', 'node:crypto', 'node:path']);
+const permitted = new Map([
+  ['node:fs', ['closeSync', 'constants', 'fstatSync', 'lstatSync', 'openSync', 'readSync',
+    'readdirSync', 'readlinkSync', 'realpathSync', 'statSync']],
+  ['node:fs/promises', ['lstat', 'open', 'opendir', 'realpath']],
+  ['node:crypto', ['createHash']],
+  ['node:path', ['basename', 'dirname', 'isAbsolute', 'join', 'relative', 'resolve', 'sep']],
+]);
+
+// Check the named imports in the actual emitted program, including aliases.
+// Keep all top-level names stable so a build can be reviewed against source.
+function bindings(ast) {
+  const names = [];
+  for (const node of ast.body) {
+    if (node.type === 'ImportDeclaration') {
+      const module = node.source.value;
+      assert(permitted.has(module) && node.specifiers.length, module);
+      for (const spec of node.specifiers) {
+        assert.equal(spec.type, 'ImportSpecifier');
+        assert(permitted.get(module).includes(spec.imported.name), module + '.' + spec.imported.name);
+        names.push([module, spec.imported.name, spec.local.name]);
+      }
+    } else if (node.type === 'ExportNamedDeclaration') {
+      assert(!node.source && !node.declaration);
+      for (const spec of node.specifiers) names.push(['export', spec.local.name, spec.exported.name]);
+    } else if (node.type === 'VariableDeclaration') {
+      for (const { id } of node.declarations) {
+        assert.equal(id.type, 'Identifier');
+        names.push([node.kind, id.name]);
+      }
+    } else if (node.type !== 'ExpressionStatement') {
+      assert(['ClassDeclaration', 'FunctionDeclaration'].includes(node.type), node.type);
+      names.push([node.type, node.id.name]);
+    }
+  }
+  return names;
+}
 
 function checkSource(code) {
   assert(!code.includes(root) && !code.includes(scratch));
@@ -43,12 +78,13 @@ try {
   const fromBuilder = createRequire(join(builder, 'package.json'));
   const { rollup } = fromBuilder('@rollup/wasm-node');
   const { minify } = fromBuilder('terser');
+  const { parseAst } = fromBuilder('@rollup/wasm-node/parseAst');
   const license = readFileSync(join(root, 'LICENSE'), 'utf8').trim().replaceAll('\r\n', '\n');
   const banner = '#!/usr/bin/env node\n/* N27 Inspect ' + version + '\n' + license + '\n*/\n';
   const entry = join(root, 'packaging', 'inspect', 'main.mjs');
   const build = async () => {
     const bundle = await rollup({
-      input: entry, external: [...permitted],
+      input: entry, external: [...permitted.keys()],
       onwarn(warning) { throw new Error(warning.message); },
     });
     try {
@@ -72,17 +108,20 @@ try {
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');
       checkSource(source);
-      // Only reformat. Keep identifiers and disable optimizer rewrites.
+      // Terser's module mode also shortens top-level names. Limit the
+      // transformation to local bindings and keep function and class names.
       const compact = await minify(source, {
-        module: true, ecma: 2022, compress: false, mangle: false,
+        ecma: 2022, compress: false,
+        mangle: { toplevel: false, keep_fnames: true, keep_classnames: true },
         format: { comments: false, max_line_len: 140 },
       });
       assert(compact.code && Buffer.byteLength(compact.code) < Buffer.byteLength(source));
-      return banner + compact.code + '\n';
+      assert.deepEqual(bindings(parseAst(compact.code)), bindings(parseAst(source)));
+      return { original: banner + source, code: banner + compact.code + '\n' };
     } finally { await bundle.close(); }
   };
-  const code = await build();
-  assert.equal(code, await build(), 'The repeated build produced different code.');
+  const { original, code } = await build();
+  assert.equal(code, (await build()).code, 'The repeated build produced different code.');
   const bytes = Buffer.from(code);
   const digest = createHash('sha256').update(bytes).digest('hex');
   const release = JSON.parse(readFileSync(join(root, 'site', 'release.json'), 'utf8'));
@@ -94,7 +133,9 @@ try {
   assert(code.startsWith('#!/usr/bin/env node\n') && code.includes(license));
   checkSource(code);
   writeFileSync(file, bytes, { flag: 'wx' });
-  verifyInspect(scratch, file, version);
+  const reference = join(scratch, 'original.mjs');
+  writeFileSync(reference, original, { flag: 'wx' });
+  verifyInspect(scratch, file, version, reference);
   if (process.argv[2] === '--export') {
     const out = join(root, 'dist');
     mkdirSync(out, { recursive: true });

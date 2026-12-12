@@ -56,6 +56,6 @@ The check installs the [build dependencies](https://github.com/9527SI/n27/blob/m
 
 To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
 
-From alpha.11, Inspect keeps the original identifier names and the MIT notice. After Rollup selects the modules, [Terser](https://terser.org/docs/options/) formats the result with both compression transforms and name mangling disabled. The builder checks the JavaScript before and after formatting. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
+Inspect keeps the MIT notice in the downloaded file. Alpha.11 used [Terser](https://terser.org/docs/options/) for formatting. From alpha.12, the build also shortens local names while keeping top-level bindings, function names and class names. Compression transforms and property renaming remain disabled. The builder checks named imports and top-level bindings before and after this step, then compares exit codes and report output against the original bundle on the same fixtures. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
 
 [Audit guide](audit.md) · [Preflight checks](migration.md#check-before-installing) · [Back to N27](../README.md)

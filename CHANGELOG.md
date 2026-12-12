@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduce the standalone Inspect download by shortening local names. Check the emitted module imports and compare its JSON, HTML and help output with the unminified build.
+
 - Show verified separate store copies for each entry in `audit --largest-packages` when used with `--include-store` and `--compare-store`. Reuse file hashes and report the totals below the cutoff and with ambiguous names.
 
 - Recheck the manifest, lockfiles, project settings, dependency layout and operation marker before writing. Stop npm migration if inputs change while copying the backup. Preserve another writer's edits to an operation marker.
