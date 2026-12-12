@@ -1,7 +1,11 @@
 {
   "name": "n27",
   "version": "0.1.0-alpha.14",
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha",
+    "registry": "https://registry.npmjs.org/"
+  },
   "description": "Shared Node dependency storage with project-local resolution and a read-only disk audit",
   "type": "module",
   "types": "./src/index.d.mts",
@@ -67,6 +71,10 @@
   "homepage": "https://9527si.github.io/n27/",
   "keywords": [
     "node-modules",
+    "disk-usage",
+    "hardlinks",
+    "agent-skills",
+    "deduplication",
     "dependency-management",
     "pnpm",
     "package-manager",

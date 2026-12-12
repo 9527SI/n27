@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +20,7 @@ function run(cwd, args) {
     cwd, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
     env: {
       ...process.env, N27_STORE_DIR: join(scratch, 'store'), npm_config_cache: join(scratch, 'empty-cache'),
+      npm_config_userconfig: join(scratch, 'empty.npmrc'), npm_config_fetch_retries: '0',
       npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false',
     },
   });
@@ -31,14 +33,51 @@ try {
   const [pkg] = JSON.parse(run(source, [npm, 'pack', '--json', '--ignore-scripts', '--offline', '--pack-destination', scratch]));
   assert.equal(pkg.filename, 'n27-' + metadata.version + '.tgz');
   assert.deepEqual(pkg.bundled, ['pnpm']);
+  assert.equal(metadata.name, 'n27');
+  assert.equal(metadata.private, undefined);
+  assert.deepEqual(metadata.publishConfig, {
+    access: 'public', tag: 'alpha', registry: 'https://registry.npmjs.org/',
+  });
+  assert.match(metadata.version, /^\d+\.\d+\.\d+-alpha\.\d+$/);
+  const tarball = join(scratch, pkg.filename);
+  const checksum = () => 'sha512-' + createHash('sha512').update(readFileSync(tarball)).digest('base64');
+  assert.equal(pkg.integrity, checksum());
+  // Run both checks on the same archive.
+  // npm 11 may wrap its JSON response in a package-name key.
+  const preview = JSON.parse(run(scratch, [
+    npm, 'publish', tarball, '--dry-run', '--offline', '--ignore-scripts', '--json',
+    '--access=public', '--tag=alpha', '--registry=https://registry.npmjs.org/',
+  ]));
+  const details = preview.n27 ?? preview;
+  for (const key of ['name', 'version', 'integrity', 'size', 'entryCount', 'shasum']) {
+    assert.equal(details[key], pkg[key], 'npm publish preview differs for ' + key);
+  }
+  assert.equal(checksum(), pkg.integrity);
+  console.log('Verified npm dry run for ' + pkg.id + ' with the same SHA-512 as the offline archive.');
   const files = new Set(pkg.files.map(f => f.path));
-  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs',
+  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs', 'src/cli/reuse.mjs',
     'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
+  const allowed = [
+    /^(README|CHANGELOG|CONTRIBUTING|SECURITY)\.md$|^(LICENSE|package\.json|n27\.cmd)$/,
+    /^src\/[\w/-]+\.(?:mjs|d\.mts)$/, /^(?:bin\/n27|scripts\/quick-demo)\.mjs$/,
+    /^skills\/n27\/(?:SKILL\.md|agents\/openai\.yaml)$/,
+    /^docs\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(?:md|svg|png)$/, /^bench\/windows-baseline\.md$/,
+    /^\.github\/ISSUE_TEMPLATE\/(?:config|bug_report|feature_request)\.yml$/,
+  ];
   for (const path of files) {
     assert.doesNotMatch(path, /(^|\/)(?:\.git|\.env(?:\..*)?|\.npmrc|\.n27-migration[^/]*|\.test-tmp-[^/]*)(\/|$)/);
     assert.doesNotMatch(path, /^(?:dist|test|coverage|site|_site|\.github\/workflows)\//);
+    assert(!path.includes('\\') && !path.split('/').some(part => !part || part === '..' || part === '.'));
+    if (path.startsWith('node_modules/pnpm/')) continue;
+    assert(allowed.some(pattern => pattern.test(path)), 'Unexpected file in the CLI package');
+    if (!path.endsWith('.png')) {
+      const body = readFileSync(join(source, path), 'utf8');
+      if (/(?:\b[A-Za-z]:[\\/]Users[\\/]|\/(?:Users|home)\/[^/\s]+\/|\bnpm_[a-zA-Z0-9]{32,}|\bgh[pousr]_[a-zA-Z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/.test(body)) {
+        throw new Error('Check the CLI package for local paths or credentials before release.');
+      }
+    }
   }
   mkdirSync(consumer);
   mkdirSync(testApp);
