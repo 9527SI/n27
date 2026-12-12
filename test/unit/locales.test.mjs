@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { helpText } from '../../src/cli/help.mjs';
+import { examples, topics } from '../../src/cli/help-topics.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const cli = resolve(root,'bin/n27.mjs');
 const probes = {
@@ -52,6 +54,37 @@ test('one root README and eight reachable languages with local assets', () => {
   const p = JSON.parse(readFileSync(resolve(root,'package.json'),'utf8'));
   const badge = readFileSync(resolve(root,'docs/assets/badge-version.svg'),'utf8');
   assert(badge.includes(p.version), 'version badge disagrees with package version');
+});
+
+test('all CLI topics have examples and translated explanations in every advertised language', () => {
+  const commands = ['add', 'audit', 'doctor', 'import', 'install', 'refs', 'store'];
+  assert.deepEqual(Object.keys(examples).sort(), commands);
+  for (const locale of Object.keys(probes)) {
+    assert.deepEqual(Object.keys(topics[locale]).sort(), commands);
+    for (const command of commands) {
+      const text = helpText('1.0.0', locale, command);
+      assert(text.includes(topics[locale][command]));
+      assert(examples[command].every(example => text.includes(example)));
+      assert.doesNotMatch(text, /undefined|\ufffd/);
+      if (locale !== 'en') assert.notEqual(topics[locale][command], topics.en[command]);
+    }
+  }
+});
+
+test('command help is available before reading a manifest or running a package manager', () => {
+  const run = args => {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: resolve(root, 'docs'), encoding: 'utf8', env: { ...process.env, N27_LANG: 'zh_Hant_TW' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  for (const command of Object.keys(examples)) {
+    assert(run([command, '--help']).includes(topics['zh-TW'][command]));
+  }
+  assert.equal(run(['audit', '-h', 'zh-CN']), run(['help', 'audit', 'zh-CN']));
+  assert(run(['help', 'install', 'ja']).includes(topics.ja.install));
+  assert(run(['help', '__proto__']).includes(probes.en));
 });
 
 test('local documentation links and image sources point to checkout files', () => {

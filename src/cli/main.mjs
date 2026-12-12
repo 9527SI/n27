@@ -8,12 +8,18 @@ import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkModules, checkStandalone, info, lockfiles, regular, withProjectLock } from '../project.mjs';
 import { storeLocation } from '../store.mjs';
-import { helpText } from './help.mjs';
+import { hasHelp, helpText } from './help.mjs';
 const metadata = createRequire(import.meta.url)('../../package.json');
 
 export async function main(argv = process.argv.slice(2)) {
   const [command = 'help', ...args] = argv;
-  if (['help', '-h', '--help'].includes(command)) return void console.log(helpText(metadata.version, args[0] ?? process.env.N27_LANG));
+  if (['help', '-h', '--help'].includes(command)) {
+    const topic = hasHelp(args[0]) ? args.shift() : undefined;
+    return void console.log(helpText(metadata.version, args[0] ?? process.env.N27_LANG, topic));
+  }
+  if (hasHelp(command) && ['--help', '-h'].includes(args[0])) {
+    return void console.log(helpText(metadata.version, args[1] ?? process.env.N27_LANG, command));
+  }
   if (['-v', '--version'].includes(command) && !args.length) return void console.log(metadata.version);
   if (command === 'refs') return runRefs(args);
   if (command === 'audit') return runAudit(args);

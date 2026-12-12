@@ -1,18 +1,19 @@
 import { auditUsage } from './audit.mjs';
 import { doctorUsage } from './doctor.mjs';
 import { refsUsage } from '../refs/index.mjs';
+import { examples, topics } from './help-topics.mjs';
 
-const usage = [
-  'n27 install [--frozen-lockfile] [--offline] [--migrate]',
-  'n27 add <package[@version]|./local-dir|./local.tgz> [-E|-D|-O]',
-  'n27 import',
-  auditUsage,
-  doctorUsage,
-  refsUsage,
-  'n27 store path',
-  'n27 help [locale]',
-  'n27 --version',
-];
+const commands = {
+  install: 'n27 install [--frozen-lockfile] [--offline] | n27 install --migrate',
+  add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline]',
+  import: 'n27 import',
+  audit: auditUsage,
+  doctor: doctorUsage,
+  refs: refsUsage,
+  store: 'n27 store path',
+};
+export const hasHelp = command => Object.hasOwn(commands, command);
+const usage = [...Object.values(commands), 'n27 help [command] [locale]', 'n27 --version'];
 const messages = {
   "en": [
     "N27 may use an absolute store path on the same volume via N27_STORE_DIR.",
@@ -48,11 +49,17 @@ const messages = {
   ]
 };
 const codes = Object.keys(messages);
-export function helpText(version, lang) {
+export function helpText(version, lang, command) {
   const value = String(lang ?? '').replaceAll('_', '-').toLowerCase();
   const exact = codes.find(code => code.toLowerCase() === value);
   const base = value.split('-')[0];
-  const code = exact ?? (['zh-hant','zh-hk','zh-mo'].includes(value) ? 'zh-TW' : base === 'zh' ? 'zh-CN' : codes.includes(base) ? base : 'en');
+  const code = exact ?? (/^zh-(?:hant|hk|mo|tw)(?:-|$)/.test(value) ? 'zh-TW' : base === 'zh' ? 'zh-CN' : codes.includes(base) ? base : 'en');
+  if (hasHelp(command)) {
+    const lines = ['N27 ' + version, '  ' + commands[command], '', topics[code][command], '',
+      ...examples[command].map(line => '  ' + line)];
+    if (['add', 'install', 'import'].includes(command)) lines.push('', ...messages[code]);
+    return lines.join('\n');
+  }
   return ['N27 ' + version, ...usage.map(s => '  ' + s), '',
     ...messages[code], '', 'Locales: ' + codes.join(', ')].join('\n');
 }

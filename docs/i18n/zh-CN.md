@@ -73,6 +73,8 @@ npm run demo
 
 从 alpha.4 起，N27 还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
 
+源码版可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
+
 也可以在项目安装依赖之后加上这一步。[N27 GitHub Action](../github-action.md) 会把依赖大小、已复用字节和重复字节写入工作流摘要，无需额外安装 N27 或授予仓库写权限。先观察正常用量，再用 `max-duplicate-bytes` 设置上限。工作流参数可能出现在 GitHub 日志中，请只使用仓库内的相对路径。
 
 ~~~yaml

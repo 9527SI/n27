@@ -103,6 +103,9 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Locate the project's store | `n27 store path` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |
+| See examples for one command (source build) | `n27 help audit en` |
+
+In the source build, each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
 
 ## What gets shared?
 
