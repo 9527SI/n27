@@ -4,6 +4,7 @@ import test from 'node:test';
 import { render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
 import { checkDownloads } from '../../site/downloads.mjs';
+import { parseAuditArgs } from '../../src/cli/audit.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const release = JSON.parse(read('site/release.json'));
@@ -169,7 +170,9 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 4);
+    assert.equal(suggestions.length, 5);
+    assert(page.includes('audit --links-only --link-scope --redact'));
+    assert(page.includes('audit --links-only --include-store ../store --redact'));
     for (const [, command] of suggestions) {
       const parts = command.split(' ');
       assert.equal(parts[0], 'node');
@@ -177,6 +180,15 @@ test('every suggested command is read-only and initially hides local names', () 
       assert(['audit', 'doctor'].includes(parts[2]));
       assert.equal(parts.filter(v => v === '--redact').length, 1);
       assert.deepEqual(parts.slice(-2), ['../web', '../api']);
+      if (parts[2] === 'audit') {
+        const parsed = parseAuditArgs(parts.slice(3));
+        assert.deepEqual(parsed.paths, ['../web', '../api']);
+        assert(parsed.redact);
+        if (parsed.includeStore) {
+          assert.equal(parsed.includeStore, '../store');
+          assert(parsed.linksOnly);
+        }
+      }
     }
     assert(page.includes('audit --top-packages 5 --redact'));
     assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
