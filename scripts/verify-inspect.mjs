@@ -30,11 +30,17 @@ export function verifyInspect(parent, file, version, reference) {
     });
     const result = execute(file);
     if (result.error) throw result.error;
-    if (reference && (args.includes('--json') || args.includes('--html') || args[0] === 'help')) {
+    if (reference) {
       const expected = execute(reference);
       if (expected.error) throw expected.error;
       assert.equal(result.status, expected.status, 'Exit status differs from the unminified program');
       assert.equal(result.stdout, expected.stdout, 'Report differs from the unminified program');
+      // Progress is throttled by time. Older Node versions include a PID
+      // in the permission model's experimental warning.
+      if (!args.includes('--progress')) {
+        const diagnostics = s => s.replace(/^\(node:\d+\) /gm, '(node) ');
+        assert.equal(diagnostics(result.stderr), diagnostics(expected.stderr), 'Diagnostics differ');
+      }
     }
     assert.equal(result.status, status, result.stderr);
     assert.doesNotMatch(result.stdout + result.stderr, /private-project|private-inspect|private-lib/);
@@ -44,6 +50,13 @@ export function verifyInspect(parent, file, version, reference) {
   assert.equal(run(['--version']), version);
   assert.match(run(['help', 'audit', 'zh-CN']), /只读统计/);
   assert.match(run(['--help']), /N27 Inspect/);
+  if (reference) {
+    const help = new Set(['en', 'zh-CN', 'zh-TW', 'ja', 'de', 'fr', 'es', 'ru']
+      .map(locale => run(['help', locale])));
+    assert.equal(help.size, 8);
+    run(['scan', '.', '--max-depth', '-1'], 1);
+    run(['audit', '--redact', '--links-only']);
+  }
   for (const command of ['install', 'add', 'store', 'import', 'lock', 'runtime', 'demo', 'refs', 'skill']) run([command], 1);
   const report = JSON.parse(run(['audit', '--package', 'private-lib', '--json', '--redact', '--max-duplicate-bytes', '3'], 2));
   assert.equal(report.matchedFolders, 1);

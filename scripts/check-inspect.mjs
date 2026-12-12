@@ -108,10 +108,14 @@ try {
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');
       checkSource(source);
-      // Terser's module mode also shortens top-level names. Limit the
-      // transformation to local bindings and keep function and class names.
+      // Keep top-level bindings for review. Opt in only to control-flow
+      // and syntax rewrites, without property mangling or unsafe options.
       const compact = await minify(source, {
-        ecma: 2022, compress: false,
+        ecma: 2022,
+        compress: {
+          defaults: false, booleans: true, conditionals: true, sequences: true,
+          join_vars: true, if_return: true,
+        },
         mangle: { toplevel: false, keep_fnames: true, keep_classnames: true },
         format: { comments: false, max_line_len: 140 },
       });
