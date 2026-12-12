@@ -8,14 +8,16 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.16/n27-inspect-0.1.0-alpha.16.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-inspect-0.1.0-alpha.17.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.16.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.16.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.17.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.17.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 想知道哪些套件佔用最多空間？用 [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) 一次檢查整個資料夾。預設隱藏套件名稱，只在需要於本機查看時加上 `--package-names`。
+
+用 [`scan ../projects --measure --top 10 --html`](../audit.md#save-a-folder-report) 產生離線報告，將輸出存成新的 HTML 檔案。報告會隱藏路徑和套件名稱。結束代碼 2 表示掃描不完整。
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
 
@@ -114,4 +116,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.16` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.17` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.17
 
 - Guide Codex and Claude Code through folder reports and explicitly selected store comparisons. The skill updater also recognizes unchanged alpha.16 instructions.
 - Open an offline folder report with `scan --html` in eight languages. Check scan coverage, partial results and project or package rankings without disclosing paths or package names.

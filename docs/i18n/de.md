@@ -8,14 +8,16 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.16/n27-inspect-0.1.0-alpha.16.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-inspect-0.1.0-alpha.17.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.16.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.16.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.17.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.17.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Welches Paket ist das größte? Mit [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) prüfst du einen ganzen Ordner. Paketnamen bleiben verborgen, bis du `--package-names` hinzufügst.
+
+Mit [`scan ../projects --measure --top 10 --html`](../audit.md#save-a-folder-report) bekommst du einen Offlinebericht ohne Pfade oder Paketnamen. Speichere die Ausgabe in einer neuen HTML-Datei. Bei Exitcode 2 ist die Analyse unvollständig.
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
@@ -114,4 +116,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.16` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.17` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
