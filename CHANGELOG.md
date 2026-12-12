@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sample both ends of large same-size files to skip full reads when only the suffix differs. Confirm every duplicate with a whole-file digest.
+
 - Check an installed Codex or Claude Code skill against the current CLI with `skill status`. Identify launcher and template differences without running the installed code or revealing local paths.
 
 - Limit project measurements and duplicate rankings to one physical package with `scan --package`. Count matching projects separately from matching folders and keep package names out of the report.

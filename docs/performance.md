@@ -18,17 +18,19 @@ Each mode runs three times, rotating the starting mode. JSON output includes ind
 npm run bench:large
 ~~~
 
-This offline benchmark creates three fixtures of eight 2 MiB files each. It checks duplicate totals and both rankings on every scan. The three workloads rotate over nine rounds. Timings exclude fixture writes and cleanup.
+This offline benchmark creates five fixtures of eight 2 MiB files. It records `contentBytesRead` during a separate warm-up, then rotates all five workloads over nine timed rounds. Every timed scan checks duplicate totals and both rankings. Fixture writes and cleanup are outside the timer.
 
-For files at least 1 MiB long, N27 first reads 16 KiB from each candidate of the same size on the same volume. It skips the rest of a file if its prefix is unique in the group. For repeated prefixes it checks the original file identity, length and timestamps again and computes a complete SHA-256 digest. The second read adds work for identical files.
+From alpha.15, N27 samples the first and last 8 KiB of a file when it has a peer of the same length on the same volume and is at least 1 MiB long. A unique sample rules out a match. When samples match, N27 reopens each candidate, checks its identity, size and timestamps and computes a full SHA-256 digest. Store content comparisons still use complete file digests.
 
-| File contents | Bytes read per scan in alpha.10 | Median before | Median after |
+| File contents | Read with a 16 KiB prefix | Read with two 8 KiB samples | Extra copies found |
 | --- | ---: | ---: | ---: |
-| Eight different prefixes | 128 KiB | 12.18 ms | 3.25 ms |
-| Three matching prefixes, two complete matches | 6 MiB + 128 KiB | 12.31 ms | 6.53 ms |
-| Eight identical copies | 16 MiB + 128 KiB | 12.19 ms | 12.38 ms |
+| Eight different first bytes | 128 KiB | 128 KiB | 0 |
+| Only the last byte differs | 16 MiB + 128 KiB | 128 KiB | 0 |
+| Three equal headers, two complete matches | 6 MiB + 128 KiB | 4 MiB + 128 KiB | 2 MiB |
+| Only the middle byte differs | 16 MiB + 128 KiB | 16 MiB + 128 KiB | 0 |
+| Eight identical files | 16 MiB + 128 KiB | 16 MiB + 128 KiB | 14 MiB |
 
-These are adjacent Windows x64 runs on Node.js 26.13.0 with the same benchmark. The [earlier scanner](https://github.com/9527SI/n27/tree/c00c7e6cb9818a90f90b0a67185dfd3a1c8cb815/src/audit) read all 16 MiB in each case. Read sizes describe file contents requested by N27. Device traffic and elapsed time depend on the filesystem, caching and system load.
+These are content bytes read by N27 on Windows x64 with Node.js 26.13.0. In two runs of the last-byte case, median time fell from 11.08–11.58 ms to 2.16–2.66 ms. The extra seek can cost time on spinning disks. Files that differ only between 8 and 16 KiB from the start can now require full reads. Disk traffic depends on caching and the filesystem. Timings vary with system load.
 
 ### Targeted store lookup
 

@@ -20,7 +20,7 @@ N27 prints a line at each phase change and at most once per second during that p
 
 N27 rechecks the selected dependency and store directories after callbacks, before scanning the store and before accepting the final counts. A replacement, redirection or a change to their recorded timestamps can stop the scan. Pause concurrent installs. These checks cannot freeze an entire directory tree during traversal.
 
-**Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need both a 16 KiB prefix and a full comparison. Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
+**Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need a 16 KiB sample and a full comparison. Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
 
 ## Offline HTML report
 
@@ -468,7 +468,7 @@ When a limit is exceeded, stdout still contains the entire report. Each budget w
 - Use `--redact` for reports you plan to share. It replaces root paths with numbered labels and omits example paths. Review the counts too if the size or number of projects is confidential.
 - N27 resolves explicit project paths, rejects linked `node_modules` roots, skips symlinks and junctions inside them, and rejects overlapping scans through `node_modules`. It does not follow links to external workspaces.
 - Pause installs and editors before measuring. A changed file may invalidate the scan. Run against trusted local directories. A directory walk is not an atomic filesystem snapshot.
-- By default, a full comparison streams candidates with matching device and size. From alpha.10, for files of at least 1 MiB, [different prefixes](performance.md#large-files-of-equal-size) can rule out a match early. Only matching whole-file SHA-256 digests count as duplicate content.
+- By default, a full comparison streams candidates with matching device and size. From alpha.15, for files of at least 1 MiB, [different samples at either end](performance.md#large-files-of-equal-size) can rule out a match early. Earlier versions from alpha.10 read a prefix. Only matching whole-file SHA-256 digests count as duplicate content.
 - Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
 - Never use a report as a deletion list. An independent copy may be mutable, built for another target or needed offline.
 

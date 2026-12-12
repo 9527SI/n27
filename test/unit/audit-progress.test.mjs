@@ -61,17 +61,23 @@ test('progress counts file paths and bytes actually read without changing the re
   }
 });
 
-test('large file prefixes and verified content reads are accounted separately', async t => {
+test('large file samples and verified content reads are accounted separately', async t => {
   const { dir, project } = await setup(t);
   const data = Buffer.alloc(1024 * 1024, 7);
   const other = Buffer.from(data);
   other[0]++;
-  for (const [name, bytes] of [['one', data], ['two', data], ['third', other]]) {
+  const tail = Buffer.from(data);
+  tail[tail.length - 1]++;
+  const middle = Buffer.from(data);
+  middle[data.length / 2]++;
+  for (const [name, bytes] of [['one', data], ['two', data], ['third', other], ['fourth', tail], ['fifth', middle]]) {
     await writeFile(join(dir, name), bytes);
   }
   let last;
   const result = await audit([project], { onProgress(event) { last = event; } });
-  assert.equal(last.contentBytesRead, String(6 + 3 * 16384 + 2 * data.length));
+  // First and last bytes distinguish two files. The altered middle
+  // requires a complete hash alongside the two genuine copies.
+  assert.equal(last.contentBytesRead, String(6 + 5 * 16384 + 3 * data.length));
   assert.equal(result.sameVolumeDuplicateBytes, String(3 + data.length));
 });
 

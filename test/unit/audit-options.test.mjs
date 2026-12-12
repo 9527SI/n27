@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../../src/audit/index.mjs';
 import { screenLargeFiles } from '../../src/audit/candidates.mjs';
-import { digest, digestPrefix } from '../../src/audit/digest.mjs';
+import { digest, digestSample } from '../../src/audit/digest.mjs';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
 import { checkBudgets, checkFolders } from '../../src/audit/budget.mjs';
 import { createScratch } from '../../src/scratch.mjs';
@@ -265,8 +265,8 @@ test('large-file screening preserves full SHA-256 proof, stable rankings and exa
   data[0]++;
   for (const dir of [first, second]) await writeFile(join(dir, 'another'), data);
   await writeFile(join(second, 'third'), data);
-  // The first mismatch occurs exactly beyond the prefix.
-  data[16384]++;
+  // The first mismatch occurs exactly beyond the opening sample.
+  data[8192]++;
   await writeFile(join(second, 'same-prefix'), data);
   data[0]++;
   await writeFile(join(second, 'distinct'), data);
@@ -291,7 +291,7 @@ test('large-file screening preserves full SHA-256 proof, stable rankings and exa
   assert.equal(reversed.sameVolumeDuplicateBytes, report.sameVolumeDuplicateBytes);
 });
 
-test('screening skips unique prefixes, retains original snapshots and closes files before cancellation', async t => {
+test('screening skips unique ends, retains original snapshots and closes files before cancellation', async t => {
   const { a, b } = await setup(t);
   const data = Buffer.alloc(1048576, 7);
   const buffers = [Buffer.alloc(32768), Buffer.alloc(7777)];
@@ -300,18 +300,22 @@ test('screening skips unique prefixes, retains original snapshots and closes fil
     return { path, ...await lstat(path, { bigint: true }) };
   }
   const first = await snapshot(join(a, 'original'));
-  data[16384]++;
-  const sameHeader = await snapshot(join(b, 'tail'));
-  data[16383]++;
-  const different = await snapshot(join(b, 'header'));
+  data[8192]++;
+  data[data.length - 8193]++;
+  const sameHeader = await snapshot(join(b, 'middle'));
+  data[8191]++;
+  const differentStart = await snapshot(join(b, 'first-block'));
+  data[8191]--;
+  data[data.length - 8192]++;
+  const different = await snapshot(join(b, 'last-block'));
   const small = [{ size: 1048575n }, { size: 1048575n }];
-  const groups = [[first, different, sameHeader], small];
+  const groups = [[first, different, differentStart, sameHeader], small];
   await screenLargeFiles(groups, buffers);
   assert.equal(groups.length, 2);
   assert.equal(groups[0], small);
   assert.deepEqual(new Set(groups[1]), new Set([first, sameHeader]));
-  const expected = createHash('sha256').update(data.subarray(0, 16384)).digest('hex');
-  for (const buffer of buffers) assert.equal(await digestPrefix(different, buffer), expected);
+  const expected = createHash('sha256').update(data.subarray(0, 8192)).update(data.subarray(-8192)).digest('hex');
+  for (const buffer of buffers) assert.equal(await digestSample(different, buffer), expected);
   assert.notEqual(await digest(first, buffers[0]), await digest(sameHeader, buffers[0]));
   const controller = new AbortController();
   const reason = new Error('cancel candidate filtering');
@@ -321,5 +325,5 @@ test('screening skips unique prefixes, retains original snapshots and closes fil
   await writeFile(first.path, 'changed');
   await assert.rejects(digest(first, buffers[0]), /File changed/);
   await assert.rejects(screenLargeFiles([[sameHeader, first]], buffers), /File changed/);
-  assert.equal(await digestPrefix(different, buffers[1]), expected);
+  assert.equal(await digestSample(different, buffers[1]), expected);
 });
