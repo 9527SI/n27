@@ -90,34 +90,38 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **Which projects already share TypeScript?**
+          **Try file sharing offline**
 
-          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the example paths with projects that already have \`node_modules\`.
+          Run \`n27 demo\` with the full CLI below. N27 builds one local package, installs it into two pairs of temporary apps and checks that every app returns \`42\`. Compare independent copies and hard links on your own volume. The demo needs no project or registry. If the temporary volume cannot create hard links, it shows just the copy group.
+
+          **Measure an existing project**
+
+          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the sample paths with installed projects you trust.
 
           ~~~sh
-          node $inspector audit --links-only --project-sharing --package typescript ./web ./api
+          node $inspector audit --links-only --project-sharing --redact ./web ./api
           node $inspector audit --links-only --largest-packages 5 ./web ./api
+          node $inspector backups --compare --redact ./web
           ~~~
 
-          - **See the overlap.** In the [Windows sample](https://9527si.github.io/n27/hardlink.html), three projects shared 144 files. Each project had just 10,923 additional bytes by file ID. File lengths cannot predict free space.
-          - **Find the largest packages.** The second command works even if a full comparison finds no duplicates. Add \`--include-store ./store\` to see how much each package shares with the selected pnpm 10 store. Use \`--html\` for an offline report without names or paths.
-          - **Trace a dependency.** In a pnpm project, the full CLI can show [how a package reached your app](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/references.md#trace-a-package). Try \`n27 refs --why typescript ./web\`. Unverified references now include a reason.
-          - **Check before reinstalling.** This preview handles Windows short directory names and blocks changes when an existing installation record is incompatible. Use long paths for projects and stores, especially with earlier releases.
+          - **Keep build tools out of deployment.** In a fresh project, the full CLI can [create a first lockfile](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#create-the-first-lockfile) with \`n27 lock\`. Review it before \`n27 install --prod\`. A [Windows test](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#runtime-only-installation) with TypeScript as a development dependency measured 22.56 MiB fewer bytes by file ID across the project and its new store. Metadata caches are separate. Disk allocation varies.
+          - **Check the whole store.** Add \`--include-store ./store --max-combined-bytes 262144000\` to the first command for a 250 MiB limit. Shared files count once. The entire selected pnpm store counts, including unrelated packages.
+          - **Inspect a migration.** The last command compares the active installation with retained npm backups. It never deletes them. Before writing, the full CLI now checks the store chosen by pnpm even when \`N27_STORE_DIR\` is unset.
 
-          **三个项目装了 TypeScript，磁盘里有几份？**
+          **在自己的磁盘上试一次**
 
-          校验上面的单文件工具后，用 Node.js 22 或更高版本运行示例。第一条命令逐个项目显示 TypeScript 的共享量和独有量，第二条按文件 ID 去重后列出最大的五个包。两条命令都只读取元数据。
+          完整版运行 \`n27 demo\` 即可离线对比独立副本与硬链接。两组临时应用使用同一份锁文件和本地包，运行结果都应为 \`42\`。临时卷不支持硬链接时只测量副本组。
 
-          - [查看中文报告](https://9527si.github.io/n27/zh-CN/hardlink.html)。实测三个项目共用 144 个文件，各自另有 10,923 字节。数字只对应选定的项目，无法预测删除后能释放多少空间。
-          - 完整 CLI 提供 \`n27 refs --why typescript ./web\`，能查到引入包的直接依赖和示例路径。无法核实的引用会标出原因。
-          - 本版修复了 Windows 短目录名影响项目和仓库判断的问题。请使用长路径，保留原始迁移备份。安装记录不兼容时，先在独立副本里验证。
+          只想看现有项目，可以校验单文件 Inspect 后使用上面的命令。第一条查跨项目共享量，第二条列出体积最大的五个包，第三条合计迁移后的依赖与旧备份。共享文件按 ID 只计一次。统计值无法预测实际能释放多少磁盘空间。
 
-          **Install dependencies with the full CLI**
+          新项目可先用 \`n27 lock\` 生成锁文件，审阅后执行 \`n27 install --prod\` 安装运行依赖。已有项目请先保留原件，在独立副本里运行 \`n27 doctor --redact\` 并阅读[迁移说明](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md)。
 
-          Both packages include pnpm. Verify your download against \`SHA256SUMS\`.
+          **Get the full CLI**
 
-          - **Windows, macOS and Linux** — Download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
-          - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs --version\` there.
+          Both packages include pnpm. Verify each download against \`SHA256SUMS\`.
+
+          - **Windows, macOS and Linux** — If the command name is free, download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
+          - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs demo\` there.
           - **Before migrating** — Start with \`n27 doctor --redact\` and read the [migration guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md). This alpha targets trusted standalone projects. Install scripts and pnpmfile hooks stay off.
 
           [Guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) · [简体中文](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md) · [Changes](https://github.com/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md)
