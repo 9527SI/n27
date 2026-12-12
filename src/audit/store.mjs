@@ -2,7 +2,7 @@ import { lstat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { info, localDirectory, physicalPath } from '../project.mjs';
 import { storeLocation, versionedStore } from '../store.mjs';
-import { countAlias, linkKey } from './links.mjs';
+import { countAlias, linkKey, linkSnapshot } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { walk } from './walk.mjs';
 
@@ -89,7 +89,7 @@ async function lookupFiles(root, directories, copies, visit, signal, progress) {
 export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress, accept, lookupDirectories }) {
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
   function visit(_, stat, group) {
-    const { nlink, size } = stat;
+    const { size } = stat;
     files++;
     logical += size;
     const key = linkKey(stat);
@@ -97,7 +97,9 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
       const prior = nodes.get(key);
       if (lookupDirectories && prior?.file?.storeGroup !== group) return;
       if (!prior) {
-        nodes.set(key, { nlink, size, remaining: nlink - 1n, inStore: true });
+        const entry = linkSnapshot(stat);
+        entry.inStore = true;
+        nodes.set(key, entry);
       } else {
         countAlias(prior, stat);
         if (prior.inStore) return;

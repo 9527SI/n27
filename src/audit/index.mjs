@@ -184,7 +184,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   if (progress) await progress.stage('projects');
   const copyTotals = projectCopies ? Array(roots.length).fill(0n) : null;
   const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope) : null;
-  const scope = linkScope || folders || footprints || sharing ? new LinkScope() : null;
+  const scope = new LinkScope();
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
@@ -197,7 +197,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       const entry = key ? nodes.get(key) : undefined;
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
-        const prior = scope ? scope.again(entry, s) : entry;
+        const prior = scope.again(entry, s);
         sharing?.again(project, entry);
         footprints?.again(entry, owner);
         if (prior) {
@@ -222,7 +222,9 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         if (top || packages || compare || (copyTotals && key)) reference = file;
       }
       const file = reference;
-      if (scope) reference = scope.first(s, reference);
+      // Even a plain audit must validate aliases. Single-link files
+      // only need link accounting when the report requests it.
+      reference = key || linkScope ? scope.first(s, reference) : null;
       const projectRow = sharing?.first(project, s, reference);
       if (compare && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check size, link count and timestamps when an audit observes the same hard-linked file ID again, including in metadata-only reports and the store.
+
 - Stop explicit audits on repeated directory IDs and guard store lookups against a change of device inside a content shard. Keep post-install reports on the original dependency volumes.
 
 - Sample both ends of large same-size files to skip full reads when only the suffix differs. Confirm every duplicate with a whole-file digest.

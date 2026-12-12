@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readdir, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,21 @@ async function fixture(t) {
   await symlink(a, join(index, 'linked-project'), kind);
   return { base, store, roots, version, files, index, projects };
 }
+
+test('a metadata-only store scan detects a changed timestamp on a project alias', async t => {
+  const { roots, store, files } = await fixture(t);
+  const target = join(files, 'shared');
+  const options = { linksOnly: true, includeStore: store };
+  const before = await audit(roots, options);
+  await assert.rejects(audit(roots, {
+    ...options,
+    async onProgress({ phase }) {
+      if (phase === 'store') await utimes(target, 946684800, 946684800);
+    },
+  }), /Hard links changed/);
+  // A new, consistent measurement can still count the shared ID.
+  assert.deepEqual(await audit(roots, options), before);
+});
 
 test('a store scan counts internal aliases and overlap with projects only once', async t => {
   const { roots, store, version } = await fixture(t);

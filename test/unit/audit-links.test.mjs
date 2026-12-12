@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { link, mkdir, writeFile } from 'node:fs/promises';
+import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -193,6 +195,35 @@ test('link scope does not expose names or change size limits', async t => {
   }
   const empty = await audit(paths, { linkScope: true, package: 'absent' });
   assert.deepEqual(empty.linkScope, { withinScan: row(0, 0), alsoOutside: row(0, 0), unknown: row(0, 0) });
+});
+
+test('every audit mode rejects inconsistent observations of one hard-linked file ID', async t => {
+  const paths = await fixture(t);
+  const alias = join(paths[1], 'node_modules', 'private-pkg', 'c');
+  // Simulate a concurrent edit between project walks. Changing a stat
+  // result keeps the test independent of filesystem timestamp resolution.
+  const { lstat } = fs;
+  let field;
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    const stat = await lstat(path, options);
+    if (path === alias) stat[field]++;
+    return stat;
+  });
+  syncBuiltinESMExports();
+  try {
+    for (field of ['size', 'nlink', 'mtimeNs', 'ctimeNs']) {
+      for (const options of [{}, { linksOnly: true }, { top: 1 }, { linkScope: true },
+        { topPackages: 1 }, { largestPackages: 1 }, { projectSharing: true }]) {
+        await assert.rejects(audit(paths, options), /Hard links changed/, field + ' ' + JSON.stringify(options));
+      }
+      await assert.rejects(audit(paths, { redact: true }), /^Error: Audit failed\./);
+    }
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  const restored = await audit(paths);
+  assert.equal(restored.hardlinkReuseBytes, '15');
 });
 
 test('unknown IDs stay unclassified and inconsistent link counts cannot claim a complete scan', () => {
