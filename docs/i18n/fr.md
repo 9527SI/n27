@@ -8,16 +8,18 @@
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
-Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-inspect-0.1.0-alpha.17.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
+Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.17.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.17.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.18.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Quel paquet prend le plus de place ? Lancez [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) sur un dossier de projets. Ajoutez `--package-names` pour afficher les noms sur votre machine.
 
 Avec [`scan ../projects --measure --top 10 --html`](../audit.md#save-a-folder-report), le rapport masque les chemins et les noms de paquets. Enregistrez la sortie dans un nouveau fichier HTML. Le code de sortie 2 indique une analyse partielle.
+
+Ajoutez [`--exclude archive`](../audit.md#exclude-project-folders) pour ignorer le sous-dossier `archive`. Il doit exister dans le dossier analysé. Répétez l’option pour chaque sous-dossier à exclure.
 
 [Commandes d’Inspect](../inspect.md) · [Installer la CLI complète](../../README.md#installation)
 
@@ -116,4 +118,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.17` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.18` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

@@ -1,11 +1,11 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.17"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.18"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.17](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.17) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.18](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
@@ -24,16 +24,16 @@ n27 skill install --apply
 
 使用 Claude Code 时，给两条命令都加上 `--agent claude`。从 alpha.15 起，更新后可以用 `n27 skill status` [检查安装状态](../zh-CN/agents.md#检查安装状态)。如果有可用更新，执行 `n27 skill update` [预览变更](../zh-CN/agents.md#更新技能指令)。
 
-想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。两种扫描都不会删除文件。
+想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。如果想跳过已有的 `./projects/archive` 目录，给命令加上 [`--exclude archive`](../audit.md#exclude-project-folders)。两种扫描都不会删除文件。
 
 ## 查找重复依赖，无需安装
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-inspect-0.1.0-alpha.17.mjs)（125.9 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs)（125.8 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.17.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.17.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.17.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 第一条检查目录里有多少项目在用 TypeScript，第二条一次列出[哪些依赖和项目的重复量最大](../audit.md#rank-packages-across-a-folder)。默认隐藏包名，本机查看时可给第二条加上 `--package-names`。写脚本时还能[直接导入这个文件](../inspect.md#use-the-single-file-as-a-library)，只取汇总数据。
@@ -92,7 +92,7 @@ n27 scan ..\projects --measure --top 10 --html |
 
 [切换两种统计范围](https://9527si.github.io/n27/zh-CN/#benchmark) · [在本机复现](../zh-CN/performance.md)。这些数字表示文件长度。实际可用空间还受磁盘分配、压缩、写时复制和依赖重合度影响。
 
-**哪些副本已经在 pnpm 仓库里？** 从 alpha.17 起，可以用 [`n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`](../audit.md#find-project-copies-already-in-a-store) 在同一卷上核对。即使单个项目内部没有重复文件，也可能存有与仓库内容相同的独立副本。
+**哪些副本已经在 pnpm 仓库里？** 从 alpha.17 起，可以用 [`n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`](../audit.md#find-project-copies-already-in-a-store) 在同一卷上核对。即使单个项目内部没有重复文件，也可能存有与仓库内容相同的独立副本。同一份文件可能同时计入项目重复量和仓库匹配量。查看[去重后的合计](../audit.md#count-overlapping-copies-once)就能知道两项重叠了多少。
 
 **哪个项目有最多独立副本？** 从 alpha.15 起，`n27 scan ./projects --duplicates --top-copies 10` 可[按独立重复字节数排序](../audit.md#rank-independent-copies)。这项检查需要读取依赖内容，已经跨项目共享的文件不会算进单个项目的分数。
 
@@ -103,15 +103,15 @@ n27 scan ..\projects --measure --top 10 --html |
 > [!WARNING]
 > **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-0.1.0-alpha.17.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-0.1.0-alpha.18.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.17.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.18.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-windows-0.1.0-alpha.17.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.17)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-windows-0.1.0-alpha.18.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 

@@ -3,14 +3,14 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.17" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.18" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.17**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.17) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Download alpha.18**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
@@ -29,16 +29,16 @@ n27 skill install --apply
 
 For Claude Code, add `--agent claude` to both commands. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
 
-Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. Both scans leave your files in place.
+Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-inspect-0.1.0-alpha.17.mjs) (125.9 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs) (125.8 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.17.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.17.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.17.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Want a report you can open offline? Add `--html` to either scan and [save the output to a new file](docs/audit.md#save-a-folder-report). Check coverage at the top of the page. Names and paths stay hidden.
@@ -59,6 +59,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 **Where did the space go?** A single large compiler can pass a zero-duplicate check. [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies. Add `--redact` to hide names.
 
 - **Where are the extra copies?** [Rank projects by duplicate bytes](docs/audit.md#rank-independent-copies) with `n27 scan ./projects --duplicates --top-copies 10` (alpha.15+). Already shared file IDs add nothing to the project score.
+- **Does the store match the same copies?** If you compare a folder with a [local pnpm store](docs/audit.md#find-project-copies-already-in-a-store), check [Extra copies counted once](docs/audit.md#count-overlapping-copies-once). One independent file can count toward both project duplicates and store matches.
 - **Large pnpm store?** [Look up just one package](docs/audit.md#look-up-a-package-in-a-large-store) with `n27 audit --lookup-store ../store --package typescript --redact ./web` (alpha.13+).
 - **Which projects share TypeScript?** [Search a folder](docs/audit.md#find-one-package-across-projects) with `n27 scan ./projects --measure --package typescript` (alpha.15+). For known projects, use [`audit --project-sharing`](docs/audit.md#compare-sharing-across-projects) or [compare them with their store](docs/audit.md#store-matches-by-project).
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
@@ -103,15 +104,15 @@ Start with the report, then set `max-duplicate-bytes` based on a typical run. Gi
 > [!WARNING]
 > **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-0.1.0-alpha.17.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-0.1.0-alpha.18.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.17.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.18.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.17/n27-windows-0.1.0-alpha.17.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.17)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-windows-0.1.0-alpha.18.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 

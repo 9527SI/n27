@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.18
 
 - Count overlapping project duplicates and separate store matches once. Compare three disjoint amounts in text, JSON or offline reports without hashing files again.
 - Carry requested folder exclusions through every agent scan. The skill updater recognizes unmodified alpha.17 instructions.
