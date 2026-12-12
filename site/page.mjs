@@ -83,13 +83,16 @@ function results(t, data, combined) {
   </div>`;
 }
 
+const initialLimit = 32;
 const commandOptions = {
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
   sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',
   scan: 'audit --top-packages 5 --redact ../web ../api',
   package: 'audit --package typescript --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
+  budget: 'audit --links-only --include-store ../store --max-combined-bytes ' + initialLimit * 1048576 + ' --redact ../web ../api',
   preflight: 'doctor --redact ../web ../api',
+  backups: 'backups --compare --redact ../web',
 };
 
 export function page(t, locale, release, data) {
@@ -173,7 +176,16 @@ export function page(t, locale, release, data) {
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
-        ${commandEntries.map(([id],i)=>`<button type="button" aria-pressed="${i===0}" data-command="${id}">${t[id]}</button>`).join('')}
+        ${commandEntries.map(([id],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}">${t[id]}</button>`).join('')}
+      </div>
+      <div class="limit" id="limit" hidden>
+        <label for="limit-mib">${t.limitLabel} <strong id="limit-value">${initialLimit} MiB</strong></label>
+        <input id="limit-mib" type="range" aria-describedby="hint-budget" min="1" max="128" value="${initialLimit}" step="1" autocomplete="off">
+        <small>${t.example} · <a href="#benchmark">${t.demo} ${arrow}</a></small>
+        <div class="verdicts" aria-live="polite" data-pass="${t.pass}" data-over="${t.over}">
+          ${[data.copy, data.hardlink].map(({store}, i) => `<span>${i ? t.linked : t.copies} · ${format(store.combinedUniqueFileBytes)} MiB
+            <b data-bytes="${store.combinedUniqueFileBytes}"></b></span>`).join('')}
+        </div>
       </div>
       <div class="terminal">
         <div><span class="term-icon" aria-hidden="true">&gt;_</span> <span>${t.command}</span>
@@ -209,9 +221,11 @@ export function page(t, locale, release, data) {
       <div class="report-links"><a href="copy.html">${t.copies} ${arrow}</a><a href="hardlink.html">${t.linked} ${arrow}</a></div>
     </div>
   </section>
-  <section class="closing">
+  <section class="closing" id="offline">
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
-    <h2>${t.full}</h2><p>${t.fullBody}</p></div>
+    <h2>${t.full}</h2>
+    <p>${t.offline.replace('{cmd}', '<code>n27 demo</code>')}</p>
+    <p class="fine">${t.fullBody}</p></div>
     <div class="buttons"><a class="button" href="${guide}">${t.more} ${arrow}</a>
     <a class="simple" href="${tag}">${t.release} ${arrow}</a></div>
   </section>

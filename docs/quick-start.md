@@ -16,6 +16,17 @@ The demo packs a local dependency in a temporary folder, creates a lockfile and 
 
 演示会在临时目录创建一个本地依赖及锁文件。每组两个应用，离线安装后都必须返回 `42`。先看**按文件 ID 去重**一行。应用之间共用的文件也可能与临时仓库共用，所以两行共享字节数不能相加。只统计演示包，磁盘实际分配空间可能不同。临时卷不支持硬链接时只显示副本组，JSON 里的差值为 `null`。
 
+### Example on Windows NTFS · Windows NTFS 演示结果
+
+| Two apps using `n27-demo-lib` · 两个应用使用同一演示包 | Copies · 独立副本 | Hard links · 硬链接 |
+| --- | ---: | ---: |
+| By file ID · 按文件 ID 去重 | 131,314 B | 65,657 B |
+| Shared between apps · 应用之间共享 | 0 B | 65,657 B |
+| Shared with the store · 与仓库共享 | 0 B | 65,657 B |
+| Extra copies · 额外副本 | 65,657 B | 0 B |
+
+For a larger example with TypeScript, [try a 32 MiB limit on three projects and their store](https://9527si.github.io/n27/#budget). [在包含 TypeScript 的三个项目上试算 32 MiB 的合计上限](https://9527si.github.io/n27/zh-CN/#budget)。
+
 The demo uses its own store and configuration. It removes the temporary directory after the check. For a real registry package, use `npm run demo` in the source checkout or walk through the commands below. That example needs network access for the first install.
 
 演示使用独立仓库和配置，结束后会清理临时目录。想换成真实的公共包，可参考[中文项目首页](i18n/zh-CN.md)，在源码目录执行 `npm run demo`，或按下面的步骤手动尝试。这个例子首次安装需要联网。

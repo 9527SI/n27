@@ -232,6 +232,8 @@ Use `--links-only` with either file-ID limit to skip content comparison. Duplica
 
 ## Limit projects and store together
 
+[Try a 32 MiB limit on the measured example](https://9527si.github.io/n27/#budget). Adjust the slider to see how three projects and a store compare with copies (90.28 MiB) and hard links (22.61 MiB). The page converts your limit to bytes and builds a command to run locally.
+
 From alpha.10, `--max-combined-bytes` checks the total size of the selected project files and the [entire specified pnpm 10 store](#include-a-shared-store). For example, use a dedicated CI store to catch an increase in cached files even when the size of `node_modules` stays the same.
 
 ~~~sh

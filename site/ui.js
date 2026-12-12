@@ -14,27 +14,44 @@ const original = label.textContent;
 let reset;
 const redact = document.querySelector('#redact');
 const scope = document.querySelector('#scope');
+const limitPanel = document.querySelector('#limit');
+const slider = document.querySelector('#limit-mib');
+const limitValue = document.querySelector('#limit-value');
+const verdicts = document.querySelector('.verdicts');
+const totals = verdicts.querySelectorAll('[data-bytes]');
 const examples = [...document.querySelectorAll('.terminal code')].map(code => [code, code.textContent]);
 function clearCopyStatus() {
   clearTimeout(reset);
   label.textContent = original;
 }
-function updateRedaction() {
+function updateCommands() {
   clearCopyStatus();
+  const mib = slider.valueAsNumber;
+  const bytes = mib * 1048576;
+  limitValue.textContent = mib + ' MiB';
+  slider.setAttribute('aria-valuetext', limitValue.textContent);
+  for (const total of totals) {
+    const over = Number(total.dataset.bytes) > bytes;
+    total.dataset.over = String(over);
+    total.textContent = over ? verdicts.dataset.over : verdicts.dataset.pass;
+  }
   for (const [code, example] of examples) {
-    code.textContent = redact.checked ? example : example.replace(' --redact ', ' ');
+    const command = example.replace(/--max-combined-bytes [0-9]+/, '--max-combined-bytes ' + bytes);
+    code.textContent = redact.checked ? command : command.replace(' --redact ', ' ');
   }
   scope.textContent = redact.checked ? scope.dataset.hidden : scope.dataset.visible;
 }
+slider.addEventListener('input', updateCommands);
 redact.disabled = false;
-redact.addEventListener('change', updateRedaction);
+redact.addEventListener('change', updateCommands);
 window.addEventListener('pageshow', () => {
   redact.checked = true;
-  updateRedaction();
+  updateCommands();
 });
 for (const button of choices) {
   button.addEventListener('click', () => {
     clearCopyStatus();
+    limitPanel.hidden = button.dataset.command !== 'budget';
     for (const option of choices) {
       const chosen = button === option;
       option.setAttribute('aria-pressed', String(chosen));
@@ -43,6 +60,15 @@ for (const button of choices) {
     }
   });
 }
+function openExample() {
+  const button = [...choices].find(option => '#' + option.id === location.hash);
+  if (!button) return;
+  button.click();
+  button.closest('.options').scrollIntoView({ block: 'start' });
+}
+updateCommands();
+openExample();
+window.addEventListener('hashchange', openExample);
 copyButton.addEventListener('click', async () => {
   const active = document.querySelector('.terminal code:not([hidden])');
   const command = active.textContent;

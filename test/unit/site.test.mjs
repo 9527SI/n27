@@ -4,6 +4,7 @@ import test from 'node:test';
 import { render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
 import { checkDownloads } from '../../site/downloads.mjs';
+import { checkBudgets } from '../../src/audit/budget.mjs';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
@@ -201,7 +202,16 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 6);
+    assert.equal(suggestions.length, 8);
+    const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
+    assert.equal(options.length, suggestions.length);
+    for (const [, id, value] of options) {
+      assert.equal(id, value);
+      assert(page.includes('id="cmd-' + id + '"'));
+      assert(page.includes('id="hint-' + id + '"'));
+    }
+    assert(page.includes('backups --compare --redact ../web'));
+    assert(page.includes('<code>n27 demo</code>'));
     assert(page.includes('audit --links-only --project-sharing --link-scope --redact'));
     assert(page.includes('audit --links-only --largest-packages 5 --redact'));
     assert(page.includes('data-command="sizes"'));
@@ -211,8 +221,12 @@ test('every suggested command is read-only and initially hides local names', () 
       const parts = command.split(' ');
       assert.equal(parts[0], 'node');
       assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
-      assert(['audit', 'doctor'].includes(parts[2]));
+      assert(['audit', 'doctor', 'backups'].includes(parts[2]));
       assert.equal(parts.filter(v => v === '--redact').length, 1);
+      if (parts[2] === 'backups') {
+        assert.deepEqual(parts.slice(3), ['--compare', '--redact', '../web']);
+        continue;
+      }
       assert.deepEqual(parts.slice(-2), ['../web', '../api']);
       if (parts[2] === 'audit') {
         const parsed = parseAuditArgs(parts.slice(3));
@@ -226,5 +240,25 @@ test('every suggested command is read-only and initially hides local names', () 
     }
     assert(page.includes('audit --top-packages 5 --redact'));
     assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
+  }
+});
+
+test('the combined budget starts between the two measured totals and covers both extremes', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const command = page.match(/<code id="cmd-budget" hidden>([^<]+)<\/code>/)[1];
+    const args = parseAuditArgs(command.split(' ').slice(3));
+    assert(args.linksOnly && args.redact);
+    assert.equal(args.includeStore, '../store');
+    const slider = page.match(/<input id="limit-mib" [^>]*min="(\d+)" max="(\d+)" value="(\d+)"/);
+    const [min, max, initial] = slider.slice(1).map(n => BigInt(n) * 1048576n);
+    assert.equal(initial, args.combinedLimit);
+    assert.deepEqual([...page.matchAll(/data-bytes="(\d+)"/g)].map(m => m[1]),
+      [data.copy, data.hardlink].map(group => group.store.combinedUniqueFileBytes));
+    for (const [combinedLimit, expected] of [[min, [true, true]], [initial, [true, false]], [max, [false, false]]]) {
+      assert.deepEqual([data.copy, data.hardlink].map(group => checkBudgets(group, { combinedLimit }).over), expected);
+    }
+    const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(ids.length, new Set(ids).size);
   }
 });
