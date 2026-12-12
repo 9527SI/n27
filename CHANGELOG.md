@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `runtime --report-size` to compare build and production dependency trees by file ID after an offline installation. Keep the verified runtime intact if measurement fails.
+
 - Preserve partial folder scan results when individual dependency entries cannot be opened. Mark impacted projects for review, exit 2 and keep explicit audits strict.
 
 - Keep dependency scans on the selected device. Stop at repeated directory IDs and mark incomplete measurements for review. Release visited discovery paths as the inventory advances.

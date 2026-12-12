@@ -174,6 +174,8 @@ From alpha.11, add two [offline runtimes](migration.md#prepare-an-offline-runtim
 | Manifest, lockfile and two ignore files | 1,066 | 1,066 |
 | **Total added by file ID** | **18,630** | **3,164** |
 
+In alpha.15+, the benchmark also checks [`runtime --report-size`](migration.md#compare-runtime-and-build-sizes) against the independent audit. The first two rows are enough to calculate the file lengths that the runtime adds to the build alone. Counting the store too requires checking for links to the store that the build does not already have.
+
 Sharing package files reduced the extra cost by **15,466 bytes** in this small example. Generated pnpm metadata differed by four bytes. The compiler stays in the build and in the store in both cases. The totals exclude application files, directories, link entries, filesystem allocation and temporary caches. Generated metadata can vary with paths and platform.
 
 ## Install timing

@@ -37,10 +37,11 @@ async function inventory(directory) {
 // Take all three measurements after the engine finishes updating its store.
 async function stageRuntime(run, build, store, lock) {
   const methods = ['copy', 'hardlink'];
+  const summaries = new Map();
   const folder = method => join(root, method + '-runtime');
   for (const method of methods) {
     const path = folder(method);
-    run('runtime', path, '--import-method', method);
+    summaries.set(method, run('runtime', path, '--import-method', method, '--report-size'));
     const entry = join(path, 'package.json');
     assert.equal(readFileSync(entry, 'utf8'), manifest);
     assert.equal(readFileSync(join(path, 'pnpm-lock.yaml'), 'utf8'), lock);
@@ -54,6 +55,12 @@ async function stageRuntime(run, build, store, lock) {
     const path = folder(method);
     const report = await audit([build, path], { ...options, projectSharing: true, includeStore: store });
     const runtime = report.projects[1].sharing;
+    const output = summaries.get(method);
+    assert(!output.includes(root));
+    assert(output.includes('Runtime: ' + runtime.uniqueFileBytes + ' B'));
+    assert(output.includes('Shared by build and runtime: ' + runtime.sharedBytes + ' B'));
+    assert(output.includes('Runtime only: ' + runtime.onlyHereBytes + ' B'));
+    assert(output.includes('Combined: ' + report.uniqueFileBytes + ' B'));
     const extra = BigInt(report.store.combinedUniqueFileBytes) - BigInt(result.buildAndStoreBytes);
     assert.equal(report.store.uniqueFileBytes, baseline.store.uniqueFileBytes);
     assert.equal(extra, BigInt(runtime.onlyHereBytes) - BigInt(runtime.onlyHereStoreSharedBytes));
@@ -89,6 +96,7 @@ async function measure(name, production) {
     });
     if (result.error) throw result.error;
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout.trim();
   }
   run('lock');
   assert(!existsSync(join(cwd, 'node_modules')));

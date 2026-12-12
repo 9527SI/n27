@@ -116,6 +116,21 @@ The second command is an example for a project that needs TypeScript only at bui
 - To test a smaller runtime, pass [`--no-optional`](#optional-dependencies). To request hard links, keep the destination and store on the same volume and pass [`--import-method hardlink`](#choose-how-dependencies-are-shared). Treat installed files as read-only.
 - If installation fails, keep the incomplete directory and any `.n27-migration.lock` inside it for inspection. Never deploy it. Correct the cause and retry with a **new** destination. N27 does not remove a partial runtime or trim the source tree.
 
+### Compare runtime and build sizes
+
+From alpha.15, run `n27 runtime ../runtime --report-size` with a **new** destination. Once the offline installation completes, N27 compares the two `node_modules` directories in one read-only pass. The report shows byte counts without paths or package names. It uses file metadata and does not walk the store.
+
+| Line | What it counts |
+| --- | --- |
+| Build and Runtime | Unique file lengths within each dependency tree |
+| Shared by build and runtime | IDs present in both trees, once each |
+| Build only and Runtime only | IDs in one tree but absent from the other |
+| Combined | Build + Runtime only, counting shared IDs once |
+
+The breakdown under **Runtime only** distinguishes IDs with all links in the tree, links elsewhere and unknown link scope. A file can be absent from the build and still have a link in the store. The report excludes application code outside the dependency trees and does not predict allocated disk blocks or deployment archive size.
+
+If the source has no installed tree, the report covers just the runtime. If the measurement fails, the completed installation stays in place. Check the source and runtime paths before repeating the measurement with `n27 audit --links-only --project-sharing --link-scope --redact . ../runtime`. There is no need to install again.
+
 ## Production installs
 
 Use a separate directory for the runnable app. Finish the build first. Put the compiled files, the matching `package.json`, `pnpm-lock.yaml` and any required local package sources in the deployment copy. Leave the original `node_modules` in place in the build checkout. Run both commands from the deployment copy with the full CLI.

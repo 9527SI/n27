@@ -4,6 +4,7 @@ import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync,
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runtimeSize } from '../../src/cli/reuse.mjs';
 import { runtimeInputs, runtimeTarget } from '../../src/runtime-inputs.mjs';
 import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { createScratch } from '../../src/scratch.mjs';
@@ -65,6 +66,61 @@ test('runtime copies only the two source inputs into a new private directory', t
   assert.equal(read('pnpm-lock.yaml'), lock);
 });
 
+test('optional size report counts shared and distinct IDs without summing shared bytes twice', async t => {
+  const { root, target, dir } = setup(t);
+  const build = join(root, 'node_modules');
+  const runtime = join(target, 'node_modules');
+  mkdirSync(build);
+  mkdirSync(runtime, { recursive: true });
+  const id = join(build, 'private-common');
+  writeFileSync(id, 'shared');
+  linkSync(id, join(runtime, 'common'));
+  linkSync(id, join(runtime, 'alias'));
+  writeFileSync(join(build, 'dev-only'), '1234567');
+  writeFileSync(join(runtime, 'entry'), '1234');
+  const external = join(dir, 'private-store-file');
+  writeFileSync(external, '12345');
+  linkSync(external, join(runtime, 'from-store'));
+  const output = await runtimeSize(root, target);
+  assert.match(output, /Runtime: 15 B/);
+  assert.match(output, /Build: 13 B/);
+  assert.match(output, /Shared by build and runtime: 6 B/);
+  assert.match(output, /Build only: 7 B/);
+  assert.match(output, /Runtime only: 9 B/);
+  assert.match(output, /all links here: 4 B.*linked outside: 5 B/);
+  assert.match(output, /Combined: 22 B/);
+  assert.doesNotMatch(output, /private|dev-only|from-store|n27-offline-runtime/);
+  await assert.rejects(runtimeSize(root, root), /directories changed/);
+  assert.equal(readFileSync(id, 'utf8'), 'shared');
+});
+
+test('size reporting works without a build tree and defaults to no extra measurement', t => {
+  const { root, dir, target, run } = setup(t);
+  const output = run(0, ['--report-size', '--no-optional', target]);
+  assert.match(output, /Runtime: [1-9]\d* B/);
+  assert.match(output, /No build node_modules/);
+  assert.doesNotMatch(output, /Build only:|Shared by build|Combined:|unavailable/);
+  assert(!existsSync(join(root, 'node_modules')));
+  assert(!existsSync(join(target, marker)));
+  const normal = run(0, [join(dir, 'normal')]);
+  assert.doesNotMatch(normal, /N27 runtime|Runtime size|No build node_modules/);
+});
+
+test('a redirected build tree prevents reporting and leaves the completed runtime untouched', t => {
+  const { dir, root, target, run } = setup(t);
+  const other = join(dir, 'private-data');
+  mkdirSync(other);
+  writeFileSync(join(other, 'keep'), 'sensitive-value');
+  symlinkSync(other, join(root, 'node_modules'), kind);
+  const output = run(0, [target, '--report-size']);
+  assert.match(output, /Runtime size unavailable/);
+  assert.match(output, /installed offline/);
+  assert.doesNotMatch(output, /N27 runtime ·|Combined:/);
+  assert(!existsSync(join(target, marker)));
+  assert.equal(readFileSync(join(target, 'pnpm-lock.yaml'), 'utf8'), lock);
+  assert.equal(readFileSync(join(other, 'keep'), 'utf8'), 'sensitive-value');
+});
+
 test('existing names, redirected parents, reserved paths and store overlap are refused', t => {
   const { dir, root, store, target, run } = setup(t);
   const empty = join(dir, 'empty');
@@ -84,7 +140,8 @@ test('existing names, redirected parents, reserved paths and store overlap are r
     }
   }
   for (const args of [[], [target, 'extra'], [target, '--prod'], [target, '--no-optional', '--no-optional'],
-    ['--import-method', 'unknown', target], [target, '--migrate']]) run(1, args);
+    ['--import-method', 'unknown', target], [target, '--migrate'], [target, '--report-size', '--report-size'],
+    ['--report-size'], [target, '--report-size=on']]) run(1, args);
   assert.deepEqual(readdirSync(empty), []);
   assert(!existsSync(target));
   const plan = runtimeTarget(root, target);

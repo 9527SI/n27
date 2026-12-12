@@ -67,6 +67,10 @@ test('all CLI topics have examples and translated explanations in every advertis
     for (const command of commands) {
       const text = helpText('1.0.0', locale, command);
       assert(text.includes(topics[locale][command]));
+      if (command === 'runtime') {
+        assert.match(topics[locale][command], /--report-size/);
+        assert(examples[command].some(line => line.includes('--report-size')));
+      }
       if (command === 'install' || command === 'add') {
         assert.match(topics[locale][command], /--report-reuse/);
         assert(examples[command].some(line => line.includes('--report-reuse')));

@@ -180,6 +180,8 @@ n27 runtime ../runtime
 n27 audit --links-only --package typescript --expect-folder absent ../runtime
 ~~~
 
+**运行目录增加了多少依赖？** 从 alpha.15 起，可给第一条命令加上 [`--report-size`](../migration.md#compare-runtime-and-build-sizes)。安装后直接查看构建目录和运行目录共享多少字节、各自独有多少字节。合计时每个共享文件只算一次。
+
 第一条命令在项目外新建目录，仅从源码目录复制 `package.json` 和 `pnpm-lock.yaml`，离线安装运行依赖。第二条检查运行目录是否还装着 TypeScript，包括间接依赖。请自行放入构建产物和必要资源，再启动应用测试。已有目录不会被覆盖。安装失败时保留现场，换一个新目录重试。[实测新增空间](../zh-CN/performance.md#已有构建项目再加一个运行目录) · [使用条件与恢复说明](../migration.md#prepare-an-offline-runtime)
 
 **手里只有一份 `package.json`？** 从 alpha.10 起，在没有锁文件和 `node_modules` 的独立项目中执行 `n27 lock`，可以先解析所有版本。审阅锁文件后，按下方命令直接安装运行依赖。解析时可能写入元数据缓存。已有 npm 锁文件的项目请先[检查迁移条件](#试用已有-npm-项目)。

@@ -179,6 +179,8 @@ n27 audit --links-only --package typescript --expect-folder absent ../runtime
 
 N27 creates a new folder, copies just the manifest and lockfile from your project, then installs production dependencies offline. Your build keeps its tools. The second command checks for an unexpected compiler anywhere in the new tree. Add your compiled files and test the app there. [Measure the extra bytes](docs/performance.md#add-a-runtime-to-a-warm-build) · [Requirements and recovery](docs/migration.md#prepare-an-offline-runtime)
 
+**How much does the runtime add?** In alpha.15+, add [`--report-size`](docs/migration.md#compare-runtime-and-build-sizes) to the first command. The report shows how many dependency bytes the two trees share and counts each shared file once in the combined size.
+
 **Starting with just a manifest?** In a fresh standalone project without a lockfile or `node_modules`, use `n27 lock` (alpha.10+) to resolve all versions. Review the lockfile, then install only the runtime dependencies with `n27 install --prod`. [See which downloads this can avoid](docs/migration.md#create-the-first-lockfile).
 
 If your deployed app runs compiled JavaScript, it may no longer need the TypeScript compiler. In a separate deployment directory, put the built files, matching `package.json`, `pnpm-lock.yaml` and any required local dependencies. Use the full CLI from alpha.6 or newer.

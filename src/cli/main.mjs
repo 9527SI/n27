@@ -42,7 +42,7 @@ export async function main(argv = process.argv.slice(2)) {
     return runDemo(input);
   }
   if (command === 'runtime') {
-    runRuntime(process.cwd(), input);
+    await runRuntime(process.cwd(), input);
     console.log('Runtime dependencies installed offline. Add your built application files and test before deployment.');
     return;
   }

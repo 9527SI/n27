@@ -191,7 +191,15 @@ try {
   await writeFile(join(c, 'pnpm-lock.yaml'), lock);
   const requests = source.requests();
   const stage = join(scratch, 'app-runtime');
-  await run(a, [cli, 'runtime', stage, '--import-method', 'hardlink']);
+  const sizes = await run(a, [cli, 'runtime', stage, '--import-method', 'hardlink', '--report-size']);
+  const pair = JSON.parse(await run(a, [
+    cli, 'audit', '--links-only', '--project-sharing', '--json', '--redact', a, stage,
+  ]));
+  assert(BigInt(pair.sharedAcrossProjects.bytes) > 0n);
+  assert(sizes.includes('Shared by build and runtime: ' + pair.sharedAcrossProjects.bytes + ' B'));
+  assert(sizes.includes('Runtime only: ' + pair.projects[1].sharing.onlyHereBytes + ' B'));
+  assert(sizes.includes('Combined: ' + pair.uniqueFileBytes + ' B'));
+  assert(!sizes.includes(stage) && !sizes.includes(scratch));
   const staged = await readModules(stage);
   assert.deepEqual([staged.nested, staged.root, staged.odd], ['6.0.0', '7.0.0', true]);
   assert.equal(await run(stage, ['-p', "require('@fixture/num/package.json').version"]), '6.0.0');

@@ -8,19 +8,21 @@ import { withProjectLock } from '../operation-lock.mjs';
 import { localDirectory, sameContents, sameEntry } from '../project.mjs';
 import { runtimeInputs, runtimeTarget } from '../runtime-inputs.mjs';
 import { createScratch } from '../scratch.mjs';
+import { runtimeSize } from './reuse.mjs';
 import { splitImportMethod } from './import-method.mjs';
 
-export const runtimeUsage = 'n27 runtime <new-directory> [--no-optional] [--import-method MODE]';
+export const runtimeUsage = 'n27 runtime <new-directory> [--no-optional] [--import-method MODE] [--report-size]';
 
 function parse(input) {
   const { args, method } = splitImportMethod(input);
   const omitOptional = args.includes('--no-optional');
-  const paths = args.filter(arg => arg !== '--no-optional');
+  const reportSize = args.includes('--report-size');
+  const paths = args.filter(arg => arg !== '--no-optional' && arg !== '--report-size');
   if (paths.length !== 1 || !paths[0].trim() || paths[0].startsWith('-') ||
-      /[\x00-\x1f\x7f]/.test(paths[0]) || args.length !== 1 + Number(omitOptional)) {
+      /[\x00-\x1f\x7f]/.test(paths[0]) || args.length !== 1 + Number(omitOptional) + Number(reportSize)) {
     throw new Error('Usage: ' + runtimeUsage);
   }
-  return { destination: paths[0], omitOptional, method };
+  return { destination: paths[0], omitOptional, method, reportSize };
 }
 
 function install(target, store, env, method, selection) {
@@ -47,8 +49,9 @@ function failureReason(error) {
   return 'Check the lockfile, offline store and permissions.';
 }
 
-export function runRuntime(root, input) {
-  try { prepareRuntime(root, input); }
+export async function runRuntime(root, input) {
+  let report;
+  try { report = prepareRuntime(root, input); }
   catch (error) {
     // Preflight filesystem errors often include absolute source paths.
     if (error.syscall || error.path) {
@@ -56,10 +59,22 @@ export function runRuntime(root, input) {
     }
     throw error;
   }
+  // The optional measurement starts only after the lock and the temporary
+  // home have been released. A reporting problem never retries the install.
+  if (report) {
+    try {
+      report.verify();
+      const summary = await runtimeSize(root, report.path);
+      report.verify();
+      console.log(summary);
+    } catch {
+      console.error('Runtime size unavailable. Installation succeeded. Check access and run n27 audit --links-only --project-sharing --redact on the two directories.');
+    }
+  }
 }
 
 function prepareRuntime(root, input) {
-  const { destination, method, omitOptional } = parse(input);
+  const { destination, method, omitOptional, reportSize } = parse(input);
   const target = runtimeTarget(root, destination, { configuredStore: !process.env.N27_STORE_DIR });
   const source = runtimeInputs(root);
   source.verify();
@@ -116,5 +131,6 @@ function prepareRuntime(root, input) {
           ' Keep the partial directory and its operation marker. Retry with a new destination.');
       }
     });
+    if (reportSize) return { path: target.path, verify };
   } finally { scratch.cleanup(); }
 }

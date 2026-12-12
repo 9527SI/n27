@@ -318,7 +318,12 @@ try {
   // Use the compiled output in a fresh runtime directory. The compiler is
   // needed by the build checkout only and the shared store remains intact.
   const runtime = join(work, 'runtime');
-  run(original, [cli, 'runtime', runtime, '--import-method', 'hardlink']);
+  const runtimeReport = run(original, [cli, 'runtime', runtime, '--import-method', 'hardlink', '--report-size']);
+  const buildOnly = BigInt(runtimeReport.match(/Build only: (\d+) B/)[1]);
+  assert(buildOnly >= BigInt(fromNpm.logicalBytes));
+  const runtimeBytes = BigInt(runtimeReport.match(/Runtime: (\d+) B/)[1]);
+  assert(runtimeBytes < BigInt(fromNpm.logicalBytes));
+  console.log('Build-only file bytes: ' + buildOnly + '. Runtime dependency file bytes: ' + runtimeBytes + '.');
   for (const file of ['package-lock.json', '.npmrc', 'index.ts', 'build', 'node_modules/typescript']) {
     assert(!existsSync(join(runtime, file)));
   }
