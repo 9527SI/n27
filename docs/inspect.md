@@ -31,13 +31,14 @@ node n27-inspect-0.1.0-alpha.10.mjs backups --compare --redact ../web
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
 - For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
+- From alpha.11, [require or exclude a matching directory in each project](audit.md#check-each-project-for-a-package-folder) with `--package NAME --expect-folder present` or `--expect-folder absent`.
 - From alpha.10, [compare the current installation with migration backups](migration.md#how-much-space-do-both-installations-use) and [set a combined limit for projects and the store](audit.md#limit-projects-and-store-together).
 - From alpha.9, [compare project sharing](audit.md#compare-sharing-across-projects) or [find large packages](audit.md#find-the-largest-packages) without hashing. Keep package names visible locally to identify them or add `--redact` before sharing.
 - From alpha.8, add [`--link-scope`](audit.md#check-for-links-outside-a-scan) to learn whether files have other hard links. It works with a single project and needs no store path.
 - Use [`--include-store PATH`](audit.md#include-a-shared-store) only when you want a specific pnpm 10 store measured. Replace `../store` with its actual location. The full CLI's `n27 store path` command can show the current engine selection. A store can include packages used by other projects.
 - To create an [offline report](audit.md#offline-html-report), select `--html` and save stdout as UTF-8 to a new file. Names and paths are omitted. Counts, sizes and budgets remain visible.
 - Keep installation tools and editors idle during measurement. Inspect reads project metadata, and a full audit reads selected file contents. Choose only directories you trust. See [scope and privacy](audit.md#scope-and-privacy).
-- A budget overrun returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
+- A budget overrun or folder mismatch returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
 
 ## Reproduce the build
 

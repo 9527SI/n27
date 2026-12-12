@@ -1,5 +1,5 @@
 import { selectLocale } from '../locale.mjs';
-import { checkBudgets } from './budget.mjs';
+import { checkBudgets, checkFolders } from './budget.mjs';
 import { style } from './html-style.mjs';
 import { text } from './html-text.mjs';
 
@@ -128,7 +128,14 @@ function budgetStatus(t, label, limit, over) {
   <span>${label}  ${bytes(limit)}</span></div>`;
 }
 
-export function auditHtml(report, { language, limit, uniqueLimit, combinedLimit } = {}) {
+function folderStatus(t, report, rule) {
+  const result = checkFolders(report, rule);
+  if (!result) return '';
+  return `<div class="status${result.count ? ' over' : ''}"><strong>${rule === 'present' ? t.folderPresent : t.folderAbsent}</strong>
+  <span>${t.mismatches}  ${result.count}${result.count ? ' (' + result.examples + ')' : ''}</span></div>`;
+}
+
+export function auditHtml(report, { language, limit, uniqueLimit, combinedLimit, expectFolder } = {}) {
   const code = selectLocale(language, Object.keys(text));
   const t = text[code];
   const logical = integer(report.logicalBytes);
@@ -185,6 +192,7 @@ export function auditHtml(report, { language, limit, uniqueLimit, combinedLimit 
     stat(`<i class="dot ${key}"></i>${name}`, `${bytes(n)}<small>${percentage(n, logical)}</small>`)).join('')}</dl>
   ${logical ? '' : `<p>${t.empty}</p>`}${quick ? `<p>${t.skipped}</p>` : ''}
 </section>
+${folderStatus(t, report, expectFolder)}
 ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 ${budgetStatus(t, t.combinedLimit, combinedLimit, budgets.combined)}

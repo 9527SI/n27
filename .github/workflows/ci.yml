@@ -62,6 +62,7 @@ jobs:
         uses: ./
         with:
           package: pnpm
+          expect-folder: present
           links-only: 'true'
           max-unique-file-bytes: '16777216'
       - name: Verify the public action pinned in the README
@@ -150,6 +151,7 @@ jobs:
           ACTION_DUPLICATES: ${{ steps.disk.outputs.duplicate-bytes }}
           ACTION_UNIQUE: ${{ steps.disk.outputs.unique-file-bytes }}
           ACTION_BUDGET: ${{ steps.disk.outputs.over-budget }}
+          ENGINE_MISMATCHES: ${{ steps.engine.outputs.folder-mismatches }}
           ENGINE_MATCHES: ${{ steps.engine.outputs.matched-folders }}
           ENGINE_UNIQUE: ${{ steps.engine.outputs.unique-file-bytes }}
           ENGINE_DUPLICATES: ${{ steps.engine.outputs.duplicate-bytes }}
@@ -181,8 +183,8 @@ jobs:
           throw new Error('Store and project measurements disagree');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
-          '--redact', '--package', 'pnpm', '--links-only', '--max-unique-file-bytes', '16777216']));
-          if (engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
+          '--redact', '--package', 'pnpm', '--links-only', '--expect-folder', 'present', '--max-unique-file-bytes', '16777216']));
+          if (process.env.ENGINE_MISMATCHES !== '0' || engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
           String(engine.matchedFolders) !== process.env.PUBLIC_ENGINE_MATCHES ||
           engine.uniqueFileBytes !== process.env.PUBLIC_ENGINE_UNIQUE || process.env.PUBLIC_ENGINE_DUPLICATES ||
           engine.uniqueFileBytes !== process.env.ENGINE_UNIQUE || engine.sameVolumeDuplicateBytes !== null ||

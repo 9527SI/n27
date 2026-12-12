@@ -9,7 +9,7 @@ import { audit } from '../../src/audit/index.mjs';
 import { screenLargeFiles } from '../../src/audit/candidates.mjs';
 import { digest, digestPrefix } from '../../src/audit/digest.mjs';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
-import { checkBudgets } from '../../src/audit/budget.mjs';
+import { checkBudgets, checkFolders } from '../../src/audit/budget.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -23,6 +23,70 @@ async function setup(t) {
   for (const d of [a, b]) await mkdir(d, { recursive: true });
   return { dir, roots, a, b };
 }
+
+test('a folder expectation checks each physical project even for empty packages and repeated roots', async t => {
+  const { roots, a, b } = await setup(t);
+  const pkg = '@private/tool';
+  const run = (rule, ...options) => cliAudit('--package', pkg, '--expect-folder', rule, '--links-only',
+    '--redact', ...options, ...roots, roots[0]);
+  const empty = run('absent', '--json');
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(JSON.parse(empty.stdout).matchedFolders, 0);
+  const required = run('present', '--json');
+  assert.equal(required.status, 2);
+  assert.equal(required.stdout, empty.stdout);
+  assert.match(required.stderr, /2 of 2/);
+  await mkdir(join(a, pkg), { recursive: true });
+  await mkdir(join(a, 'sub/node_modules', pkg), { recursive: true });
+  await mkdir(join(b, '@private'));
+  await symlink(join(a, pkg), join(b, pkg), process.platform === 'win32' ? 'junction' : 'dir');
+  const partial = run('present', '--json', '--max-unique-file-bytes', '0');
+  const json = JSON.parse(partial.stdout);
+  assert.equal(json.matchedFolders, 2);
+  assert.deepEqual(json.projects.map(p => p.matchedFolders), [2, 0]);
+  assert.equal(json.uniqueFileBytes, '0');
+  assert.equal(partial.status, 2);
+  assert.match(partial.stderr, /1 of 2.*project-2/);
+  assert.doesNotMatch(partial.stderr + partial.stdout, /private|n27-scan/);
+  const forbidden = run('absent', '--html');
+  assert.equal(forbidden.status, 2);
+  assert.match(forbidden.stderr, /1 of 2.*project-1/);
+  assert.match(forbidden.stdout, /class="status over"/);
+  assert.doesNotMatch(forbidden.stdout + forbidden.stderr, /private|n27-scan/);
+  await mkdir(join(b, '.pnpm/other/node_modules', pkg), { recursive: true });
+  const pass = run('present', '--html');
+  assert.equal(pass.status, 0, pass.stderr);
+  assert.doesNotMatch(pass.stdout, /class="status over"/);
+  assert.match(pass.stdout, /class="status"/);
+  await writeFile(join(a, pkg, 'index.cjs'), 'hello');
+  const both = run('absent', '--max-unique-file-bytes', '0');
+  assert.equal(both.status, 2);
+  assert.match(both.stderr, /5 > 0/);
+  assert.match(both.stderr, /2 of 2/);
+});
+
+test('folder checks count every failure but bound the list of numbered examples', () => {
+  const projects = Array.from({ length: 24 }, (_, i) => ({ matchedFolders: i % 2 }));
+  const report = { projects, matchedFolders: 12 };
+  const failures = checkFolders(report, 'present');
+  assert.equal(failures.count, 12);
+  assert.match(failures.examples, /^project-1, project-3, .*project-19 …$/);
+  assert.doesNotMatch(failures.examples, /project-21/);
+  assert.throws(() => checkFolders({ ...report, projects: [] }, 'absent'), /requires a project/);
+  projects[23].matchedFolders = null;
+  assert.throws(() => checkFolders(report, 'absent'), /Missing folder/);
+});
+
+test('folder checks reject missing filters, unknown rules and duplicate flags before scanning', () => {
+  const flag = '--expect-folder';
+  for (const args of [[flag, 'present'], ['--package', 'pkg', flag], ['--package', 'pkg', flag, 'Present'],
+    ['--package', 'pkg', flag, 'any'], [flag, 'present', '--package', 'pkg', flag, 'absent']]) {
+    assert.throws(() => parseAuditArgs(args), /--expect-folder/);
+  }
+  const args = parseAuditArgs([flag, 'present', '--package', 'pkg', '--', flag]);
+  assert.equal(args.expectFolder, 'present');
+  assert.deepEqual(args.paths, [flag]);
+});
 
 test('ranks duplicate groups by extra bytes and excludes already shared links', async t => {
   const { roots, a, b } = await setup(t);

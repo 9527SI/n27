@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check each project for required or forbidden physical package directories with `audit --package NAME --expect-folder present|absent`. Report failing projects separately from byte limits in the CLI, Inspect, HTML and GitHub Actions.
 - Show direct references in recognized link-only pnpm projects. Mark the targets unverified without opening them, even when inspecting child projects or tracing one package.
 
 ## 0.1.0-alpha.10

@@ -103,6 +103,22 @@ The JSON result includes `matchedFolders` for each project and for the full scan
 
 This measures directories, without reading manifests for identity. Three folders can hold three versions, three copies of one version or three views sharing hard-linked files. Aliases can appear under a different physical name. Use [refs](references.md) for installed pnpm version and dependency information.
 
+## Check each project for a package folder
+
+From alpha.11, use `--expect-folder` with `--package` to test each distinct project separately.
+
+~~~sh
+node bin/n27.mjs audit --links-only --package typescript --expect-folder present --redact ../web ../api
+node bin/n27.mjs audit --links-only --package typescript --expect-folder absent --json --redact ../runtime
+~~~
+
+- **`present`** requires at least one matching physical directory in each selected project. Two matches in `web` cannot make up for a missing one in `api`.
+- **`absent`** requires zero matching directories in every project. Even an empty directory fails this check. A [zero-byte limit](#limit-total-file-size) allows empty folders.
+
+The command checks directory names. It skips symbolic links and junctions. It cannot establish whether Node can import a package, whether aliases exist or whether a specific version works. Verify the exact case of the name in a known development install before checking a deployment.
+
+A mismatch returns 2. The diagnostic includes the count and up to ten numbered projects. JSON keeps the original scan, including each project's `matchedFolders`. Folder rules are independent of byte limits, so one run can report both failures.
+
 ## Compare sharing across projects
 
 Use alpha.9 or newer to check which projects already share files. Give N27 two or more projects, or use [`--children`](#compare-a-folder-of-projects). Narrow the comparison to a single package when checking a migration.
@@ -220,7 +236,7 @@ Suppose the built application runs without TypeScript. Even one 22 MiB copy of t
 node bin/n27.mjs audit --package typescript --links-only --max-unique-file-bytes 0 --redact --json ../runtime
 ~~~
 
-The limit can also cover the entire dependency tree. Drop `--package typescript` and choose a limit based on a known deployment. Filters use exact directory names. A misspelled name or a package installed under an alias may yield zero matches. Check `matchedFolders` when a package must exist. A missing `node_modules` directory is a scan error.
+The limit can also cover the entire dependency tree. Drop `--package typescript` and choose a limit based on a known deployment. Filters use exact directory names. A misspelled name or a package installed under an alias may yield zero matches. Check `matchedFolders` or [require a matching folder](#check-each-project-for-a-package-folder) when a package must exist. A missing `node_modules` directory is a scan error.
 
 Combine the two project limits when comparing several projects. The next command allows 250 MiB by file ID and 25 MiB of separate duplicate content.
 
@@ -257,9 +273,9 @@ This example allows 100 MiB of duplicate bytes. Choose a threshold based on comp
 
 | Exit code | Meaning |
 | ---: | --- |
-| 0 | The scan succeeded and stayed within the budget, or no budget was set. |
+| 0 | The scan succeeded and all requested checks passed. |
 | 1 | Invalid arguments or an incomplete scan. |
-| 2 | The scan succeeded and at least one of `sameVolumeDuplicateBytes`, `uniqueFileBytes` or `store.combinedUniqueFileBytes` exceeded its configured limit. |
+| 2 | The scan succeeded and a folder check failed or a byte limit was exceeded. |
 
 When a limit is exceeded, stdout still contains the entire report. Each budget warning goes to stderr. A duplicate limit of zero permits existing hard links. The file-ID limit still counts one copy.
 

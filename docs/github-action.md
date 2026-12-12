@@ -80,7 +80,7 @@ If you compile TypeScript during the build, your final deployment may need only 
     max-unique-file-bytes: '0'
 ~~~
 
-Use `package` to select one exact physical name, including a scope such as `@types/node`. N27 inspects nested installations and pnpm virtual stores, skipping links. A missing `node_modules` directory is an error. A missing package gives zero matched folders and zero bytes. Check `matched-folders` if you require a package to exist. A different alias or a misspelling may also yield zero matches.
+Use `package` to select one exact physical name, including a scope such as `@types/node`. N27 inspects nested installations and pnpm virtual stores, skipping links. A missing `node_modules` directory is an error. A missing package gives zero matched folders and zero bytes. For the pinned version, check `matched-folders` for a single project. A different alias or a misspelling may also yield zero matches.
 
 You can combine these limits in a full scan. With `links-only: 'true'` the summary marks duplicate bytes as unmeasured and the corresponding output is empty. Combining this option with a duplicate limit fails before scanning.
 
@@ -91,6 +91,12 @@ You can combine these limits in a full scan. With `links-only: 'true'` the summa
 | `max-duplicate-bytes` | Limit extra copies with equal content on the same volume, after counting each file ID once. |
 
 A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-combined-bytes` includes the store. The other two limits apply to the selected project files.
+
+## Check each project
+
+The source version from alpha.11 accepts `expect-folder` with `package`. Use `present` to require a matching physical directory in each project. Use `absent` to catch even an empty directory in a deployment. The [CLI guide](audit.md#check-each-project-for-a-package-folder) covers links, aliases and exact names. This check is independent of byte limits.
+
+On a mismatch the step fails after writing the outputs and summary. `folder-mismatches` counts affected projects and the summary lists up to ten numbered examples. `over-budget` still describes only byte limits.
 
 ## Choose a limit
 
@@ -106,6 +112,7 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | --- | --- |
 | `projects` | Distinct scanned projects |
 | `files` | Regular file paths |
+| `folder-mismatches` | In the source version from alpha.11, the number of projects failing `expect-folder`. Empty with no folder rule. |
 | `matched-folders` | Number of matched physical folders, empty without a `package` filter |
 | `logical-bytes` | File lengths counted once per path |
 | `unique-file-bytes` | File lengths counted once per device and file ID |
@@ -119,7 +126,7 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `store-unique-file-bytes` | Store size by file ID, with `include-store` |
 | `store-shared-bytes` | Bytes also observed in the project files, with `include-store` |
 | `combined-unique-file-bytes` | Project and store file lengths minus shared bytes, with `include-store` |
-| `over-budget` | `true` on an overrun, otherwise `false` |
+| `over-budget` | `true` when a byte limit is exceeded, otherwise `false` |
 
 ## Scope and privacy
 

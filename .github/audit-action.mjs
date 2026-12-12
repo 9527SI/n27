@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep, win32 } from 'node:path';
 import { audit } from '../src/audit/index.mjs';
-import { checkBudgets, parseBudget } from '../src/audit/budget.mjs';
+import { checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../src/audit/budget.mjs';
 import { physicalPath } from '../src/project.mjs';
 import { isPackageName } from '../src/package-name.mjs';
 
@@ -100,6 +100,9 @@ async function run(env) {
     error = 'Choose an exact package name without paths, globs or version ranges.';
     const packageName = env.INPUT_PACKAGE?.trim() || undefined;
     if (packageName && !isPackageName(packageName)) throw new Error();
+    error = 'Set expect-folder to present or absent and provide package.';
+    const expectFolder = env['INPUT_EXPECT-FOLDER']?.trim() || undefined;
+    validateFolderRule(expectFolder, packageName);
     error = 'Choose existing project folders within the checkout, one per line. Use forward slashes and avoid links.';
     const projects = directories(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
     error = 'Choose one physical pnpm 10 store directory inside the checkout for include-store.';
@@ -109,6 +112,7 @@ async function run(env) {
       redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, package: packageName,
     });
     const budgets = checkBudgets(result, { limit, uniqueLimit, combinedLimit });
+    const folders = checkFolders(result, expectFolder);
     const metrics = {
       projects: result.projects.length,
       files: result.projects.reduce((sum, p) => sum + p.files, 0),
@@ -131,10 +135,12 @@ async function run(env) {
         'store-shared-bytes': result.store.sharedBytes,
         'combined-unique-file-bytes': result.store.combinedUniqueFileBytes,
       }),
+      ...(folders && { 'folder-mismatches': folders.count }),
       'over-budget': budgets.over,
     };
     const limited = limit !== undefined || uniqueLimit !== undefined || combinedLimit !== undefined;
-    const status = !limited ? 'Report only' : budgets.over ? 'Exceeded' : 'Within budget';
+    const status = limited ? (budgets.over ? 'Exceeded' : 'Within budget') : (folders ? 'Folder check' : 'Report only');
+    const rule = expectFolder === 'present' ? 'at least one matching folder per project' : 'no matching folders in any project';
     const showLimit = (n, exceeded) => n === undefined ? '—' : String(n) + (exceeded ? ' (exceeded)' : '');
     error = 'N27 could not write the workflow outputs or job summary.';
     append(env.GITHUB_OUTPUT, Object.entries(metrics).map(([key, val]) => key + '=' + val).join('\n'), env.GITHUB_WORKSPACE);
@@ -142,6 +148,10 @@ async function run(env) {
       '## N27 dependency disk audit', '',
       'Projects measured · ' + metrics.projects + ' &nbsp; File paths · ' + metrics.files + ' &nbsp; **' + status + '**', '',
       ...(packageName ? ['Matching physical package folders · **' + result.matchedFolders + '**', ''] : []),
+      ...(folders ? [
+        'Expected ' + rule + '. Projects failing the check · **' + folders.count +
+          '**' + (folders.count ? ' (' + folders.examples + ')' : ''), '',
+      ] : []),
       '| Measurement | Bytes | Limit (bytes) |', '| --- | ---: | ---: |',
       '| All file paths | ' + result.logicalBytes + ' | — |',
       '| Unique file IDs | ' + result.uniqueFileBytes + ' | ' + showLimit(uniqueLimit, budgets.unique) + ' |',
@@ -157,7 +167,11 @@ async function run(env) {
     if (budgets.duplicate) console.error('::error::N27 duplicate bytes exceeded the limit of ' + limit + ' bytes.');
     if (budgets.unique) console.error('::error::N27 unique file bytes exceeded the limit of ' + uniqueLimit + ' bytes.');
     if (budgets.combined) console.error('::error::N27 combined project and store bytes exceeded the limit of ' + combinedLimit + ' bytes.');
-    if (budgets.over) process.exitCode = 2;
+    if (folders?.count) {
+      console.error('::error::N27 expected ' + rule + '. Failed in ' +
+        folders.count + ' of ' + metrics.projects + ' projects (' + folders.examples + ').');
+    }
+    if (budgets.over || folders?.count) process.exitCode = 2;
   } catch {
     console.error('::error::' + error);
     process.exitCode = 1;

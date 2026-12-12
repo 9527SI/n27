@@ -31,7 +31,7 @@ function setup(t) {
         ...process.env, GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace,
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
-        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
+        INPUT_PACKAGE: '', 'INPUT_EXPECT-FOLDER': '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', 'INPUT_MAX-COMBINED-BYTES': '', ...custom,
       },
     });
@@ -86,6 +86,34 @@ test('GitHub Action emits only counts, reports budgets and leaves dependencies i
   assert.match(over.stderr, /::error::/);
   assert.match(over.out, /over-budget=true/);
   assert.equal(readFileSync(join(workspace, 'private web', 'node_modules', 'private.js'), 'utf8'), 'sample');
+});
+
+test('folder checks detect partial installs and keep budget and folder outcomes separate', t => {
+  const { run, workspace } = setup(t);
+  const check = { INPUT_PACKAGE: '@private/tool', 'INPUT_EXPECT-FOLDER': 'present', 'INPUT_LINKS-ONLY': 'true' };
+  const path = join(workspace, 'private web/node_modules/@private/tool');
+  mkdirSync(path, { recursive: true });
+  const partial = run(check);
+  assert.equal(partial.code, 2);
+  assert.match(partial.out, /folder-mismatches=1/);
+  assert.match(partial.out, /over-budget=false/);
+  assert.match(partial.stderr, /project-2/);
+  assert.match(partial.markdown, /project-2/);
+  assert.equal(run({ ...check, 'INPUT_EXPECT-FOLDER': 'absent' }).code, 2);
+  const missing = run({ ...check, INPUT_PACKAGE: 'missing', 'INPUT_EXPECT-FOLDER': 'absent' });
+  assert.equal(missing.code, 0);
+  assert.match(missing.out, /folder-mismatches=0/);
+  writeFileSync(join(path, 'index.js'), 'example');
+  const both = run({ ...check, 'INPUT_MAX-UNIQUE-FILE-BYTES': '0' });
+  assert.equal(both.code, 2);
+  assert.match(both.out, /folder-mismatches=1/);
+  assert.match(both.out, /over-budget=true/);
+  for (const options of [{ INPUT_PACKAGE: '' }, { 'INPUT_EXPECT-FOLDER': 'present\nprivate' }]) {
+    const invalid = run({ ...check, ...options });
+    assert.equal(invalid.code, 1);
+    assert.equal(invalid.out + invalid.markdown, '');
+    assert.match(invalid.stderr, /expect-folder/);
+  }
 });
 
 test('a filtered action measures a single installed package without reading contents or exposing its name', t => {

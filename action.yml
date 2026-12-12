@@ -13,6 +13,10 @@ inputs:
     description: Optional exact physical package name including any scope. The report omits the name.
     required: false
     default: ''
+  expect-folder:
+    description: Require a physical matching folder in every project (present) or none in any project (absent). Requires package.
+    required: false
+    default: ''
   links-only:
     description: Skip content hashing. Use true for file-ID totals without a duplicate budget.
     required: false
@@ -48,6 +52,8 @@ outputs:
     description: Number of regular file paths in the scan.
   matched-folders:
     description: Number of physical package folders when filtering by package. Empty for unfiltered scans.
+  folder-mismatches:
+    description: Number of projects failing expect-folder. Empty when no folder rule is requested.
   logical-bytes:
     description: Total file lengths across all paths.
   unique-file-bytes:

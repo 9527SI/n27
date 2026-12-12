@@ -19,3 +19,27 @@ export function checkBudgets(report, { limit, uniqueLimit, combinedLimit } = {})
   const combined = combinedLimit !== undefined && BigInt(report.store.combinedUniqueFileBytes) > combinedLimit;
   return { duplicate, unique, combined, over: duplicate || unique || combined };
 }
+
+export function validateFolderRule(rule, filtered) {
+  if (rule !== undefined && (!filtered || !['present', 'absent'].includes(rule))) {
+    throw new Error('Use --expect-folder present or absent with --package NAME.');
+  }
+}
+
+// Totals cannot distinguish two matches in one project from one in each.
+// Use input order for numbered examples, even when HTML sorts rows by size.
+export function checkFolders(report, rule) {
+  if (rule === undefined) return;
+  validateFolderRule(rule, report.matchedFolders !== undefined);
+  if (!report.projects.length) throw new Error('The folder check requires a project.');
+  let count = 0;
+  const examples = [];
+  for (const [i, { matchedFolders }] of report.projects.entries()) {
+    if (!Number.isSafeInteger(matchedFolders) || matchedFolders < 0) throw new Error('Missing folder measurement.');
+    if ((matchedFolders > 0) !== (rule === 'present')) {
+      count++;
+      if (count <= 10) examples.push('project-' + (i + 1));
+    }
+  }
+  return { count, examples: examples.join(', ') + (count > examples.length ? ' …' : '') };
+}

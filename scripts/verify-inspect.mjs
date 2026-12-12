@@ -45,6 +45,14 @@ export function verifyInspect(parent, file, version) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 11) {
+    const check = ['audit', '--links-only', '--package', 'private-lib', '--expect-folder'];
+    const pass = run([...check, 'present', '--json', '--redact']);
+    assert.equal(JSON.parse(pass).matchedFolders, 1);
+    assert.equal(run([...check, 'absent', '--json', '--redact'], 2), pass);
+    assert.match(run([...check, 'absent', '--html'], 2), /Projects failing the check/);
+    run(['audit', '--expect-folder', 'present'], 1);
+  }
   if (revision >= 6) {
     const packages = JSON.parse(run(['audit', '--top-packages', '1', '--json', '--redact']));
     assert.deepEqual(packages.topPackages, [{ duplicateBytes: '4', duplicateGroups: 1, extraFiles: 1 }]);

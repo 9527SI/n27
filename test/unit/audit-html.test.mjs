@@ -101,6 +101,16 @@ test('HTML handles counters beyond Number precision and localizes every string',
     }
     assert(topics[language].audit.includes('--project-sharing'));
     assert(topics[language].audit.includes('--link-scope'));
+    assert(topics[language].audit.includes('--expect-folder'));
+    const match = { ...sample, matchedFolders: sample.projects.length,
+      projects: sample.projects.map(p => ({ ...p, matchedFolders: 1 })) };
+    const needed = auditHtml(match, { language, expectFolder: 'present' });
+    const unexpected = auditHtml(match, { language, expectFolder: 'absent' });
+    assert(needed.includes(copy.folderPresent) && needed.includes(copy.mismatches));
+    assert(!needed.includes('class="status over"'));
+    assert(unexpected.includes(copy.folderAbsent) && unexpected.includes('class="status over"'));
+    assert.doesNotMatch(needed + unexpected, /test-private|undefined/);
+    assert.throws(() => auditHtml(sample, { language, expectFolder: 'present' }), /folder/i);
     const store = { files: 2, logicalBytes: '2048', uniqueFileBytes: '2048',
       sharedFiles: 1, sharedBytes: '1024', combinedUniqueFileBytes: '4096', path: poison };
     const shared = {
