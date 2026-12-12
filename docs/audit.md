@@ -251,7 +251,8 @@ When a limit is exceeded, stdout still contains the entire report. Each budget w
 - Use `--redact` for reports you plan to share. It replaces root paths with numbered labels and omits example paths. Review the counts too if the size or number of projects is confidential.
 - N27 resolves explicit project paths, rejects linked `node_modules` roots, skips symlinks and junctions inside them, and rejects overlapping scans through `node_modules`. It does not follow links to external workspaces.
 - Pause installs and editors before measuring. A changed file may invalidate the scan. Run against trusted local directories. A directory walk is not an atomic filesystem snapshot.
-- A full comparison streams candidates with matching device and size. Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
+- A full comparison streams candidates with matching device and size. From alpha.10, for files of at least 1 MiB, [different prefixes](performance.md#large-files-of-equal-size) can rule out a match early. Only matching whole-file SHA-256 digests count as duplicate content.
+- Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
 - Never use a report as a deletion list. An independent copy may be mutable, built for another target or needed offline.
 
 [Run the controlled comparison](performance.md#file-sharing) · [Back to N27](../README.md)

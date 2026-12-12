@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reduce reads during full audits of same-sized files of at least 1 MiB. A different first 16 KiB rules out a match. Every duplicate still requires a full SHA-256 comparison.
 - Create the first pnpm lockfile in a new standalone project with `n27 lock`. Review the resolved versions before installing only runtime dependencies with `n27 install --prod`. Existing lockfiles and dependency trees block the command.
 - Run `backups --compare` to measure the active dependency tree and all retained npm originals together. The report counts shared file IDs once and separates partial installs.
 - Inspect a single project with the read-only `backups(project, options)` API, including cancellation, redaction and TypeScript declarations.

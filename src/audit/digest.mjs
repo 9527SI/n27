@@ -11,23 +11,35 @@ function checkSnapshot(file, stat) {
   }
 }
 
-export async function digest(file, buffer, signal) {
+export function digest(file, buffer, signal) {
+  return hashBytes(file, buffer, file.size, signal);
+}
+
+// A prefix can rule out equality but cannot establish it. Only digest()
+// above may be used for backup verification or counting duplicate bytes.
+export function digestPrefix(file, buffer, signal) {
+  return hashBytes(file, buffer, 16384n, signal);
+}
+
+async function hashBytes(file, buffer, length, signal) {
+  signal?.throwIfAborted();
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const handle = await open(file.path, flags);
   try {
     checkSnapshot(file, await handle.stat(stats));
     const hash = createHash('sha256');
-    let total = 0n;
-    while (total < file.size) {
+    const capacity = BigInt(buffer.length);
+    let left = length;
+    while (left > 0n) {
       signal?.throwIfAborted();
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, null);
+      const { bytesRead } = await handle.read(buffer, 0, left < capacity ? Number(left) : buffer.length, null);
       if (!bytesRead) break;
       hash.update(buffer.subarray(0, bytesRead));
-      total += BigInt(bytesRead);
+      left -= BigInt(bytesRead);
     }
     checkSnapshot(file, await handle.stat(stats));
     checkSnapshot(file, await lstat(file.path, stats));
-    if (total !== file.size) throw new Error('Short or inconsistent read during audit: ' + file.path);
+    if (left !== 0n) throw new Error('Short or inconsistent read during audit: ' + file.path);
     return hash.digest('hex');
   } finally { await handle.close(); }
 }

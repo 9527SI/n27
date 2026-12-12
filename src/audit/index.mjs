@@ -1,7 +1,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
-import { Candidates } from './candidates.mjs';
+import { Candidates, screenLargeFiles } from './candidates.mjs';
 import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
@@ -74,7 +74,8 @@ async function compareContents(groups, roots, top, signal, packages) {
     }
   }
   const buffers = Array.from({ length: concurrency }, () => Buffer.allocUnsafe(128 * 1024));
-  await runQueue(buffers, worker, signal);
+  await screenLargeFiles(groups, buffers, signal);
+  if (groups.length) await runQueue(buffers, worker, signal);
   return { duplicate, leaders };
 }
 

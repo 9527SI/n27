@@ -41,6 +41,9 @@ jobs:
       - name: Compare hard links, copies and distinct content without a package manager
         if: matrix.node == 24
         run: node bench/audit.mjs 24
+      - name: Check full digests of large files with matching prefixes
+        if: matrix.node == 24
+        run: node bench/audit-large.mjs
       - name: Build the single-file inspector twice and run it without installed dependencies
         if: matrix.node == 24
         run: npm run test:inspect

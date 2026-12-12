@@ -28,6 +28,7 @@
     "smoke": "node scripts/smoke.mjs",
     "bench": "node bench/install.mjs",
     "bench:audit": "node bench/audit.mjs",
+    "bench:large": "node bench/audit-large.mjs",
     "bench:sharing": "node bench/sharing.mjs",
     "bench:runtime": "node bench/runtime.mjs",
     "demo": "node scripts/quick-demo.mjs",

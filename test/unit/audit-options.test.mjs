@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { link, lstat, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../../src/audit/index.mjs';
+import { screenLargeFiles } from '../../src/audit/candidates.mjs';
+import { digest, digestPrefix } from '../../src/audit/digest.mjs';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
 import { checkBudgets } from '../../src/audit/budget.mjs';
 
@@ -183,4 +186,76 @@ test('parallel scans rank ties and hardlink aliases deterministically', async t 
     assert.equal(result.hardlinkReuseBytes, '9');
     assert.equal(result.sameVolumeDuplicateBytes, String(expected.reduce((sum, group) => sum + Number(group.duplicateBytes), 0)));
   }
+});
+
+test('large-file screening preserves full SHA-256 proof, stable rankings and exact links across projects', async t => {
+  const { roots, a, b } = await setup(t);
+  const size = 1024 * 1024;
+  const data = Buffer.alloc(size, 73);
+  const [first, second] = [a, b].map(p => join(p, 'package'));
+  for (const dir of [first, second]) await mkdir(dir);
+  for (const dir of [first, second]) await writeFile(join(dir, 'same'), data);
+  await link(join(first, 'same'), join(first, 'alias'));
+  data[size - 1]++;
+  await writeFile(join(first, 'different-tail'), data);
+  data[0]++;
+  for (const dir of [first, second]) await writeFile(join(dir, 'another'), data);
+  await writeFile(join(second, 'third'), data);
+  // The first mismatch occurs exactly beyond the prefix.
+  data[16384]++;
+  await writeFile(join(second, 'same-prefix'), data);
+  data[0]++;
+  await writeFile(join(second, 'distinct'), data);
+  // A small group shares the first 16 KiB but must stay separate by length.
+  for (const dir of [first, second]) await writeFile(join(dir, 'shorter'), data.subarray(0, size - 1));
+
+  const fast = await audit(roots, { linksOnly: true });
+  assert.equal(fast.hardlinkReuseBytes, String(size));
+  const report = await audit(roots, { top: 10, topPackages: 3 });
+  assert.equal(report.logicalBytes, String(11 * size - 2));
+  assert.equal(report.uniqueFileBytes, String(10 * size - 2));
+  assert.equal(report.sameVolumeDuplicateBytes, String(4 * size - 1));
+  assert.deepEqual(report.topDuplicates.map(g => [g.example, g.copies, g.duplicateBytes]), [
+    ['project-1/node_modules/package/another', 3, String(size * 2)],
+    ['project-1/node_modules/package/alias', 2, String(size)],
+    ['project-1/node_modules/package/shorter', 2, String(size - 1)],
+  ]);
+  assert.deepEqual(report.topPackages, [{
+    name: 'package', duplicateBytes: String(4 * size - 1), duplicateGroups: 3, extraFiles: 4,
+  }]);
+  const reversed = await audit([...roots].reverse(), { redact: true });
+  assert.equal(reversed.sameVolumeDuplicateBytes, report.sameVolumeDuplicateBytes);
+});
+
+test('screening skips unique prefixes, retains original snapshots and closes files before cancellation', async t => {
+  const { a, b } = await setup(t);
+  const data = Buffer.alloc(1048576, 7);
+  const buffers = [Buffer.alloc(32768), Buffer.alloc(7777)];
+  async function snapshot(path) {
+    await writeFile(path, data);
+    return { path, ...await lstat(path, { bigint: true }) };
+  }
+  const first = await snapshot(join(a, 'original'));
+  data[16384]++;
+  const sameHeader = await snapshot(join(b, 'tail'));
+  data[16383]++;
+  const different = await snapshot(join(b, 'header'));
+  const small = [{ size: 1048575n }, { size: 1048575n }];
+  const groups = [[first, different, sameHeader], small];
+  await screenLargeFiles(groups, buffers);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0], small);
+  assert.deepEqual(new Set(groups[1]), new Set([first, sameHeader]));
+  const expected = createHash('sha256').update(data.subarray(0, 16384)).digest('hex');
+  for (const buffer of buffers) assert.equal(await digestPrefix(different, buffer), expected);
+  assert.notEqual(await digest(first, buffers[0]), await digest(sameHeader, buffers[0]));
+  const controller = new AbortController();
+  const reason = new Error('cancel candidate filtering');
+  const pending = screenLargeFiles([[first, sameHeader, different]], buffers, controller.signal);
+  controller.abort(reason);
+  await assert.rejects(pending, error => error === reason);
+  await writeFile(first.path, 'changed');
+  await assert.rejects(digest(first, buffers[0]), /File changed/);
+  await assert.rejects(screenLargeFiles([[sameHeader, first]], buffers), /File changed/);
+  assert.equal(await digestPrefix(different, buffers[1]), expected);
 });

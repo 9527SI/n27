@@ -12,6 +12,24 @@ This creates 512 synthetic packages in each of three temporary projects. For eac
 
 Each mode runs three times, rotating the starting mode. JSON output includes individual times, median milliseconds and paths per second. Fixture creation and cleanup are outside the timings. Use a hard-link-capable local volume and compare results on the same machine. Caching and antivirus scanning can affect timings. Omit the count for 256 packages or pass a number from 1 to 2,048.
 
+### Large files of equal size
+
+~~~sh
+npm run bench:large
+~~~
+
+This offline benchmark creates three fixtures of eight 2 MiB files each. It checks duplicate totals and both rankings on every scan. The three workloads rotate over nine rounds. Timings exclude fixture writes and cleanup.
+
+For files at least 1 MiB long, N27 first reads 16 KiB from each candidate of the same size on the same volume. It skips the rest of a file if its prefix is unique in the group. For repeated prefixes it checks the original file identity, length and timestamps again and computes a complete SHA-256 digest. The second read adds work for identical files.
+
+| File contents | Bytes read per scan in alpha.10 | Median before | Median after |
+| --- | ---: | ---: | ---: |
+| Eight different prefixes | 128 KiB | 12.18 ms | 3.25 ms |
+| Three matching prefixes, two complete matches | 6 MiB + 128 KiB | 12.31 ms | 6.53 ms |
+| Eight identical copies | 16 MiB + 128 KiB | 12.19 ms | 12.38 ms |
+
+These are adjacent Windows x64 runs on Node.js 26.13.0 with the same benchmark. The [earlier scanner](https://github.com/9527SI/n27/tree/c00c7e6cb9818a90f90b0a67185dfd3a1c8cb815/src/audit) read all 16 MiB in each case. Read sizes describe file contents requested by N27. Device traffic and elapsed time depend on the filesystem, caching and system load.
+
 ## File sharing
 
 ~~~sh
