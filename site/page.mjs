@@ -55,7 +55,7 @@ function results(t, data) {
 }
 
 const commandOptions = {
-  scan: 'audit --top 5 --redact ../web ../api',
+  scan: 'audit --top-packages 5 --redact ../web ../api',
   package: 'audit --package typescript --redact ../web ../api',
   quick: 'audit --links-only --redact ../web ../api',
   preflight: 'doctor --redact ../web ../api',
@@ -142,6 +142,10 @@ export function page(t, locale, release, data) {
         <div><span class="term-icon" aria-hidden="true">&gt;_</span> <span>${t.command}</span>
           <button type="button" id="copy" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copy}</span></button></div>
         ${commandEntries.map(([id,args],i)=>`<code id="cmd-${id}"${i?' hidden':''}>node ${name} ${args}</code>`).join('')}
+      </div>
+      <div class="redaction">
+        <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
+        <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>
       <small>${t.privacy}</small>

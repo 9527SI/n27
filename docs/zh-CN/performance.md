@@ -10,7 +10,7 @@ npm run --silent bench:sharing -- --detail
 
 实验先在临时目录中生成一份锁文件，填充共享仓库。依赖固定为 TypeScript 5.9.3、is-odd 3.0.1 和 is-number 7.0.0。两组各有三个全新项目，均使用这份锁文件离线安装。一组指定 `--import-method copy`，另一组指定 `--import-method hardlink`。请在支持硬链接的本地卷上运行。
 
-每组单独扫描三个 `node_modules`。共享仓库、初始项目及其他缓存均在扫描范围之外。`--detail` 会输出每个项目的匿名统计和最多五组最大的重复文件，格式见[网页使用的脱敏样本](https://github.com/9527SI/n27/blob/main/site/benchmark.json)。
+每组单独扫描三个 `node_modules`。共享仓库、初始项目及其他缓存均在扫描范围之外。`--detail` 会输出每个项目的匿名统计、按重复量排序的前五个包和最多五组最大的重复文件，格式见[网页使用的脱敏样本](https://github.com/9527SI/n27/blob/main/site/benchmark.json)。
 
 ### 实测结果
 

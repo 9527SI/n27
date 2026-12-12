@@ -74,6 +74,30 @@ test('benchmark examples balance exactly and expose only numbered projects and g
       assert.deepEqual(Object.keys(entry).sort(), ['copies', 'duplicateBytes', 'fileBytes']);
       assert.equal(BigInt(entry.fileBytes) * BigInt(entry.copies - 1), BigInt(entry.duplicateBytes));
     }
+    let extra = BigInt(group.otherPackageDuplicateBytes) + BigInt(group.unattributedDuplicateBytes);
+    for (const entry of group.topPackages) {
+      assert.deepEqual(Object.keys(entry).sort(), ['duplicateBytes', 'duplicateGroups', 'extraFiles']);
+      extra += BigInt(entry.duplicateBytes);
+    }
+    assert.equal(extra, BigInt(group.sameVolumeDuplicateBytes));
   }
   assert.equal(BigInt(data.copy.uniqueFileBytes) - BigInt(data.hardlink.uniqueFileBytes), BigInt(data.uniqueFileDifferenceBytes));
+});
+
+test('every suggested command is read-only and initially hides local names', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
+    assert.equal(suggestions.length, 4);
+    for (const [, command] of suggestions) {
+      const parts = command.split(' ');
+      assert.equal(parts[0], 'node');
+      assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
+      assert(['audit', 'doctor'].includes(parts[2]));
+      assert.equal(parts.filter(v => v === '--redact').length, 1);
+      assert.deepEqual(parts.slice(-2), ['../web', '../api']);
+    }
+    assert(page.includes('audit --top-packages 5 --redact'));
+    assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
+  }
 });

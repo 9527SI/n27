@@ -30,6 +30,25 @@
     "uniqueFileBytes": "70982778",
     "hardlinkReuseBytes": "0",
     "sameVolumeDuplicateBytes": "47302682",
+    "topPackages": [
+      {
+        "duplicateBytes": "47250132",
+        "duplicateGroups": 132,
+        "extraFiles": 264
+      },
+      {
+        "duplicateBytes": "37150",
+        "duplicateGroups": 8,
+        "extraFiles": 16
+      },
+      {
+        "duplicateBytes": "13020",
+        "duplicateGroups": 4,
+        "extraFiles": 8
+      }
+    ],
+    "otherPackageDuplicateBytes": "0",
+    "unattributedDuplicateBytes": "2380",
     "topDuplicates": [
       {
         "fileBytes": "9112572",
@@ -89,6 +108,9 @@
     "uniqueFileBytes": "23682920",
     "hardlinkReuseBytes": "47300302",
     "sameVolumeDuplicateBytes": "2380",
+    "topPackages": [],
+    "otherPackageDuplicateBytes": "0",
+    "unattributedDuplicateBytes": "2380",
     "topDuplicates": [
       {
         "fileBytes": "1190",

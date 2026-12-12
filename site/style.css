@@ -106,7 +106,13 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .term-icon { font: 700 1.06rem var(--mono); color: var(--mint); }
 #copy { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
 #copy:hover { background: #35516c; }
-.terminal code { font-size: .97rem; line-height: 1.8; color: #a1ffdc; overflow-wrap: anywhere; user-select: all; }
+.terminal code { display: block; font-size: .97rem; line-height: 1.8; color: #a1ffdc; text-wrap: balance; overflow-wrap: anywhere; user-select: all; }
+.terminal code[hidden] { display: none; }
+.redaction { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-top: 14px; font-size: .88rem; }
+.redaction label { display: inline-flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
+.redaction input { width: 17px; height: 17px; margin: 0; accent-color: #076b4a; cursor: pointer; }
+.redaction span { color: var(--grey); }
+.redaction:has(input:not(:checked)) span { color: #914118; }
 .hints p, .fine { color: var(--grey); font-size: .98rem; margin: 14px 0; }
 .try small { font-size: .85rem; }
 .numbers { min-width: 0; }

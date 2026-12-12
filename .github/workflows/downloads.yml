@@ -41,6 +41,6 @@ jobs:
           package-manager-cache: false
       - name: Download public packages, verify the pinned checksum file and install offline
         env:
-          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.5' }}
-          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'd8739055086f85d963ba828609b1f58b04386181cc3e943c53ea7361dfae5bbc' }}
+          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.6' }}
+          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'f1dcd87d6a554a480b46017909805bf80c2fe4a41e786bb3f4b3458ec1ff3d0d' }}
         run: npm run test:downloads

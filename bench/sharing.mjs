@@ -38,7 +38,7 @@ try {
   const result = { platform: process.platform, arch: process.arch, node: process.version, dependencies, projectsPerGroup: 3 };
   for (const method of ['copy', 'hardlink']) {
     const roots = [1, 2, 3].map(n => install(method + n, method, true));
-    const { projects, ...report } = await audit(roots, { redact: true, top: detail ? 5 : 0 });
+    const { projects, ...report } = await audit(roots, { redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0 });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
     result[method] = {
