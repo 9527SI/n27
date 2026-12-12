@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Discover projects from Node.js with the typed `scan()` API. Support anonymous progress, cancellation, package filters and ranked or summary reports. Check the selected root after awaiting a discovery callback.
+
 - Add `scan --summary` for inventories without project rows. Report counts by lockfile, possible installation issues and review flags alongside the original measurement totals.
 
 ## 0.1.0-alpha.15

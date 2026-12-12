@@ -282,6 +282,98 @@ export interface BackupReport {
   comparisonIssue?: BackupComparisonIssue;
 }
 
+export type ScanMode = 'discover' | 'measure' | 'duplicates';
+export type ScanLockfile = 'npm' | 'pnpm' | 'yarn' | 'bun' | 'mixed' | 'none';
+export type ScanProgress = AuditProgress | {
+  readonly phase: 'discovery';
+  readonly directories: number;
+  readonly projects: number;
+};
+
+interface ScanSettings {
+  /** Required for a literal volume root. Omit for folders. */
+  volume?: boolean;
+  /** Maximum nesting below the selected folder, 0–128. */
+  maxDepth?: number;
+  /** Discovery limit, 1–5000. */
+  maxProjects?: number;
+  /** Directory limit, 1–1000000. */
+  maxDirs?: number;
+  onProgress?: (event: ScanProgress) => void | Promise<void>;
+  signal?: AbortSignal;
+}
+
+type ScanRows = { summary?: false; paths?: boolean };
+type ScanDisplay = { summary: true; paths?: false; top?: never } | (ScanRows & { top?: number });
+
+/** Discovery is the default. Comparing file contents requires mode 'duplicates'. */
+export type ScanOptions = ScanSettings & (
+  | (ScanDisplay & { mode?: 'discover'; package?: never; top?: never; topCopies?: never })
+  | (ScanDisplay & { mode: 'measure' | 'duplicates'; package?: string; topCopies?: never })
+  | (ScanRows & { mode: 'duplicates'; package?: string; top?: never; topCopies: number })
+);
+
+export interface ScanProject {
+  /** Stable only within one scan. */
+  id: string;
+  /** Relative to the selected folder. Requires paths: true. */
+  path?: string;
+  state: 'installed' | 'missing' | 'skipped';
+  lockfile: ScanLockfile;
+  review: boolean;
+  files?: number;
+  logicalBytes?: ByteCount;
+  matchedFolders?: number;
+  uniqueFileBytes?: ByteCount;
+  sharedBytes?: ByteCount;
+  onlyHereBytes?: ByteCount;
+  onlyHereLinks?: ProjectSharing['onlyHereLinks'];
+  /** Present for rows ranked by topCopies. */
+  extraCopyBytes?: ByteCount;
+}
+
+export interface ScanSummary {
+  discovered: number;
+  missing: number;
+  skippedInstalls: number;
+  review: number;
+  lockfiles: Record<ScanLockfile, number>;
+}
+
+export interface ScanRanking {
+  by: 'onlyHereLinks.withinScanBytes' | 'extraCopyBytes';
+  limit: number;
+  discovered: number;
+  omitted: number;
+  review: number;
+  /** With topCopies, includes assignments to rows outside the display limit. */
+  assignedBytes?: ByteCount;
+  unassignedBytes?: ByteCount;
+}
+
+export interface ScanReport {
+  mode: ScanMode;
+  directories: number;
+  installed: number;
+  skipped: { excluded: number; links: number; otherVolumes: number; unavailable: number; depth: number };
+  limits: { depth: number; projects: number; directories: number };
+  partial: boolean;
+  stoppedBy?: 'projects' | 'directories';
+  /** Empty when summary is requested. */
+  projects: ScanProject[];
+  matchedProjects?: number;
+  ranking?: ScanRanking;
+  summary?: ScanSummary;
+  /** Absent for discovery and when no installation was measured. */
+  totals?: DependencySize & {
+    linkScope: LinkScope;
+    sharedAcrossProjects: LinkCounts;
+    sameVolumeDuplicateBytes: ByteCount | null;
+    matchedFolders?: number;
+  };
+}
+
+export function scan(directory: string, options?: ScanOptions): Promise<ScanReport>;
 export function backups(project: string, options?: BackupOptions): Promise<BackupReport>;
 export function audit(paths: readonly string[], options?: AuditOptions): Promise<AuditReport>;
 export function doctor(paths: readonly string[], options?: DoctorOptions): DoctorReport;

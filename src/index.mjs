@@ -1,4 +1,5 @@
-import { audit as scan, validateRankings, validateStoreComparison } from './audit/index.mjs';
+import { audit as measure, validateRankings, validateStoreComparison } from './audit/index.mjs';
+import { resolveScan, scanBounds, scanProjects } from './scan.mjs';
 import { doctor as check } from './doctor.mjs';
 import { inspectBackups } from './migration/backups.mjs';
 import { isPackageName } from './package-name.mjs';
@@ -9,6 +10,60 @@ function selectedProjects(paths) {
     throw new TypeError('Pass a nonempty array of project directory paths.');
   }
   return [...paths];
+}
+
+const limitNames = { depth: 'maxDepth', projects: 'maxProjects', directories: 'maxDirs' };
+const scanKeys = new Set(['mode', 'package', 'volume', 'paths', 'summary', 'signal', 'onProgress',
+  ...Array.from(scanBounds.values(), ([key]) => limitNames[key] ?? key)]);
+
+function checkProgress(signal, onProgress) {
+  if (signal !== undefined && !(signal instanceof AbortSignal)) {
+    throw new TypeError('signal must be an AbortSignal.');
+  }
+  if (onProgress !== undefined && typeof onProgress !== 'function') {
+    throw new TypeError('onProgress must be a function.');
+  }
+}
+
+/** Discover package directories under one explicitly selected physical folder. */
+export async function scan(directory, options = {}) {
+  if (typeof directory !== 'string' || !directory.trim() || /[\x00-\x1f]/.test(directory)) {
+    throw new TypeError('Pass one directory to scan.');
+  }
+  // Reject misspelled bounds instead of silently searching a wider scope.
+  if (!options || typeof options !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(options)) ||
+      Object.keys(options).some(name => !scanKeys.has(name))) {
+    throw new TypeError('Expected a scan options object with supported keys.');
+  }
+  const input = Object.assign(Object.create(null), options);
+  const { mode = 'discover', package: name, volume = false, paths = false, summary = false, signal, onProgress } = input;
+  if (!['discover', 'measure', 'duplicates'].includes(mode)) {
+    throw new TypeError('mode must be discover, measure or duplicates.');
+  }
+  if ([volume, paths, summary].some(v => typeof v !== 'boolean')) {
+    throw new TypeError('volume, paths and summary must be booleans.');
+  }
+  if (name !== undefined && !isPackageName(name)) throw new TypeError('Pass one exact package name.');
+  checkProgress(signal, onProgress);
+  const settings = { volume, paths, summary, measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
+  const limits = {};
+  for (const [key, fallback, max] of scanBounds.values()) {
+    const field = limitNames[key] ?? key;
+    const value = input[field];
+    if (value === undefined) continue;
+    const min = key === 'depth' ? 0 : 1;
+    if (!Number.isInteger(value) || value < min || value > max) {
+      throw new RangeError(field + ' must be an integer from ' + min + ' to ' + max + '.');
+    }
+    const target = fallback === undefined ? settings : limits;
+    target[key] = value;
+  }
+  const config = resolveScan(directory, settings, limits);
+  try { return await scanProjects(config, { signal, progress: onProgress }); }
+  catch {
+    if (signal?.aborted) throw new DOMException('Scan cancelled.', 'AbortError');
+    throw new Error('Scan failed. Check physical folders, access, progress handlers and concurrent changes.');
+  }
 }
 
 /** Measure existing dependency directories without running project code. */
@@ -27,18 +82,13 @@ export async function audit(paths, options = {}) {
     throw new TypeError('linksOnly, linkScope and redact must be booleans.');
   }
   if (typeof projectSharing !== 'boolean') throw new TypeError('projectSharing must be a boolean.');
-  if (signal !== undefined && !(signal instanceof AbortSignal)) {
-    throw new TypeError('signal must be an AbortSignal.');
-  }
-  if (onProgress !== undefined && typeof onProgress !== 'function') {
-    throw new TypeError('onProgress must be a function.');
-  }
+  checkProgress(signal, onProgress);
   // Keep invalid option errors actionable even when filesystem errors are redacted.
   const settings = { top, topPackages, largestPackages, linksOnly, linkScope,
     projectSharing, includeStore, lookupStore, compareStore, redact, signal, onProgress, package: packageName };
   validateStoreComparison(settings);
   validateRankings(settings);
-  try { return await scan(roots, settings); }
+  try { return await measure(roots, settings); }
   catch (error) {
     if (!redact) throw error;
     if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');

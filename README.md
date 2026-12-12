@@ -130,7 +130,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 
 ## Commands
 
-Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()` and, from alpha.10, `backups()` with TypeScript declarations.
+**Building a tool?** Use the [typed Node.js API](docs/api.md) for `audit()`, `doctor()` and `backups()`. With alpha.16 or newer, [`scan()`](docs/api.md#find-projects-from-nodejs) discovers projects in a selected folder and returns the same results as the CLI.
 
 | Goal | Command |
 | --- | --- |

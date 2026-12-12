@@ -122,7 +122,7 @@ npm run demo
 
 ## 常用命令
 
-N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。从 alpha.10 起，还可用 `backups()` 检查迁移备份。
+**想集成到自己的工具里？** [Node.js 接口](../api.md) 提供 `audit()`、`doctor()`、`backups()` 和 TypeScript 类型声明。自 alpha.16 起，[用 `scan()` 查找指定目录下的项目](../api.md#find-projects-from-nodejs)，即可直接拿到与命令行一致的统计结果。
 
 可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 

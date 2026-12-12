@@ -1,6 +1,6 @@
 # Node.js API
 
-N27 exports read-only functions for ESM consumers. `audit` and `doctor` are available from alpha.4, and `backups` from alpha.10.
+N27 exports read-only functions for ESM consumers. `audit` and `doctor` are available from alpha.4, `backups` from alpha.10 and `scan` from alpha.16.
 
 For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. For an application consuming a package built from current source, import from `n27`. Node.js 22 or newer is required.
 
@@ -21,6 +21,43 @@ if (report.sameVolumeDuplicateBytes !== null &&
 ~~~
 
 The 100 MiB threshold is an example. Baseline the same projects and filesystem before setting a budget. Equal contents across different file IDs may already share blocks through copy-on-write. See [audit semantics](audit.md).
+
+## Find projects from Node.js
+
+Use `scan()` from alpha.16 to inventory one folder from an editor, a CI job or an agent. The result matches [`n27 scan --json`](audit.md#find-projects-under-a-folder). N27 leaves the project directories intact.
+
+~~~js
+import { scan } from 'n27'
+
+const report = await scan('./projects', {
+  mode: 'measure',
+  package: 'typescript',
+  summary: true,
+  signal: AbortSignal.timeout(30_000)
+})
+
+const { installed, matchedProjects, partial, skipped, summary, totals } = report
+console.log({ installed, matchedProjects, partial, skipped, summary })
+if (totals) {
+  console.log('Shared TypeScript bytes', totals.sharedAcrossProjects.bytes)
+}
+~~~
+
+Use one explicit directory. Paths stay hidden unless you request `paths: true`. The default `scan(directory)` reads directory entries and project metadata. It does not enter dependency directories. It can discover possible workspace members. Lockfile names alone cannot establish whether an install can be reproduced.
+
+| Option | Effect |
+| --- | --- |
+| `mode: 'measure'` | Measure dependency files by file ID. Leaves `sameVolumeDuplicateBytes` at `null`. |
+| `mode: 'duplicates'` | Also compare file contents. Required for `topCopies`. |
+| `package` | Measure one exact physical package name in either measurement mode. |
+| `summary: true` | Return [aggregate project counts](audit.md#summarize-a-large-folder) and an empty `projects` array. Excludes paths and rankings. |
+| `top` or `topCopies` | Return 1–100 projects ranked by file bytes confined to a project or by [separate copies](audit.md#rank-independent-copies). Totals still cover the full selection. |
+| `maxDepth`, `maxProjects`, `maxDirs` | Bound discovery. Defaults are 32 levels, 500 projects and 100,000 directories. |
+| `volume: true` | Required only when passing an explicit, literal drive root. |
+| `signal` | Cancel via an AbortSignal. Cancellation rejects with an `AbortError`. |
+| `onProgress` | Receive frozen, anonymous counts. The `discovery` phase reports `directories` and `projects`. Measurement phases use `AuditProgress`. N27 awaits each callback. |
+
+Check `partial` and `skipped` before comparing results. A limit or recoverable access issue can produce a partial report. `totals` is absent if no project was measured. Errors from the filesystem and progress handlers reject with a generic message to keep paths and private callback data out of logs. Unknown option names are rejected.
 
 ## API reference
 

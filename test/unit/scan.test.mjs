@@ -9,7 +9,8 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../../src/audit/index.mjs';
 import { assignExtra } from '../../src/audit/candidates.mjs';
-import { parseScanArgs, scanProjects } from '../../src/cli/scan.mjs';
+import { parseScanArgs } from '../../src/cli/scan.mjs';
+import { scanProjects } from '../../src/scan.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -662,6 +663,25 @@ test('a partial or mixed installation stays visible without treating metadata as
   await assert.rejects(scanProjects(options, {
     signal: controller.signal, progress: () => controller.abort(),
   }), { name: 'AbortError' });
+});
+
+test('a replaced root after an async progress handler is rejected before discovery opens it', async t => {
+  const { parent, add } = fixture(t);
+  add('original');
+  const open = t.mock.method(syncFs, 'opendirSync');
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(scanProjects(parseScanArgs([parent]), {
+      async progress() {
+        await fs.rename(parent, parent + '-kept');
+        await fs.mkdir(parent);
+      },
+    }), /Selected folder changed/);
+    assert.equal(open.mock.callCount(), 0);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });
 
 test('large inventories yield to cancellation and leave all directories readable', async t => {

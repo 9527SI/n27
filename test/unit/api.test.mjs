@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { tmpdir } from 'node:os';
-import { audit, backups, doctor } from 'n27';
+import { audit, backups, doctor, scan } from 'n27';
 import { createScratch } from '../../src/scratch.mjs';
 
 test('public API accepts explicit arrays and leaves its inputs unchanged', async t => {
@@ -74,4 +74,99 @@ test('API validation rejects implicit scans, string iteration, and invalid optio
     err.message.includes('Cannot inspect') && !err.message.includes('private-n27-missing'));
   await assert.rejects(audit([missing], { redact: true }), err =>
     err.message.includes('Audit failed') && !err.message.includes('private-n27-missing'));
+});
+
+test('scan returns an anonymous inventory and awaits immutable progress snapshots', async t => {
+  const { path: root, cleanup } = createScratch('n27-scan-api-');
+  t.after(cleanup);
+  for (const app of ['private-a', 'private-b']) {
+    const dir = join(root, app), pkg = join(dir, 'node_modules', 'private-lib');
+    await mkdir(pkg, { recursive: true });
+    await writeFile(join(dir, 'package.json'), '{unparsed');
+    await writeFile(join(dir, 'package-lock.json'), '{}');
+    await writeFile(join(pkg, 'file'), 'identical');
+  }
+  const discovery = await scan(root);
+  assert.equal(discovery.mode, 'discover');
+  assert.equal(discovery.totals, undefined);
+  assert.equal(discovery.installed, 2);
+  assert.deepEqual(discovery.projects.map(p => p.id), ['project-1', 'project-2']);
+  const snapshots = [];
+  let busy = false;
+  const options = Object.freeze({
+    mode: 'duplicates', package: 'private-lib', topCopies: 1,
+    async onProgress(event) {
+      assert(!busy);
+      assert(Object.isFrozen(event));
+      busy = true;
+      await new Promise(done => setImmediate(done));
+      snapshots.push(event);
+      busy = false;
+    },
+  });
+  const ranked = await scan(root, options);
+  assert.equal(busy, false);
+  assert.deepEqual(snapshots[0], { phase: 'discovery', directories: 0, projects: 0 });
+  assert.equal(snapshots.at(-1).phase, 'complete');
+  assert.equal(ranked.projects[0].extraCopyBytes, '9');
+  assert.equal(ranked.ranking.assignedBytes, '9');
+  assert.equal(ranked.matchedProjects, 2);
+  const compact = await scan(root, { mode: 'duplicates', summary: true, package: 'private-lib' });
+  assert.deepEqual(compact.totals, ranked.totals);
+  assert.equal(compact.summary.lockfiles.npm, 2);
+  assert.deepEqual(compact.projects, []);
+  assert.doesNotMatch(JSON.stringify([snapshots, discovery, ranked, compact]), /private|n27-scan-api-/);
+  const selected = await scan(root, { mode: 'measure', top: 1, paths: true });
+  assert.equal(selected.projects[0].path, 'private-a');
+  assert.equal(selected.totals.sameVolumeDuplicateBytes, null);
+  assert.equal(selected.totals.uniqueFileBytes, '18');
+  for (const limits of [{ maxDepth: 0 }, { maxDirs: 1 }, { maxProjects: 1 }]) {
+    const partial = await scan(root, { ...limits, summary: true });
+    assert.equal(partial.partial, true);
+    assert(partial.summary.discovered < 2);
+  }
+});
+
+test('scan rejects invalid or ambiguous options before opening directories', async () => {
+  for (const path of [undefined, false, null, ['.'], '', ' ', 'a\0b', 'one\ntwo']) {
+    await assert.rejects(scan(path), TypeError);
+  }
+  const missing = join(tmpdir(), 'private-n27-missing-' + process.pid);
+  for (const settings of [null, true, [], 'measure', new Map(), { mode: 'full' }, { volume: 1 }, { paths: 1 },
+    { maxDepths: 1 }, { signal: {} }, { onProgress: 2 }, { summary: 'true' }, { duplicates: true },
+    { mode: 'measure', package: '../private' }, { top: 2 }, { mode: 'measure', topCopies: 2 },
+    { paths: true, summary: true }, { mode: 'duplicates', summary: true, top: 1 },
+    { package: 'private' }, { mode: 'duplicates', top: 1, topCopies: 1 }]) {
+    await assert.rejects(scan(missing, settings), TypeError);
+  }
+  for (const settings of [{ top: '2' }, { maxDirs: 0 }, { maxDirs: 1000001 }, { maxDepth: 129 },
+    { maxDepth: -1 }, { maxProjects: 5001 }, { maxProjects: 2.5 }, { top: 0 }, { topCopies: 101 }]) {
+    await assert.rejects(scan(missing, { mode: 'duplicates', ...settings }), RangeError);
+  }
+  await assert.rejects(scan(parse(missing).root), /volume/);
+  await assert.rejects(scan(missing, { volume: true }), /volume/);
+  await assert.rejects(scan(join(missing, 'node_modules')), /local project parent/);
+  await assert.rejects(scan(missing, { paths: true }), e => e.message.includes('Scan failed') && !e.message.includes('private'));
+});
+
+test('scan stops on cancellation and callback failure without exposing error details', async t => {
+  const { path: root, cleanup } = createScratch('n27-scan-api-');
+  t.after(cleanup);
+  await writeFile(join(root, 'package.json'), '{}');
+  await mkdir(join(root, 'node_modules'));
+  const reason = new Error('private-cause');
+  const safeAbort = e => e.name === 'AbortError' && !e.message.includes('private');
+  await assert.rejects(scan(join(root, 'missing'), { signal: AbortSignal.abort(reason) }), safeAbort);
+  for (const phase of ['discovery', 'projects', 'complete']) {
+    const control = new AbortController();
+    const onProgress = async event => {
+      await Promise.resolve();
+      if (event.phase === phase) control.abort(reason);
+    };
+    await assert.rejects(scan(root, { mode: 'measure', signal: control.signal, onProgress }), safeAbort);
+    await assert.rejects(scan(root, { mode: 'measure', async onProgress(event) {
+      if (event.phase === phase) throw reason;
+    } }), e => e.message.includes('Scan failed') && !e.message.includes('private'));
+  }
+  assert.equal((await scan(root)).installed, 1);
 });

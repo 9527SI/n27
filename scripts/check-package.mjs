@@ -56,7 +56,7 @@ try {
   console.log('Verified npm dry run for ' + pkg.id + ' with the same SHA-512 as the offline archive.');
   const files = new Set(pkg.files.map(f => f.path));
   for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs', 'src/cli/reuse.mjs',
-    'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+    'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/scan.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
   const allowed = [
@@ -112,11 +112,14 @@ try {
   assert.match(html, /project-1/);
   assert.doesNotMatch(html, /private-sample|sample app|<script|n27-package-/);
   const consumerCheck = [
-    "import { audit, backups, doctor } from 'n27'",
+    "import { audit, backups, doctor, scan } from 'n27'",
     "const roots = ['../sample app']",
     "if ((await backups(roots[0], { compare: true })).comparisonIssue !== 'no-originals') throw Error('Unexpected backup state')",
     "if (doctor(roots).blocked) throw Error('Unexpected project blocker')",
-    "console.log(JSON.stringify(await audit(roots, { linksOnly: true, redact: true })))",
+    "const totals = await audit(roots, { linksOnly: true, redact: true })",
+    "const folder = await scan(roots[0], { mode: 'measure', summary: true })",
+    "if (folder.partial || folder.installed !== 1 || folder.summary.discovered !== 1 || folder.projects.length || folder.totals.uniqueFileBytes !== totals.uniqueFileBytes) throw Error('Unexpected folder scan')",
+    "console.log(JSON.stringify(totals))",
   ].join(';');
   const api = JSON.parse(run(consumer, ['--input-type=module', '-e', consumerCheck]));
   assert.deepEqual(api, report);
