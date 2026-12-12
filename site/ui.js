@@ -11,6 +11,8 @@ const choices = document.querySelectorAll('button[data-command]');
 const clearCopyStatus = bindCopy(document.querySelector('#copy'));
 bindCopy(document.querySelector('#copy-step'));
 const redact = document.querySelector('#redact');
+const html = document.querySelector('#html');
+const save = document.querySelector('#save');
 const scope = document.querySelector('#scope');
 const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
   const slider = panel.querySelector('input');
@@ -36,17 +38,34 @@ const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
 const examples = [...document.querySelectorAll('#inspect .terminal code')].map(code => [code, code.textContent]);
 function updateCommands() {
   clearCopyStatus();
+  html.disabled = !document.querySelector('[data-command][aria-pressed=true][data-html]');
+  if (html.disabled) html.checked = false;
+  if (html.checked) redact.checked = true;
+  redact.disabled = html.checked;
+  save.hidden = !html.checked;
   const limits = new Map(budgets.map(budget => budget.update()));
   for (const [code, example] of examples) {
+    if (code.hidden) {
+      code.textContent = example;
+      continue;
+    }
     const command = limits.has(code.id) ?
       example.replace(/(--max-(?:combined|store-copy)-bytes) [0-9]+/, '$1 ' + limits.get(code.id)) : example;
     const local = code.dataset.local ? command + ' ' + code.dataset.local : command.replace(' --redact ', ' ');
-    code.textContent = redact.checked ? command : local;
+    const visible = redact.checked ? command : local;
+    const line = html.checked ? command + ' --html' : visible;
+    // Wrap at argument boundaries without changing the copied command.
+    code.replaceChildren(...line.split(/( +)/).map(word => {
+      if (!word.trim()) return word;
+      const token = document.createElement('span');
+      token.textContent = word;
+      return token;
+    }));
   }
   scope.textContent = redact.checked ? scope.dataset.hidden : scope.dataset.visible;
 }
 for (const { slider } of budgets) slider.addEventListener('input', updateCommands);
-redact.disabled = false;
+html.addEventListener('change', updateCommands);
 redact.addEventListener('change', updateCommands);
 window.addEventListener('pageshow', () => {
   redact.checked = true;
@@ -54,7 +73,7 @@ window.addEventListener('pageshow', () => {
 });
 for (const button of choices) {
   button.addEventListener('click', () => {
-    clearCopyStatus();
+    if (button.getAttribute('aria-pressed') !== 'true') redact.checked = true;
     for (const { panel } of budgets) panel.hidden = panel.dataset.budget !== button.dataset.command;
     for (const option of choices) {
       const chosen = button === option;
@@ -62,6 +81,7 @@ for (const button of choices) {
       document.getElementById('cmd-' + option.dataset.command).hidden = !chosen;
       document.getElementById('hint-' + option.dataset.command).hidden = !chosen;
     }
+    updateCommands();
   });
 }
 function openExample() {

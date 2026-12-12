@@ -24,6 +24,7 @@ test('the site ships only a fixed set of small static assets, without private pa
   let size = 0;
   for (const [file, body] of files) {
     size += Buffer.byteLength(body);
+    assert(!body.includes('{cmd}'), file);
     assert.doesNotMatch(body, /[a-z]:\\(?:Users|Projects)\\|\/(?:Users|home)\/|\.npmrc|private-project|undefined|NaN|\ufffd/iu);
     assert.doesNotMatch(body, /<iframe|<form|<script[^>]+src=["']https?:|\b(?:fetch|sendBeacon|XMLHttpRequest|WebSocket)\s*\(/i);
     if (!file.endsWith('.html')) continue;
@@ -244,9 +245,11 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 15);
+    assert.equal(suggestions.length, 16);
     const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
     assert.equal(options.length, suggestions.length);
+    const labels = options.map(([, id]) => (prefix ? text.zh : text.en)[id]);
+    assert.equal(new Set(labels).size, options.length, 'Each command has a distinct name');
     for (const [, id, value] of options) {
       assert.equal(id, value);
       assert(page.includes('id="cmd-' + id + '"'));
@@ -261,10 +264,25 @@ test('every suggested command is read-only and initially hides local names', () 
     assert(page.includes('data-command="sizes"'));
     assert(page.includes('id="hint-sizes"'));
     assert(page.includes('audit --links-only --include-store ../store --redact'));
+    const toggle = prefix ? '离线 HTML' : 'Offline HTML';
+    assert(page.includes('disabled>' + toggle + '</label>'));
+    assert(page.includes('docs/audit.md#offline-html-report'));
+    assert(page.includes('id="html" type="checkbox" autocomplete="off" disabled'));
+    assert(page.includes('scan ../projects --duplicates --lookup-store ../store --progress --top-store-copies 5'));
     for (const [element, command] of suggestions) {
       const parts = command.split(' ');
       assert.equal(parts[0], 'node');
       assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
+      const id = element.match(/id="cmd-([a-z]+)"/)[1];
+      const supportsHtml = page.includes('data-command="' + id + '" data-html');
+      assert.equal(supportsHtml, ['audit', 'scan'].includes(parts[2]) && !parts.includes('--json'));
+      if (supportsHtml) {
+        const parse = parts[2] === 'scan' ? parseScanArgs : parseAuditArgs;
+        const report = parse([...parts.slice(3), '--html']);
+        assert(report.html && !report.json && !report.packageNames);
+        if (parts[2] === 'audit') assert(report.redact);
+        else assert(!report.paths);
+      }
       if (parts[2] === 'scan') {
         const args = parts.slice(3);
         const parsed = parseScanArgs(args);
@@ -272,6 +290,7 @@ test('every suggested command is read-only and initially hides local names', () 
         assert(!parsed.volume && !parsed.paths && parsed.progress);
         assert(parsed.duplicates || parsed.measure);
         assert(!parsed.packageNames);
+        if (id === 'storecopies') assert(parsed.lookupStore && parsed.duplicates && parsed.topStoreCopies === 5);
         const flags = element.match(/data-local="([^"]+)"/)[1].split(' ');
         const local = parseScanArgs([...args, ...flags]);
         assert.equal(Boolean(local.paths), !parsed.summary);

@@ -14,7 +14,7 @@ export function render() {
   assert(Number.isSafeInteger(release.bytes) && release.bytes > 0);
   const files = new Map([
     ['mark.svg', read('../docs/assets/n27-mark.svg')],
-    ['style.css', read('style.css')],
+    ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1')],
     ['ui.js', read('ui.js')],
   ]);
   for (const [key, locale, prefix] of [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']]) {
@@ -22,7 +22,7 @@ export function render() {
     const home = page(text[key], locale, release, sample).replace(/^ +(?=<)/gm, '');
     files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
-      files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }));
+      files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }).replace(/^ +(?=<)/gm, ''));
     }
   }
   return files;

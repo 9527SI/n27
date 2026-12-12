@@ -101,6 +101,7 @@ const initialLimit = 32;
 const commandOptions = {
   discover: 'scan ../projects --measure --progress --top 10 --largest-packages 5',
   duplicates: 'scan ../projects --duplicates --progress --top-copies 10 --top-packages 5',
+  storecopies: 'scan ../projects --duplicates --lookup-store ../store --progress --top-store-copies 5',
   summary: 'scan ../projects --measure --progress --summary --largest-packages 5 --json',
   package: 'scan ../projects --measure --package typescript --progress',
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
@@ -115,6 +116,10 @@ const commandOptions = {
   installed: 'doctor --installed --redact ../web ../api',
   backups: 'backups --compare --redact ../web',
 };
+
+function supportsHtml(args) {
+  return /^(scan|audit) /.test(args) && !args.includes(' --json');
+}
 
 // Keep private scan switches out of the copyable examples until requested.
 // Summary reports have no per-project paths to reveal.
@@ -208,7 +213,7 @@ export function page(t, locale, release, data) {
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
-        ${commandEntries.map(([id],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}">${t[id]}</button>`).join('')}
+        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}>${t[id]}</button>`).join('')}
       </div>
       ${budgetControl(t, data, 'budget', 'limit', t.limitLabel, 1, initialLimit, store => store.combinedUniqueFileBytes)}
       ${budgetControl(t, data, 'matches', 'copy-limit', t.copyLimit, 0, 0, store => store.separateCopies.bytes)}
@@ -219,6 +224,8 @@ export function page(t, locale, release, data) {
       </div>
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
+        <label><input id="html" type="checkbox" autocomplete="off" disabled>${t.offlineHtml}</label>
+        <a hidden id="save" href="${docs}/blob/main/docs/audit.md#offline-html-report">${t.save}</a>
         <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>
