@@ -12,6 +12,8 @@ const clearCopyStatus = bindCopy(document.querySelector('#copy'));
 bindCopy(document.querySelector('#copy-step'));
 const redact = document.querySelector('#redact');
 const html = document.querySelector('#html');
+const exclude = document.querySelector('#exclude');
+const excluded = document.querySelector('#excluded');
 const save = document.querySelector('#save');
 const scope = document.querySelector('#scope');
 const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
@@ -43,6 +45,9 @@ function updateCommands() {
   if (html.checked) redact.checked = true;
   redact.disabled = html.checked;
   save.hidden = !html.checked;
+  // Preserve the choice across all folder examples, including JSON.
+  exclude.disabled = !examples.some(([code]) => !code.hidden && code.dataset.local);
+  excluded.hidden = exclude.disabled || !exclude.checked;
   const limits = new Map(budgets.map(budget => budget.update()));
   for (const [code, example] of examples) {
     if (code.hidden) {
@@ -53,7 +58,7 @@ function updateCommands() {
       example.replace(/(--max-(?:combined|store-copy)-bytes) [0-9]+/, '$1 ' + limits.get(code.id)) : example;
     const local = code.dataset.local ? command + ' ' + code.dataset.local : command.replace(' --redact ', ' ');
     const visible = redact.checked ? command : local;
-    const line = html.checked ? command + ' --html' : visible;
+    const line = (html.checked ? command + ' --html' : visible) + (excluded.hidden ? '' : ' --exclude archive');
     // Wrap at argument boundaries without changing the copied command.
     code.replaceChildren(...line.split(/( +)/).map(word => {
       if (!word.trim()) return word;
@@ -66,6 +71,7 @@ function updateCommands() {
 }
 for (const { slider } of budgets) slider.addEventListener('input', updateCommands);
 html.addEventListener('change', updateCommands);
+exclude.addEventListener('change', updateCommands);
 redact.addEventListener('change', updateCommands);
 window.addEventListener('pageshow', () => {
   redact.checked = true;

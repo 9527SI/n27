@@ -83,11 +83,15 @@ node bin/n27.mjs audit --include-store ../store --compare-store --package typesc
 
 从 alpha.12 起，运行 `n27 audit --include-store ../store --compare-store --largest-packages 5 ../web ../api ../tools`，可以看到这些独立副本分别属于哪些包。复制组里，TypeScript 占了 **70,950,453 字节中的 70,875,198 字节**，其余两个包分别为 55,725 和 19,530 字节。硬链接组三项都是零。[示例报告](https://9527si.github.io/n27/zh-CN/copy.html#largest-packages) 已隐藏包名，第一行的数据由单独扫描 TypeScript 确认。
 
+**这些副本有多少被两边同时统计？** [复制组报告](https://9527si.github.io/n27/zh-CN/copy.html#copy-breakdown)中，项目重复量为 47,302,682 字节，其中 47,300,302 字节也与仓库匹配。只有 2,380 字节属于项目间重复且未匹配仓库。加上 70,950,453 字节的仓库匹配量，扣除重叠后共 **70,952,833 字节**。[硬链接组报告](https://9527si.github.io/n27/zh-CN/hardlink.html#copy-breakdown)里，项目重复量只有 2,380 字节，与仓库匹配的独立副本为零。可运行 `npm run bench:sharing -- --detail --include-store --compare-store` 复现。
+
 为什么内容匹配量比两组合计大小的差值多了 444 字节？硬链接组其余项目文件多了 444 字节，实测合计大小时也要计入这部分。统计值都无法直接预测可释放的磁盘空间。
 
 单独检查一个 TypeScript 项目时，`clone-or-copy` 安装有 132 个文件与仓库内容一致，共 23,625,066 字节。`hardlink` 安装里的 132 个文件已经和仓库共用文件 ID，所以独立副本数为零。JSON 中的 `store.separateCopies` 可能和项目自己的重复量重叠，请勿相加。
 
 从 alpha.18 起，同一组测试还会验证[如何扣除重叠量](../audit.md#count-overlapping-copies-once)。两份硬链接安装加一份独立安装时，项目重复量和仓库匹配的独立副本量都是 23,625,066 字节，且都来自那一份独立安装。合计只算 **23,625,066 字节**。实际占用的磁盘空间取决于文件系统。
+
+从 alpha.19 起，同一组测试会给哈希计算设置[读取上限](../audit.md#limit-content-reads)。在 Windows 上以 Node.js 24.23.0 比对这三个项目与仓库时，设置 `--max-read-bytes 47250132` 正好完成。上限再少一个字节，命令就以退出码 1 停止，标准输出为空。这里统计交给哈希函数的文件内容字节数，磁盘实际读取量还会受系统缓存等因素影响。
 
 ## 只安装运行依赖
 

@@ -64,7 +64,13 @@ try {
         const sum = (key, initial) => projects.reduce((n, p) => n + BigInt(p.sharing[key]), BigInt(initial));
         assert.equal(sum('onlyHereStoreSharedBytes', across.storeSharedBytes), BigInt(report.store.sharedBytes));
         if (compareStore) {
-          assert.equal(sum('onlyHereStoreCopyBytes', across.storeCopyBytes), BigInt(report.store.separateCopies.bytes));
+          const copies = BigInt(report.store.separateCopies.bytes);
+          assert.equal(sum('onlyHereStoreCopyBytes', across.storeCopyBytes), copies);
+          // Each store file appears independently in all three copies,
+          // or already shares an ID in all three hard-link installations.
+          const { overlapBytes, totalBytes } = report.copyBreakdown;
+          assert.equal(BigInt(overlapBytes), copies - copies / BigInt(roots.length));
+          assert.equal(BigInt(totalBytes), BigInt(report.sameVolumeDuplicateBytes) + copies - BigInt(overlapBytes));
           for (const p of projects) {
             assert.equal(BigInt(p.sharing.onlyHereStoreCopyBytes) * BigInt(roots.length),
               BigInt(report.store.separateCopies.bytes));

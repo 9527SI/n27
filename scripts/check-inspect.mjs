@@ -76,21 +76,31 @@ function packData(name, value) {
     JSON.stringify(encoded.toString('base64')) + ', "base64"), ' + JSON.stringify(options) + ').toString("utf8"));';
 }
 
-function packMessages(name, table) {
+function checkMessages(table) {
   const keys = Object.keys(table.en).sort();
   for (const [language, values] of Object.entries(table)) {
     assert.deepEqual(Object.keys(values).sort(), keys, language);
     assert(Object.values(values).every(value => typeof value === 'string'));
   }
-  return packData(name, table);
 }
 
-function packExamples() {
+// The two translations describe the same operations in the same languages.
+// Give Brotli one dictionary for all of them, plus the short CLI examples.
+// CSS stays separate so every decoded block remains below 64 KiB.
+function packTranslations() {
+  checkMessages(labels);
+  checkMessages(topics);
+  assert.deepEqual(Object.keys(labels).sort(), Object.keys(topics).sort());
   assert.deepEqual(Object.keys(examples).sort(), Object.keys(topics.en).sort());
   for (const [command, lines] of Object.entries(examples)) {
     assert(Array.isArray(lines) && lines.every(line => line.startsWith('n27 ' + command + ' ')));
   }
-  return packData('examples', examples);
+  return [
+    packData('messages', { text: labels, topics, examples }),
+    'export const text = messages.text;',
+    'export const topics = messages.topics;',
+    'export const examples = messages.examples;',
+  ].join('\n');
 }
 
 function checkSource(code) {
@@ -132,9 +142,9 @@ try {
           if (![labelPath, helpPath, stylePath].includes(id)) return null;
           packed.add(id);
           const header = "import { brotliDecompressSync } from 'node:zlib';\n";
-          if (id === labelPath) return header + packMessages('text', labels);
+          if (id === labelPath) return "export { text } from '../cli/inspect-topics.mjs';";
           if (id === stylePath) return header + packData('style', style);
-          return header + packMessages('topics', topics) + '\n' + packExamples();
+          return header + packTranslations();
         },
       }],
       onwarn(warning) { throw new Error(warning.message); },

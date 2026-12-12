@@ -122,6 +122,8 @@ In the [breakdown by project](audit.md#store-matches-by-project), each of the th
 
 The [package breakdown](audit.md#store-matches-by-package) puts TypeScript first. It accounted for **70,875,198 of the 70,950,453 bytes** in the copy group. The next two rows account for 55,725 and 19,530 bytes. All three rows show zero separate matches in the hard-link group. The [sample report](https://9527si.github.io/n27/copy.html#largest-packages) hides names. A separate TypeScript scan confirms the first row.
 
+**How much do the two counts overlap?** The [copy report](https://9527si.github.io/n27/copy.html#copy-breakdown) shows 47,302,682 bytes of project duplicates. Of those, 47,300,302 also match the store. Combining the 2,380 bytes found only in the projects with the 70,950,453 bytes of store matches gives **70,952,833 bytes counted once**. The [hard-link report](https://9527si.github.io/n27/hardlink.html#copy-breakdown) shows just 2,380 duplicate bytes and zero separate matches. Reproduce both reports with `npm run bench:sharing -- --detail --include-store --compare-store`.
+
 Why are the 70,950,453 matching bytes slightly larger than the combined difference of 70,950,009? The hard-link group has **444 more bytes** in other project files. The observed difference includes that change. A count of matching contents alone cannot predict disk space savings.
 
 The [TypeScript integration test](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs) also checked one project on its own. With `clone-or-copy`, all 132 TypeScript files matched separate store files, totaling 23,625,066 bytes. With `hardlink`, all 132 already shared IDs with the store.
@@ -140,6 +142,8 @@ Run `npm run test:typescript` to reproduce the mixed installation with TypeScrip
 | Reusing verified file IDs in alpha.17 | 47,250,132 | 47,250,132 |
 
 The two methods each read **one third fewer bytes** in this case. A project file already supplied the full digest. N27 verifies that the store entry still has the same device, file ID, size and timestamps at the matching content address. A separate store file still requires a content check. These counts measure bytes supplied to the hash functions. Filesystem caches and storage layout affect physical I/O and elapsed time.
+
+From alpha.19 the same test also sets a [read ceiling](audit.md#limit-content-reads) equal to the byte count by file ID. The folder lookup completed with `--max-read-bytes 47250132`. Reducing the allowance by just one byte stopped it with exit code 1 and no output on stdout. The two matching amounts still overlap completely at the exact limit.
 
 ### TypeScript alone
 

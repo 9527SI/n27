@@ -20,7 +20,7 @@ label{cursor:pointer;border-radius:7px;padding:5px 13px;font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #auto:checked~.title [for=auto],#bytes:checked~.title [for=bytes]{box-shadow:0 1px 4px #10203920;background:white;color:var(--ink)}
 #auto:focus-visible~.title [for=auto],#bytes:focus-visible~.title [for=bytes]{outline:3px solid #2358ce}
-#auto:checked~* .exact,#bytes:checked~* .auto{display:none}
+#auto:checked~* [data-unit]+span,#bytes:checked~* [data-unit]{display:none}
 section{border-radius:20px;background:white;border:1px solid var(--line);margin-top:20px;overflow:hidden}
 .hero{padding:clamp(18px,4vw,34px);background:var(--ink);color:white;border:0}
 .hero .row{align-items:flex-end;gap:16px}
@@ -48,7 +48,7 @@ small{font-size:.83rem;font-weight:500;display:inline-block;color:#bccde5;margin
 .groups strong{color:var(--ink)}
 .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));padding:0 24px 18px;gap:12px}
 .counts dt{font-size:.9rem}
-.field{display:none}
+td>span[aria-hidden=true]{display:none}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;text-align:right}
 th,td{border-top:1px solid #e7ecf3;padding:13px 24px}
@@ -81,7 +81,7 @@ footer p{margin-top:8px}
   .breakdown :is(th,td){display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:4px 16px}
   .breakdown tbody th{background:#f7f9fc;font-size:.9rem;padding-block:9px;margin-bottom:6px}
   .breakdown .meter{margin:0;width:45%}
-  .field{display:inline;color:var(--muted);text-align:left}
+  td>span[aria-hidden=true]{display:inline;color:var(--muted);text-align:left}
 }
 @media print{
   body{background:white}main{padding:0;max-width:none}

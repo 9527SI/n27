@@ -51,6 +51,12 @@
     "uniqueFileBytes": "70982778",
     "hardlinkReuseBytes": "0",
     "sameVolumeDuplicateBytes": "47302682",
+    "copyBreakdown": {
+      "projectDuplicatesOnlyBytes": "2380",
+      "storeMatchesOnlyBytes": "23650151",
+      "overlapBytes": "47300302",
+      "totalBytes": "70952833"
+    },
     "sharedAcrossProjects": {
       "files": 0,
       "bytes": "0",
@@ -194,6 +200,12 @@
     "uniqueFileBytes": "23682920",
     "hardlinkReuseBytes": "47300302",
     "sameVolumeDuplicateBytes": "2380",
+    "copyBreakdown": {
+      "projectDuplicatesOnlyBytes": "2380",
+      "storeMatchesOnlyBytes": "0",
+      "overlapBytes": "0",
+      "totalBytes": "2380"
+    },
     "sharedAcrossProjects": {
       "files": 144,
       "bytes": "23650151",

@@ -109,6 +109,12 @@ test('a partial preview can be rehearsed but cannot be deployed or silently repl
 test('benchmark examples balance exactly and expose only numbered projects and group counts', () => {
   for (const group of [data.copy, data.hardlink]) {
     assert.equal(group.projects.length, data.projectsPerGroup);
+    const { projectDuplicatesOnlyBytes, storeMatchesOnlyBytes, overlapBytes, totalBytes } = group.copyBreakdown;
+    const overlap = BigInt(overlapBytes);
+    assert.equal(BigInt(projectDuplicatesOnlyBytes) + overlap, BigInt(group.sameVolumeDuplicateBytes));
+    assert.equal(BigInt(storeMatchesOnlyBytes) + overlap, BigInt(group.store.separateCopies.bytes));
+    assert.equal(BigInt(totalBytes), BigInt(projectDuplicatesOnlyBytes) + BigInt(storeMatchesOnlyBytes) + overlap);
+    assert.equal(overlap, BigInt(storeMatchesOnlyBytes) * BigInt(data.projectsPerGroup - 1));
     assert.equal(group.projects.reduce((s, p) => s + p.files, 0), group.files);
     assert.equal(group.projects.reduce((s, p) => s + BigInt(p.logicalBytes), 0n), BigInt(group.logicalBytes));
     assert.equal(BigInt(group.uniqueFileBytes) + BigInt(group.hardlinkReuseBytes), BigInt(group.logicalBytes));
@@ -193,6 +199,8 @@ test('the store comparison counts each shared ID once across the table, reports 
     assert(guide.includes(bytes(delta)));
     for (const mode of ['copy', 'hardlink']) {
       const report = files.get(prefix + mode + '.html');
+      const overlap = report.split('id="copy-breakdown"')[1].split('</section>')[0];
+      for (const value of Object.values(data[mode].copyBreakdown)) assert(overlap.includes(value + ' B'));
       assert(report.includes('id="project-sharing"'));
       const sharing = report.split('id="project-sharing"')[1].split('</section>')[0];
       assert(sharing.includes(data[mode].sharedAcrossProjects.bytes + ' B'));
@@ -267,6 +275,8 @@ test('every suggested command is read-only and initially hides local names', () 
     const toggle = prefix ? '离线 HTML' : 'Offline HTML';
     assert(page.includes('disabled>' + toggle + '</label>'));
     assert(page.includes('docs/audit.md#offline-html-report'));
+    assert(page.includes('docs/audit.md#exclude-project-folders'));
+    assert(page.includes('id="exclude" type="checkbox" autocomplete="off" disabled'));
     assert(page.includes('id="html" type="checkbox" autocomplete="off" disabled'));
     assert(page.includes('scan ../projects --duplicates --lookup-store ../store --progress --top-store-copies 5'));
     for (const [element, command] of suggestions) {
@@ -283,9 +293,13 @@ test('every suggested command is read-only and initially hides local names', () 
         if (parts[2] === 'audit') assert(report.redact);
         else assert(!report.paths);
       }
+      assert.equal(element.includes('data-local='), parts[2] === 'scan');
       if (parts[2] === 'scan') {
         const args = parts.slice(3);
         const parsed = parseScanArgs(args);
+        const excluded = parseScanArgs([...args, '--exclude', 'archive']);
+        assert.deepEqual(excluded, { ...parsed, exclude: [['archive']] });
+        if (supportsHtml) assert(parseScanArgs([...args, '--html', '--exclude', 'archive']).html);
         assert.equal(args[0], '../projects');
         assert(!parsed.volume && !parsed.paths && parsed.progress);
         assert(parsed.duplicates || parsed.measure);

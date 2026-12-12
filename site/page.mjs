@@ -224,8 +224,10 @@ export function page(t, locale, release, data) {
       </div>
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
+        <label><input id="exclude" type="checkbox" autocomplete="off" disabled>${t.exclude}</label>
         <label><input id="html" type="checkbox" autocomplete="off" disabled>${t.offlineHtml}</label>
         <a hidden id="save" href="${docs}/blob/main/docs/audit.md#offline-html-report">${t.save}</a>
+        <a hidden id="excluded" href="${docs}/blob/main/docs/audit.md#exclude-project-folders">${t.excluded}</a>
         <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>

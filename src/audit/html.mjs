@@ -36,7 +36,8 @@ function compact(n) {
 export function bytes(value) {
   const n = integer(value);
   if (n < 1024n) return n + ' B';
-  return `<span class="auto">${compact(n)}</span><span class="exact">${n} B</span>`;
+  // Adjacent alternatives share one marker, even in very large reports.
+  return `<span data-unit>${compact(n)}</span><span>${n} B</span>`;
 }
 
 function percentage(part, total) {
@@ -49,7 +50,8 @@ function percentage(part, total) {
 
 function bar(value, total, key = '') {
   const percent = total ? Number(integer(value) * 1000000n / total) / 10000 : 0;
-  return `<i class="${key}" style="width:${percent}%"></i>`;
+  const css = key ? ` class="${key}"` : '';
+  return `<i${css} style="width:${percent}%"></i>`;
 }
 
 export const stat = (title, value) => `<div><dt>${title}</dt><dd>${value}</dd></div>`;
@@ -58,7 +60,7 @@ export const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
-// Previous reports, including the published sample, have no overlap data.
+// Reports through alpha.17 have no overlap data.
 function copySection(report, t) {
   const counts = report.copyBreakdown;
   if (counts === undefined) return '';
@@ -129,7 +131,7 @@ export function scopeTable(scope, t, total) {
     <p>${t.scopeDetail}</p>${table('link-scope', [t.scope, t.copies, t.size], rows)}</section>`;
 }
 
-export const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
+export const cell = (label, value) => `<td><span aria-hidden="true">${label}</span>${value}</td>`;
 
 function projectStoreTable(report, projects, t, unique) {
   const common = report.sharedAcrossProjects;
