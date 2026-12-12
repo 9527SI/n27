@@ -11,13 +11,19 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.15.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.15.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.15.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.16.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0-alpha.16.tgz` |
+| Linux | `sha256sum n27-0.1.0-alpha.16.tgz` |
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
 The tag includes the Inspect digest. For archives, use the [complete checksum table on the default branch](https://github.com/9527SI/n27/blob/main/docs/releases.md#verify-a-download) once public downloads have passed verification.
+
+### [0.1.0-alpha.16](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.16)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.16/n27-inspect-0.1.0-alpha.16.mjs) | `c2cdcaa1e49d59163908a16f10411cd89ef26a2a30a4fbc1423e62ac7150b208` |
 
 ### [0.1.0-alpha.15](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.15)
 
@@ -133,13 +139,13 @@ Keep the verified download and the checksum file from the same release together.
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.15.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.16.tgz
 node ./tools/node_modules/n27/bin/n27.mjs --version
 node ./tools/node_modules/n27/bin/n27.mjs demo
 node ./tools/node_modules/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.15.tgz`.
+Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.16.tgz`.
 
 ## Maintainer checks
 
@@ -148,7 +154,7 @@ Change the last two paths to your own installed projects. To use a global comman
 - Run `npm test`, `npm run test:inspect`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
 - Run **Preview release** manually on the intended commit for a rehearsal. It runs the CI matrix and the three packaging checks in parallel. The Inspect, npm and Windows artifacts are available for one day. Check both groups before tagging. A manual run cannot publish a release.
 - Prepare a tag commit with a versioned changelog section and the new download examples in each language. Pin the verified Inspect byte count and digest in [the site metadata](https://github.com/9527SI/n27/blob/main/site/release.json) and add its row in a new checksum table above. The archive hashes come later because the archives include documentation. The site build requires a complete table before deployment.
-- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. Inspect must match the pinned size and digest. The publish job requires all platform tests and packaging checks to pass before it checks the three artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It does not upload packages to npm.
+- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. Inspect must match the pinned size and digest. The publish job requires all platform tests and packaging checks to pass before it checks the four downloadable files and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It does not upload packages to npm.
 - After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
 - Confirm the release page shows the expected digests. Complete the table and update the fallback version and digest in the download workflow before pushing the docs to the default branch. The site tests recompute the SHA-256 of each checksum file from its rows. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
 - For an npm release, use the verified GitHub CLI archive directly. Check `npm whoami` against the package maintainer and verify the downloaded archive against the published SHA-256 digest. Run `npm publish ./n27-VERSION.tgz --dry-run --ignore-scripts --tag alpha --access public` with the actual version. Check the name, version and bundled pnpm. Repeat without `--dry-run` to publish. Compare the registry's `dist.integrity` to the archive SHA-512 digest and test the exact version in a new directory. Keep credentials outside the repository.
