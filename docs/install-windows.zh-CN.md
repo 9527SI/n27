@@ -32,8 +32,14 @@ if ($LASTEXITCODE -ne 0) { throw "Portable installation failed" }
 
 非交互环境不会自动迁移。高级用法：明确批准后才用 `n27 install --migrate`；手动仍可用 `n27 import`。多个包管理器锁文件、工作区和通过链接指向外部的 node_modules 不会自动迁移。执行前先停止同一目录的其他安装任务，优先在干净副本试。原型仍禁用生命周期脚本；先验证实际构建和测试。
 
-当前可从源码构建。安装前请检查路径是否已有其他程序，保留现有版本和备份。
+## 重复安装和升级
+
+从 0.1.0-alpha.4 开始，再次运行相同的安装包会比对当前安装与新包的文件名、目录和内容。完全一致时复用现有文件，切换 Node.js 路径也无需再存一份 pnpm。若有缺失、额外文件、链接或修改，安装器会另建目录，保留原目录。旧版本不会自动删除。请确认新版本能运行，并在手动整理旧文件前检查启动器配置和个人改动。
+
+安装目标和解压目录应各自独立。安装器遇到目录联接或已有的 `.n27-setup.lock` 会停止。若安装意外中断，先确认没有其他安装任务，检查安装目录与启动器配置。也可以选择新的空目录，通过 `--dir` 和 `--no-path` 恢复使用。
 
 ## Windows quick instructions
 
-With Node.js 22 or newer, unzip the local bundle and run `node .\\setup.mjs`. Open a new terminal, verify `n27 --version`, and run `n27 install` in the target folder. No npm setup command is needed for bundle users. Migration is opt-in; existing npm data is preserved or backed up. Use `--migrate` only after reviewing the changes for noninteractive use.
+With Node.js 22 or newer, unzip the local bundle and run `node .\setup.mjs`. Open a new terminal, verify `n27 --version`, and run `n27 install` in the target folder. No npm setup command is needed for bundle users. Migration is opt-in. N27 preserves or backs up existing npm data. Use `--migrate` only after reviewing the changes for noninteractive use.
+
+For portable use, run `node .\setup.mjs --dir "D:\N27" --no-path` and launch `D:\N27\bin\n27.exe`. Starting with alpha.4, setup compares the entire active application with the extracted bundle and reuses identical files on repeat installations. Changed releases stay in separate folders. Keep the install directory separate from the unzipped bundle.

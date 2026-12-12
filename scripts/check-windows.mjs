@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  constants, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync,
+  realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 if (process.platform !== 'win32') throw new Error('Run this test on Windows.');
@@ -34,10 +37,37 @@ try {
   writeFileSync(config, 'unrelated');
   assert.match(run(process.execPath, [...setup.slice(0, -1), conflict], false), /unmanaged/);
   assert.equal(readFileSync(config, 'utf8'), 'unrelated');
+  const inside = join(bundle, 'app', 'accidental-copy');
+  assert.match(run(process.execPath, [...setup.slice(0, -1), inside], false), /outside the bundle/);
+  assert(!existsSync(inside));
+  const redirected = join(scratch, 'redirected');
+  symlinkSync(conflict, redirected, 'junction');
+  assert.match(run(process.execPath, [...setup.slice(0, -1), join(redirected, 'install')], false), /physical folder/);
+  assert(!existsSync(join(conflict, 'install')));
   run(process.execPath, setup);
-  const [, runtime, entry] = readFileSync(join(dest, 'bin', 'n27-launcher.conf'), 'utf8').split('\n');
+  const launcherConfig = join(dest, 'bin', 'n27-launcher.conf');
+  const [, runtime, entry] = readFileSync(launcherConfig, 'utf8').split('\n');
   assert.equal(runtime, process.execPath);
   assert(statSync(entry).isFile());
+  const releases = join(dest, 'releases');
+  const getVersions = () => readdirSync(releases).sort();
+  const original = getVersions();
+  const ids = () => [entry, exe, launcherConfig].map(file => statSync(file, { bigint: true }).ino);
+  const before = ids();
+  const lock = join(dest, '.n27-setup.lock');
+  writeFileSync(lock, 'busy', { flag: 'wx' });
+  assert.match(run(process.execPath, setup, false), /running or interrupted/);
+  assert.equal(readFileSync(lock, 'utf8'), 'busy');
+  unlinkSync(lock);
+  assert.match(run(process.execPath, setup), /Reusing verified/);
+  assert.deepEqual(getVersions(), original);
+  assert.deepEqual(ids(), before);
+  const app = dirname(dirname(entry));
+  const bytes = readdirSync(app, { recursive: true }).reduce((total, path) => {
+    const s = statSync(join(app, path));
+    return total + (s.isFile() ? s.size : 0);
+  }, 0);
+  console.log('Repeat install reused ' + bytes + ' bytes. No additional release directory.');
   assert.equal(run(runtime, [entry, '--version']), version);
   assert.equal(run(exe, ['--version']), version);
   assert.match(run(exe, ['help', 'zh-CN']), /生命周期/);
@@ -48,6 +78,17 @@ try {
   assert.match(run(exe, ['bad-command'], false), /Unknown command/);
   writeFileSync(join(scratch, 'package.json'), '{"name":"portable-test","private":true}');
   run(exe, ['install', '--offline']);
+  const edited = join(app, 'LICENSE');
+  const local = readFileSync(edited);
+  local[0] ^= 1;
+  writeFileSync(edited, local);
+  run(process.execPath, setup);
+  assert.equal(getVersions().length, 2);
+  const replacement = readFileSync(launcherConfig, 'utf8').split('\n')[2];
+  assert.notEqual(replacement, entry);
+  assert.deepEqual(readFileSync(edited), local);
+  assert.deepEqual(readFileSync(join(dirname(dirname(replacement)), 'LICENSE')), readFileSync(join(root, 'LICENSE')));
+  assert.equal(run(exe, ['--version']), version);
   if (['--archive', '--export'].includes(process.argv[2])) {
     const output = join(root, 'dist');
     const name = 'n27-windows-' + version;

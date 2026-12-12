@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reuse verified Windows application files on repeat installs and block concurrent setup in the same directory.
 - Export the read-only audit and project preflight as an ESM API with TypeScript declarations.
 - Compare immediate child projects with `audit --children` and `doctor --children` from the source checkout.
 - Exclude new migration backups from ordinary Git staging and npm package archives.
