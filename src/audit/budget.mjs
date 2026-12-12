@@ -1,3 +1,10 @@
+export const budgetFlags = Object.freeze({
+  '--max-duplicate-bytes': 'limit',
+  '--max-unique-file-bytes': 'uniqueLimit',
+  '--max-combined-bytes': 'combinedLimit',
+  '--max-store-copy-bytes': 'storeCopyLimit',
+});
+
 export function parseBudget(value) {
   if (typeof value !== 'string' || !/^(?:0|[1-9][0-9]{0,29})$/.test(value)) {
     throw new Error('Pass a nonnegative decimal byte count with up to 30 digits and no leading zeros.');
@@ -6,18 +13,23 @@ export function parseBudget(value) {
 }
 
 // A missing measurement is never zero. Both file-ID budgets work without
-// reading file contents. Only the combined one includes the selected store.
-export function checkBudgets(report, { limit, uniqueLimit, combinedLimit } = {}) {
+// reading file contents. Only the combined one counts the whole store.
+export function checkBudgets(report, { limit, uniqueLimit, combinedLimit, storeCopyLimit } = {}) {
   if (limit !== undefined && report.sameVolumeDuplicateBytes === null) {
     throw new Error('A duplicate budget requires a full audit.');
   }
   if (combinedLimit !== undefined && report.store?.combinedUniqueFileBytes == null) {
     throw new Error('A combined budget requires a store measurement.');
   }
+  const copies = report.store?.separateCopies?.bytes;
+  if (storeCopyLimit !== undefined && copies == null) {
+    throw new Error('A store copy budget requires a store content comparison.');
+  }
+  const storeCopies = storeCopyLimit !== undefined && BigInt(copies) > storeCopyLimit;
   const duplicate = limit !== undefined && BigInt(report.sameVolumeDuplicateBytes) > limit;
   const unique = uniqueLimit !== undefined && BigInt(report.uniqueFileBytes) > uniqueLimit;
   const combined = combinedLimit !== undefined && BigInt(report.store.combinedUniqueFileBytes) > combinedLimit;
-  return { duplicate, unique, combined, over: duplicate || unique || combined };
+  return { duplicate, unique, combined, storeCopies, over: duplicate || unique || combined || storeCopies };
 }
 
 export function validateFolderRule(rule, filtered) {

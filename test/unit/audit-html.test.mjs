@@ -124,6 +124,9 @@ test('HTML handles counters beyond Number precision and localizes every string',
     const compared = auditHtml({ ...shared, store: { ...store, separateCopies } }, { language });
     assert(compared.includes(copy.separateCopies) && compared.includes(copy.separateNote));
     assert(!combined.includes(copy.separateCopies));
+    const over = auditHtml({ ...shared, store: { ...store, separateCopies } }, { language, storeCopyLimit: 1023n });
+    assert(over.includes(copy.storeCopyLimit) && over.includes(copy.over));
+    assert.throws(() => auditHtml(shared, { language, storeCopyLimit: 0n }), /store content comparison/);
     assert.doesNotMatch(compared, /test-private|undefined/);
     assert(topics[language].audit.includes('--compare-store'));
     assert.throws(() => auditHtml(sample, { language, combinedLimit: 0n }), /store measurement/);

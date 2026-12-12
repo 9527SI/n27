@@ -65,6 +65,12 @@ If your install already uses a store **inside the checkout**, pass its relative 
 - The example caps the [combined total](audit.md#limit-projects-and-store-together) at 250 MiB. Use a dedicated store for a repeatable check. Omit `max-combined-bytes` for a report without a limit.
 - A package filter narrows the project side only. Even if the filter matches nothing, the entire selected store counts toward the combined limit. It can include other projects’ packages, so review whether those totals can be public.
 
+## Detect a switch from hard links to copies
+
+In the source Action, set `compare-store` to `'true'` to [check contents](audit.md#find-separate-copies-of-store-files). This input requires `include-store` and a full scan. Omit `links-only`. The revision pinned above predates this check.
+
+A single project can have zero internal duplicates and still store its own copy of every dependency. For an install expected to use hard links, first check that the selected store is populated and `store-shared-bytes` is positive. Set `max-store-copy-bytes` to `'0'` to fail when any separately stored nonempty project file matches a file in that store on the same volume. Zero matches alone cannot prove sharing. Files in a different store or volume may go unmatched, and copy-on-write clones can share disk blocks even when file IDs differ.
+
 ## Keep a build tool out of a deployment
 
 If you compile TypeScript during the build, your final deployment may need only the generated JavaScript and runtime dependencies. This step checks the installed `runtime/node_modules` tree for any nonempty TypeScript files. Even one compiler copy can trip the limit. No content hashing is required.
@@ -88,9 +94,10 @@ You can combine these limits in a full scan. With `links-only: 'true'` the summa
 | --- | --- |
 | `max-unique-file-bytes` | Limit the total length of distinct files by device and file ID, including one copy per hard-linked file. |
 | `max-combined-bytes` | Limit project and store bytes after subtracting shared file IDs. Requires `include-store`. |
+| `max-store-copy-bytes` | Limit separate project copies with matching content in the store. Requires `compare-store`. |
 | `max-duplicate-bytes` | Limit extra copies with equal content on the same volume, after counting each file ID once. |
 
-A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-combined-bytes` includes the store. The other two limits apply to the selected project files.
+A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-combined-bytes` adds store file lengths. The other limits apply to selected project files. A project file can count toward both content limits, so do not add those totals together.
 
 ## Check each project
 
@@ -140,13 +147,15 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `store-unique-file-bytes` | Store size by file ID, with `include-store` |
 | `store-shared-bytes` | Bytes also observed in the project files, with `include-store` |
 | `combined-unique-file-bytes` | Project and store file lengths minus shared bytes, with `include-store` |
+| `store-copy-files` | Nonempty project file IDs with separate store matches, with `compare-store` |
+| `store-copy-bytes` | Sum of those project file lengths, empty unless `compare-store` is enabled |
 | `over-budget` | `true` when a byte limit is exceeded, otherwise `false` |
 
 ## Scope and privacy
 
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
-- Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
+- Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 also reads every selected nonempty project file with a known ID to look up SHA-512 addresses. It never uploads those contents or hashes.
 - For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/8d31d22af7b8671e82f593a8d8ed738933df5d78) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

@@ -1,14 +1,14 @@
 import { audit } from '../audit/index.mjs';
-import { checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../audit/budget.mjs';
+import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
-  const limits = { '--max-duplicate-bytes': undefined, '--max-unique-file-bytes': undefined, '--max-combined-bytes': undefined };
+  const limits = {};
   let packageName, includeStore, expectFolder, compareStore = false;
   let json = false, html = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
@@ -45,9 +45,10 @@ export function parseAuditArgs(args) {
       if (packageName || !isPackageName(args[i + 1])) throw new Error('Pass one exact package name to --package.');
       packageName = args[++i];
     }
-    else if (Object.hasOwn(limits, arg)) {
-      if (limits[arg] !== undefined) throw new Error('Pass ' + arg + ' only once.');
-      limits[arg] = parseBudget(args[++i]);
+    else if (Object.hasOwn(budgetFlags, arg)) {
+      const name = budgetFlags[arg];
+      if (limits[name] !== undefined) throw new Error('Pass ' + arg + ' only once.');
+      limits[name] = parseBudget(args[++i]);
     }
     else if (Object.hasOwn(ranks, arg)) {
       if (ranks[arg] || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) {
@@ -61,11 +62,12 @@ export function parseAuditArgs(args) {
     else paths.push(arg);
   }
   const { '--top': top, '--top-packages': topPackages, '--largest-packages': largestPackages } = ranks;
-  const { '--max-duplicate-bytes': limit, '--max-unique-file-bytes': uniqueLimit, '--max-combined-bytes': combinedLimit } = limits;
+  const { limit, combinedLimit, storeCopyLimit } = limits;
   validateFolderRule(expectFolder, packageName);
   if (compareStore && (!includeStore || linksOnly)) {
     throw new Error('--compare-store requires --include-store PATH and a full audit. Omit --links-only.');
   }
+  if (storeCopyLimit !== undefined && !compareStore) throw new Error('--max-store-copy-bytes requires --compare-store.');
   if (combinedLimit !== undefined && !includeStore) throw new Error('--max-combined-bytes requires --include-store PATH.');
   if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
@@ -75,7 +77,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope, projectSharing,
-    redact: redact || html, top, topPackages, largestPackages, limit, uniqueLimit, combinedLimit, includeStore, compareStore, expectFolder, package: packageName };
+    redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, compareStore, expectFolder, package: packageName };
 }
 
 function bytes(value) {
@@ -191,6 +193,10 @@ export async function runAudit(args) {
   if (budgets.combined) {
     console.error('Combined project and store budget exceeded (' + result.store.combinedUniqueFileBytes +
       ' > ' + options.combinedLimit + ').');
+  }
+  if (budgets.storeCopies) {
+    console.error('Separate store copy budget exceeded (' + result.store.separateCopies.bytes +
+      ' > ' + options.storeCopyLimit + ').');
   }
   const folders = checkFolders(result, options.expectFolder);
   if (folders?.count) {

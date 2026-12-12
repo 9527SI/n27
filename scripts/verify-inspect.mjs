@@ -107,6 +107,9 @@ export function verifyInspect(parent, file, version) {
       const report = JSON.parse(run([...compare, '--json', '--redact']));
       assert.deepEqual(report.store.separateCopies, { files: 1, bytes: '4' });
       assert.match(run([...compare, '--html']), /Separate project copies/);
+      const strict = [...compare, '--max-store-copy-bytes', '0'];
+      assert.deepEqual(JSON.parse(run([...strict, '--json', '--redact'], 2)), report);
+      assert.match(run([...strict, '--html'], 2), /Separate project copies/);
       run([...compare, '--links-only'], 1);
     }
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));

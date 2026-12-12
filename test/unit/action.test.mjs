@@ -1,4 +1,5 @@
 import { shortPaths } from '../../scripts/fixture-windows.mjs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -32,6 +33,7 @@ function setup(t) {
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
         INPUT_PACKAGE: '', 'INPUT_EXPECT-FOLDER': '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
+        'INPUT_COMPARE-STORE': 'false', 'INPUT_MAX-STORE-COPY-BYTES': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', 'INPUT_MAX-COMBINED-BYTES': '', ...custom,
       },
     });
@@ -218,6 +220,48 @@ test('the Action reports store overlap without extending project limits or expos
     const failed = run({ ...options, 'INPUT_INCLUDE-STORE': path });
     assert.equal(failed.code, 1);
     assert.equal(failed.out + failed.markdown, '');
+  }
+});
+
+test('store copy limits require content comparison and count each separate project file once', t => {
+  const { workspace, run } = setup(t);
+  const name = 'private store';
+  const root = join(workspace, name, 'v10');
+  const address = createHash('sha512').update('sample').digest('hex');
+  const shard = join(root, 'files', address.slice(0, 2));
+  mkdirSync(shard, { recursive: true });
+  mkdirSync(join(root, 'index'));
+  for (const suffix of ['', '-exec']) writeFileSync(join(shard, address.slice(2) + suffix), 'sample');
+  const base = { 'INPUT_INCLUDE-STORE': name };
+  const off = run(base);
+  assert.equal(off.code, 0, off.stderr);
+  assert.doesNotMatch(off.out + off.markdown, /store-copy|Separate project copies/);
+  const compare = { ...base, 'INPUT_COMPARE-STORE': 'true' };
+  const report = run(compare);
+  assert.equal(report.code, 0, report.stderr);
+  assert.match(report.markdown, /Report only/);
+  const exact = run({ ...compare, 'INPUT_MAX-STORE-COPY-BYTES': '12' });
+  assert.equal(exact.code, 0, exact.stderr);
+  assert.match(exact.out, /duplicate-bytes=6\n/);
+  assert.match(exact.out, /store-copy-files=2\nstore-copy-bytes=12\nover-budget=false/);
+  assert.match(exact.markdown, /Separate project copies matching the store \(2\) \| 12 \| 12 \|/);
+  assert.doesNotMatch(exact.out + exact.markdown, /[a-f0-9]{40}/);
+  const strict = { ...compare, 'INPUT_MAX-STORE-COPY-BYTES': '0' };
+  const over = run(strict);
+  assert.equal(over.code, 2, over.stderr);
+  assert.match(over.out, /store-copy-bytes=12\nover-budget=true/);
+  assert.match(over.stderr, /copy bytes exceeded the limit of 0/);
+  assert.match(over.markdown, /0 \(exceeded\)/);
+  const none = run({ ...strict, INPUT_PACKAGE: 'private-absent' });
+  assert.equal(none.code, 0, none.stderr);
+  assert.match(none.out, /store-copy-files=0\nstore-copy-bytes=0\nover-budget=false/);
+  for (const overrides of [
+    { 'INPUT_INCLUDE-STORE': '' }, { 'INPUT_LINKS-ONLY': 'true' }, { 'INPUT_COMPARE-STORE': 'false' },
+    { 'INPUT_COMPARE-STORE': 'private-value' }, { 'INPUT_MAX-STORE-COPY-BYTES': 'private-value' },
+  ]) {
+    const invalid = run({ ...strict, ...overrides });
+    assert.equal(invalid.code, 1);
+    assert.equal(invalid.out + invalid.markdown, '');
   }
 });
 

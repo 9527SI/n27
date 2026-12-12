@@ -138,7 +138,8 @@ function folderStatus(t, report, rule) {
   <span>${t.mismatches}  ${result.count}${result.count ? ' (' + result.examples + ')' : ''}</span></div>`;
 }
 
-export function auditHtml(report, { language, limit, uniqueLimit, combinedLimit, expectFolder } = {}) {
+export function auditHtml(report, options = {}) {
+  const { language, limit, uniqueLimit, combinedLimit, storeCopyLimit, expectFolder } = options;
   const code = selectLocale(language, Object.keys(text));
   const t = text[code];
   const logical = integer(report.logicalBytes);
@@ -148,7 +149,7 @@ export function auditHtml(report, { language, limit, uniqueLimit, combinedLimit,
   const filtered = report.matchedFolders !== undefined;
   const extra = quick ? 0n : integer(report.sameVolumeDuplicateBytes);
   const groups = quick ? undefined : report.topDuplicates;
-  const budgets = checkBudgets(report, { limit, uniqueLimit, combinedLimit });
+  const budgets = checkBudgets(report, options);
   const projects = report.projects.map((p, i) => ({ p, number: i + 1, size: integer(p.logicalBytes) }));
   projects.sort((a, b) => a.size > b.size ? -1 : a.size < b.size ? 1 : a.number - b.number);
   const files = projects.reduce((sum, { p }) => sum + integer(p.files), 0n);
@@ -199,6 +200,7 @@ ${folderStatus(t, report, expectFolder)}
 ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 ${budgetStatus(t, t.combinedLimit, combinedLimit, budgets.combined)}
+${budgetStatus(t, t.storeCopyLimit, storeCopyLimit, budgets.storeCopies)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
 ${sharingTable(report, projects, t)}

@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep, win32 } from 'node:path';
 import { audit } from '../src/audit/index.mjs';
-import { checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../src/audit/budget.mjs';
+import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../src/audit/budget.mjs';
 import { physicalPath } from '../src/project.mjs';
 import { isPackageName } from '../src/package-name.mjs';
 
@@ -76,21 +76,27 @@ async function run(env) {
   let error = 'N27 needs the output and summary files supplied by GitHub Actions.';
   try {
     if (env.GITHUB_ACTIONS !== 'true' || !env.GITHUB_OUTPUT || !env.GITHUB_STEP_SUMMARY) throw new Error();
-    error = 'Set max-duplicate-bytes to a nonnegative decimal byte count or omit it.';
-    const value = env['INPUT_MAX-DUPLICATE-BYTES']?.trim();
-    const limit = value ? parseBudget(value) : undefined;
-    error = 'Set max-unique-file-bytes to a nonnegative decimal byte count or omit it.';
-    const size = env['INPUT_MAX-UNIQUE-FILE-BYTES']?.trim();
-    const uniqueLimit = size ? parseBudget(size) : undefined;
-    error = 'Set max-combined-bytes to a nonnegative decimal byte count and provide include-store.';
-    const total = env['INPUT_MAX-COMBINED-BYTES']?.trim();
-    const combinedLimit = total ? parseBudget(total) : undefined;
+    const limits = {};
+    for (const [flag, key] of Object.entries(budgetFlags)) {
+      const name = flag.slice(2);
+      const value = env['INPUT_' + name.toUpperCase()]?.trim();
+      error = 'Set ' + name + ' to a nonnegative decimal byte count or omit it.';
+      if (value) limits[key] = parseBudget(value);
+    }
+    const { limit, uniqueLimit, combinedLimit, storeCopyLimit } = limits;
+    error = 'Provide include-store with max-combined-bytes.';
     const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
     if (combinedLimit !== undefined && !storeInput) throw new Error();
     error = 'Set links-only to true or false. Duplicate budgets require a full scan.';
     const mode = (env['INPUT_LINKS-ONLY'] ?? 'false').trim().toLowerCase();
     const linksOnly = mode === 'true';
     if (!['true', 'false'].includes(mode) || (linksOnly && limit !== undefined)) throw new Error();
+    error = 'Set compare-store to true or false. Comparing contents requires include-store and a full scan.';
+    const compare = (env['INPUT_COMPARE-STORE'] ?? 'false').trim().toLowerCase();
+    const compareStore = compare === 'true';
+    if (!['true', 'false'].includes(compare) || (compareStore && (!storeInput || linksOnly))) throw new Error();
+    error = 'Enable compare-store to use max-store-copy-bytes.';
+    if (storeCopyLimit !== undefined && !compareStore) throw new Error();
     error = 'Set link-scope to true or false.';
     const scope = (env['INPUT_LINK-SCOPE'] ?? 'false').trim().toLowerCase();
     if (!['true', 'false'].includes(scope)) throw new Error();
@@ -109,9 +115,10 @@ async function run(env) {
     const includeStore = storeInput ? directories(env.GITHUB_WORKSPACE, storeInput, true)[0] : undefined;
     error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
     const result = await audit(projects, {
-      redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, package: packageName,
+      redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, compareStore, package: packageName,
     });
-    const budgets = checkBudgets(result, { limit, uniqueLimit, combinedLimit });
+    const budgets = checkBudgets(result, limits);
+    const copies = result.store?.separateCopies;
     const folders = checkFolders(result, expectFolder);
     const metrics = {
       projects: result.projects.length,
@@ -135,10 +142,14 @@ async function run(env) {
         'store-shared-bytes': result.store.sharedBytes,
         'combined-unique-file-bytes': result.store.combinedUniqueFileBytes,
       }),
+      ...(copies && {
+        'store-copy-files': copies.files,
+        'store-copy-bytes': copies.bytes,
+      }),
       ...(folders && { 'folder-mismatches': folders.count }),
       'over-budget': budgets.over,
     };
-    const limited = limit !== undefined || uniqueLimit !== undefined || combinedLimit !== undefined;
+    const limited = Object.keys(limits).length > 0;
     const status = limited ? (budgets.over ? 'Exceeded' : 'Within budget') : (folders ? 'Folder check' : 'Report only');
     const rule = expectFolder === 'present' ? 'at least one matching folder per project' : 'no matching folders in any project';
     const showLimit = (n, exceeded) => n === undefined ? '—' : String(n) + (exceeded ? ' (exceeded)' : '');
@@ -159,7 +170,10 @@ async function run(env) {
       '| Extra copies on the same volume | ' + (result.sameVolumeDuplicateBytes ?? 'Not measured') +
         ' | ' + showLimit(limit, budgets.duplicate) + ' |',
       ...(result.store ? ['| Projects and store | ' + result.store.combinedUniqueFileBytes +
-        ' | ' + showLimit(combinedLimit, budgets.combined) + ' |'] : []), '',
+        ' | ' + showLimit(combinedLimit, budgets.combined) + ' |'] : []),
+      ...(copies ? ['| Separate project copies matching the store (' + copies.files + ') | ' + copies.bytes +
+        ' | ' + showLimit(storeCopyLimit, budgets.storeCopies) + ' |'] : []), '',
+      ...(copies ? ['Same-volume store matches may overlap duplicate bytes. Do not add them together.', ''] : []),
       ...summaryDetails(result),
       'Read-only scan. File lengths cannot measure copy-on-write sharing or predict free space.',
     ].join('\n'), env.GITHUB_WORKSPACE);
@@ -167,6 +181,7 @@ async function run(env) {
     if (budgets.duplicate) console.error('::error::N27 duplicate bytes exceeded the limit of ' + limit + ' bytes.');
     if (budgets.unique) console.error('::error::N27 unique file bytes exceeded the limit of ' + uniqueLimit + ' bytes.');
     if (budgets.combined) console.error('::error::N27 combined project and store bytes exceeded the limit of ' + combinedLimit + ' bytes.');
+    if (budgets.storeCopies) console.error('::error::N27 separate store copy bytes exceeded the limit of ' + storeCopyLimit + ' bytes.');
     if (folders?.count) {
       console.error('::error::N27 expected ' + rule + '. Failed in ' +
         folders.count + ' of ' + metrics.projects + ' projects (' + folders.examples + ').');

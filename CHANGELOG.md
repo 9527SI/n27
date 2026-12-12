@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Find project files that match the selected pnpm store by content but use separate file IDs. Use `audit --include-store PATH --compare-store` or the `compareStore` API option. The offline demo also reports this count in bytes.
+- Catch a switch to separate copies with `--max-store-copy-bytes`. The GitHub Action supports the same optional content check and limit. Reports remain available when the limit is exceeded.
 - Reduce the size of the single-file Inspect download while preserving identifiers and the license. Check both the original bundle and the reformatted program during the reproducible build.
 - Check each project for required or forbidden physical package directories with `audit --package NAME --expect-folder present|absent`. Report failing projects separately from byte limits in the CLI, Inspect, HTML and GitHub Actions.
 - Show direct references in recognized link-only pnpm projects. Mark the targets unverified without opening them, even when inspecting child projects or tracing one package.

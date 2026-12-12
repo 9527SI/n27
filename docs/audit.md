@@ -208,7 +208,17 @@ On Windows, a [single TypeScript install](performance.md#separate-copies-in-the-
 
 **What the check reads.** `--compare-store` requires `--include-store PATH` and cannot run with `--links-only`. It reads every selected nonempty project file once per known ID. A SHA-512 content address selects possible matches under `v10/files`, including executable variants. A separate, full SHA-256 comparison checks the actual bytes. The check skips links during traversal and never opens index or project records in the store. Empty files, unknown file IDs and nonstandard store addresses are excluded from the match count. A missing match cannot establish that the content is absent everywhere.
 
-This optional check leaves project totals, byte limits and the file-ID measurement unchanged. The JSON field `store.separateCopies` is omitted unless requested. No hashes or store paths appear in the result.
+This optional check leaves project totals and the file-ID measurement unchanged. The JSON field `store.separateCopies` is omitted unless requested. No hashes or store paths appear in the result.
+
+### Set a limit on separate copies
+
+When a project should hard-link its TypeScript files to the store, use a zero limit to catch a switch to copies.
+
+~~~sh
+node bin/n27.mjs audit --package typescript --expect-folder present --include-store ../store --compare-store --max-store-copy-bytes 0 --json --redact ../web
+~~~
+
+The check compares `store.separateCopies.bytes` with the limit. A match at the limit passes. Exceeding it returns code 2 with a complete report. N27 requires `--compare-store` explicitly, even when you supply a limit. Read `store.sharedBytes` as well. Selecting the wrong store or a different volume may yield zero matches and zero sharing. `--expect-folder present` can catch a missing package independently.
 
 ## Compare a folder of projects
 
@@ -282,7 +292,7 @@ The example allows 250 MiB. If the projects contain 150 MiB by file ID, the stor
 
 - Always supply `--include-store PATH` explicitly. A missing or unreadable store fails the scan. N27 never guesses a store for this check.
 - `--package` narrows only the project side. Even if no project folder matches, the entire selected store counts toward the limit. A shared developer store may contain unrelated packages.
-- `--max-unique-file-bytes` and `--max-duplicate-bytes` still cover only project files. Use all three limits together for a full comparison. Keep install settings, store contents and runner platform comparable when choosing thresholds.
+- `--max-unique-file-bytes` and `--max-duplicate-bytes` still cover only project files. You can combine these limits with the [separate copy limit](#set-a-limit-on-separate-copies). Keep install settings, store contents and runner platform comparable when choosing thresholds.
 - These byte totals exclude metadata caches outside the store. They measure file lengths. Disk allocation depends on the filesystem.
 
 ## Set a duplicate budget

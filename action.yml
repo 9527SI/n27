@@ -33,6 +33,14 @@ inputs:
     description: Optional checkout-relative pnpm 10 store or v10 directory. Measure its overlap with the selected projects.
     required: false
     default: ''
+  compare-store:
+    description: Check for nonempty project files with separate IDs and matching content in the same-volume store. Requires include-store and full hashing.
+    required: false
+    default: 'false'
+  max-store-copy-bytes:
+    description: Optional decimal byte limit on separate project copies matching the store. Requires compare-store.
+    required: false
+    default: ''
   max-unique-file-bytes:
     description: Optional decimal byte limit after counting hard links once. Works with links-only.
     required: false
@@ -78,6 +86,10 @@ outputs:
     description: Bytes observed by file ID in both the selected project files and store. Requires include-store.
   combined-unique-file-bytes:
     description: Combined project and store bytes by file ID after subtracting overlap. Requires include-store.
+  store-copy-files:
+    description: Number of distinct nonempty project file IDs with separate matching copies in the store. Requires compare-store.
+  store-copy-bytes:
+    description: Project bytes matching the store on the same volume after excluding shared file IDs. Requires compare-store.
   over-budget:
     description: True when at least one measured total exceeds its configured limit.
 runs:

@@ -92,6 +92,11 @@ jobs:
           fs.linkSync(file, dir + '/second/node_modules/lib/shared');
           fs.writeFileSync(dir + '/project/node_modules/lib/local', 'local');
           fs.writeFileSync(dir + '/store/v10/index/metadata', 'meta');
+          const hash = require('node:crypto').createHash('sha512').update('local').digest('hex');
+          const shard = dir + '/copies/v10/files/' + hash.slice(0, 2);
+          fs.mkdirSync(shard, {recursive:true});
+          fs.mkdirSync(dir + '/copies/v10/index');
+          fs.writeFileSync(shard + '/' + hash.slice(2), 'local');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'dir=' + dir + '\n')"
       - name: Measure sharing between project checkouts
         id: reuse
@@ -141,9 +146,21 @@ jobs:
           include-store: ${{ steps.sample.outputs.dir }}/store
           max-unique-file-bytes: '11'
           max-combined-bytes: '15'
+      - name: Check a separate project copy against the selected store
+        id: copies
+        if: matrix.node == 24
+        uses: ./
+        with:
+          projects: ${{ steps.sample.outputs.dir }}/project
+          package: lib
+          include-store: ${{ steps.sample.outputs.dir }}/copies
+          compare-store: 'true'
+          max-store-copy-bytes: '5'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
+          SAMPLE_DIR: ${{ steps.sample.outputs.dir }}
+          LOCAL_COPIES: ${{ toJSON(steps.copies.outputs) }}
           LOCAL_REUSE: ${{ toJSON(steps.reuse.outputs) }}
           PUBLISHED_REUSE: ${{ toJSON(steps.published-reuse.outputs) }}
           COMMON_FILES: ${{ steps.reuse.outputs.project-shared-files }}
@@ -183,6 +200,13 @@ jobs:
           process.env.UNKNOWN_LINKS !== '0' || process.env.STORE_BYTES !== '10' ||
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
           throw new Error('Store and project measurements disagree');
+          const copies = JSON.parse(process.env.LOCAL_COPIES);
+          const match = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact',
+          '--package', 'lib', '--include-store', process.env.SAMPLE_DIR + '/copies', '--compare-store',
+          '--max-store-copy-bytes', '5', process.env.SAMPLE_DIR + '/project'])).store.separateCopies;
+          if (copies['store-copy-files'] !== '1' || copies['store-copy-bytes'] !== '5' || copies['over-budget'] !== 'false' ||
+          String(match.files) !== copies['store-copy-files'] || match.bytes !== copies['store-copy-bytes'])
+          throw new Error('Store content comparison disagrees with the CLI or expected counts');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
           '--redact', '--package', 'pnpm', '--links-only', '--expect-folder', 'present', '--max-unique-file-bytes', '16777216']));
