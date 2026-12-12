@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { refs, printRefs } from '../../src/refs/index.mjs';
 import { doctor } from '../../src/doctor.mjs';
 import { fixtureEnvironment } from '../../src/engine/fixture-environment.mjs';
-import { verifyDirectPackages } from '../../src/engine/verify.mjs';
+import { checkLocalPackages, verifyDirectPackages } from '../../src/engine/verify.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -158,10 +158,19 @@ test('dangling local dependencies fail without creating an installation or chang
   const { path, app, read, write, run, exists } = setup(t);
   mkdirSync(path('empty'));
   const original = read('package.json');
-  for (const spec of ['./empty', './absent', 'link:./missing', '@org/tool@link:./absent']) {
+  for (const spec of [
+    './empty', './absent', 'link:./missing', '@org/tool@link:./absent', 'alias@../absent',
+    '@org/tool@./absent', 'alias@..\\absent', 'alias@file:./empty', 'file:../absent',
+  ]) {
     assert.match(run(1, 'add', spec, '--offline'), /local package directory/);
     assert.equal(read('package.json'), original);
+    assert(!exists('node_modules'));
+    assert(!exists('pnpm-lock.yaml'));
   }
+  assert.match(run(1, 'add', './lib', 'alias@../missing.tgz', '--offline'), /local package archive/);
+  assert.equal(read('package.json'), original);
+  assert(!exists('node_modules'));
+  assert(!exists('pnpm-lock.yaml'));
   write('package.json', '{"name":"app","private":true,"dependencies":{"local":"link:missing"}}');
   const before = readdirSync(app);
   assert.match(run(1, 'install', '--offline'), /local package directory/);
@@ -169,6 +178,60 @@ test('dangling local dependencies fail without creating an installation or chang
   assert.deepEqual(readdirSync(app), before);
   assert(!exists('node_modules'));
   assert(!exists('pnpm-lock.yaml'));
+});
+
+test('missing relative sources stop before lock creation, import or migration backup', t => {
+  const { app, read, write, run, path } = setup(t);
+  const original = JSON.stringify({ name: 'app', private: true, dependencies: { alias: '../absent' } });
+  write('package.json', original);
+  const clean = readdirSync(app);
+  for (const command of ['install', 'lock']) {
+    assert.match(run(1, command, '--offline'), /local package directory/);
+    assert.deepEqual(readdirSync(app), clean);
+    assert.equal(read('package.json'), original);
+  }
+  write('package-lock.json', '{"lockfileVersion":3}');
+  mkdirSync(path('node_modules'));
+  write('node_modules/preserve', 'unchanged');
+  const before = readdirSync(app);
+  for (const args of [['import'], ['install', '--migrate']]) {
+    assert.match(run(1, ...args), /local package directory/);
+    assert.deepEqual(readdirSync(app), before);
+    assert.equal(read('package.json'), original);
+    assert.equal(read('package-lock.json'), '{"lockfileVersion":3}');
+    assert.equal(read('node_modules/preserve'), 'unchanged');
+  }
+});
+
+test('a named local addition can contain spaces and @ in its path without breaking a later frozen install', t => {
+  const { app, read, run, path } = setup(t);
+  renameSync(path('../tool kit'), path('../tool kit@2'));
+  run(0, 'add', '@org/alias@../tool kit@2', '--offline');
+  const before = [read('package.json'), read('pnpm-lock.yaml'), read(lock), read(state)];
+  assert.equal(createRequire(path('package.json'))('@org/alias'), 42);
+  assert.match(run(1, 'add', 'other@../missing', '--offline'), /local package directory/);
+  assert.deepEqual([read('package.json'), read('pnpm-lock.yaml'), read(lock), read(state)], before);
+  run(0, 'install', '--offline', '--frozen-lockfile');
+  assert.deepEqual([read('package.json'), read('pnpm-lock.yaml')], before.slice(0, 2));
+  assert(!readdirSync(app).includes('.n27-migration.lock'));
+});
+
+test('local checks keep registry ranges, aliases and installed archives distinct from directory paths', t => {
+  const { app, path, write } = setup(t);
+  mkdirSync(path('lib@2'));
+  write('lib@2/package.json', '{"name":"local"}');
+  checkLocalPackages(app, {}, [
+    'name@~1.2.3', '@scope/local@npm:lib@2', 'library@latest', 'name@https://example.invalid/dep.tgz',
+    'git+ssh://git@example.invalid/name.git', '@org/named@../tool kit', './lib@2', 'name@file:./lib@2',
+    'link:' + path('lib'), '-E', '--offline',
+  ]);
+  const pkg = { dependencies: { dep: 'file:../absent.tgz' } };
+  assert.throws(() => checkLocalPackages(app, pkg, []), /local package archive/);
+  checkLocalPackages(app, pkg, [], { included: { dependencies: true } });
+  assert.throws(() => checkLocalPackages(app, pkg, ['@org/dep@file:../absent.tgz'],
+    { included: { dependencies: true } }), /local package archive/);
+  checkLocalPackages(app, { devDependencies: { dev: 'file:../absent' } }, [], { production: true });
+  checkLocalPackages(app, { optionalDependencies: { extra: './absent' } }, []);
 });
 
 test('post-install verification rejects a missing target even when the link text still matches', t => {

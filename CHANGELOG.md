@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check local dependency paths, including named additions and explicit archives, before starting a fresh install or moving npm files. A missing relative directory could previously leave a changed manifest and lockfile.
 - Find project files that match the selected pnpm store by content but use separate file IDs. Use `audit --include-store PATH --compare-store` or the `compareStore` API option. The offline demo also reports this count in bytes.
 - Catch a switch to separate copies with `--max-store-copy-bytes`. The GitHub Action supports the same optional content check and limit. Reports remain available when the limit is exceeded.
 - Reduce the size of the single-file Inspect download while preserving identifiers and the license. Check both the original bundle and the reformatted program during the reproducible build.

@@ -3,7 +3,7 @@ import { closeSync, fsyncSync, mkdtempSync, openSync, renameSync, writeFileSync 
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { prepareWrite } from '../engine/pnpm.mjs';
-import { verifyDirectPackages } from '../engine/verify.mjs';
+import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { info, localDirectory, manifestLimit, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { migrationLayout } from './plan.mjs';
@@ -25,6 +25,7 @@ function lockDigest(path, stat, destination) {
 
 export function migrationPlan(root) {
   const plan = migrationLayout(root);
+  checkLocalPackages(plan.directory, plan.pkg, []);
   return { ...plan, lockSha256: lockDigest(plan.lock, plan.lockStat) };
 }
 
