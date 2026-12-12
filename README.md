@@ -10,7 +10,7 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.12**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.13**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.13) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
@@ -29,11 +29,11 @@ For Claude Code, add `--agent claude` to both commands. Prefer to start with an 
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.12/n27-inspect-0.1.0-alpha.12.mjs) (112.0 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/n27-inspect-0.1.0-alpha.13.mjs) (125.6 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.12.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.12.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.13.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.13.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
@@ -93,15 +93,15 @@ Start with the report, then set `max-duplicate-bytes` based on a typical run. Gi
 > [!WARNING]
 > **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.12/n27-0.1.0-alpha.12.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.12/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/n27-0.1.0-alpha.13.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.12.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.13.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.12/n27-windows-0.1.0-alpha.12.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/n27-windows-0.1.0-alpha.13.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.13)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 

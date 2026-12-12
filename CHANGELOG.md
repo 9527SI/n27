@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.13
 
 - Set up a dependency-sharing skill for Codex or Claude Code with `n27 skill install`. Preview by default. Use `--apply` to create a private launcher for the current full CLI. Preserve existing skills and the package manager chosen for each project.
 
