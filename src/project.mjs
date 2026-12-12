@@ -1,7 +1,7 @@
 import {
   closeSync, fstatSync, lstatSync, openSync, readdirSync, realpathSync, unlinkSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 
 export const info = path => lstatSync(path, { throwIfNoEntry: false, bigint: true });
 export const sameEntry = (a, b) => Boolean(a && b && a.dev === b.dev && a.ino === b.ino);
@@ -36,7 +36,17 @@ export function lockfiles(root) {
   };
 }
 
+function inMigrationBackup(root) {
+  return [root, realpathSync(root)].some(path =>
+    path.split(sep).some(part => /^\.n27-migration-/i.test(part)));
+}
+
 export function checkStandalone(root, pkg) {
+  if (inMigrationBackup(root)) {
+    const error = new Error('Keep the migration backup intact. Use the original project or a clean copy.');
+    error.code = 'N27_MIGRATION_BACKUP';
+    throw error;
+  }
   if (pkg.workspaces) throw new Error('Use a standalone project. Workspace installs need separate review.');
   for (let dir = root; ; dir = dirname(dir)) {
     if (info(join(dir, 'pnpm-workspace.yaml'))) {

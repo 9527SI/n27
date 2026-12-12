@@ -21,6 +21,18 @@ The check does not test registry connectivity, disk capacity, package compatibil
 
 ### Changing a store or layout
 
+The source build checks the layout recorded by the bundled pnpm before an install or add. Run `n27 doctor --redact` to see the same findings without starting the package manager. To inspect a path that starts with a dash, put it after `--`.
+
+| Finding | What to check |
+| --- | --- |
+| `store-mismatch` | The recorded store differs from the one selected by `N27_STORE_DIR`. Restore the original setting for this checkout. |
+| `layout-mismatch` | The recorded linker or virtual store differs from the isolated `node_modules/.pnpm` layout. Use a fresh checkout. |
+| `layout-unverified` | The metadata is missing expected fields, uses another format or exceeds 8 MiB. Review the original settings. |
+| `invalid-store` | Use a dedicated absolute path outside dependency trees, Git internals and migration backups. Check the versioned directory and its data directories for unexpected links. |
+| `migration-backup` | Keep this copy intact. Run the installer from the project or a separate clean checkout. |
+
+The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, N27 leaves store selection and its compatibility check to the engine.
+
 Starting in alpha.4, N27 stops if pnpm requests permission to recreate an existing dependency directory. This also applies to CI and projects with `confirm-modules-purge=false`. If you see `ABORTED_REMOVE_MODULES_DIR_NO_TTY`, keep the original checkout intact. Restore the original store settings or install into a clean copy containing the same manifest and lockfile. Verify the new copy before retiring the old one.
 
 Normal package updates can still change individual files in `node_modules`. Keep your own files outside that directory. For reproducible CI installs, pass `--frozen-lockfile` explicitly.

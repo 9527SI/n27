@@ -4,11 +4,14 @@ import { childProjects } from './children.mjs';
 export const doctorUsage = 'n27 doctor [--json] [--redact] [--children] [path ...]';
 
 export function runDoctor(args) {
-  const inputs = args.filter(arg => !['--json', '--redact', '--children'].includes(arg));
+  const separator = args.indexOf('--');
+  const flags = separator === -1 ? args : args.slice(0, separator);
+  const inputs = flags.filter(arg => !['--json', '--redact', '--children'].includes(arg));
   if (inputs.some(arg => arg.startsWith('-'))) throw new Error('Usage: ' + doctorUsage);
-  const redact = args.includes('--redact');
+  if (separator !== -1) inputs.push(...args.slice(separator + 1));
+  const redact = flags.includes('--redact');
   let roots = inputs.length ? inputs : [process.cwd()];
-  if (args.includes('--children')) {
+  if (flags.includes('--children')) {
     if (!inputs.length) throw new Error('--children requires an explicit parent directory.');
     try { roots = childProjects(inputs); }
     catch (err) {
@@ -18,7 +21,7 @@ export function runDoctor(args) {
   }
   const report = doctor(roots, { redact });
   if (report.blocked) process.exitCode = 1;
-  if (args.includes('--json')) return void console.log(JSON.stringify(report, null, 2));
+  if (flags.includes('--json')) return void console.log(JSON.stringify(report, null, 2));
   for (const project of report.projects) {
     const location = project.store?.volume;
     const store = !location ? 'unavailable' : location === 'unknown' ? 'engine-selected, unchecked' : location + ' volume';

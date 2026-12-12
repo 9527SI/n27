@@ -62,18 +62,24 @@ test('CI never approves pnpm recreation on store and layout changes', t => {
   const original = ['package.json', 'pnpm-lock.yaml', 'node_modules/.modules.yaml', 'node_modules/keep.txt'];
   const snapshot = () => original.map(x.read);
   const before = snapshot();
-  const blocked = result => {
+  const blocked = (result, reason) => {
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stdout + result.stderr, /ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
+    assert.match(result.stdout + result.stderr, reason);
     assert.match(result.stderr, /clean copy/);
     assert.deepEqual(snapshot(), before);
     assert(!existsSync(x.path('.n27-migration.lock')));
   };
   const other = join(x.dir, 'other-store');
-  blocked(x.withEnvironment({ N27_STORE_DIR: other }, 'install', '--offline', '--frozen-lockfile'));
-  blocked(x.withEnvironment({ CI: 'false', N27_STORE_DIR: other }, 'install', '--offline'));
+  const report = x.withEnvironment({ N27_STORE_DIR: other }, 'doctor', '--redact', '--json');
+  assert.equal(report.status, 1);
+  assert.equal(JSON.parse(report.stdout).projects[0].findings[0].code, 'store-mismatch');
+  assert.doesNotMatch(report.stdout + report.stderr, /n27-protection-|other-store/);
+  blocked(x.withEnvironment({ N27_STORE_DIR: other }, 'install', '--offline', '--frozen-lockfile'), /store-mismatch/);
+  blocked(x.withEnvironment({ CI: 'false', N27_STORE_DIR: other }, 'install', '--offline'), /store-mismatch/);
+  blocked(x.withEnvironment({ N27_STORE_DIR: other }, 'add', 'file:./dep', '--offline'), /store-mismatch/);
+  assert(!existsSync(other));
   x.write('.npmrc', 'confirm-modules-purge=false\nvirtual-store-dir-max-length=97\n');
-  blocked(x.run('install', '--offline'));
+  blocked(x.run('install', '--offline'), /ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   x.write('.npmrc', 'confirm-modules-purge=false\n');
   const again = x.run('install', '--offline', '--frozen-lockfile');
   assert.equal(again.status, 0, again.stdout + again.stderr);

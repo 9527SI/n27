@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync,
   rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -85,4 +85,103 @@ test('a misplaced store or linked alias blocks migration before any backup or wr
   assert.match(run.stderr, /N27_STORE_DIR/);
   assert(!existsSync(join(modules, 'store')));
   assert.deepEqual(readdirSync(app).sort(), ['node_modules', 'package-lock.json', 'package.json']);
+});
+
+test('doctor accepts explicit paths that look like command flags after --', t => {
+  const { base, project } = fixture(t);
+  project('--children');
+  project('-another');
+  const result = spawnSync(process.execPath, [cli, 'doctor', '--json', '--redact', '--', '--children', '-another'], {
+    cwd: base, encoding: 'utf8', env: { ...process.env, N27_STORE_DIR: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).projects.map(p => p.status), ['ready', 'ready']);
+});
+
+test('stores cannot enter other dependencies, Git data, backups or linked versioned store subtrees', t => {
+  const { base, project } = fixture(t);
+  const app = project('app'), peer = project('peer');
+  const backup = join(peer, '.n27-migration-fixture');
+  const alias = join(base, 'alias');
+  const kind = process.platform === 'win32' ? 'junction' : 'dir';
+  mkdirSync(backup);
+  symlinkSync(backup, alias, kind);
+  const versioned = join(base, 'external');
+  mkdirSync(versioned);
+  symlinkSync(backup, join(versioned, 'v10'), kind);
+  const store = join(base, 'normal-store');
+  mkdirSync(join(store, 'v10'), { recursive: true });
+  assert.equal(storeLocation(app, store).volume, 'same');
+  assert.deepEqual(storeLocation(app, join(store, 'v10')), storeLocation(app, store));
+  symlinkSync(backup, join(store, 'v10', 'files'), kind);
+  const snapshot = () => [readdirSync(app), readdirSync(backup), readdirSync(peer)];
+  const before = snapshot();
+  for (const path of [join(peer, 'node_modules', 'store'), join(peer, '.git', 'store'), join(backup, 'cache'),
+    join(alias, 'cache'), versioned, store, join(app, '.n27-migration.lock'), join(peer, 'NODE_MODULES')]) {
+    const result = doctor([app], { store: path, redact: true });
+    assert.equal(result.blocked, true);
+    assert.equal(result.projects[0].findings[0].code, 'invalid-store');
+    assert.throws(() => storeLocation(app, path), /N27_STORE_DIR/);
+  }
+  const run = spawnSync(process.execPath, [cli, 'install', '--offline'], {
+    cwd: app, encoding: 'utf8', env: { ...process.env, N27_STORE_DIR: versioned },
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /N27_STORE_DIR/);
+  assert.deepEqual(snapshot(), before);
+});
+
+test('doctor detects a known layout conflict and treats legacy or undecodable metadata as unverified', t => {
+  const { base, project } = fixture(t);
+  const root = project('private-app');
+  const modules = join(root, 'node_modules');
+  const store = join(base, 'private-store');
+  const metadata = join(modules, '.modules.yaml');
+  mkdirSync(modules);
+  function inspect(value) {
+    writeFileSync(metadata, typeof value === 'string' ? value : JSON.stringify(value));
+    const report = doctor([root], { store, redact: true });
+    assert.doesNotMatch(JSON.stringify(report), /private|n27-preflight/);
+    return report.projects[0];
+  }
+  const config = { storeDir: join(store, 'v10'), virtualStoreDir: '.pnpm', nodeLinker: 'isolated' };
+  assert.equal(inspect(config).status, 'ready');
+  assert.equal(inspect({ ...config, virtualStoreDir: join(modules, '.pnpm') }).status, 'ready');
+  assert.equal(inspect({ ...config, storeDir: join(store, 'v3') }).status, 'ready');
+  for (const partial of [{ nodeLinker: 'hoisted' }, { virtualStoreDir: '../private-external' }]) {
+    const result = inspect({ ...config, ...partial });
+    assert.equal(result.status, 'blocked');
+    assert.equal(result.findings[0].code, 'layout-mismatch');
+  }
+  for (const raw of ['layoutVersion: 5\n', '{}', 'null', '{', '[]', 'x'.repeat(8 * 1024 * 1024 + 1)]) {
+    const result = inspect(raw);
+    assert.equal(result.status, 'review');
+    assert.equal(result.findings[0].code, 'layout-unverified');
+  }
+  assert(!existsSync(store));
+});
+
+test('N27 keeps migration backups read-only even if selected as the project', t => {
+  const { base, project } = fixture(t);
+  const root = project('.n27-migration-abc123', { name: 'private-original' });
+  const store = join(base, 'store');
+  const manifest = join(root, 'package.json');
+  const before = readFileSync(manifest);
+  const report = doctor([root], { store, redact: true });
+  assert.equal(report.blocked, true);
+  assert.equal(report.projects[0].findings[0].code, 'migration-backup');
+  const nested = join(root, 'nested');
+  mkdirSync(nested);
+  writeFileSync(join(nested, 'package.json'), '{}');
+  for (const cwd of [root, nested]) {
+    const result = spawnSync(process.execPath, [cli, 'install', '--offline'], {
+      cwd, encoding: 'utf8', env: { ...process.env, N27_STORE_DIR: store },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /migration backup/);
+  }
+  assert(!existsSync(store));
+  assert.deepEqual(readFileSync(manifest), before);
+  assert.deepEqual(readdirSync(root).sort(), ['nested', 'package.json']);
+  assert.deepEqual(readdirSync(nested), ['package.json']);
 });

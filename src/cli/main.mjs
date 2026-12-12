@@ -6,7 +6,8 @@ import { runDoctor } from './doctor.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
-import { checkModules, checkStandalone, info, lockfiles, regular, withProjectLock } from '../project.mjs';
+import { checkStandalone, info, lockfiles, regular, withProjectLock } from '../project.mjs';
+import { inspectLayout } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
 import { hasHelp, helpText } from './help.mjs';
 const metadata = createRequire(import.meta.url)('../../package.json');
@@ -82,7 +83,8 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
   process.exitCode = withProjectLock(root, () => {
-    checkModules(root);
+    const issue = inspectLayout(root, process.env.N27_STORE_DIR);
+    if (issue?.severity === 'blocked') throw new Error(issue.code + ' — ' + issue.message);
     return runPnpm([command, '--ignore-scripts', ...args], root);
   });
 }

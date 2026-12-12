@@ -28,7 +28,9 @@ export function checkReinstall(parent, bin, prefix = []) {
     });
     if (result.error) throw result.error;
     assert.equal(result.status, status, result.stdout + result.stderr);
-    if (status) assert.match(result.stdout + result.stderr, /ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
+    // The previous preview protects at the engine prompt. New previews can
+    // stop before starting pnpm by recognizing the recorded store.
+    if (status) assert.match(result.stdout + result.stderr, /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   }
 
   install('original', false, 0);

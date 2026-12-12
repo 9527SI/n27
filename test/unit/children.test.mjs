@@ -53,7 +53,9 @@ test('shallow discovery only selects visible physical child projects in stable o
   for (const root of [a, b]) writeFileSync(join(root, 'node_modules', '.modules.yaml'), 'layoutVersion: 5\n');
   const check = cliRun('doctor', '--children', '--redact', '--json', parent);
   assert.equal(check.status, 1);
-  assert.deepEqual(JSON.parse(check.stdout).projects.map(p => p.status), ['ready', 'ready', 'ready', 'blocked']);
+  const reports = JSON.parse(check.stdout).projects;
+  assert.deepEqual(reports.map(p => p.status), ['review', 'review', 'ready', 'blocked']);
+  assert.equal(reports[0].findings[0].code, 'layout-unverified');
 });
 
 test('discovery requires an explicit directory and redacts inaccessible parents', () => {

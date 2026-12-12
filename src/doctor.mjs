@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkModules, checkStandalone, info, lockfiles, regular } from './project.mjs';
+import { checkStandalone, info, lockfiles, regular } from './project.mjs';
+import { inspectLayout } from './layout.mjs';
 import { migrationPlan } from './migration/npm.mjs';
 import { storeLocation } from './store.mjs';
 
@@ -18,7 +19,7 @@ function inspect(root, store) {
       review('cross-volume', 'Hard links cannot span these volumes. Choose a store on the project volume.');
     }
   } catch {
-    block('invalid-store', 'Choose an accessible absolute N27_STORE_DIR separate from the project root and outside node_modules.');
+    block('invalid-store', 'Choose an absolute N27_STORE_DIR separate from the project root, node_modules, .git and migration backups.');
   }
   let pkg;
   try {
@@ -31,7 +32,10 @@ function inspect(root, store) {
     return report;
   }
   try { checkStandalone(root, pkg); }
-  catch { block('workspace', 'Use a standalone copy outside any pnpm workspace.'); }
+  catch (error) {
+    if (error.code === 'N27_MIGRATION_BACKUP') block('migration-backup', error.message);
+    else block('workspace', 'Use a standalone copy outside any pnpm workspace.');
+  }
   if (['preinstall', 'install', 'postinstall', 'prepare'].some(name => pkg.scripts?.[name])) {
     review('scripts', 'Project install scripts are disabled. Check whether your build requires them.');
   }
@@ -55,7 +59,10 @@ function inspect(root, store) {
     if (pkg.packageManager && !/^pnpm@/.test(pkg.packageManager)) {
       block('manager', 'The manifest specifies a different package manager. Check the project workflow.');
     }
-    try { checkModules(root); }
+    try {
+      const issue = inspectLayout(root, report.store?.source === 'N27_STORE_DIR' ? store : undefined);
+      if (issue) findings.push(issue);
+    }
     catch { block('modules', 'The dependency directory is linked or unrecognized. Start in a clean copy.'); }
   }
   return report;
