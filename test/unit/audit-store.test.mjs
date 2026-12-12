@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { audit } from 'n27';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 
@@ -127,6 +128,19 @@ test('store checks stay opt-in and explicit paths cannot widen the scan through 
   for (const args of [[], ['--json'], [''], [' '], [store, '--include-store', store]]) {
     assert.throws(() => parseAuditArgs(['--include-store', ...args]), /--include-store/);
   }
+});
+
+test('store overlap checks compare physical roots even when given a Windows short path', {
+  skip: process.platform !== 'win32',
+}, async t => {
+  const { store, files, roots } = await fixture(t);
+  const [short] = shortPaths(store);
+  if (!short || !relative(store, short)) return t.skip('Windows short names unavailable');
+  const nested = join(files, 'nested');
+  await mkdir(join(nested, 'node_modules'), { recursive: true });
+  await assert.rejects(audit([nested], { includeStore: short }), /overlap/);
+  const read = includeStore => audit(roots, { linksOnly: true, includeStore, redact: true });
+  assert.deepEqual(await read(short), await read(store));
 });
 
 test('the CLI accepts relative store paths, excludes store data from budgets and redacts failures', async t => {

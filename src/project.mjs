@@ -3,6 +3,10 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
+// Windows realpathSync can preserve DOS short names. Use the native spelling
+// for identity and reserved-name checks, while localDirectory still rejects
+// paths that reach the selected directory through a link.
+export const physicalPath = process.platform === 'win32' ? realpathSync.native : realpathSync;
 export const info = path => lstatSync(path, { throwIfNoEntry: false, bigint: true });
 export const sameEntry = (a, b) => Boolean(a && b && a.dev === b.dev && a.ino === b.ino);
 export const manifestLimit = 8n * 1024n * 1024n;
@@ -85,7 +89,7 @@ export function lockfiles(root) {
 }
 
 function inMigrationBackup(root) {
-  return [root, realpathSync(root)].some(path =>
+  return [root, physicalPath(root)].some(path =>
     path.split(sep).some(part => /^\.n27-migration-/i.test(part)));
 }
 

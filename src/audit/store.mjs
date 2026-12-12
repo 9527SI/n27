@@ -1,5 +1,5 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { info, localDirectory } from '../project.mjs';
+import { info, localDirectory, physicalPath } from '../project.mjs';
 import { storeLocation, versionedStore } from '../store.mjs';
 import { countAlias, linkKey } from './links.mjs';
 import { walk } from './walk.mjs';
@@ -20,7 +20,9 @@ export function storeFolders(roots, input) {
   if (base !== version) localDirectory(base);
   localDirectory(version);
   storeLocation(roots[0], base);
-  if (roots.some(root => !relative(root, base) || contains(version, root))) {
+  const parent = physicalPath(base);
+  const data = base === version ? parent : physicalPath(version);
+  if (roots.some(root => !relative(root, parent) || contains(data, root))) {
     throw new Error('Store and project directories overlap. Select separate roots.');
   }
   const folders = [join(version, 'files'), join(version, 'index')];

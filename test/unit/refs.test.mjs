@@ -6,6 +6,7 @@ import { join, relative, isAbsolute, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseRefsArgs, printRefs, refs } from '../../src/refs/index.mjs';
+import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { manifestLimit } from '../../src/project.mjs';
 
 async function installation(t) {
@@ -90,17 +91,8 @@ test('refs accepts verified Windows short names and rejects other roots and exte
 }, async t => {
   const { root, modules } = await installation(t);
   const other = await installation(t);
-  function shortPath(folder) {
-    const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-      '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
-      '(New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:N27_TEST_DIRECTORY).ShortPath'],
-    { env: { ...process.env, N27_TEST_DIRECTORY: folder }, encoding: 'utf8', timeout: 12000, windowsHide: true });
-    return result.status === 0 ? result.stdout.trim() : null;
-  }
-  const short = shortPath(root), sibling = shortPath(other.root);
-  if (!short || !sibling || !relative(root, short)) return t.skip('Windows short names unavailable');
-  assert(!relative(root, await realpath(short)));
-  assert(!relative(other.root, await realpath(sibling)));
+  const [short, sibling] = shortPaths(root, other.root);
+  if (!short || !relative(root, short)) return t.skip('Windows short names unavailable');
   for (const parent of [modules, other.modules]) {
     await mkdir(join(parent, 'lib'));
     await writeFile(join(parent, 'lib', 'package.json'), '{"name":"lib","version":"1.0.0"}');

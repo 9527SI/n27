@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { shortPaths } from '../../scripts/fixture-windows.mjs';
+import { checkStandalone } from '../../src/project.mjs';
 import { doctor } from '../../src/doctor.mjs';
 import { storeLocation } from '../../src/store.mjs';
 
@@ -96,6 +98,35 @@ test('doctor accepts explicit paths that look like command flags after --', t =>
   });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout).projects.map(p => p.status), ['ready', 'ready']);
+});
+
+test('Windows short names cannot turn protected folders into a store or a writable backup', {
+  skip: process.platform !== 'win32',
+}, t => {
+  const { base, project } = fixture(t);
+  const app = project('long-project-name');
+  const backup = project('.n27-migration-private');
+  const modules = join(app, 'node_modules'), git = join(app, '.git');
+  mkdirSync(modules);
+  mkdirSync(git);
+  const [short, saved, deps, repo] = shortPaths(app, backup, modules, git);
+  if (!short || !relative(app, short)) return t.skip('Windows short names unavailable');
+  const store = join(base, 'store');
+  const snapshot = () => readdirSync(base, { recursive: true }).sort();
+  const before = snapshot();
+  for (const path of [short, join(saved, 'new'), join(deps, 'new'), join(repo, 'new')]) {
+    assert.throws(() => storeLocation(app, path), /N27_STORE_DIR/);
+    const result = doctor([app], { store: path, redact: true });
+    assert.equal(result.projects[0].findings[0].code, 'invalid-store');
+  }
+  assert.throws(() => storeLocation(short, app), /N27_STORE_DIR/);
+  const report = doctor([short, app, saved], { store, redact: true });
+  assert.equal(report.projects.length, 2);
+  assert.equal(report.projects[0].status, 'ready');
+  assert.equal(report.projects[1].findings[0].code, 'migration-backup');
+  assert.doesNotMatch(JSON.stringify(report), /private|n27-preflight|~[0-9]/i);
+  assert.throws(() => checkStandalone(saved, {}), { code: 'N27_MIGRATION_BACKUP' });
+  assert.deepEqual(snapshot(), before);
 });
 
 test('stores cannot enter other dependencies, Git data, backups or linked versioned store subtrees', t => {

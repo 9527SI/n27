@@ -1,6 +1,6 @@
-import { realpathSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkStandalone, info, lockfiles, readManifest } from './project.mjs';
+import { checkStandalone, info, lockfiles, physicalPath, readManifest } from './project.mjs';
 import { inspectLayout, productionLockMessage, optionalLockMessage } from './layout.mjs';
 import { migrationLayout } from './migration/plan.mjs';
 import { storeLocation } from './store.mjs';
@@ -76,7 +76,7 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
   for (const input of inputs) {
     let path = resolve(input), volume = null, scan;
     try {
-      path = realpathSync(path);
+      path = physicalPath(path);
       if (seen.has(path)) continue;
       seen.add(path);
       const entry = statSync(path, { bigint: true });

@@ -1,5 +1,6 @@
-import { lstatSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { physicalPath } from './project.mjs';
 
 // pnpm 10 appends its store version unless the supplied path already ends
 // with it. Check the directory the engine will use, including existing links.
@@ -31,7 +32,7 @@ function inspect(root, path) {
   }
   const location = statSync(existing, { bigint: true });
   if (!location.isDirectory()) throw new Error('N27_STORE_DIR must point to a directory.');
-  const physical = join(realpathSync(existing), ...suffix.reverse());
+  const physical = join(physicalPath(existing), ...suffix.reverse());
   checkPath(root, physical);
   return location.dev;
 }
@@ -41,7 +42,7 @@ export function storeLocation(project, store = process.env.N27_STORE_DIR) {
   if (!isAbsolute(store) || (process.platform === 'win32' && /^[\\/](?![\\/])/.test(store))) {
     throw new Error('N27_STORE_DIR must be an absolute path.');
   }
-  const root = realpathSync(project);
+  const root = physicalPath(project);
   const path = resolve(store);
   const versioned = versionedStore(path);
   if (versioned !== path) inspect(root, path);
