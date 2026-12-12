@@ -37,6 +37,28 @@ Starting in alpha.4, N27 stops if pnpm requests permission to recreate an existi
 
 Normal package updates can still change individual files in `node_modules`. Keep your own files outside that directory. For reproducible CI installs, pass `--frozen-lockfile` explicitly.
 
+## Choose how dependencies are shared
+
+The source CLI accepts `--import-method` on `install` and `add`, including the frozen install after an approved npm migration. It selects [pnpm’s package import method](https://pnpm.io/10.x/settings#packageimportmethod) for this command. Omit it to keep the project and engine settings.
+
+| Method | When to use it |
+| --- | --- |
+| `auto` | Let the engine try a copy-on-write clone, then a hard link, then a copy. |
+| `hardlink` | Share immutable files on the same volume. An in-place edit to a shared file affects every link. |
+| `clone-or-copy` | Prefer copy-on-write and fall back to independent copies. Useful when a build modifies installed files. |
+| `copy` | Request separate copies, including for a comparison baseline. |
+| `clone` | Request copy-on-write clones on a compatible filesystem. |
+
+Try this in a fresh standalone checkout with a pnpm lockfile. The examples assume `n27` is available on your command line.
+
+~~~sh
+n27 doctor
+n27 install --frozen-lockfile --import-method hardlink
+n27 audit --links-only . ../another-checkout
+~~~
+
+The option does not rewrite your configuration or convert existing files in place. Use the same method on future installs and additions if you need consistent behavior. Test in a new checkout to change methods. Different file IDs can still share storage through copy-on-write. Compare like-for-like scans with the [controlled benchmark](performance.md#file-sharing).
+
 ## Preview, then decide
 
 1. Run `n27 audit --redact` if the project already has `node_modules`. This command leaves the project unchanged.

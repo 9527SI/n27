@@ -46,6 +46,7 @@ export function runPnpm(input, root, options = {}) {
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
   const write = input[0] === 'install' || input[0] === 'add';
+  if (write && options.importMethod) args.push('--config.package-import-method=' + options.importMethod);
   const protectExisting = write && Boolean(info(join(root, 'node_modules')));
   if (protectExisting) {
     // pnpm 10 skips its purge confirmation in CI. Make removal require an

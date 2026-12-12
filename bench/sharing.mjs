@@ -17,8 +17,7 @@ function install(name, method, frozen) {
   const path = join(work, name);
   mkdirSync(path);
   writeFileSync(join(path, 'package.json'), manifest);
-  writeFileSync(join(path, '.npmrc'), 'package-import-method=' + method + '\n');
-  const args = [cli, 'install'];
+  const args = [cli, 'install', '--import-method', method];
   if (frozen) {
     copyFileSync(join(seed, 'pnpm-lock.yaml'), join(path, 'pnpm-lock.yaml'));
     args.push('--offline', '--frozen-lockfile');

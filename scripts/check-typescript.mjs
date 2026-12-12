@@ -61,7 +61,7 @@ try {
   const npmLock = readFileSync(join(original, 'package-lock.json'));
   const preflight = JSON.parse(run(original, [cli, 'doctor', '--json', '--redact']));
   assert.equal(preflight.projects[0].migration, true);
-  run(original, [cli, 'install', '--migrate']);
+  run(original, [cli, 'install', '--migrate', '--import-method', 'hardlink']);
   assert.deepEqual(readFileSync(join(original, 'package-lock.json')), npmLock);
   const backups = readdirSync(original).filter(name => name.startsWith('.n27-migration-'));
   assert.equal(backups.length, 1);
@@ -74,7 +74,7 @@ try {
   for (const file of ['index.ts', 'package.json', 'pnpm-lock.yaml']) {
     copyFileSync(join(original, file), join(second, file));
   }
-  run(second, [cli, 'install', '--offline', '--frozen-lockfile']);
+  run(second, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method', 'hardlink']);
   assert.deepEqual(compile(second), before);
   // Resolve the same declaration entry a package consumer would get.
   const consumer = join(work, 'typed consumer');
@@ -102,6 +102,19 @@ try {
   assert.deepEqual(measured.projects.map(p => p.matchedFolders), [1, 1]);
   assert.equal(measured.projects[0].files, measured.projects[1].files);
   assert.equal(measured.projects[0].logicalBytes, measured.projects[1].logicalBytes);
+  assert.equal(measured.hardlinkReuseBytes, measured.projects[0].logicalBytes);
+  const isolated = join(work, 'independent');
+  mkdirSync(isolated);
+  for (const file of ['index.ts', 'package.json', 'pnpm-lock.yaml']) {
+    copyFileSync(join(original, file), join(isolated, file));
+  }
+  run(isolated, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method', 'clone-or-copy']);
+  assert.deepEqual(compile(isolated), before);
+  const separate = auditTypeScript(original, isolated);
+  assert.equal(separate.logicalBytes, measured.logicalBytes);
+  assert.equal(separate.hardlinkReuseBytes, '0');
+  assert.equal(separate.sameVolumeDuplicateBytes, measured.hardlinkReuseBytes);
+  console.log('Independent file IDs with clone-or-copy. Shared TypeScript bytes with hardlink: ' + measured.hardlinkReuseBytes);
   console.log('TypeScript package folders found before and after migration: 1 npm, 2 pnpm.');
   console.log('TypeScript ' + fixture.devDependencies.typescript +
     ' compiled identical JavaScript before migration, after migration and in an offline copy.');

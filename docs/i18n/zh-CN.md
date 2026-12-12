@@ -116,6 +116,8 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 硬链接要求项目和共享仓库在同一卷。必要时可通过 `N27_STORE_DIR` 指定仓库的绝对路径。默认设置下，引擎也可能采用写时复制或普通复制。避免就地修改 `node_modules` 中的文件，硬链接可能让多个项目同时受到影响。
 
+在**全新的项目副本**里，可以用源码版的 `n27 install --import-method hardlink` 复用只读依赖。如果构建工具会改写依赖，建议用 `--import-method clone-or-copy` 优先尝试写时复制，不支持时使用独立副本。`install` 和 `add` 都可以单次选择[安装方式](../migration.md#choose-how-dependencies-are-shared)，不会改动配置或批量转换已有文件。
+
 ## 试用已有 npm 项目
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。

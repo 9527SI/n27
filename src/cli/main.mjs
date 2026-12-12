@@ -10,21 +10,22 @@ import { checkStandalone, info, lockfiles, regular, withProjectLock } from '../p
 import { inspectLayout } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
 import { hasHelp, helpText } from './help.mjs';
+import { splitImportMethod } from './import-method.mjs';
 const metadata = createRequire(import.meta.url)('../../package.json');
 
 export async function main(argv = process.argv.slice(2)) {
-  const [command = 'help', ...args] = argv;
+  const [command = 'help', ...input] = argv;
   if (['help', '-h', '--help'].includes(command)) {
-    const topic = hasHelp(args[0]) ? args.shift() : undefined;
-    return void console.log(helpText(metadata.version, args[0] ?? process.env.N27_LANG, topic));
+    const topic = hasHelp(input[0]) ? input.shift() : undefined;
+    return void console.log(helpText(metadata.version, input[0] ?? process.env.N27_LANG, topic));
   }
-  if (hasHelp(command) && ['--help', '-h'].includes(args[0])) {
-    return void console.log(helpText(metadata.version, args[1] ?? process.env.N27_LANG, command));
+  if (hasHelp(command) && ['--help', '-h'].includes(input[0])) {
+    return void console.log(helpText(metadata.version, input[1] ?? process.env.N27_LANG, command));
   }
-  if (['-v', '--version'].includes(command) && !args.length) return void console.log(metadata.version);
-  if (command === 'refs') return runRefs(args);
-  if (command === 'audit') return runAudit(args);
-  if (command === 'doctor') return runDoctor(args);
+  if (['-v', '--version'].includes(command) && !input.length) return void console.log(metadata.version);
+  if (command === 'refs') return runRefs(input);
+  if (command === 'audit') return runAudit(input);
+  if (command === 'doctor') return runDoctor(input);
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
   const root = process.cwd();
   const manifest = join(root, 'package.json');
@@ -32,12 +33,14 @@ export async function main(argv = process.argv.slice(2)) {
   regular(manifest);
   const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
   if (command === 'store') {
-    if (args.length !== 1 || args[0] !== 'path') throw new Error('Usage: n27 store path');
+    if (input.length !== 1 || input[0] !== 'path') throw new Error('Usage: n27 store path');
     process.exitCode = runPnpm(['store', 'path'], root);
     return;
   }
   checkStandalone(root, pkg);
-  if (process.env.N27_STORE_DIR) storeLocation(root);
+  const { volume } = storeLocation(root);
+  const { args, method } = command === 'import' ? { args: input } : splitImportMethod(input, volume);
+  const run = (params, cwd) => runPnpm(params, cwd, { importMethod: method });
   if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate'].includes(x))) {
     throw new Error('Use n27 add <package> to add a dependency.');
   }
@@ -64,7 +67,7 @@ export async function main(argv = process.argv.slice(2)) {
       console.log('Migration skipped; no files changed. / 已取消，未修改文件。');
       return;
     }
-    const backup = migrateNpm(plan, metadata.dependencies.pnpm);
+    const backup = migrateNpm(plan, metadata.dependencies.pnpm, run);
     console.log('Migration complete. Review the lockfile, build and tests before committing.');
     console.log('Original npm lockfile retained. Migration backup (do not commit): ' + backup);
     return;
@@ -85,6 +88,6 @@ export async function main(argv = process.argv.slice(2)) {
   process.exitCode = withProjectLock(root, () => {
     const issue = inspectLayout(root, process.env.N27_STORE_DIR);
     if (issue?.severity === 'blocked') throw new Error(issue.code + ' — ' + issue.message);
-    return runPnpm([command, '--ignore-scripts', ...args], root);
+    return run([command, '--ignore-scripts', ...args], root);
   });
 }

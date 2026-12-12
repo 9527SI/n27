@@ -18,7 +18,7 @@ Each mode runs three times, rotating the starting mode. JSON output includes ind
 npm run bench:sharing
 ~~~
 
-One seed project populates a temporary store and generates a single lockfile for TypeScript 5.9.3, is-odd 3.0.1 and is-number 7.0.0. Six fresh projects then install offline and frozen from that store. The first three use `package-import-method=copy`. The others use `package-import-method=hardlink`. A hard-link-capable volume is required.
+One seed project populates a temporary store and generates a single lockfile for TypeScript 5.9.3, is-odd 3.0.1 and is-number 7.0.0. Six fresh projects then install offline and frozen from that store. The first three use `--import-method copy`. The others use `--import-method hardlink`. A hard-link-capable volume is required.
 
 The scanner measures each group separately. The seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine. It does not compare different package managers.
 

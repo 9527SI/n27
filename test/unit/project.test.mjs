@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
+import { splitImportMethod } from '../../src/cli/import-method.mjs';
 import { withProjectLock } from '../../src/project.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -218,4 +219,39 @@ test('an intervening edit during rollback survives and preserves the recovery ma
   assert(existsSync(x.path('.n27-migration.lock')));
   const backup = readdirSync(x.root).find(s => s.startsWith('.n27-migration-'));
   assert.equal(x.read(join(backup, 'package.json')), x.pkg);
+});
+
+test('import methods accept a single known value and preserve unrelated flags and package specs', () => {
+  for (const method of ['auto', 'copy', 'clone', 'clone-or-copy', 'hardlink']) {
+    const args = ['test@1', '-D', '--offline'];
+    assert.deepEqual(splitImportMethod([...args, '--import-method', method], 'same'), { args, method });
+    assert.deepEqual(splitImportMethod(['--import-method=' + method, ...args], 'unknown'), { args, method });
+  }
+  assert.deepEqual(splitImportMethod(['--offline'], 'unknown'), { args: ['--offline'], method: undefined });
+  for (const value of ['', 'automatic', 'hardLink', ' hardlink', '--force', '--config.ignore-scripts=false']) {
+    assert.throws(() => splitImportMethod(['--import-method', value]), /--import-method/);
+  }
+  assert.throws(() => splitImportMethod(['--import-method']), /--import-method/);
+  assert.throws(() => splitImportMethod(['--import-method=copy', '--import-method', 'auto']), /only once/);
+  assert.throws(() => splitImportMethod(['--import-method=hardlink'], 'different'), /project volume/);
+  assert.equal(splitImportMethod(['--import-method=clone-or-copy'], 'different').method, 'clone-or-copy');
+});
+
+test('invalid method requests stop before migration, lock acquisition or package installation', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  for (const args of [
+    ['install', '--migrate', '--import-method=bad'],
+    ['install', '--import-method', 'copy', '--import-method', 'auto'],
+    ['add', 'x', '--import-method', '--ignore-scripts=false'],
+    ['import', '--import-method', 'hardlink'],
+  ]) {
+    const result = x.run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--import-method|Usage: n27 import/);
+    assert.equal(x.read('package.json'), x.pkg);
+    assert.equal(x.read('package-lock.json'), x.lock);
+    assert.deepEqual(readdirSync(x.root).sort(), ['package-lock.json', 'package.json']);
+    assert(!existsSync(join(x.dir, 'store')));
+  }
 });

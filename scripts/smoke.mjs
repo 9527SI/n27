@@ -23,17 +23,22 @@ try {
   for (const p of [a,b,c,local]) await mkdir(p,{recursive:true});
   for (const p of [a,b,c]) await manifest(p,{name:'smoke-project',private:true,
     dependencies:{'is-odd':'3.0.1','is-number':p===b?'6.0.0':'7.0.0','@fixture/num':'npm:is-number@6.0.0'}});
-  for (const p of [a,b,c]) await writeFile(join(p,'.npmrc'),'package-import-method=hardlink\n');
+  // Test explicit method precedence over project config as well as the
+  // unchanged default when the caller deliberately omits this option.
+  for (const p of [a,b,c]) await writeFile(join(p,'.npmrc'),'package-import-method='+(p===b?'hardlink':'copy')+'\n');
   await manifest(local,{name:'n27-local-fixture',version:'1.0.0',scripts:{postinstall:'node make-marker.cjs'}});
   await writeFile(join(local,'index.js'),'module.exports = 42;');
   await writeFile(join(local,'make-marker.cjs'),"require('node:fs').writeFileSync('SCRIPT_RAN','unwanted')");
-  run(a,[cli,'install']);
+  run(a,[cli,'install','--import-method','hardlink']);
   const lock = await readFile(join(a,'pnpm-lock.yaml'),'utf8');
   await writeFile(join(c,'pnpm-lock.yaml'),lock);
-  run(c,[cli,'install','--offline','--frozen-lockfile']);
+  run(c,[cli,'install','--offline','--frozen-lockfile','--import-method=hardlink']);
   assert.equal(await readFile(join(c,'pnpm-lock.yaml'),'utf8'),lock);
   run(b,[cli,'install']);
-  run(b,[cli,'add','file:./custom']);
+  run(b,[cli,'add','file:./custom','--import-method','hardlink']);
+  for (const p of [a,b,c]) {
+    assert.equal(await readFile(join(p,'.npmrc'),'utf8'),'package-import-method='+(p===b?'hardlink':'copy')+'\n');
+  }
   const expression = "const {createRequire}=require('node:module');const n=createRequire(require.resolve('is-odd'));process.stdout.write(JSON.stringify({nested:n('is-number/package.json').version,root:require('is-number/package.json').version,odd:require('is-odd')(3),file:n.resolve('is-number'),custom:tryLocal()}));function tryLocal(){try{return require('n27-local-fixture')}catch{return null}}";
   const out = [a,b,c].map(d=>JSON.parse(run(d,['-e',expression])));
   assert.deepEqual(out.map(x=>[x.nested,x.root,x.odd,x.custom]),[['6.0.0','7.0.0',true,null],['6.0.0','6.0.0',true,42],['6.0.0','7.0.0',true,null]]);
@@ -74,4 +79,7 @@ try {
   console.log('Refs and project isolation after moving A out of its original path: passed.');
   console.log('Shared transitive file ID, offline frozen install, isolated versions, local package, blocked postinstall, audit: passed.');
   console.log('Audited ' + audit.projects.length + ' projects. Hard-linked bytes: ' + audit.hardlinkReuseBytes);
-} finally { await rm(scratch,{recursive:true,force:true}); }
+} finally {
+  assert.match(relative(temp,await realpath(scratch)), /^n27-smoke-[a-z0-9]+$/i);
+  await rm(scratch,{recursive:true,force:true,maxRetries:4});
+}

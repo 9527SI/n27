@@ -118,6 +118,8 @@ pnpm handles resolution and storage. N27 adds cross-project disk measurements, p
 
 For hard links, keep the store and projects on the same volume. Set `N27_STORE_DIR` to an absolute path if you need to choose a store. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
 
+In a **fresh checkout**, the [source CLI](docs/migration.md#choose-how-dependencies-are-shared) lets you try `n27 install --import-method hardlink` for read-only dependencies. If your tools patch installed files, use `--import-method clone-or-copy`. The choice applies to one command and leaves your configuration intact.
+
 ## Migrate from npm
 
 Run `n27 doctor` first. It flags conflicting lockfiles, existing dependency directories, workspaces, install scripts and unfinished operations. With `N27_STORE_DIR` set, it also checks whether the store and project are on the same volume. It runs without an installed engine. [Preflight results](docs/migration.md#check-before-installing)

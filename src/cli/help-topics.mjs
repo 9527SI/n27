@@ -9,8 +9,8 @@ export const examples = {
   ],
   doctor: ['n27 doctor --redact ./web ./api', 'n27 doctor --children --json ../projects'],
   refs: ['n27 refs --package is-number ./web ./api', 'n27 refs --multiple-versions --children --redact ../projects'],
-  install: ['n27 install', 'n27 install --offline --frozen-lockfile'],
-  add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E'],
+  install: ['n27 install', 'n27 install --offline --frozen-lockfile', 'n27 install --import-method clone-or-copy'],
+  add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E --import-method auto'],
   import: ['n27 doctor', 'n27 import'],
   store: ['n27 store path'],
 };
