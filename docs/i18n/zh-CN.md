@@ -5,17 +5,17 @@
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.10](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.11](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.11) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs)（120.1 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.11/n27-inspect-0.1.0-alpha.11.mjs)（115.2 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.11.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.11.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
@@ -68,15 +68,15 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 > [!WARNING]
 > **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-0.1.0-alpha.10.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.11/n27-0.1.0-alpha.11.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.11/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.10.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.11.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-windows-0.1.0-alpha.10.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.11/n27-windows-0.1.0-alpha.11.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.11)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 

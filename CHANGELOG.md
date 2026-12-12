@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.11
 
 - Prepare production dependencies offline with `n27 runtime <new-directory>` in the full CLI. Use a populated store and a standalone registry project. Preserve the build checkout, refuse existing destinations and keep incomplete installs for inspection.
 - Compare the extra file sizes of offline runtimes against a shared build and store with `npm run bench:runtime -- --stage`.
