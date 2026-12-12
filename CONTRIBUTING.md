@@ -27,6 +27,6 @@ If a command changes, update the root README and the seven translations in [docs
 
 Run `node --test test/unit/site.test.mjs` to check the links, asset list, release digest and measurements in both languages. Use `node site/build.mjs` in a fresh checkout to render the site. The build creates `_site` and refuses to replace an existing directory.
 
-The [Pages workflow](.github/workflows/pages.yml) publishes only the rendered files. Use the [redacted sharing benchmark](docs/performance.md#file-sharing) for examples. Keep personal paths, analytics, third-party scripts and project data out of the site.
+The [Pages workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/pages.yml) publishes only the rendered files. Use the [redacted sharing benchmark](docs/performance.md#file-sharing) for examples. Keep personal paths, analytics, third-party scripts and project data out of the site.
 
 维护者：[9527SI](https://github.com/9527SI)。缺陷和建议请通过对应模板提交，避免贴出密钥与私有目录。

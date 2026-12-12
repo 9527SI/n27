@@ -5,6 +5,8 @@
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载预览版](https://github.com/9527SI/n27/releases) · [复现实测](../zh-CN/performance.md)
+
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
 ## 先查两个项目，不用安装依赖

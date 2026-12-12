@@ -37,7 +37,7 @@ try {
   }
   for (const path of files) {
     assert.doesNotMatch(path, /(^|\/)(?:\.git|\.env(?:\..*)?|\.npmrc|\.n27-migration[^/]*|\.test-tmp-[^/]*)(\/|$)/);
-    assert.doesNotMatch(path, /^(?:dist|test|coverage|\.github\/workflows)\//);
+    assert.doesNotMatch(path, /^(?:dist|test|coverage|site|_site|\.github\/workflows)\//);
   }
   mkdirSync(consumer);
   mkdirSync(testApp);

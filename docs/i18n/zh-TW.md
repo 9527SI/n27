@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · **繁體中文** · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub 預覽版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
+[**GitHub 預覽版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [互動比較](https://9527si.github.io/n27/zh-CN/)
 
 # 你的硬碟裡有幾份 TypeScript？
 

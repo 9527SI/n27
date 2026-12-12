@@ -22,7 +22,7 @@ One seed project populates a temporary store and generates a single lockfile for
 
 The scanner measures each group separately. The seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine. It does not compare different package managers.
 
-Run `npm run --silent bench:sharing -- --detail` to include the numbered project totals and up to five largest duplicate groups. This is the format of the [redacted sample](../site/benchmark.json) used to build the interactive comparison and offline reports. It includes no paths or example filenames.
+Run `npm run --silent bench:sharing -- --detail` to include the numbered project totals and up to five largest duplicate groups. This is the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the interactive comparison and offline reports. It includes no paths or example filenames.
 
 ### Windows sample
 

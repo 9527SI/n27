@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · **Español** · [Français](fr.md) · [Русский](ru.md)
 
-[**Vista previa en GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
+[**Vista previa en GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Comparación interactiva](https://9527si.github.io/n27/)
 
 # ¿Cuántas copias de TypeScript hay en tu disco?
 
