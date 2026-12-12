@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
+const npm = process.env.npm_execpath;
+if (!npm) throw new Error('Run this integration check with npm run test:typescript.');
+const tmp = realpathSync(tmpdir());
+const work = mkdtempSync(join(tmp, 'n27-typescript-'));
+const original = join(work, 'original');
+const second = join(work, 'offline copy');
+const fixture = {
+  name: 'n27-typescript-example',
+  version: '1.0.0',
+  private: true,
+  devDependencies: { typescript: '5.9.3' },
+};
+const compiler = join('node_modules', 'typescript', 'bin', 'tsc');
+
+function run(cwd, args) {
+  const result = spawnSync(process.execPath, args, {
+    cwd, windowsHide: true, encoding: 'utf8', timeout: 120000,
+    env: {
+      ...process.env,
+      CI: 'true',
+      N27_STORE_DIR: join(work, 'pnpm-store'),
+      npm_config_registry: 'https://registry.npmjs.org/',
+      npm_config_cache: join(work, 'npm-cache'),
+    },
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  return result.stdout.trim();
+}
+
+function compile(cwd, output = 'build') {
+  assert.equal(run(cwd, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
+  run(cwd, [compiler, '--strict', '--target', 'es2022', '--module', 'commonjs', '--outDir', output, 'index.ts']);
+  assert.equal(run(cwd, [join(output, 'index.js')]), '42');
+  return readFileSync(join(cwd, output, 'index.js'));
+}
+
+try {
+  mkdirSync(original);
+  mkdirSync(second);
+  writeFileSync(join(original, 'package.json'), JSON.stringify(fixture, null, 2) + '\n');
+  writeFileSync(join(original, 'index.ts'), 'function twice(n: number): number { return n * 2; }\nconsole.log(twice(21));\n');
+  run(original, [npm, 'install', '--no-fund', '--no-audit', '--ignore-scripts']);
+  const before = compile(original, 'baseline');
+  const npmLock = readFileSync(join(original, 'package-lock.json'));
+  const preflight = JSON.parse(run(original, [cli, 'doctor', '--json', '--redact']));
+  assert.equal(preflight.projects[0].migration, true);
+  run(original, [cli, 'install', '--migrate']);
+  assert.deepEqual(readFileSync(join(original, 'package-lock.json')), npmLock);
+  const backups = readdirSync(original).filter(name => name.startsWith('.n27-migration-'));
+  assert.equal(backups.length, 1);
+  const backup = join(original, backups[0]);
+  assert.deepEqual(readFileSync(join(backup, 'npm-lock.original')), npmLock);
+  assert.equal(run(backup, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
+  assert.deepEqual(compile(original), before);
+  for (const file of ['index.ts', 'package.json', 'pnpm-lock.yaml']) {
+    copyFileSync(join(original, file), join(second, file));
+  }
+  run(second, [cli, 'install', '--offline', '--frozen-lockfile']);
+  assert.deepEqual(compile(second), before);
+  assert.deepEqual(readFileSync(join(second, 'pnpm-lock.yaml')), readFileSync(join(original, 'pnpm-lock.yaml')));
+  const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
+  assert.equal(report.projects.length, 2);
+  console.log('TypeScript ' + fixture.devDependencies.typescript +
+    ' compiled identical JavaScript before migration, after migration and in an offline copy.');
+  console.log('Shared hard-linked bytes across the two installations: ' + report.hardlinkReuseBytes);
+} finally {
+  assert.match(relative(tmp, realpathSync(work)), /^n27-typescript-[a-z0-9]+$/i);
+  rmSync(work, { recursive: true, force: true, maxRetries: 4 });
+}

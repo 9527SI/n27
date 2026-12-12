@@ -13,6 +13,7 @@ npm ci --ignore-scripts
 npm test
 npm run test:package
 npm run smoke
+npm run test:typescript
 ~~~
 
 Use disposable projects for installation and migration tests. The smoke test downloads public packages into a temporary store. On Windows, run `npm run test:windows` to exercise a temporary portable installation without changing PATH. On a volume with hard links, use `npm run bench:sharing` to compare separate copies with linked files.

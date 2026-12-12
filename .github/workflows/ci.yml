@@ -41,8 +41,11 @@ jobs:
       - name: Check the two-project demo
         if: matrix.node == 24
         run: npm run demo
+      - name: Compare TypeScript output before migration, after migration and offline
+        if: matrix.node == 24
+        run: npm run test:typescript
       - name: Check portable Windows installation
         if: runner.os == 'Windows'
-        run: npm run test:windows
+        run: npm run test:windows -- --archive
       - name: Check tracked files are unchanged
         run: git diff --exit-code HEAD

@@ -16,9 +16,9 @@ const bundle = join(buildRoot, 'n27-windows-' + version);
 const setup = [join(bundle, 'setup.mjs'), '--no-path', '--dir', dest];
 const exe = join(dest, 'bin', 'n27.exe');
 
-function run(bin, args, success = true) {
+function run(bin, args, success = true, cwd = scratch) {
   const result = spawnSync(bin, args, {
-    cwd: scratch, encoding: 'utf8', timeout: 120000, windowsHide: true,
+    cwd, encoding: 'utf8', timeout: 120000, windowsHide: true,
     env: { ...process.env, N27_STORE_DIR: join(scratch, 'store') },
   });
   if (result.error) throw result.error;
@@ -55,8 +55,10 @@ try {
     const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
     const unpacked = join(scratch, 'unpacked');
     mkdirSync(unpacked);
-    run(tar, ['-a', '-c', '-f', zip, '-C', buildRoot, name]);
-    run(tar, ['-x', '-f', zip, '-C', unpacked]);
+    // Windows tar can mangle Unicode arguments under a non-UTF-8 code page.
+    // spawn sets cwd through the wide Windows API. Keep tar arguments relative.
+    run(tar, ['-a', '-c', '-f', relative(buildRoot, zip), name], true, buildRoot);
+    run(tar, ['-x', '-f', relative(unpacked, zip)], true, unpacked);
     const installed = join(scratch, 'from-zip');
     run(process.execPath, [join(unpacked, name, 'setup.mjs'), '--dir', installed, '--no-path']);
     const launcher = join(installed, 'bin', 'n27.exe');
