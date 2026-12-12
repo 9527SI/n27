@@ -44,16 +44,24 @@ jobs:
         with:
           projects: .
           max-duplicate-bytes: '1048576'
+      - name: Verify the public action pinned in the README
+        id: published
+        if: matrix.node == 24
+        uses: 9527SI/n27@324f39fd0c6ff8805d1828745159afaa66efa08c
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
           ACTION_DUPLICATES: ${{ steps.disk.outputs.duplicate-bytes }}
           ACTION_UNIQUE: ${{ steps.disk.outputs.unique-file-bytes }}
           ACTION_BUDGET: ${{ steps.disk.outputs.over-budget }}
+          PUBLIC_DUPLICATES: ${{ steps.published.outputs.duplicate-bytes }}
+          PUBLIC_UNIQUE: ${{ steps.published.outputs.unique-file-bytes }}
         run: >-
           node -e "const {execFileSync} = require('node:child_process');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           if (result.sameVolumeDuplicateBytes !== process.env.ACTION_DUPLICATES ||
+          result.sameVolumeDuplicateBytes !== process.env.PUBLIC_DUPLICATES ||
+          result.uniqueFileBytes !== process.env.PUBLIC_UNIQUE ||
           result.uniqueFileBytes !== process.env.ACTION_UNIQUE || process.env.ACTION_BUDGET !== 'false')
           throw new Error('Action and CLI measurements disagree')"
       - run: npm test

@@ -66,10 +66,18 @@ npm run demo
 
 源码版还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
 
+也可以在项目安装依赖之后加上这一步。[N27 GitHub Action](../github-action.md) 会把依赖大小、已复用字节和重复字节写入工作流摘要，无需额外安装 N27 或授予仓库写权限。先观察正常用量，再用 `max-duplicate-bytes` 设置上限。工作流参数可能出现在 GitHub 日志中，请只使用仓库内的相对路径。
+
+~~~yaml
+- name: 统计 node_modules 占用
+  uses: 9527SI/n27@324f39fd0c6ff8805d1828745159afaa66efa08c
+~~~
+
 | 需求 | 命令 |
 | --- | --- |
 | 比较指定目录下第一层已安装的项目（源码版） | `n27 audit --children ../projects --top 5` |
 | 安装前检查目录、迁移条件和仓库所在卷 | `n27 doctor --redact ./web ./api` |
+| 限制重复内容不超过 100 MiB（源码版） | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
 | 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |

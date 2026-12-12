@@ -66,3 +66,15 @@ test('local documentation links and image sources point to checkout files', () =
     }
   }
 });
+
+test('public action examples use the same full commit as the CI consumer check', () => {
+  const reference = /uses: 9527SI\/n27@([0-9a-f]{40})\b/g;
+  const workflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
+  const [tested] = [...workflow.matchAll(reference)];
+  assert(tested, 'missing external action consumer check');
+  for (const file of ['README.md', 'docs/i18n/zh-CN.md', 'docs/github-action.md']) {
+    const text = readFileSync(resolve(root, file), 'utf8');
+    const uses = text.match(/uses: 9527SI\/n27@\S+/g) ?? [];
+    assert(uses.length && uses.every(line => line === tested[0]), file);
+  }
+});

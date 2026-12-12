@@ -30,6 +30,15 @@ node bin/n27.mjs audit --top 5 ../web ../api
 
 The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
 
+### Catch duplication in a pull request
+
+Add this step after installing your project's dependencies. The [N27 GitHub Action](docs/github-action.md) adds a storage summary to the run. It needs no extra install or write token. Start with a report, then set `max-duplicate-bytes` to flag regressions.
+
+~~~yaml
+- name: Measure node_modules
+  uses: 9527SI/n27@324f39fd0c6ff8805d1828745159afaa66efa08c
+~~~
+
 ## Three projects, one lockfile
 
 **45.11 MiB fewer unique file bytes** in three small TypeScript projects on Windows. The same frozen lockfile was installed offline in each project, with only the file import method changed.
@@ -74,6 +83,7 @@ Building a CI check? The [Node.js API](docs/api.md) on the source branch exports
 | Goal | Command |
 | --- | --- |
 | Compare projects one level below a folder (source build) | `n27 audit --children ../projects --top 5` |
+| Limit duplicates to 100 MiB in CI (source build) | `n27 audit --max-duplicate-bytes 104857600 --redact` |
 | Check the project layout and store volume before installing | `n27 doctor --redact ./web ./api` |
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
