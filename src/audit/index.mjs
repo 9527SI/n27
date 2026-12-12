@@ -1,6 +1,8 @@
 import { lstat, opendir, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
+import { Candidates } from './candidates.mjs';
+import { concurrency, runQueue } from './queue.mjs';
 import { packageAt, PackageTotals } from './packages.mjs';
 
 const stats = { bigint: true };
@@ -17,37 +19,38 @@ async function settle(tasks) {
 
 // Keep at most four handles open and 16 pending file stats per directory.
 async function walk(root, visit, signal, packageName, rankPackages) {
-  const pending = [root];
   let matchedFolders = 0;
-  async function scan(directory) {
-    signal?.throwIfAborted();
+  async function scan(directory, stop, enqueue) {
+    stop.throwIfAborted();
     const current = await lstat(directory, stats);
     if (current.isSymbolicLink() || !current.isDirectory()) {
       throw new Error('Not a physical node_modules directory: ' + directory);
     }
+    stop.throwIfAborted();
     const owner = packageName || rankPackages ? packageAt(root, directory) : null;
     const includeFiles = !packageName || owner?.name === packageName;
     if (packageName && includeFiles && owner.atRoot) matchedFolders++;
     const batch = [];
     async function flush() {
       const entries = await settle(batch.map(path => lstat(path, stats)));
-      signal?.throwIfAborted();
+      stop.throwIfAborted();
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
-        if (s.isDirectory()) pending.push(batch[i]);
+        if (s.isDirectory()) enqueue(batch[i]);
         else if (s.isFile()) visit(batch[i], s, owner?.name);
       }
       batch.length = 0;
     }
     for await (const entry of await opendir(directory)) {
-      signal?.throwIfAborted();
-      if (entry.isDirectory()) pending.push(join(directory, entry.name));
+      stop.throwIfAborted();
+      if (entry.isDirectory()) enqueue(join(directory, entry.name));
       else if (includeFiles && entry.isFile()) batch.push(join(directory, entry.name));
       if (batch.length === 16) await flush();
     }
+    stop.throwIfAborted();
     if (batch.length) await flush();
   }
-  while (pending.length) await settle(pending.splice(-4).map(scan));
+  await runQueue([root], scan, signal);
   return matchedFolders;
 }
 
@@ -70,24 +73,23 @@ function promote(leaders, group, top) {
   if (leaders.length > top) leaders.pop();
 }
 
-async function compareContents(buckets, roots, top, signal, packages) {
+async function compareContents(groups, roots, top, signal, packages) {
   let duplicate = 0n;
   const leaders = [];
+  if (!groups.length) return { duplicate, leaders };
   // Share one iterator and four fixed buffers across all size groups.
   function* candidates() {
-    for (const [key, files] of buckets) {
-      buckets.delete(key);
-      if (files.length < 2) continue;
+    while (groups.length) {
+      const files = groups.pop();
       const bucket = { seen: new Map(), remaining: files.length };
       while (files.length) yield { file: files.pop(), bucket };
     }
   }
   const work = candidates();
-  async function worker() {
-    const buffer = Buffer.allocUnsafe(128 * 1024);
+  async function worker(buffer, stop) {
     for (const { file, bucket } of work) {
-      signal?.throwIfAborted();
-      const key = await digest(file, buffer, signal);
+      stop.throwIfAborted();
+      const key = await digest(file, buffer, stop);
       const { seen } = bucket;
       if (!top && !packages) {
         if (seen.has(key)) duplicate += file.size;
@@ -113,7 +115,8 @@ async function compareContents(buckets, roots, top, signal, packages) {
       if (packages && --bucket.remaining === 0) packages.collect(seen.values());
     }
   }
-  await settle(Array.from({ length: 4 }, worker));
+  const buffers = Array.from({ length: concurrency }, () => Buffer.allocUnsafe(128 * 1024));
+  await runQueue(buffers, worker, signal);
   return { duplicate, leaders };
 }
 
@@ -159,7 +162,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
   validateRankings(top, topPackages, linksOnly, packageName);
   const packages = topPackages ? new PackageTotals() : null;
   const roots = await projectRoots(paths, signal);
-  const projects = [], nodes = new Map(), buckets = new Map();
+  const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
@@ -181,13 +184,11 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
         if (key) nodes.set(key, null);
         return;
       }
-      const group = s.dev + ':' + s.size;
-      if (!buckets.has(group)) buckets.set(group, []);
       const { dev, ino, size, mtimeNs, ctimeNs } = s;
       const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
       if (packages) file.owner = owner;
       if (key) nodes.set(key, top || packages ? file : null);
-      buckets.get(group).push(file);
+      candidates.add(file);
     }, signal, packageName, topPackages);
     logical += projectBytes;
     projects.push({
@@ -196,7 +197,8 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
     });
   }
   nodes.clear();
-  const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top, signal, packages);
+  const { duplicate, leaders } = linksOnly ? {} :
+    await compareContents(candidates.takeGroups(), roots, top, signal, packages);
   signal?.throwIfAborted();
   const report = {
     projects,

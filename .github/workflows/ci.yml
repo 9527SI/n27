@@ -34,7 +34,7 @@ jobs:
       - name: Check audit and doctor before installing dependencies
         run: >-
           node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs
-          test/unit/audit-package.test.mjs test/unit/audit-html.test.mjs
+          test/unit/audit-package.test.mjs test/unit/audit-html.test.mjs test/unit/audit-queue.test.mjs
           test/unit/doctor.test.mjs test/unit/children.test.mjs test/unit/api.test.mjs
           test/unit/backups.test.mjs test/unit/inspect.test.mjs
       - name: Compare hard links, copies and distinct content without a package manager

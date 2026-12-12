@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep up to four directory scans busy as new folders appear. Stop sibling work on errors and drop unique file sizes before hashing.
 - Set a size limit by unique file ID with `audit --max-unique-file-bytes`. Use the metadata-only mode for fast checks or combine both budgets in a full scan.
 - Filter the GitHub Action by one physical package name, skip content comparisons or cap the total length of unique files. Job summaries mark unmeasured duplicate bytes explicitly.
 
