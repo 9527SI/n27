@@ -48,6 +48,26 @@ function setup(t) {
   return { workspace, run };
 }
 
+test('published Action examples use the revision exercised by CI and document every output', () => {
+  const read = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const guide = read('docs/github-action.md');
+  const pins = new Set();
+  for (const file of ['README.md', 'docs/i18n/zh-CN.md', 'docs/github-action.md', '.github/workflows/ci.yml']) {
+    const uses = [...read(file).matchAll(/^\s*uses: 9527SI\/n27@(\S+)/gm)];
+    assert(uses.length, file);
+    for (const [, ref] of uses) {
+      assert.match(ref, /^[0-9a-f]{40}$/, file);
+      pins.add(ref);
+    }
+  }
+  assert.equal(pins.size, 1);
+  assert(guide.includes('https://github.com/9527SI/n27/tree/' + [...pins][0]));
+  const outputs = read('action.yml').split('\noutputs:\n')[1].split('\nruns:\n')[0];
+  const names = [...outputs.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]);
+  assert(names.includes('project-shared-bytes'));
+  for (const name of names) assert(guide.includes('| `' + name + '` |'), name);
+});
+
 test('GitHub Action emits only counts, reports budgets and leaves dependencies intact', t => {
   const { workspace, run } = setup(t);
   const result = run();

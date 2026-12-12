@@ -64,11 +64,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
         with:
           package: pnpm
           links-only: 'true'
@@ -100,6 +100,18 @@ jobs:
           project-sharing: 'true'
           links-only: 'true'
           max-unique-file-bytes: '11'
+      - name: Compare project sharing with the published action
+        id: published-reuse
+        if: matrix.node == 24
+        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+        with:
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          package: lib
+          project-sharing: 'true'
+          links-only: 'true'
+          max-unique-file-bytes: '11'
       - name: Verify workspace store and project measurements
         id: shared
         if: matrix.node == 24
@@ -114,7 +126,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib
@@ -125,6 +137,8 @@ jobs:
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
+          LOCAL_REUSE: ${{ toJSON(steps.reuse.outputs) }}
+          PUBLISHED_REUSE: ${{ toJSON(steps.published-reuse.outputs) }}
           COMMON_FILES: ${{ steps.reuse.outputs.project-shared-files }}
           COMMON_BYTES: ${{ steps.reuse.outputs.project-shared-bytes }}
           PROJECT_BYTES: ${{ steps.reuse.outputs.unique-file-bytes }}
@@ -152,6 +166,8 @@ jobs:
           node -e "const {execFileSync} = require('node:child_process');
           require('node:assert/strict').deepEqual(JSON.parse(process.env.SHARED_RESULT),
           JSON.parse(process.env.PUBLISHED_SHARED_RESULT));
+          require('node:assert/strict').deepEqual(JSON.parse(process.env.LOCAL_REUSE),
+          JSON.parse(process.env.PUBLISHED_REUSE));
           if (process.env.COMMON_FILES !== '1' || process.env.COMMON_BYTES !== '6' || process.env.PROJECT_BYTES !== '11')
           throw new Error('Project sharing measurements disagree');
           if (process.env.LINKED_OUTSIDE !== '6' || process.env.INTERNAL !== '5' ||

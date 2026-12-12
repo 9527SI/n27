@@ -103,8 +103,10 @@ npm run demo
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
 ~~~
+
+有多个独立安装目录时，可启用 [`project-sharing`](../github-action.md#compare-projects)。任务摘要会按编号显示每个项目的共享量和独有量。
 
 | 需求 | 命令 |
 | --- | --- |

@@ -5,7 +5,7 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
 ~~~
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
@@ -13,7 +13,7 @@ The default scans `./node_modules` in the checkout and reports the results witho
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
   with:
     projects: |
       apps/web
@@ -23,6 +23,27 @@ The default scans `./node_modules` in the checkout and reports the results witho
 
 Use this example when both projects have their own physical `node_modules` directories. For hoisted installations, select the directory containing the installed tree. Paths must stay within the checkout. Use forward slashes, one path per line. Links, junctions, parent traversal, absolute paths and overlapping scans through `node_modules` are rejected. N27 skips links inside each dependency tree.
 
+## Compare projects
+
+Use `project-sharing` when your workflow installs two or more apps. This example compares their TypeScript files using only metadata.
+
+~~~yaml
+- name: Check sharing between projects
+  id: sharing
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  with:
+    projects: |
+      apps/web
+      apps/api
+    package: typescript
+    links-only: 'true'
+    project-sharing: 'true'
+~~~
+
+Each shared file ID contributes once to `project-shared-bytes`, even across three or more apps. A hard link within one app or to an external store alone contributes zero. The summary shows the first 50 distinct projects in input order by number. Totals include the entire selection. “Only here” means only within that selection. Files may still have links elsewhere.
+
+Omit `package` to compare all installed files. For a full comparison including duplicate contents, omit `links-only`. [Reproduce the measurements locally](audit.md#compare-sharing-across-projects) before changing your install settings.
+
 ## Include a local pnpm store
 
 If your install already uses a store **inside the checkout**, pass its relative path to the action. This example assumes the store is in `.pnpm-store`. Change the example to match the installed layout. The action does not create the store or modify an installation.
@@ -30,7 +51,7 @@ If your install already uses a store **inside the checkout**, pass its relative 
 ~~~yaml
 - name: Measure project and store together
   id: shared
-  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
   with:
     projects: apps/web
     links-only: 'true'
@@ -49,7 +70,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
   with:
     projects: runtime
     package: typescript
@@ -87,6 +108,8 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `unique-file-bytes` | File lengths counted once per device and file ID |
 | `hardlink-reuse-bytes` | Bytes shared by hard links in the scan |
 | `duplicate-bytes` | Same-volume duplicate bytes after hard-link accounting, empty in metadata-only mode |
+| `project-shared-files` | File IDs observed in at least two projects, with `project-sharing` |
+| `project-shared-bytes` | Bytes of those IDs counted once across the selection, with `project-sharing` |
 | `within-scan-bytes` | Bytes whose links are all accounted for in the project scan, with `link-scope` |
 | `also-outside-bytes` | Bytes also linked elsewhere, with `link-scope` |
 | `unknown-link-bytes` | Bytes without a usable link count or ID, with `link-scope` |
@@ -100,6 +123,6 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/6383aec8faebd779a3c6618231e42eb611e95efd) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/2617958deadc2e3c423146c91a82be2b40657191) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)
