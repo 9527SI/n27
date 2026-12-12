@@ -73,6 +73,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 audit --links-only --project-sharing ../web ../api` | [Gemeinsame Dateien](../audit.md#compare-sharing-across-projects) und die nur in einem Projekt erfassten Bytes vergleichen. |
 | `n27 audit --links-only --link-scope ../web` | Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
 | `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Projekte und gewählten Store zusammen auf 250 MiB begrenzen. Ab alpha.10 verfügbar. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
 | `n27 refs --why is-number ../web` | Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |

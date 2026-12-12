@@ -131,7 +131,11 @@ test('file-ID budgets count hard links once and distinguish skipped hashing from
   assert.throws(() => checkBudgets(result, { limit: 0n }), /full audit/);
   const large = { uniqueFileBytes: '9007199254740993', sameVolumeDuplicateBytes: '0' };
   assert.deepEqual(checkBudgets(large, { uniqueLimit: 9007199254740992n, limit: 0n }),
-    { unique: true, duplicate: false, over: true });
+    { unique: true, duplicate: false, combined: false, over: true });
+  assert.throws(() => checkBudgets(large, { combinedLimit: 0n }), /store measurement/);
+  large.store = { combinedUniqueFileBytes: '9007199254740993' };
+  assert.deepEqual(checkBudgets(large, { combinedLimit: 9007199254740992n }),
+    { unique: false, duplicate: false, combined: true, over: true });
 });
 
 test('audit distinguishes duplicate budget overruns from scan failures and preserves JSON', async t => {

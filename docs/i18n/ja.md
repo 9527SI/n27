@@ -73,6 +73,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 audit --links-only --project-sharing ../web ../api` | [プロジェクト間の共有](../audit.md#compare-sharing-across-projects)と各プロジェクトだけにあるファイルのサイズを確認できます。 |
 | `n27 audit --links-only --link-scope ../web` | [対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
 | `n27 audit --links-only --include-store ../store ../web` | [プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | プロジェクトと指定ストアの合計を 250 MiB に制限します。alpha.10 以降で利用できます。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
 | `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
 | `n27 refs --why is-number ../web` | 直接依存から対象パッケージまでの経路例を確認。 |

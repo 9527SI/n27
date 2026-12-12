@@ -73,6 +73,7 @@ Node выведет `true`, затем появится результат ан�
 | `n27 audit --links-only --project-sharing ../web ../api` | [Сравнить общие файлы](../audit.md#compare-sharing-across-projects) и объём данных, встречающихся только в одном проекте. |
 | `n27 audit --links-only --link-scope ../web` | Показать файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Подсчитать размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Ограничить суммарный размер проектов и выбранного хранилища до 250 МиБ. Доступно с alpha.10. |
 | `n27 audit --redact --json ../web ../api` | Экспортировать отчёт без путей к проектам и файлам. |
 | `n27 refs --package is-number ../web ../api` | Найти прямые и транзитивные зависимости. |
 | `n27 refs --why is-number ../web` | Показать примеры цепочек от прямых зависимостей до пакета. |

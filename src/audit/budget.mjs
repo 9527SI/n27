@@ -5,13 +5,17 @@ export function parseBudget(value) {
   return BigInt(value);
 }
 
-// A skipped content comparison is unknown, never zero. The file-ID budget
-// only needs stat metadata, so it remains available in links-only mode.
-export function checkBudgets(report, { limit, uniqueLimit } = {}) {
+// A missing measurement is never zero. Both file-ID budgets work without
+// reading file contents. Only the combined one includes the selected store.
+export function checkBudgets(report, { limit, uniqueLimit, combinedLimit } = {}) {
   if (limit !== undefined && report.sameVolumeDuplicateBytes === null) {
     throw new Error('A duplicate budget requires a full audit.');
   }
+  if (combinedLimit !== undefined && report.store?.combinedUniqueFileBytes == null) {
+    throw new Error('A combined budget requires a store measurement.');
+  }
   const duplicate = limit !== undefined && BigInt(report.sameVolumeDuplicateBytes) > limit;
   const unique = uniqueLimit !== undefined && BigInt(report.uniqueFileBytes) > uniqueLimit;
-  return { duplicate, unique, over: duplicate || unique };
+  const combined = combinedLimit !== undefined && BigInt(report.store.combinedUniqueFileBytes) > combinedLimit;
+  return { duplicate, unique, combined, over: duplicate || unique || combined };
 }

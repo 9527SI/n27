@@ -107,7 +107,10 @@ test('HTML handles counters beyond Number precision and localizes every string',
       ...sample, store, largestPackages: [{ ...sample.largestPackages[0], storeSharedBytes: '1024' }],
       otherPackageStoreSharedBytes: '0', unattributedStoreSharedBytes: '0',
     };
-    const combined = auditHtml(shared, { language });
+    const combined = auditHtml(shared, { language, combinedLimit: 4096n });
+    assert(combined.includes(copy.within) && combined.includes(copy.combinedLimit));
+    assert(!html.includes(copy.combinedLimit));
+    assert.throws(() => auditHtml(sample, { language, combinedLimit: 0n }), /store measurement/);
     assert(combined.slice(combined.indexOf('id="largest-packages"')).includes(copy.shared));
     for (const key of ['store', 'storeFiles', 'shared', 'combined', 'storeWarning']) {
       assert(combined.includes(copy[key]), language + ' ' + key);
@@ -117,6 +120,7 @@ test('HTML handles counters beyond Number precision and localizes every string',
     assert.throws(() => auditHtml({ ...shared, store: { ...store, sharedFiles: poison } }));
     assert.throws(() => auditHtml({ ...shared, otherPackageStoreSharedBytes: poison }));
     assert(topics[language].audit.includes('--include-store'));
+    assert(topics[language].audit.includes('--max-combined-bytes'));
     assert.equal(html.match(/class="status over"/g).length, 1);
     assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
   }

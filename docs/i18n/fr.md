@@ -73,6 +73,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 audit --links-only --project-sharing ../web ../api` | [Comparer les fichiers partagés](../audit.md#compare-sharing-across-projects) et les octets propres à chaque projet. |
 | `n27 audit --links-only --link-scope ../web` | Détecter les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Mesurer le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Limiter les projets et le magasin sélectionné à un total de 250 MiB. Dès alpha.10. |
 | `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
 | `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
 | `n27 refs --why is-number ../web` | Afficher des exemples de chemins depuis les dépendances directes. |

@@ -81,6 +81,14 @@ export function verifyInspect(parent, file, version) {
       assert.match(html, /id="largest-packages"/);
       assert.match(html, /id="project-sharing"/);
     }
+    if (revision >= 10) {
+      writeFileSync(join(store, 'v10', 'index', 'record'), 'extra');
+      const args = ['audit', '--include-store', store, '--links-only', '--max-combined-bytes'];
+      const atLimit = run([...args, '13', '--json', '--redact']);
+      assert.equal(JSON.parse(atLimit).store.combinedUniqueFileBytes, '13');
+      assert.equal(run([...args, '12', '--json', '--redact'], 2), atLimit);
+      assert.match(run([...args, '12', '--html'], 2), /Combined project and store limit/);
+    }
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));
     assert.equal(optional.omitOptional, true);
     assert(optional.projects[0].findings.some(f => f.code === 'optional-lock'));

@@ -73,6 +73,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 audit --links-only --project-sharing ../web ../api` | [Compara los archivos compartidos](../audit.md#compare-sharing-across-projects) y los bytes exclusivos de cada proyecto. |
 | `n27 audit --links-only --link-scope ../web` | Detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Limitar los proyectos y el almacén seleccionado a un total de 250 MiB. Desde alpha.10. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
 | `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |
 | `n27 refs --why is-number ../web` | Muestra rutas desde las dependencias directas hasta el paquete. |

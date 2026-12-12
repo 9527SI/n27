@@ -139,7 +139,7 @@ test('store overlap checks compare physical roots even when given a Windows shor
   assert.deepEqual(await read(short), await read(store));
 });
 
-test('the CLI accepts relative store paths, excludes store data from budgets and redacts failures', async t => {
+test('the CLI accepts relative store paths, separates project and combined budgets and redacts failures', async t => {
   const { base, roots, store } = await fixture(t);
   const run = (...args) => spawnSync(process.execPath, [cli, 'audit', '--redact', ...args, ...roots], {
     cwd: base, encoding: 'utf8', windowsHide: true, env: { ...process.env, N27_STORE_DIR: store, N27_LANG: 'en' },
@@ -148,10 +148,32 @@ test('the CLI accepts relative store paths, excludes store data from budgets and
   assert.equal(normal.status, 0, normal.stderr);
   assert(!('store' in JSON.parse(normal.stdout)));
   const included = ['--include-store', 'private store'];
-  const exact = run(...included, '--json', '--max-unique-file-bytes', '10', '--max-duplicate-bytes', '5');
+  const flag = '--max-combined-bytes';
+  const exact = run(...included, '--json', '--max-unique-file-bytes', '10', '--max-duplicate-bytes', '5', flag, '19');
   assert.equal(exact.status, 0, exact.stderr);
   assert.equal(JSON.parse(exact.stdout).store.combinedUniqueFileBytes, '19');
   assert.equal(run(...included, '--links-only', '--max-unique-file-bytes', '9').status, 2);
+  const over = run(...included, '--json', flag, '18');
+  assert.equal(over.status, 2);
+  assert.equal(over.stdout, exact.stdout);
+  assert.match(over.stderr, /Combined project and store budget exceeded \(19 > 18\)/);
+  const all = run(...included, flag, '0', '--max-unique-file-bytes', '0', '--max-duplicate-bytes', '0', '--json');
+  assert.equal(all.status, 2);
+  assert.equal(all.stdout, exact.stdout);
+  assert.equal(all.stderr.match(/budget exceeded/g).length, 3);
+  // The filter selects zero project files. The explicit store still counts.
+  const filtered = run('--package', 'absent', '--links-only', flag, '13', ...included, '--json');
+  assert.equal(filtered.status, 2);
+  assert.equal(JSON.parse(filtered.stdout).uniqueFileBytes, '0');
+  assert.match(filtered.stderr, /14 > 13/);
+  const unset = run('--json', flag, '0');
+  assert.equal(unset.status, 1);
+  assert.equal(unset.stdout, '');
+  assert.match(unset.stderr, /requires --include-store/);
+  for (const value of ['', '-1', '01', '1.5', '10MB', '9'.repeat(31), undefined]) {
+    assert.throws(() => parseAuditArgs([...included, flag, value]), /nonnegative/);
+  }
+  assert.throws(() => parseAuditArgs([...included, flag, '0', flag, '1']), /once/);
   const text = run(...included, '--largest-packages', '2', '--links-only');
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /#1  10 B  files: 2  also in store: 5 B/);
@@ -159,7 +181,10 @@ test('the CLI accepts relative store paths, excludes store data from budgets and
   assert.equal(html.status, 0, html.stderr);
   assert.match(html.stdout, /id="store-summary"/);
   assert.match(html.stdout, /id="largest-packages"[^]+Shared by both[^]+5\sB/);
-  const failed = run('--include-store', 'private-absent');
+  const marked = run(...included, '--links-only', '--html', flag, '18');
+  assert.equal(marked.status, 2);
+  assert.match(marked.stdout, /Budget exceeded[^]+Combined project and store limit/);
+  const failed = run('--include-store', 'private-absent', flag, '1');
   assert.equal(failed.status, 1);
-  for (const result of [text, html, exact, failed]) assert.doesNotMatch(result.stdout + result.stderr, /private|n27-store-audit/);
+  for (const result of [text, html, exact, failed, over, all, filtered, unset, marked]) assert.doesNotMatch(result.stdout + result.stderr, /private|n27-store-audit/);
 });

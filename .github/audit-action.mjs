@@ -52,7 +52,7 @@ function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
       '| Store | ' + store.uniqueFileBytes + ' |',
       '| Subtract files also in the projects (' + store.sharedFiles + ') | ' + store.sharedBytes + ' |',
       '| Combined | ' + store.combinedUniqueFileBytes + ' |', '',
-      'The store can include unrelated packages. Filters and limits apply to project files only.', '');
+      'The combined total includes the entire selected store, even packages outside the project filter.', '');
   }
   return lines;
 }
@@ -82,6 +82,11 @@ async function run(env) {
     error = 'Set max-unique-file-bytes to a nonnegative decimal byte count or omit it.';
     const size = env['INPUT_MAX-UNIQUE-FILE-BYTES']?.trim();
     const uniqueLimit = size ? parseBudget(size) : undefined;
+    error = 'Set max-combined-bytes to a nonnegative decimal byte count and provide include-store.';
+    const total = env['INPUT_MAX-COMBINED-BYTES']?.trim();
+    const combinedLimit = total ? parseBudget(total) : undefined;
+    const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
+    if (combinedLimit !== undefined && !storeInput) throw new Error();
     error = 'Set links-only to true or false. Duplicate budgets require a full scan.';
     const mode = (env['INPUT_LINKS-ONLY'] ?? 'false').trim().toLowerCase();
     const linksOnly = mode === 'true';
@@ -98,13 +103,12 @@ async function run(env) {
     error = 'Choose existing project folders within the checkout, one per line. Use forward slashes and avoid links.';
     const projects = directories(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
     error = 'Choose one physical pnpm 10 store directory inside the checkout for include-store.';
-    const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
     const includeStore = storeInput ? directories(env.GITHUB_WORKSPACE, storeInput, true)[0] : undefined;
     error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
     const result = await audit(projects, {
       redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, package: packageName,
     });
-    const budgets = checkBudgets(result, { limit, uniqueLimit });
+    const budgets = checkBudgets(result, { limit, uniqueLimit, combinedLimit });
     const metrics = {
       projects: result.projects.length,
       files: result.projects.reduce((sum, p) => sum + p.files, 0),
@@ -129,7 +133,7 @@ async function run(env) {
       }),
       'over-budget': budgets.over,
     };
-    const limited = limit !== undefined || uniqueLimit !== undefined;
+    const limited = limit !== undefined || uniqueLimit !== undefined || combinedLimit !== undefined;
     const status = !limited ? 'Report only' : budgets.over ? 'Exceeded' : 'Within budget';
     const showLimit = (n, exceeded) => n === undefined ? '—' : String(n) + (exceeded ? ' (exceeded)' : '');
     error = 'N27 could not write the workflow outputs or job summary.';
@@ -143,13 +147,16 @@ async function run(env) {
       '| Unique file IDs | ' + result.uniqueFileBytes + ' | ' + showLimit(uniqueLimit, budgets.unique) + ' |',
       '| Already hard-linked | ' + result.hardlinkReuseBytes + ' | — |',
       '| Extra copies on the same volume | ' + (result.sameVolumeDuplicateBytes ?? 'Not measured') +
-        ' | ' + showLimit(limit, budgets.duplicate) + ' |', '',
+        ' | ' + showLimit(limit, budgets.duplicate) + ' |',
+      ...(result.store ? ['| Projects and store | ' + result.store.combinedUniqueFileBytes +
+        ' | ' + showLimit(combinedLimit, budgets.combined) + ' |'] : []), '',
       ...summaryDetails(result),
       'Read-only scan. File lengths cannot measure copy-on-write sharing or predict free space.',
     ].join('\n'), env.GITHUB_WORKSPACE);
     console.log('N27 measured ' + result.uniqueFileBytes + ' bytes by unique file ID across ' + metrics.files + ' file paths.');
     if (budgets.duplicate) console.error('::error::N27 duplicate bytes exceeded the limit of ' + limit + ' bytes.');
     if (budgets.unique) console.error('::error::N27 unique file bytes exceeded the limit of ' + uniqueLimit + ' bytes.');
+    if (budgets.combined) console.error('::error::N27 combined project and store bytes exceeded the limit of ' + combinedLimit + ' bytes.');
     if (budgets.over) process.exitCode = 2;
   } catch {
     console.error('::error::' + error);

@@ -32,7 +32,7 @@ function setup(t) {
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
         INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
-        'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', ...custom,
+        'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', 'INPUT_MAX-COMBINED-BYTES': '', ...custom,
       },
     });
     if (result.error) throw result.error;
@@ -158,6 +158,15 @@ test('the Action reports store overlap without extending project limits or expos
   assert.match(result.markdown, /Also linked elsewhere \| 1 \| 6/);
   assert.match(result.markdown, /Combined \| 17/);
   assert.match(result.markdown, /Within budget/);
+  const exact = run({ ...options, 'INPUT_MAX-COMBINED-BYTES': '17' });
+  assert.equal(exact.code, 0);
+  assert.equal(exact.out, result.out);
+  assert.match(exact.markdown, /Projects and store \| 17 \| 17 \|/);
+  const high = run({ 'INPUT_INCLUDE-STORE': name, 'INPUT_MAX-COMBINED-BYTES': '16' });
+  assert.equal(high.code, 2);
+  assert.match(high.markdown, /Projects and store \| 17 \| 16 \(exceeded\)/);
+  assert.match(high.out, /combined-unique-file-bytes=17\nover-budget=true/);
+  assert.match(high.stderr, /combined project and store bytes exceeded/);
   const scope = run({ 'INPUT_LINK-SCOPE': 'true' });
   assert.match(scope.out, /also-outside-bytes=6/);
   assert.doesNotMatch(scope.out, /store-/);
@@ -192,6 +201,7 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
   assert.equal(run({ 'INPUT_MAX-DUPLICATE-BYTES': '2.5' }).code, 1);
   for (const input of [
     { INPUT_PACKAGE: '@private/thing@1' }, { INPUT_PACKAGE: 'private\nforged=1' },
+    { 'INPUT_MAX-COMBINED-BYTES': '0' }, { 'INPUT_MAX-COMBINED-BYTES': '10MB', 'INPUT_INCLUDE-STORE': '.' },
     { 'INPUT_MAX-UNIQUE-FILE-BYTES': '-3' }, { 'INPUT_LINKS-ONLY': 'auto' },
     { 'INPUT_LINK-SCOPE': 'yes' }, { 'INPUT_PROJECT-SHARING': 'yes' },
     { 'INPUT_LINKS-ONLY': 'true', 'INPUT_MAX-DUPLICATE-BYTES': '0' },

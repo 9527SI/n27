@@ -33,6 +33,10 @@ inputs:
     description: Optional decimal byte limit after counting hard links once. Works with links-only.
     required: false
     default: ''
+  max-combined-bytes:
+    description: Optional decimal byte limit on selected project files and the entire selected store, counting shared file IDs once. Requires include-store.
+    required: false
+    default: ''
   max-duplicate-bytes:
     description: Optional decimal byte limit on duplicate copies on the same volume. Requires content hashing.
     required: false

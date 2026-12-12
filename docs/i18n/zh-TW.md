@@ -73,6 +73,7 @@ npm run demo
 | `n27 audit --links-only --project-sharing ../web ../api` | [比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 |
 | `n27 audit --links-only --link-scope ../web` | [檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
 | `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
+| `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | 限制專案與指定儲存區的合計大小不超過 250 MiB。從 alpha.10 起提供。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
 | `n27 refs --why is-number ../web` | 查看從頂層相依套件到目標套件的路徑範例。 |

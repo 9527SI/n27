@@ -126,6 +126,7 @@ jobs:
           links-only: 'true'
           include-store: ${{ steps.sample.outputs.dir }}/store
           max-unique-file-bytes: '11'
+          max-combined-bytes: '15'
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24

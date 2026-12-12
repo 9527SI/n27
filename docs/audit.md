@@ -168,7 +168,7 @@ Imagine your projects contain 10 bytes by file ID and the store contains 14. If 
 
 N27 reads metadata under `v10/files`, `v10/index` and, if present, `v10/projects`. It requires physical directories, skips nested links and junctions and never hashes store files for this measurement. A missing store or required folder fails the scan. The audit never discovers a store from environment variables or package metadata. A large store can take time to walk.
 
-**The store may contain unrelated packages.** Package filters, duplicate comparisons, rankings, link scope and budgets still cover only the selected project files. The second example measures overlap with TypeScript while counting the entire selected store. Review aggregate sizes and counts before sharing, even in a redacted or HTML report.
+**The store may contain unrelated packages.** Package filters, content comparisons, rankings and link scope apply only to the project files. Only the [combined limit](#limit-projects-and-store-together) includes the store. The second example measures overlap with TypeScript while counting the entire selected store. Review aggregate sizes and counts before sharing, even in a redacted or HTML report.
 
 Pause installs and store maintenance during measurement. Files without a usable ID count separately. The numbers do not reveal who else uses the store or how much space a deletion would free. See the [controlled comparison](performance.md#including-the-store).
 
@@ -222,13 +222,28 @@ node bin/n27.mjs audit --package typescript --links-only --max-unique-file-bytes
 
 The limit can also cover the entire dependency tree. Drop `--package typescript` and choose a limit based on a known deployment. Filters use exact directory names. A misspelled name or a package installed under an alias may yield zero matches. Check `matchedFolders` when a package must exist. A missing `node_modules` directory is a scan error.
 
-Combine both limits when comparing several projects. The next command allows 250 MiB by file ID and 25 MiB of separate duplicate content.
+Combine the two project limits when comparing several projects. The next command allows 250 MiB by file ID and 25 MiB of separate duplicate content.
 
 ~~~sh
 node bin/n27.mjs audit --max-unique-file-bytes 262144000 --max-duplicate-bytes 26214400 ../web ../api
 ~~~
 
-Only the file-ID limit works with `--links-only`. In that mode, duplicate content remains unknown. With `--html`, each requested limit has its own status.
+Use `--links-only` with either file-ID limit to skip content comparison. Duplicate content remains unknown in that mode. With `--html`, each requested limit has its own status.
+
+## Limit projects and store together
+
+From alpha.10, `--max-combined-bytes` checks the total size of the selected project files and the [entire specified pnpm 10 store](#include-a-shared-store). For example, use a dedicated CI store to catch an increase in cached files even when the size of `node_modules` stays the same.
+
+~~~sh
+node bin/n27.mjs audit --links-only --include-store ../store --max-combined-bytes 262144000 --redact --json ../web ../api
+~~~
+
+The example allows 250 MiB. If the projects contain 150 MiB by file ID, the store contains 180 MiB, and they share 100 MiB of those files, N27 checks **230 MiB**. Each shared file ID counts once. Read `store.combinedUniqueFileBytes` in the JSON report.
+
+- Always supply `--include-store PATH` explicitly. A missing or unreadable store fails the scan. N27 never guesses a store for this check.
+- `--package` narrows only the project side. Even if no project folder matches, the entire selected store counts toward the limit. A shared developer store may contain unrelated packages.
+- `--max-unique-file-bytes` and `--max-duplicate-bytes` still cover only project files. Use all three limits together for a full comparison. Keep install settings, store contents and runner platform comparable when choosing thresholds.
+- These byte totals exclude metadata caches outside the store. They measure file lengths. Disk allocation depends on the filesystem.
 
 ## Set a duplicate budget
 
@@ -236,13 +251,13 @@ Only the file-ID limit works with `--links-only`. In that mode, duplicate conten
 node bin/n27.mjs audit --max-duplicate-bytes 104857600 --redact --json ../web ../api
 ~~~
 
-This example allows 100 MiB of duplicate bytes. Choose a threshold based on comparable scans of your existing projects. Pass a nonnegative decimal integer in bytes, without units or leading zeros. A budget requires a full scan. You can still use `--top`.
+This example allows 100 MiB of duplicate bytes. Choose a threshold based on comparable scans of your existing projects. Pass a nonnegative decimal integer in bytes, without units or leading zeros. A duplicate budget requires a full scan. You can still use `--top`.
 
 | Exit code | Meaning |
 | ---: | --- |
 | 0 | The scan succeeded and stayed within the budget, or no budget was set. |
 | 1 | Invalid arguments or an incomplete scan. |
-| 2 | The scan succeeded and `sameVolumeDuplicateBytes` or `uniqueFileBytes` was strictly greater than its configured limit. |
+| 2 | The scan succeeded and at least one of `sameVolumeDuplicateBytes`, `uniqueFileBytes` or `store.combinedUniqueFileBytes` exceeded its configured limit. |
 
 When a limit is exceeded, stdout still contains the entire report. Each budget warning goes to stderr. A duplicate limit of zero permits existing hard links. The file-ID limit still counts one copy.
 
