@@ -1,3 +1,4 @@
+import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,7 +35,7 @@ function setup(t) {
         ...process.env, GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace,
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
-        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_INCLUDE-STORE': '',
+        INPUT_PACKAGE: '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', ...custom,
       },
     });
@@ -92,6 +93,38 @@ test('a filtered action measures a single installed package without reading cont
   assert.equal(both.stderr.match(/::error::/g).length, 2);
 });
 
+test('project sharing lists only numbered projects and leaves global limits unchanged', t => {
+  const { workspace, run } = setup(t);
+  const options = { 'INPUT_PROJECT-SHARING': 'true', 'INPUT_LINKS-ONLY': 'true' };
+  const both = run({ ...options, 'INPUT_MAX-UNIQUE-FILE-BYTES': '11' });
+  assert.equal(both.code, 2);
+  assert.match(both.out, /project-shared-files=1\nproject-shared-bytes=6\n/);
+  assert.match(both.out, /unique-file-bytes=12\n/);
+  assert.match(both.markdown, /\| project-1 \| 6 \| 6 \| 0 \|/);
+  assert.match(both.markdown, /\| project-2 \| 12 \| 6 \| 6 \|/);
+  assert.doesNotMatch(both.markdown, /project-3/);
+  const single = run({ ...options, INPUT_PROJECTS: 'private web', 'INPUT_LINK-SCOPE': 'true' });
+  assert.match(single.out, /project-shared-files=0\nproject-shared-bytes=0\n/);
+  assert.match(single.out, /also-outside-bytes=6/);
+  assert.match(single.markdown, /\| project-1 \| 6 \| 0 \| 6 \|/);
+  const absent = run({ 'INPUT_PROJECT-SHARING': 'TRUE', INPUT_PACKAGE: 'private-missing' });
+  assert.match(absent.markdown, /\| project-2 \| 0 \| 0 \| 0 \|/);
+  const many = ['private web'];
+  for (let i = 0; i < 49; i++) {
+    const project = 'private-' + i;
+    mkdirSync(join(workspace, project, 'node_modules'), { recursive: true });
+    many.push(project);
+  }
+  many.push('apps/private api');
+  const limited = run({ ...options, INPUT_PROJECTS: many.join('\n') });
+  assert.equal(limited.code, 0);
+  assert.match(limited.markdown, /\| project-50 \|/);
+  assert.doesNotMatch(limited.markdown, /project-51/);
+  assert.match(limited.markdown, /first 50 projects/);
+  assert.match(limited.out, /projects=51\n/);
+  assert.match(limited.out, /project-shared-files=1\nproject-shared-bytes=6\n/);
+});
+
 test('the Action reports store overlap without extending project limits or exposing store paths', t => {
   const { workspace, run } = setup(t);
   const name = 'private store';
@@ -144,7 +177,7 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
   for (const input of [
     { INPUT_PACKAGE: '@private/thing@1' }, { INPUT_PACKAGE: 'private\nforged=1' },
     { 'INPUT_MAX-UNIQUE-FILE-BYTES': '-3' }, { 'INPUT_LINKS-ONLY': 'auto' },
-    { 'INPUT_LINK-SCOPE': 'yes' },
+    { 'INPUT_LINK-SCOPE': 'yes' }, { 'INPUT_PROJECT-SHARING': 'yes' },
     { 'INPUT_LINKS-ONLY': 'true', 'INPUT_MAX-DUPLICATE-BYTES': '0' },
   ]) {
     const invalid = run(input);
@@ -155,5 +188,10 @@ test('GitHub Action refuses paths outside the checkout, redirected inputs and un
   const existing = join(workspace, 'notes.md');
   writeFileSync(existing, 'preserve');
   assert.equal(run({ GITHUB_OUTPUT: existing }).code, 1);
+  const [short] = shortPaths(workspace);
+  if (short && relative(short, workspace)) {
+    assert.equal(run({ GITHUB_OUTPUT: join(short, 'notes.md') }).code, 1);
+    assert.equal(run({ GITHUB_WORKSPACE: short, GITHUB_OUTPUT: existing }).code, 1);
+  }
   assert.equal(readFileSync(existing, 'utf8'), 'preserve');
 });

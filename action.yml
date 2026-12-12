@@ -21,6 +21,10 @@ inputs:
     description: Group selected project bytes by hard-link count, including links outside the selection.
     required: false
     default: 'false'
+  project-sharing:
+    description: Compare shared file IDs across the selected projects. Include numbered project rows in the summary.
+    required: false
+    default: 'false'
   include-store:
     description: Optional checkout-relative pnpm 10 store or v10 directory. Measure its overlap with the selected projects.
     required: false
@@ -48,6 +52,10 @@ outputs:
     description: Logical file bytes already shared by hard link within the scan.
   duplicate-bytes:
     description: Extra bytes of equal content in separate files on the same volume. Empty when links-only is true.
+  project-shared-files:
+    description: File IDs observed in more than one selected project. Requires project-sharing.
+  project-shared-bytes:
+    description: File lengths shared across selected projects, counting each shared ID once. Requires project-sharing.
   within-scan-bytes:
     description: Bytes whose reported hard links are all within the selected project files. Requires link-scope.
   also-outside-bytes:

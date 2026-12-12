@@ -79,14 +79,27 @@ jobs:
         run: |
           node -e "const fs = require('node:fs');
           const dir = fs.mkdtempSync('n27-action-');
-          for (const folder of ['/project/node_modules/lib', '/store/v10/files', '/store/v10/index'])
+          for (const folder of ['/project/node_modules/lib', '/second/node_modules/lib', '/store/v10/files', '/store/v10/index'])
             fs.mkdirSync(dir + folder, {recursive:true});
           const file = dir + '/store/v10/files/shared';
           fs.writeFileSync(file, 'shared');
           fs.linkSync(file, dir + '/project/node_modules/lib/shared');
+          fs.linkSync(file, dir + '/second/node_modules/lib/shared');
           fs.writeFileSync(dir + '/project/node_modules/lib/local', 'local');
           fs.writeFileSync(dir + '/store/v10/index/metadata', 'meta');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'dir=' + dir + '\n')"
+      - name: Measure sharing between project checkouts
+        id: reuse
+        if: matrix.node == 24
+        uses: ./
+        with:
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          package: lib
+          project-sharing: 'true'
+          links-only: 'true'
+          max-unique-file-bytes: '11'
       - name: Verify workspace store and project measurements
         id: shared
         if: matrix.node == 24
@@ -112,6 +125,9 @@ jobs:
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
+          COMMON_FILES: ${{ steps.reuse.outputs.project-shared-files }}
+          COMMON_BYTES: ${{ steps.reuse.outputs.project-shared-bytes }}
+          PROJECT_BYTES: ${{ steps.reuse.outputs.unique-file-bytes }}
           ACTION_DUPLICATES: ${{ steps.disk.outputs.duplicate-bytes }}
           ACTION_UNIQUE: ${{ steps.disk.outputs.unique-file-bytes }}
           ACTION_BUDGET: ${{ steps.disk.outputs.over-budget }}
@@ -136,6 +152,8 @@ jobs:
           node -e "const {execFileSync} = require('node:child_process');
           require('node:assert/strict').deepEqual(JSON.parse(process.env.SHARED_RESULT),
           JSON.parse(process.env.PUBLISHED_SHARED_RESULT));
+          if (process.env.COMMON_FILES !== '1' || process.env.COMMON_BYTES !== '6' || process.env.PROJECT_BYTES !== '11')
+          throw new Error('Project sharing measurements disagree');
           if (process.env.LINKED_OUTSIDE !== '6' || process.env.INTERNAL !== '5' ||
           process.env.UNKNOWN_LINKS !== '0' || process.env.STORE_BYTES !== '10' ||
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')

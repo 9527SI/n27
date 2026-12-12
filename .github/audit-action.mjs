@@ -2,6 +2,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync, wri
 import { isAbsolute, join, relative, sep, win32 } from 'node:path';
 import { audit } from '../src/audit/index.mjs';
 import { checkBudgets, parseBudget } from '../src/audit/budget.mjs';
+import { physicalPath } from '../src/project.mjs';
 import { isPackageName } from '../src/package-name.mjs';
 
 function directories(workspace, input, single = false) {
@@ -25,8 +26,19 @@ function directories(workspace, input, single = false) {
   });
 }
 
-function summaryDetails({ linkScope, store }) {
+function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
   const lines = [];
+  if (sharedAcrossProjects) {
+    const { files, bytes } = sharedAcrossProjects;
+    const display = projects.slice(0, 50);
+    lines.push('### Sharing between projects', '',
+      'File IDs in more than one project · **' + files + '** &nbsp; Shared bytes · **' + bytes + '**', '',
+      '| Project | Unique bytes | Also in other projects | Only here |', '| --- | ---: | ---: | ---: |',
+      ...display.map(({ sharing: row }, i) => '| project-' + (i + 1) + ' | ' + row.uniqueFileBytes + ' | ' +
+        row.sharedBytes + ' | ' + row.onlyHereBytes + ' |'),
+      '', 'The shared total counts each file ID once. Links outside these projects may exist.', '');
+    if (projects.length > display.length) lines.push('Showing the first 50 projects. Totals include all projects.', '');
+  }
   if (linkScope) {
     lines.push('### Project hard links', '',
       '| File IDs by link count | Files | Bytes |', '| --- | ---: | ---: |',
@@ -48,7 +60,7 @@ function summaryDetails({ linkScope, store }) {
 // Append only to the regular files prepared by the runner. Never create paths
 // in the checkout or emit project-controlled text as a workflow command.
 function append(file, text, workspace) {
-  const path = relative(realpathSync(workspace), realpathSync(file));
+  const path = relative(physicalPath(workspace), physicalPath(file));
   if (!isAbsolute(path) && !path.startsWith('..' + sep)) throw new Error();
   const original = lstatSync(file, { bigint: true });
   if (!original.isFile() || original.nlink !== 1n) throw new Error();
@@ -77,6 +89,9 @@ async function run(env) {
     error = 'Set link-scope to true or false.';
     const scope = (env['INPUT_LINK-SCOPE'] ?? 'false').trim().toLowerCase();
     if (!['true', 'false'].includes(scope)) throw new Error();
+    error = 'Set project-sharing to true or false.';
+    const sharing = (env['INPUT_PROJECT-SHARING'] ?? 'false').trim().toLowerCase();
+    if (!['true', 'false'].includes(sharing)) throw new Error();
     error = 'Choose an exact package name without paths, globs or version ranges.';
     const packageName = env.INPUT_PACKAGE?.trim() || undefined;
     if (packageName && !isPackageName(packageName)) throw new Error();
@@ -86,7 +101,9 @@ async function run(env) {
     const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
     const includeStore = storeInput ? directories(env.GITHUB_WORKSPACE, storeInput, true)[0] : undefined;
     error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
-    const result = await audit(projects, { redact: true, linksOnly, linkScope: scope === 'true', includeStore, package: packageName });
+    const result = await audit(projects, {
+      redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, package: packageName,
+    });
     const budgets = checkBudgets(result, { limit, uniqueLimit });
     const metrics = {
       projects: result.projects.length,
@@ -96,6 +113,10 @@ async function run(env) {
       'unique-file-bytes': result.uniqueFileBytes,
       'hardlink-reuse-bytes': result.hardlinkReuseBytes,
       'duplicate-bytes': result.sameVolumeDuplicateBytes ?? '',
+      ...(result.sharedAcrossProjects && {
+        'project-shared-files': result.sharedAcrossProjects.files,
+        'project-shared-bytes': result.sharedAcrossProjects.bytes,
+      }),
       ...(result.linkScope && {
         'within-scan-bytes': result.linkScope.withinScan.bytes,
         'also-outside-bytes': result.linkScope.alsoOutside.bytes,
