@@ -99,7 +99,7 @@ function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
 
 const initialLimit = 32;
 const commandOptions = {
-  discover: 'scan ../projects --measure --progress',
+  discover: 'scan ../projects --measure --progress --top 10',
   duplicates: 'scan ../projects --duplicates --progress',
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
   sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',

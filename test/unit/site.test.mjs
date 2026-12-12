@@ -305,7 +305,8 @@ test('every suggested command is read-only and initially hides local names', () 
         }
       }
     }
-    assert(page.includes('scan ../projects --measure --progress'));
+    assert(page.includes('scan ../projects --measure --progress --top 10'));
+    assert(page.includes('--report-reuse'));
     assert(page.includes('scan ../projects --duplicates --progress'));
     assert(page.includes('audit --lookup-store ../store --package typescript'));
     assert(page.includes('audit --top-packages 5 --redact'));
