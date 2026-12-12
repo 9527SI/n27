@@ -5,6 +5,8 @@ import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, brotliDecompressSync, constants as zlib } from 'node:zlib';
+import { topics, examples } from '../src/cli/inspect-topics.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
 import { text as labels } from '../src/audit/html-text.mjs';
 import { createScratch } from '../src/scratch.mjs';
@@ -23,6 +25,7 @@ const permitted = new Map([
     'readdirSync', 'readlinkSync', 'realpathSync', 'statSync']],
   ['node:fs/promises', ['lstat', 'open', 'opendir', 'realpath']],
   ['node:crypto', ['createHash']],
+  ['node:zlib', ['brotliDecompressSync']],
   ['node:path', ['basename', 'dirname', 'isAbsolute', 'join', 'relative', 'resolve', 'sep']],
 ]);
 
@@ -55,20 +58,23 @@ function bindings(ast) {
   return names;
 }
 
-// Keep the source dictionaries readable. The standalone build stores their
-// common keys once and reconstructs the same rows without renaming properties.
-function compactLabels() {
-  const keys = Object.keys(labels.en);
-  const rows = Object.entries(labels).map(([language, messages]) => {
-    assert.deepEqual(Object.keys(messages).sort(), [...keys].sort(), language);
-    return [language, keys.map(key => {
-      assert.equal(typeof messages[key], 'string');
-      return messages[key];
-    })];
-  });
-  return 'const keys = ' + JSON.stringify(keys) + ';\n' +
-    'export const text = Object.fromEntries(' + JSON.stringify(rows) + '.map(([lang, values]) => ' +
-    '[lang, Object.fromEntries(keys.map((key, i) => [key, values[i]]))]));';
+// Only localised strings are compressed. Validate both the shape and the
+// exact decoded content before embedding the data. All executable code
+// stays in the ordinary ESM bundle, with named imports checked below.
+function packMessages(name, table) {
+  const keys = Object.keys(table.en).sort();
+  for (const [language, values] of Object.entries(table)) {
+    assert.deepEqual(Object.keys(values).sort(), keys, language);
+    assert(Object.values(values).every(value => typeof value === 'string'));
+  }
+  const plain = Buffer.from(JSON.stringify(table));
+  assert(plain.length < 64 * 1024);
+  const encoded = brotliCompressSync(plain, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } });
+  const options = { maxOutputLength: plain.length };
+  assert.deepEqual(JSON.parse(brotliDecompressSync(encoded, options)), table);
+  return "import { brotliDecompressSync } from 'node:zlib';\n" +
+    'export const ' + name + ' = JSON.parse(brotliDecompressSync(Buffer.from(' +
+    JSON.stringify(encoded.toString('base64')) + ', "base64"), ' + JSON.stringify(options) + ').toString("utf8"));';
 }
 
 function checkSource(code) {
@@ -100,16 +106,18 @@ try {
   const banner = '#!/usr/bin/env node\n/* N27 Inspect ' + version + '\n' + license + '\n*/\n';
   const entry = join(root, 'packaging', 'inspect', 'main.mjs');
   const labelPath = fileURLToPath(new URL('../src/audit/html-text.mjs', import.meta.url));
+  const helpPath = fileURLToPath(new URL('../src/cli/inspect-topics.mjs', import.meta.url));
   const build = async () => {
-    let packed = false;
+    const packed = new Set();
     const bundle = await rollup({
       input: entry, external: [...permitted.keys()],
       plugins: [{
-        name: 'pack-report-labels',
+        name: 'pack-translations',
         load(id) {
-          if (id !== labelPath) return null;
-          packed = true;
-          return compactLabels();
+          if (id !== labelPath && id !== helpPath) return null;
+          packed.add(id);
+          if (id === labelPath) return packMessages('text', labels);
+          return packMessages('topics', topics) + '\nexport const examples = ' + JSON.stringify(examples) + ';';
         },
       }],
       onwarn(warning) { throw new Error(warning.message); },
@@ -118,20 +126,20 @@ try {
       const { output } = await bundle.generate({
         format: 'es', inlineDynamicImports: true,
         footer: [
-          'main(' + JSON.stringify(version) + ', process.argv.slice(2)).catch(error => {',
+          'main(' + JSON.stringify(version) + ').catch(error => {',
           "  console.error('n27-inspect: ' + error.message); process.exitCode = 1;",
           '});',
         ].join('\n'),
       });
-      assert(packed, 'Expected the standalone label table');
+      assert.deepEqual(packed, new Set([labelPath, helpPath]));
       assert.equal(output.length, 1);
       const [chunk] = output;
       assert.equal(chunk.type, 'chunk');
-      assert(chunk.exports.includes('main'));
+      assert.deepEqual([...chunk.exports].sort(), ['audit', 'backups', 'doctor', 'inspectHelp', 'main', 'scan']);
       assert.deepEqual(chunk.dynamicImports, []);
       for (const input of Object.keys(chunk.modules)) {
         const path = relative(root, input).replaceAll('\\', '/');
-        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics|scan)|migration\/(?:backups|plan)|doctor|installed|installed-manifest|layout|locale|modules|package-name|project|required|scan|store)\.mjs)$/, path);
+        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics|scan)|migration\/(?:backups|plan)|doctor|index|installed|installed-manifest|layout|locale|modules|package-name|project|required|scan|store)\.mjs)$/, path);
       }
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');

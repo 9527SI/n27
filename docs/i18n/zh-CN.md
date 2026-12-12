@@ -122,7 +122,7 @@ npm run demo
 
 ## 常用命令
 
-**想集成到自己的工具里？** [Node.js 接口](../api.md) 提供 `audit()`、`doctor()`、`backups()` 和 TypeScript 类型声明。自 alpha.16 起，[用 `scan()` 查找指定目录下的项目](../api.md#find-projects-from-nodejs)，即可直接拿到与命令行一致的统计结果。
+**想集成到自己的工具里？** [Node.js 接口](../api.md) 提供 `audit()`、`doctor()`、`backups()` 和 TypeScript 类型声明。自 alpha.16 起，[用 `scan()` 查找指定目录下的项目](../api.md#find-projects-from-nodejs)，也可以[从 Inspect 单文件直接导入四个函数](../inspect.md#use-the-single-file-as-a-library)，无需安装 pnpm。
 
 可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 

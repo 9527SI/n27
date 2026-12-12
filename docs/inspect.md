@@ -54,6 +54,24 @@ Replace the paths with your own projects. Only `audit` requires installed depend
 - Keep installation tools and editors idle during measurement. Inspect reads project metadata, and a full audit reads selected file contents. Choose only directories you trust. See [scope and privacy](audit.md#scope-and-privacy).
 - A partial discovery scan returns exit code 2 with the projects found so far. A budget overrun or folder mismatch also returns 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
 
+## Use the single file as a library
+
+Starting with **alpha.16**, the same verified Inspect download works as an ES module. You can use it in a script without installing the CLI or pnpm. Keep Node.js 22+ available. Save the verified `.mjs` file as `n27-inspect.mjs` next to your script, or replace the import below with its actual filename. Earlier downloads start the CLI on import.
+
+~~~js
+import { scan } from './n27-inspect.mjs'
+
+const report = await scan('./projects', { mode: 'measure', summary: true })
+if (report.partial) {
+  console.warn('Incomplete inventory', report.skipped)
+} else {
+  console.log('Projects found', report.summary.discovered)
+  console.log('File bytes by ID', report.totals?.uniqueFileBytes ?? '0')
+}
+~~~
+
+The four [read-only functions](api.md) are `scan`, `audit`, `doctor` and `backups`. They use the same options as the full package. The single file has no install commands. Importing it leaves the host's arguments, output and exit status alone. Use the package for TypeScript declarations. For private data, keep the default scan output or set `redact: true` on the other functions.
+
 ## Reproduce the build
 
 Maintainers can run this from the repository with Node.js and npm. The first run needs access to the npm registry or a populated cache for the locked build tools.
@@ -66,6 +84,6 @@ The check installs the [build dependencies](https://github.com/9527SI/n27/blob/m
 
 To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
 
-Inspect keeps the MIT notice in the downloaded file. Alpha.11 used [Terser](https://terser.org/docs/options/) for formatting. From alpha.12, the build also shortens local names while keeping top-level bindings, function names and class names. From alpha.14, a short list of syntax and control-flow rewrites also reduces the download size. From alpha.15, the HTML dictionaries store shared field names once. The build compares reports in all eight languages against the source renderer. Property renaming and unsafe transformations remain disabled. The builder checks named imports and top-level bindings before and after this step, then compares exit codes, all eight help translations, report output and deterministic diagnostics against the original bundle. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
+Inspect keeps the MIT notice in the downloaded file. Alpha.11 used [Terser](https://terser.org/docs/options/) for formatting. From alpha.12, the build also shortens local names while keeping top-level bindings, function names and class names. From alpha.14, a short list of syntax and control-flow rewrites also reduces the download size. Alpha.15 stored shared HTML field names once. From alpha.16, [Brotli](https://nodejs.org/api/zlib.html) compresses the help and HTML translation tables. Only static JSON strings are packed. The builder checks that decoding reproduces each source table and limits decompression to its exact byte length. The build compares reports in all eight languages against the source renderer. Property renaming and unsafe transformations remain disabled. The builder checks named imports and top-level bindings before and after this step, then compares exit codes, all eight help translations, report output and deterministic diagnostics against the original bundle. It also imports the generated file under a host with its own CLI arguments and checks all four library functions. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
 
 [Audit guide](audit.md) · [Preflight checks](migration.md#check-before-installing) · [Back to N27](../README.md)

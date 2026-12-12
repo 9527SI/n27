@@ -3,8 +3,33 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { inspectHelp } from '../packaging/inspect/main.mjs';
 import { auditHtml } from '../src/audit/html.mjs';
 import { text } from '../src/audit/html-text.mjs';
+
+const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+
+function verifyImports(file, project) {
+  // Use the downloaded file as a library in an unrelated process. The
+  // host's --version argument must not start Inspect or change its output.
+  const program = [
+    "import { scan, audit, doctor, backups } from " + JSON.stringify(pathToFileURL(file).href),
+    "const folder = await scan('.', { mode: 'duplicates', summary: true, package: 'private-lib' })",
+    "const tree = await audit(['.'], { redact: true, linksOnly: true })",
+    "const check = doctor(['.'], { redact: true })",
+    "const saved = await backups('.', { redact: true })",
+    "console.log(JSON.stringify([folder.summary.discovered, folder.totals.sameVolumeDuplicateBytes,",
+    "  tree.uniqueFileBytes, tree.hardlinkReuseBytes, check.projects.length, saved.backups.length, process.exitCode ?? 0]))",
+  ].join('\n');
+  const result = spawnSync(process.execPath, [
+    permission, '--allow-fs-read=*', '--input-type=module', '--eval', program, '--', '--version',
+  ], { cwd: project, timeout: 15000, windowsHide: true, encoding: 'utf8' });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), '[1,"4","8","4",1,0,0]');
+  assert.doesNotMatch(result.stderr, /n27-inspect|private-project|private-inspect|private-lib/);
+}
 
 // Both the release builder and the public download check run this fixture.
 // The caller owns and removes the temporary parent.
@@ -25,7 +50,6 @@ export function verifyInspect(parent, file, version, reference) {
   function run(args, status = 0, language = 'en') {
     // Exercise the release with filesystem reads enabled but without a write
     // or child-process grant. Doctor also checks workspace markers in ancestors.
-    const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
     const execute = path => spawnSync(process.execPath, [permission, '--allow-fs-read=*', path, ...args], {
       cwd: project, timeout: 15000, windowsHide: true, encoding: 'utf8',
       env: { ...process.env, N27_STORE_DIR: '', N27_LANG: language, npm_config_offline: 'true' },
@@ -54,8 +78,10 @@ export function verifyInspect(parent, file, version, reference) {
   assert.match(run(['--help']), /N27 Inspect/);
   if (reference) {
     const locales = Object.keys(text);
-    const help = new Set(locales.map(locale => run(['help', locale])));
-    assert.equal(help.size, 8);
+    assert.equal(locales.length, 8);
+    for (const language of locales) {
+      assert.equal(run(['help', language]), inspectHelp(version, undefined, language));
+    }
     const args = ['audit', '--top', '1', '--link-scope', '--project-sharing', '--top-packages', '1'];
     const report = JSON.parse(run([...args, '--redact', '--json']));
     for (const language of locales) {
@@ -75,6 +101,11 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 16) {
+    verifyImports(file, project);
+    if (reference) verifyImports(reference, project);
+    assert.deepEqual(snapshot(), before);
+  }
   if (revision >= 15) {
     const result = JSON.parse(run(['scan', '.', '--duplicates', '--top-copies', '1', '--json']));
     assert.equal(result.projects[0].extraCopyBytes, '4');
