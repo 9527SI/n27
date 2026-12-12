@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.14
 
 - Add `--report-reuse` to `install` and `add` to measure verified file sharing with the selected pnpm store. A reporting error leaves the installation intact.
 

@@ -8,11 +8,11 @@
 
 N27 уменьшает число дубликатов файлов зависимостей между проектами Node на одном томе. У каждого проекта свои версии и собственный файл блокировки.
 
-Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/n27-inspect-0.1.0-alpha.13.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
+Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.14/n27-inspect-0.1.0-alpha.14.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.13.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.13.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.14.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.14.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Команды Inspect](../inspect.md) · [Установка полной версии CLI](../../README.md#installation)

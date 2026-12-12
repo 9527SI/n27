@@ -8,11 +8,11 @@
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
-Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.13/n27-inspect-0.1.0-alpha.13.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
+Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.14/n27-inspect-0.1.0-alpha.14.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.13.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.13.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.14.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.14.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Comandos de Inspect](../inspect.md) · [Instalar la CLI completa](../../README.md#installation)
