@@ -1,6 +1,6 @@
 # Find projects that depend on a package
 
-Run `n27 refs` on trusted projects installed by N27 or pnpm. It reads the installed dependency graph with N27's pinned pnpm and checks local package manifests. It requires the bundled or locally installed engine. For projects installed with npm, start with [the dependency-free audit](audit.md).
+Run `n27 refs` on trusted projects installed by N27 or pnpm. For regular installations, the full CLI reads the installed dependency graph with its pinned pnpm and checks local package manifests. [Local links](#local-links) have a narrower check. For projects installed with npm, start with [the dependency-free audit](audit.md).
 
 ~~~sh
 n27 refs --package is-number ./web ./api
@@ -43,12 +43,27 @@ When `verified` is false, N27 includes an `issues` array on the project referenc
 
 | Codes | What to check |
 | --- | --- |
+| `local-link` | Only the direct declaration and link text were checked. Inspect the local package separately. |
 | `invalid-path`, `outside-tree`, `missing`, `access-denied` | Check the installation and permissions. Keep external links separate from the selected tree. |
 | `manifest-type`, `manifest-size`, `invalid-json`, `invalid-identity` | The manifest must be a nonempty regular file containing valid UTF-8 JSON and a supported package name and version. |
 | `changed-before-read`, `changed-during-read`, `changed-path`, `short-read` | The file or its metadata was inconsistent. Pause installers and retry. |
 | `name-mismatch`, `version-mismatch` | Compare the local package identity with the installed dependency list. |
 
 N27 cannot see consumers outside the selection, other branches, offline requirements or missing projects. Never delete store entries based on these results. Redaction still reveals graph structure and counts. Review the report and any command lines you share.
+
+## Local links
+
+From alpha.11, `refs` also recognizes [installations containing only local links](migration.md#local-package-links) when pnpm omitted `.modules.yaml`. N27 checks the saved installation state, the two lockfiles and the link text against the project's own manifest. It skips `pnpm list` for these installations and never opens the target packages.
+
+For example, after `n27 add -D ./lib --offline` where the package name is `local`, `n27 refs --why local` can show the following.
+
+~~~text
+local@?
+  ./web [direct · unverified (local-link)]
+    devDependencies  local
+~~~
+
+This uses the declared name. The target may have moved or changed since installation. The version is `null` in JSON and cannot establish multiple versions. The warning also applies when a filter finds nothing, because the target's own dependencies are outside the check. Use `--redact` to hide the declared name and project path.
 
 ## Trace a package
 

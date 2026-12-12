@@ -1,5 +1,5 @@
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { info, readSmall } from './project.mjs';
+import { readSmall } from './project.mjs';
 import { checkModules } from './modules.mjs';
 import { versionedStore } from './store.mjs';
 
@@ -23,12 +23,13 @@ function knownSelection(included) {
 // The pinned pnpm writes JSON under the historical .yaml filename. Do not
 // execute project code, parse arbitrary YAML or visit paths from this file.
 export function inspectLayout(root, store, { production = false, omitOptional = false } = {}) {
-  const linked = checkModules(root);
-  if (linked) return checkSelection(linked, production, omitOptional);
+  const layout = checkModules(root);
+  if (!layout) return {};
+  if (layout.links) {
+    return checkSelection({ dependencies: true, devDependencies: true, optionalDependencies: true }, production, omitOptional);
+  }
   const modules = join(root, 'node_modules');
-  const path = join(modules, '.modules.yaml');
-  const entry = info(path);
-  if (!entry) return {};
+  const { path, entry } = layout;
   let metadata;
   try {
     const contents = readSmall(path, 8n * 1024n * 1024n, entry);

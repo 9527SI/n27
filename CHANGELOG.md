@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show direct references in recognized link-only pnpm projects. Mark the targets unverified without opening them, even when inspecting child projects or tracing one package.
+
 ## 0.1.0-alpha.10
 
 - Reinstall projects that have only local `link:` dependencies and matching pnpm state. Stop on missing local package directories or unexplained files in these layouts. Check required direct package directories and manifests after installation without running package code.

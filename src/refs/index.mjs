@@ -1,4 +1,4 @@
-import { lstat, realpath } from 'node:fs/promises';
+import { realpath } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
 import { manifestReader, plainVersion } from './manifest.mjs';
@@ -44,6 +44,15 @@ function pushChildren(stack, parent, kind, route) {
   }
 }
 
+// Link-only installs have no pnpm graph inside node_modules. Retain just
+// the manifest keys whose link text and installation state already matched.
+function* directLinks(links, filter, trace) {
+  for (const { name, section } of links) {
+    if (filter && filter !== name) continue;
+    yield [{ name, kind: 'direct', trail: trace && step(null, section, name) }];
+  }
+}
+
 function* groupedEntries(tree, filter, trace) {
   const stack = [];
   pushChildren(stack, tree, 'direct');
@@ -79,28 +88,23 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
     if (seen.has(root)) continue;
     seen.add(root);
     const modules = join(root, 'node_modules');
-    const modInfo = await lstat(modules).catch(e => {
-      if (e.code !== 'ENOENT') throw e;
-      return null;
-    });
-    const meta = modInfo?.isDirectory() && !modInfo.isSymbolicLink()
-      ? await lstat(join(modules, '.modules.yaml')).catch(e => {
-        if (e.code !== 'ENOENT') throw e;
-        return null;
-      }) : null;
-    if (!meta?.isFile() || meta.isSymbolicLink()) {
-      throw new Error('No supported local pnpm installation in ' + root + '; not scanning an uninstalled project.');
-    }
-    checkModules(root);
-    const result = await probe(root);
-    if (result.length !== 1 || typeof result[0]?.path !== 'string' || relative(root, result[0].path) !== '') {
-      throw new Error('Unexpected project scope from pnpm list for ' + root);
+    const layout = checkModules(root);
+    if (!layout) throw new Error('No supported local pnpm installation in ' + root);
+    let tree;
+    if (!layout.links) {
+      const result = await probe(root);
+      if (result.length !== 1 || typeof result[0]?.path !== 'string' || relative(root, result[0].path) !== '') {
+        throw new Error('Unexpected project scope from pnpm list for ' + root);
+      }
+      tree = result[0];
     }
     const project = redact ? 'project-' + (projects.length + 1) : root;
     projects.push(project);
-    const read = manifestReader(modules);
+    if (layout.links) warnings.add(project + ': direct link declarations only. Targets and their dependencies were not inspected.');
+    const read = layout.links ? () => ({ issue: 'local-link' }) : manifestReader(modules);
     const trace = why ? { collapsed: false } : null;
-    for (const batch of groupedEntries(result[0], filter, trace)) {
+    const entries = layout.links ? directLinks(layout.links, filter, trace) : groupedEntries(tree, filter, trace);
+    for (const batch of entries) {
       // Drain all reads on failure. Apply results in input order so aliases,
       // redacted labels and warnings are independent of filesystem timing.
       const results = await Promise.allSettled(batch.map(({ name, node }) => name && read(node?.path)));
@@ -124,7 +128,7 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
         const current = use.get(project);
         current.kinds.add(kind);
         if (issue) {
-          warnings.add(project + ': ' + label(name) + ' has an external, invalid, missing, or mismatched package manifest.');
+          if (!layout.links) warnings.add(project + ': ' + label(name) + ' has an external, invalid, missing, or mismatched package manifest.');
           current.issues ??= new Set();
           current.issues.add(issue);
         }
@@ -180,7 +184,7 @@ export function printRefs(result) {
     }
   }
   if (result.packages.some(p => p.projects.some(u => u.via))) {
-    rows.push('Routes are examples from pnpm list. Verification covers the target manifest only.');
+    rows.push('Routes show examples. Verification covers the target manifest only.');
   }
   if (!result.packages.length) rows.push('No matching dependencies in this scan.');
   for (const w of result.warnings) rows.push('Warning: ' + w);

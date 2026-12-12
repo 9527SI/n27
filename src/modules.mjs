@@ -56,12 +56,13 @@ function localLinks(root, modules, entries) {
       !/^lockfileVersion: '9\.0'\r?\n/.test(lock.toString('utf8', 0, 32))) return false;
 
   const { pkg } = readManifest(root);
-  const expected = new Map();
+  const expected = new Map(), links = [];
   for (const kind of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const [name, spec] of Object.entries(pkg[kind] ?? {})) {
       if (!isPackageName(name) || typeof spec !== 'string' || !spec.startsWith('link:') ||
           !spec.slice(5).trim() || spec.includes('\0') || expected.has(name)) return false;
       expected.set(name, resolve(root, spec.slice(5)));
+      links.push({ name, section: kind });
     }
   }
   if (!expected.size) return false;
@@ -84,7 +85,19 @@ function localLinks(root, modules, entries) {
       if (!names.length || !names.every(name => matches(entry + '/' + name))) return false;
     } else if (!matches(entry)) return false;
   }
-  return !expected.size;
+  return expected.size ? null : links;
+}
+
+// Only a discovery filter. The full check below still has to accept every
+// candidate before refs can report a dependency or ask pnpm for a graph.
+export function hasPnpmMarker(root) {
+  const modules = join(root, 'node_modules');
+  const meta = info(join(modules, '.modules.yaml'));
+  if (meta) return meta.isFile();
+  return info(join(modules, stateName))?.isFile() &&
+    info(join(modules, '.pnpm'))?.isDirectory() &&
+    info(join(modules, '.pnpm', 'lock.yaml'))?.isFile() &&
+    info(join(root, 'pnpm-lock.yaml'))?.isFile();
 }
 
 export function checkModules(root) {
@@ -97,17 +110,17 @@ export function checkModules(root) {
     const entries = readdirSync(modules);
     if (entries.every(name => name === stateName)) return;
     try {
-      if (localLinks(root, modules, entries)) {
-        return { dependencies: true, devDependencies: true, optionalDependencies: true };
-      }
+      const links = localLinks(root, modules, entries);
+      if (links) return { links };
     } catch { /* Malformed or changing state is not a recognized installation. */ }
     throw new Error('Existing node_modules is not a recognized pnpm installation. Use a clean copy or review npm migration.');
   }
-  regular(meta);
+  const entry = regular(meta);
   const virtual = join(modules, '.pnpm');
   if (info(virtual)) {
     localDirectory(virtual);
     const internalLock = join(virtual, 'lock.yaml');
     if (info(internalLock)) regular(internalLock);
   }
+  return { path: meta, entry };
 }

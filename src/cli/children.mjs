@@ -1,5 +1,6 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { hasPnpmMarker } from '../modules.mjs';
 
 const entry = path => lstatSync(path, { throwIfNoEntry: false });
 
@@ -15,7 +16,7 @@ export function childProjects(parents, { installed = false, pnpm = false } = {})
       const root = join(path, name);
       if (!entry(root)?.isDirectory() || !entry(join(root, 'package.json'))?.isFile()) continue;
       if ((installed || pnpm) && !entry(join(root, 'node_modules'))?.isDirectory()) continue;
-      if (pnpm && !entry(join(root, 'node_modules', '.modules.yaml'))?.isFile()) continue;
+      if (pnpm && !hasPnpmMarker(root)) continue;
       projects.add(root);
     }
   }

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { refs, printRefs } from '../../src/refs/index.mjs';
 import { doctor } from '../../src/doctor.mjs';
 import { fixtureEnvironment } from '../../src/engine/fixture-environment.mjs';
 import { verifyDirectPackages } from '../../src/engine/verify.mjs';
@@ -72,6 +73,43 @@ test('initial links to two local packages survive frozen reinstall and a later r
   assert(exists('node_modules/.modules.yaml'));
   assert.equal(JSON.parse(read('node_modules/.modules.yaml')).included.dependencies, true);
   assert(existsSync(env.N27_STORE_DIR));
+});
+
+test('refs lists only direct link declarations without calling pnpm or following the package links', async t => {
+  const { app, path, write, read, run, exists } = setup(t);
+  run(0, 'add', '-D', './lib', '../tool kit', '--offline');
+  assert(!exists('node_modules/.modules.yaml'));
+  const before = [read('package.json'), read('pnpm-lock.yaml'), read(state)];
+  const noEngine = () => assert.fail('pnpm must not inspect external link targets');
+  const report = await refs([app, app], '@org/tool', noEngine, { why: true });
+  assert.equal(report.projects.length, 1);
+  assert.equal(report.cleanupSafe, false);
+  assert.equal(report.warnings.length, 1);
+  assert.deepEqual(report.packages, [{
+    name: '@org/tool', version: null, projects: [{
+      path: report.projects[0], kinds: ['direct'], verified: false, issues: ['local-link'],
+      via: [{ section: 'devDependencies', names: ['@org/tool'], omitted: 0 }], moreVia: false,
+    }],
+  }]);
+  assert.match(printRefs(report), /unverified \(local-link\)/);
+  assert.doesNotMatch(printRefs(report), /1\.0\.0|tool kit|pnpm list/);
+  // A renamed target has the same link text. Its availability and identity
+  // must stay unknown, just like the intact link above.
+  renameSync(path('../tool kit'), path('../moved'));
+  assert.deepEqual(await refs([app], '@org/tool', noEngine, { why: true }), report);
+  assert.deepEqual((await refs([app], 'missing', noEngine)).packages, []);
+  assert.deepEqual((await refs([app], null, noEngine, { multipleVersions: true })).packages, []);
+  const hidden = run(0, 'refs', '--redact', '--json', '--children', '..');
+  assert.doesNotMatch(hidden, /@org|tool kit|moved|1\.0\.0|n27-local-link|"local"/);
+  const result = JSON.parse(hidden);
+  assert.deepEqual(result.projects, ['project-1']);
+  assert.deepEqual(result.packages.map(p => p.name).sort(), ['package-1', 'package-2']);
+  assert.deepEqual([read('package.json'), read('pnpm-lock.yaml'), read(state)], before);
+  write(lock, 'mismatch');
+  await assert.rejects(refs([app], null, noEngine), /recognized pnpm installation/);
+  const blocked = run(1, 'refs', '--redact', '--children', '..');
+  assert.match(blocked, /Reference check failed/);
+  assert.doesNotMatch(blocked, /@org|tool kit|n27-local-link/);
 });
 
 test('a link-only tree needs matching locks, state, dependency names and targets', t => {
