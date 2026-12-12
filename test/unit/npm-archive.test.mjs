@@ -2,47 +2,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkedArchive, checkPreview, publication, stableArchive } from '../../scripts/npm-archive.mjs';
+import { checkPreview, publication, stableArchive, verifyRegistry } from '../../scripts/npm-archive.mjs';
 import { releaseFiles } from '../../scripts/release-files.mjs';
 
-const version = '0.1.0-alpha.19';
-const files = releaseFiles(version);
+const version = '1.2.3';
 const archive = Buffer.from('verified archive');
 const hash = data => createHash('sha256').update(data).digest('hex');
-const payload = name => name.endsWith('.tgz') ? archive : Buffer.from(name);
-const sums = Buffer.from(files.map(name => hash(payload(name)) + '  ' + name + '\n').join(''));
-const release = { version, inspect: hash(payload(files[0])) };
-const base = 'https://github.com/9527SI/n27/releases/';
-const guide = '### [' + version + '](' + base + 'tag/v' + version + ')\n' +
-  [...files, 'SHA256SUMS'].map(name => {
-    const digest = hash(name === 'SHA256SUMS' ? sums : payload(name));
-    return '| [asset](' + base + 'download/v' + version + '/' + name + ') | `' + digest + '` |';
-  }).join('\n');
-
-test('npm publication selects the verified GitHub version and exactly one CLI archive', async () => {
-  const calls = [];
-  const download = async (tag, name) => {
-    calls.push([tag, name]);
-    return name === 'SHA256SUMS' ? sums : archive;
-  };
-  const result = await checkedArchive(version, guide, release, download);
-  assert.deepEqual(result, archive);
-  assert.deepEqual(calls, [[version, 'SHA256SUMS'], [version, 'n27-' + version + '.tgz']]);
-});
-
-test('publication refuses stale inputs, altered checksums and changed archives', async () => {
-  let calls = 0;
-  const wrong = async () => { calls++; return Buffer.from('other data'); };
-  for (const v of ['latest', '0.1.0-alpha.18', version + '\n', '../' + version]) {
-    await assert.rejects(checkedArchive(v, guide, release, wrong));
-  }
-  await assert.rejects(checkedArchive(version, guide.replace(hash(archive), hash(sums)), release, wrong));
-  assert.equal(calls, 0);
-  await assert.rejects(checkedArchive(version, guide, release, wrong), /checksums/);
-  assert.equal(calls, 1);
-  await assert.rejects(checkedArchive(version, guide, release, async (_, name) =>
-    name === 'SHA256SUMS' ? sums : Buffer.from('changed')), /differs/);
-});
 
 test('both npm preview formats must identify the same public package and bytes', () => {
   const pkg = {
@@ -83,13 +48,11 @@ test('only published stable tags matching the project can reach latest', () => {
   assert.throws(() => publication(env, stable, { ...metadata, name: 'another' }));
 });
 
-test('the one-time manual route is limited to the verified scoped bootstrap', () => {
-  const manual = { ...env, GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch' };
-  const bootstrap = { ...metadata, version, publishConfig: { ...metadata.publishConfig, tag: 'alpha' } };
-  assert.deepEqual(publication(manual, {}, bootstrap), { version, channel: 'alpha' });
-  assert.throws(() => publication(manual, {}, metadata));
-  assert.throws(() => publication(manual, {}, { ...bootstrap, version: '0.1.0-alpha.20' }));
-  assert.throws(() => publication({ ...manual, GITHUB_REF: env.GITHUB_REF }, {}, bootstrap));
+test('manual runs cannot publish a stable release or a preview', () => {
+  const manual = { ...env, GITHUB_EVENT_NAME: 'workflow_dispatch' };
+  assert.throws(() => publication(manual, stable, metadata));
+  const preview = { ...metadata, version: '0.1.0-alpha.19', publishConfig: { ...metadata.publishConfig, tag: 'alpha' } };
+  assert.throws(() => publication({ ...manual, GITHUB_REF: 'refs/heads/main' }, {}, preview));
 });
 
 test('a stable archive must match both published assets and the unique checksum row', async () => {
@@ -101,23 +64,53 @@ test('a stable archive must match both published assets and the unique checksum 
   const download = async (_, name) => name === file ? archive : row;
   assert.deepEqual(await stableArchive(v, assets, download), archive);
   await assert.rejects(stableArchive(v, assets.slice(0, 1), download));
+  await assert.rejects(stableArchive(v, [...assets, assets[0]], download), /ambiguous/);
+  await assert.rejects(stableArchive(v, [assets[0], { ...assets[1], state: 'new' }], download), /Missing/);
+  await assert.rejects(stableArchive(v, assets, async () => archive), /changed/);
   await assert.rejects(stableArchive(v, assets, async () => row), /changed/);
   const twice = Buffer.concat([row, row]);
   await assert.rejects(stableArchive(v, [assets[0], input('SHA256SUMS', twice)],
     async (_, name) => name === file ? archive : twice));
 });
 
+test('public checks tolerate stale npm metadata and transient failures, but reject other bytes', async () => {
+  const plan = { version, channel: 'latest' };
+  const integrity = 'sha512-' + createHash('sha512').update(archive).digest('base64');
+  const doc = (tag, digest = integrity) => Response.json({
+    'dist-tags': { latest: tag },
+    versions: { [version]: { version, name: metadata.name, dist: { integrity: digest } } },
+  });
+  let waits = 0;
+  const pause = async () => { waits++; };
+  const request = async () => {
+    if (!waits) throw new DOMException('Timed out', 'TimeoutError');
+    if (waits < 4) return new Response(null, { status: [0, 404, 429, 503][waits] });
+    if (waits < 8) return Response.json({ versions: {} });
+    return doc(waits > 20 ? version : '1.2.2');
+  };
+  await verifyRegistry(plan, archive, { request, pause });
+  assert.equal(waits, 21);
+  await assert.rejects(verifyRegistry(plan, archive, { request: async () => doc(version, 'wrong'), pause }));
+  await assert.rejects(verifyRegistry(plan, archive, { request: async () => new Response(null, { status: 403 }), pause }), /403/);
+  assert.equal(waits, 21);
+  await assert.rejects(verifyRegistry(plan, archive, { request: async () => doc('1.2.2'), pause }), /propagation/);
+  assert.equal(waits, 61);
+});
+
 test('only the npm publish job can request a short-lived identity', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/npm.yml', import.meta.url), 'utf8');
   assert.match(workflow, /release:\s+types: \[published\]/);
   assert.match(workflow, /!github\.event\.release\.draft && !github\.event\.release\.prerelease/);
-  assert.match(workflow, /type: boolean\s+default: false/);
+  assert.doesNotMatch(workflow, /workflow_dispatch|inputs\.|workflow_call/);
   assert.doesNotMatch(workflow, /\b(?:pull_request|push|workflow_run|secrets|NODE_AUTH_TOKEN|NPM_TOKEN)\b/);
   assert.equal(workflow.match(/id-token: write/g)?.length, 1);
-  const [before, publish] = workflow.split('\n  publish:\n');
+  const [before, publish, registry] = workflow.split(/\n  (?:publish|registry):\n/);
+  assert.match(registry, /needs: publish/);
+  assert.match(registry, /node scripts\/npm-archive\.mjs registry/);
+  assert.doesNotMatch(registry, /id-token:|npm publish/);
   assert(!before.includes('id-token:'));
   assert.match(before, /npm publish .* --dry-run --offline --ignore-scripts/);
-  assert.match(publish, /needs: verify\s+if: github\.event_name == 'release' \|\| inputs\.publish/);
+  assert.match(publish, /needs: verify\s+if: github\.event_name == 'release'\s+permissions:/);
   assert.match(publish, /node scripts\/npm-archive\.mjs fetch/);
   assert.match(publish, /npm publish \.\/n27\.tgz --ignore-scripts --access public --tag "\$CHANNEL" --registry=https:\/\/registry\.npmjs\.org\//);
 });

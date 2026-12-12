@@ -187,7 +187,7 @@ The [npm workflow](https://github.com/9527SI/n27/actions/workflows/npm.yml) list
 
 The workflow verifies the hashes from the release event and the checksum file, then checks the scoped name, version, size, bundled pnpm and SHA-512 in an offline npm dry run. Only the publish job can request an OIDC token. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `@9527si/n27`, repository `9527SI/n27` and workflow `npm.yml`, with permission to publish. No persistent npm token is needed.
 
-After uploading the same archive, the job checks the public registry integrity and distribution tag. If this last check fails, verify the public package before retrying. npm versions cannot be overwritten.
+After upload, the read-only `registry` job downloads the same release archive and checks the public npm integrity and distribution tag. It allows time for registry caches to refresh. If the upload succeeded and this last check times out, look up the exact version on npm and rerun only the `registry` job. Never repeat a successful upload.
 
 ## Maintainer checks
 

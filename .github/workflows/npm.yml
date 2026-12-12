@@ -3,12 +3,6 @@ name: Publish to npm
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish the verified @9527si/n27 alpha.19 bootstrap package'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -21,8 +15,8 @@ jobs:
   verify:
     if: >-
       github.repository == '9527SI/n27' &&
-      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease))
+      github.event_name == 'release' &&
+      !github.event.release.draft && !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -46,7 +40,7 @@ jobs:
 
   publish:
     needs: verify
-    if: github.event_name == 'release' || inputs.publish
+    if: github.event_name == 'release'
     permissions:
       contents: read
       id-token: write
@@ -69,5 +63,20 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/n27-publication"
           npm publish ./n27.tgz --ignore-scripts --access public --tag "$CHANNEL" --registry=https://registry.npmjs.org/
+
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch the same release in a read-only job
+        run: node scripts/npm-archive.mjs fetch
       - name: Verify public npm integrity
         run: node scripts/npm-archive.mjs registry
