@@ -1,6 +1,6 @@
 {
   "name": "n27",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "private": true,
   "description": "Shared Node dependency storage with project-local resolution and a read-only disk audit",
   "type": "module",
@@ -32,6 +32,7 @@
     "docs/",
     "scripts/quick-demo.mjs",
     "CONTRIBUTING.md",
+    "SECURITY.md",
     "bench/windows-baseline.md",
     "n27.cmd",
     "CHANGELOG.md",

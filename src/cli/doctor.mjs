@@ -3,8 +3,9 @@ import { join, resolve } from 'node:path';
 import { checkModules, checkStandalone, info, lockfiles, regular } from '../project.mjs';
 import { migrationPlan } from '../migration/npm.mjs';
 import { storeLocation } from '../store.mjs';
+import { childProjects } from './children.mjs';
 
-export const doctorUsage = 'n27 doctor [--json] [--redact] [project ...]';
+export const doctorUsage = 'n27 doctor [--json] [--redact] [--children] [path ...]';
 
 function inspect(root, store) {
   const findings = [];
@@ -90,9 +91,19 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
 }
 
 export function runDoctor(args) {
-  const inputs = args.filter(arg => !['--json', '--redact'].includes(arg));
+  const inputs = args.filter(arg => !['--json', '--redact', '--children'].includes(arg));
   if (inputs.some(arg => arg.startsWith('-'))) throw new Error('Usage: ' + doctorUsage);
-  const report = doctor(inputs.length ? inputs : [process.cwd()], { redact: args.includes('--redact') });
+  const redact = args.includes('--redact');
+  let roots = inputs.length ? inputs : [process.cwd()];
+  if (args.includes('--children')) {
+    if (!inputs.length) throw new Error('--children requires an explicit parent directory.');
+    try { roots = childProjects(inputs); }
+    catch (err) {
+      if (!redact) throw err;
+      throw new Error('Cannot discover projects. Omit --redact locally for details.');
+    }
+  }
+  const report = doctor(roots, { redact });
   if (report.blocked) process.exitCode = 1;
   if (args.includes('--json')) return void console.log(JSON.stringify(report, null, 2));
   for (const project of report.projects) {

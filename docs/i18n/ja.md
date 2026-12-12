@@ -2,6 +2,8 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · **日本語** · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
+[**GitHub プレビュー版 0.1.0-alpha.3**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [SHA-256](../releases.md#verify-a-download)
+
 # N27 とは？
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
@@ -39,6 +41,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | --- | --- |
 | `n27 install` | 現在のプロジェクトの依存をインストール。 |
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
+| `n27 audit --children ../projects` | (ソース版) 直下にあるインストール済みプロジェクトだけを監査。 |
 | `n27 doctor --redact ../web ../api` | インストール前にプロジェクトの構成、移行の必要性、ストアのボリュームを確認。 |
 | `n27 audit [project ...]` | 一つ以上のフォルダーを読み取り専用で監査。 |
 | `n27 audit --top 5 ../web ../api` | 重複バイト数が多い順に上位 5 グループを表示。 |
@@ -65,4 +68,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). ローカルのアルファ版。npm には未公開です。
+ソース版 `0.1.0-alpha.4` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。

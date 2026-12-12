@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Compare immediate child projects with `audit --children` and `doctor --children` from the source checkout.
+- Exclude new migration backups from ordinary Git staging and npm package archives.
+
 ## 0.1.0-alpha.3
 
 - Rank duplicate file groups with `audit --top`, hide paths with `--redact` and skip content reads with `--links-only`.

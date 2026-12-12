@@ -2,6 +2,8 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · **Español** · [Français](fr.md) · [Русский](ru.md)
 
+[**Vista previa en GitHub 0.1.0-alpha.3**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [SHA-256](../releases.md#verify-a-download)
+
 # ¿Qué es N27?
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
@@ -39,6 +41,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
+| `n27 audit --children ../projects` | (Código fuente) Analiza los proyectos instalados en las subcarpetas inmediatas. |
 | `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |
 | `n27 audit [project ...]` | Inspecciona uno o más proyectos sin modificar archivos. |
 | `n27 audit --top 5 ../web ../api` | Muestra los cinco grupos con más bytes duplicados. |
@@ -65,4 +68,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Versión alfa local, aún no publicada en npm.
+Código fuente `0.1.0-alpha.4` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

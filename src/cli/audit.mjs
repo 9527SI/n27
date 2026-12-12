@@ -1,13 +1,15 @@
 import { audit } from '../audit/index.mjs';
+import { childProjects } from './children.mjs';
 
-export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [project ...]';
+export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let json = false, linksOnly = false, redact = false, top = 0;
+  let json = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
+    else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
     else if (arg === '--top') {
@@ -20,7 +22,8 @@ export function parseAuditArgs(args) {
     else paths.push(arg);
   }
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
-  return { paths: paths.length ? paths : [process.cwd()], json, linksOnly, redact, top };
+  if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
+  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top };
 }
 
 function bytes(value) {
@@ -60,7 +63,10 @@ export function printAudit(report) {
 export async function runAudit(args) {
   const options = parseAuditArgs(args);
   let result;
-  try { result = await audit(options.paths, options); }
+  try {
+    const roots = options.children ? childProjects(options.paths, { installed: true }) : options.paths;
+    result = await audit(roots, options);
+  }
   catch (err) {
     if (!options.redact) throw err;
     throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact locally for details.');

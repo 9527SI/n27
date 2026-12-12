@@ -8,6 +8,17 @@ node bin/n27.mjs audit --links-only ../web ../api
 node bin/n27.mjs audit --json --redact ../web ../api
 ~~~
 
+## Compare a folder of projects
+
+~~~sh
+node bin/n27.mjs audit --children ../projects --top 5
+node bin/n27.mjs doctor --children ../projects --redact
+~~~
+
+With `--children`, explicitly name one or more parent folders. N27 considers their immediate physical subdirectories with a regular `package.json`. It skips names starting with a dot, links, junctions and folders named `node_modules`. It never searches grandchildren for projects.
+
+The audit includes children with a physical `node_modules` and scans each selected dependency tree as usual. Doctor also checks uninstalled projects and flags linked dependency directories. Pass individual project paths without `--children` to select a different set.
+
 ## One file, three paths
 
 Suppose two projects contain the same 4 KiB file. Two paths are hard links to one file, and a third path is a separate copy. All three paths are on one volume. The report counts 12 KiB by path, 8 KiB by file ID, 4 KiB already shared and 4 KiB duplicated.

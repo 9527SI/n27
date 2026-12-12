@@ -32,7 +32,7 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - name: Check audit and doctor before installing dependencies
-        run: node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs test/unit/doctor.test.mjs
+        run: node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs test/unit/doctor.test.mjs test/unit/children.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - name: Check package contents and offline installation with an empty npm cache

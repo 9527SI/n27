@@ -2,6 +2,8 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · **Deutsch** · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
+[**GitHub-Vorschau 0.1.0-alpha.3**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [SHA-256](../releases.md#verify-a-download)
+
 # Was ist N27?
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
@@ -39,6 +41,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
+| `n27 audit --children ../projects` | (Quellcode) Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
 | `n27 doctor --redact ../web ../api` | Projektlayout, mögliche Migration und Speicherlaufwerk vor der Installation prüfen. |
 | `n27 audit [project ...]` | Ein oder mehrere Projekte schreibgeschützt analysieren. |
 | `n27 audit --top 5 ../web ../api` | Die fünf größten Gruppen nach mehrfach belegten Bytes anzeigen. |
@@ -65,4 +68,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Lokale Alpha, noch nicht auf npm veröffentlicht.
+Quellcode `0.1.0-alpha.4` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

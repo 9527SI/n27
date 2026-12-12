@@ -3,14 +3,14 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Version 0.1.0-alpha.3" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.4" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[Audit your projects](#audit-your-projects) · [Run the demo](#installation) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download the GitHub preview**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
@@ -43,6 +43,19 @@ The scan never installs, rewrites or deletes dependencies. Two files with equal 
 
 ## Installation
 
+### Install the verified preview
+
+Download the [CLI for Windows, macOS and Linux](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-0.1.0-alpha.3.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/SHA256SUMS). [Check the digest](docs/releases.md#verify-a-download) and run the following from your download folder. The package includes pnpm.
+
+~~~sh
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.3.tgz
+n27 --version
+~~~
+
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.3/n27-windows-0.1.0-alpha.3.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3)
+
+### Run from source
+
 From the N27 checkout, install the pinned engine and try it in two temporary apps. No global pnpm installation is required. The first app downloads a dependency. The second installs from the store offline. Both run the same code.
 
 ~~~sh
@@ -52,12 +65,13 @@ npm run demo
 
 ![The second demo app installs two packages offline and downloads zero](docs/assets/n27-terminal-demo.svg)
 
-Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` command, optionally run `npm link --ignore-scripts` in the N27 checkout if that command name is free. This alpha is distributed from source. [Windows portable build](docs/install-windows.zh-CN.md) · [PowerShell walkthrough](docs/quick-start.md)
+Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` command, optionally run `npm link --ignore-scripts` in the N27 checkout if that command name is free. The source checkout includes work for the next preview. [Windows portable build](docs/install-windows.zh-CN.md) · [PowerShell walkthrough](docs/quick-start.md)
 
 ## Commands
 
 | Goal | Command |
 | --- | --- |
+| Compare projects one level below a folder (source build) | `n27 audit --children ../projects --top 5` |
 | Check the project layout and store volume before installing | `n27 doctor --redact ./web ./api` |
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
@@ -94,4 +108,4 @@ Noninteractive migration needs explicit `n27 install --migrate`. A frozen instal
 
 Try the same scan on two of your projects. A [redacted example](docs/audit.md), your filesystem and the OS are useful when [reporting a problem](https://github.com/9527SI/n27/issues/new/choose). Please keep credentials, private URLs and personal paths out of issues.
 
-[Contributing](CONTRIBUTING.md) · [CI matrix](https://github.com/9527SI/n27/actions/workflows/ci.yml) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [9527SI](https://github.com/9527SI)
+[Contributing](CONTRIBUTING.md) · [CI matrix](https://github.com/9527SI/n27/actions/workflows/ci.yml) · [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [9527SI](https://github.com/9527SI)

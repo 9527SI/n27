@@ -1,15 +1,31 @@
 # Architecture
 
-- **Resolution:** the pinned pnpm engine owns semver, lockfiles, peer contexts and integrity checks. Sharing file bytes does not merge projects' resolution graphs or set NODE_PATH.
-- **Storage:** pnpm shares content-addressed files for direct and transitive packages. Prefer a store per volume; a volume boundary prevents hard links, so pnpm may copy. See [pnpm disk behavior](https://pnpm.io/faq).
-- **Build outputs:** source bytes and binary compatibility are separate. The alpha disables lifecycle scripts and build-result reuse. See [Node-API](https://nodejs.org/api/n-api.html).
-- **Local packages:** pnpm file specs or tarballs; avoid editing shared installed files. Keep secrets in the existing private registry configuration.
-- **Read-only audit:** regular files under explicitly selected node_modules directories only. Count logical bytes by path and unique bytes by file ID. Hash same-size candidates within a volume. Never mutate files. Run without concurrent installs; unique logical bytes do not measure compression, reflinks, metadata, or actual free space. JSON byte counters are decimal strings.
+N27 has no background service. Each invocation either inspects selected directories or delegates a package operation to the pinned pnpm CLI.
 
-## Repository map
+## Read-only commands
 
-- `bin/`: executable entry and error handling.
-- `src/cli/`: command policy and help; `src/engine/`: pnpm subprocess adapter.
-- `src/audit/`: read-only file measurement, independent of the installer.
-- `test/unit/` and `scripts/smoke.mjs`: unit and cross-project installation tests.
-- `bench/`: reproducible benchmark, never a substitute for contract tests.
+- **Audit** walks regular files in physical `node_modules` directories. It skips symlinks and junctions. The metadata pass counts file lengths and detects hard links by device and file ID. A full comparison groups same-sized files on each device and hashes only candidates with SHA-256. Four workers share the work and each uses one fixed read buffer. Each worker checks file identity and timestamps before and after reading. See [counter definitions](audit.md).
+- **Doctor** checks project metadata, directory layout and an explicitly configured store. It compares the filesystem device of the project and the closest existing ancestor of the store. It never creates a directory to probe link support. Both doctor and audit can run before installing the engine.
+- **References** runs pnpm list in a selected installed project. N27 verifies versions against local manifests inside the project's dependency tree. A missing, external or mismatched manifest is unverified. References are incomplete outside the selected projects and cannot justify store cleanup.
+
+## Installation and storage
+
+pnpm owns semver resolution, lockfiles, peer contexts and integrity checks. Each standalone project gets its own lockfile and isolated local virtual store under `node_modules/.pnpm`. A content-addressed store can provide identical package files to many projects on one volume. The actual import method depends on pnpm configuration and the filesystem. Directory links preserve each project's resolution graph. See [pnpm's layout](https://pnpm.io/10.x/symlinked-node-modules-structure).
+
+N27 invokes the pinned JavaScript entry with Node directly. It disables lifecycle scripts, pnpmfile hooks, package-manager version switching and build-result reuse. Credentials belong in the project's trusted registry configuration. A build requiring native compilation or generated outputs needs separate compatibility testing.
+
+An exclusive marker coordinates N27 writers. Before an npm migration, N27 checks the physical project directory, lockfiles, manifest and existing dependencies again. It creates a private backup, moves old dependencies there, changes the manager field, imports the npm lock and installs frozen. A rollback keeps unexpected edits and retains a recovery marker if it cannot restore everything safely. See [migration and recovery](migration.md).
+
+## Source map
+
+| Path | Responsibility |
+| --- | --- |
+| `bin/n27.mjs` | Process entry, exit status and errors |
+| `src/cli/` | Command parsing, help, reports and project selection |
+| `src/audit/` | Filesystem traversal and comparisons |
+| `src/engine/` | Pinned pnpm invocation and configuration |
+| `src/project.mjs`, `src/store.mjs` | Filesystem and store preconditions |
+| `src/migration/`, `src/refs/` | npm migration and dependency references |
+| `test/unit/`, `scripts/` | Regression tests, installation checks and packaging |
+| `packaging/` | Windows installer and managed launcher |
+| `bench/` | Repeatable storage comparisons and timings |

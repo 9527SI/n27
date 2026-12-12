@@ -31,7 +31,7 @@ test('one root README and eight reachable languages with local assets', () => {
     const full = resolve(root,file);
     const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
-    for (const example of ['doctor --redact', 'audit --top', '--links-only', '--redact', 'refs --package', '--offline --frozen-lockfile']) {
+    for (const example of ['doctor --redact', 'audit --top', '--children', '--links-only', '--redact', 'refs --package', '--offline --frozen-lockfile']) {
       assert(text.includes(example), file + ': missing ' + example);
     }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');
@@ -57,7 +57,7 @@ test('one root README and eight reachable languages with local assets', () => {
 test('local documentation links and image sources point to checkout files', () => {
   const docs = resolve(root, 'docs');
   const files = readdirSync(docs, {recursive:true}).filter(p => p.endsWith('.md')).map(p => resolve(docs, p));
-  for (const file of [...files, resolve(root, 'README.md'), resolve(root, 'CONTRIBUTING.md')]) {
+  for (const file of [...files, ...['README.md', 'SECURITY.md', 'CONTRIBUTING.md'].map(p => resolve(root, p))]) {
     const text = decoder.decode(readFileSync(file));
     for (const [,url] of text.matchAll(/(?:\]\(|src=")([^\s)"]+)/g)) {
       if (url.includes('://') || url.startsWith('#')) continue;

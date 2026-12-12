@@ -2,6 +2,8 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · **繁體中文** · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
+[**GitHub 預覽版 0.1.0-alpha.3**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.3) · [SHA-256](../releases.md#verify-a-download)
+
 # N27 是什麼？
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
@@ -39,6 +41,7 @@ npm run demo
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
+| `n27 audit --children ../projects` | (原始碼版) 唯讀檢查指定目錄下一層已安裝的專案。 |
 | `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |
 | `n27 audit [project ...]` | 唯讀檢查一或多個專案。 |
 | `n27 audit --top 5 ../web ../api` | 依重複位元組列出前五組檔案。 |
@@ -65,4 +68,4 @@ npm run demo
 
 ## 版本與授權
 
-`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 本機 Alpha，尚未發佈到 npm。
+原始碼版 `0.1.0-alpha.4` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
