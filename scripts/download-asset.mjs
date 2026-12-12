@@ -65,7 +65,8 @@ async function part(source, range, fetchImpl) {
 
 export async function fetchAsset(version, name, { fetchImpl = fetch, pause = delay, warn = console.warn } = {}) {
   if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) ||
-      !['SHA256SUMS', 'n27-' + version + '.tgz', 'n27-windows-' + version + '.zip'].includes(name)) {
+      !['SHA256SUMS', 'n27-' + version + '.tgz', 'n27-windows-' + version + '.zip',
+        'n27-inspect-' + version + '.mjs'].includes(name)) {
     throw new Error('Invalid N27 release asset.');
   }
   const url = new URL('https://github.com/9527SI/n27/releases/download/v' + version + '/' + name);

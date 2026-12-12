@@ -6,6 +6,7 @@ import { join, relative } from 'node:path';
 import { fetchAsset } from './download-asset.mjs';
 import assert from 'node:assert/strict';
 import { checkReinstall } from './check-reinstall.mjs';
+import { verifyInspect } from './verify-inspect.mjs';
 
 const [version = process.env.N27_RELEASE_VERSION, expected = process.env.N27_RELEASE_CHECKSUM] = process.argv.slice(2);
 if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) || !/^[a-f0-9]{64}$/.test(expected)) {
@@ -20,6 +21,7 @@ const scratch = mkdtempSync(join(temp, 'n27-download-'));
 const sample = join(scratch, 'sample project');
 const tgz = 'n27-' + version + '.tgz';
 const zip = 'n27-windows-' + version + '.zip';
+const inspector = 'n27-inspect-' + version + '.mjs';
 
 function run(bin, args, cwd = sample) {
   const result = spawnSync(bin, args, {
@@ -38,12 +40,15 @@ try {
   const sums = await fetchAsset(version, 'SHA256SUMS');
   assert.equal(digest(sums), expected, 'SHA256SUMS differs from the published digest');
   const checks = sums.toString('utf8').split(/\r?\n/);
-  for (const asset of process.platform === 'win32' ? [tgz, zip] : [tgz]) {
+  const assets = process.platform === 'win32' ? [tgz, zip] : [tgz];
+  if (!['0.1.0-alpha.3', '0.1.0-alpha.4'].includes(version)) assets.unshift(inspector);
+  for (const asset of assets) {
     const data = await fetchAsset(version, asset);
     const hash = digest(data);
     assert(checks.includes(hash + '  ' + asset), 'Bad checksum for ' + asset);
     writeFileSync(join(scratch, asset), data, { flag: 'wx' });
     console.log(asset, data.length + ' bytes', 'sha256:' + hash);
+    if (asset === inspector) verifyInspect(scratch, join(scratch, inspector), version);
   }
   mkdirSync(sample);
   writeFileSync(join(sample, 'package.json'), '{"name":"sample","private":true}');

@@ -1,6 +1,6 @@
 # GitHub preview packages
 
-N27 previews target trusted standalone Node.js projects. Each GitHub preview includes an npm-compatible package, a Windows ZIP and `SHA256SUMS`. Both installation packages include pnpm. Install Node.js 22 or newer separately.
+N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
 
 ## Verify a download
 
@@ -39,9 +39,9 @@ Change the last two paths to your own installed projects. To use a global comman
 ## Maintainer checks
 
 - Update the package version, lockfile, documentation examples, issue form, badges and changelog together. Keep the npm package private until a separate registry release is intended.
-- Run `npm test`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
-- Run **Preview release** manually on the intended commit for a rehearsal. It calls the CI matrix and uploads the verified npm and Windows packages as short-lived workflow artifacts. A manual run cannot publish a release.
-- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. The publish job checks both artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
+- Run `npm test`, `npm run test:inspect`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
+- Run **Preview release** manually on the intended commit for a rehearsal. It calls the CI matrix and uploads the verified Inspect, npm and Windows files as short-lived workflow artifacts. A manual run cannot publish a release.
+- Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. The publish job checks all three artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
 - After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](../.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
 - Confirm the release page shows the expected checksum digest. Update the fallback version and digest in the download workflow for later manual checks. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
 - Check the published files before announcing a preview. Use a new version for any replacement build.

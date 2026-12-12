@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Both the release builder and the public download check run this fixture.
+// The caller owns and removes the temporary parent.
+export function verifyInspect(parent, file, version) {
+  const project = mkdtempSync(join(parent, 'private-inspect-'));
+  const modules = join(project, 'node_modules', 'private-lib');
+  mkdirSync(modules, { recursive: true });
+  writeFileSync(join(project, 'package.json'), '{"name":"private-project","scripts":{"install":"node absent.cjs"}}');
+  writeFileSync(join(project, 'package-lock.json'), '{"lockfileVersion":3}');
+  writeFileSync(join(project, '.pnpmfile.cjs'), 'throw Error("unexpected hook")');
+  writeFileSync(join(modules, 'a'), 'same');
+  writeFileSync(join(modules, 'b'), 'same');
+  linkSync(join(modules, 'a'), join(modules, 'link'));
+  const snapshot = () => readdirSync(project, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => [entry.name, readFileSync(join(entry.parentPath, entry.name))]);
+  const before = snapshot();
+  function run(args, status = 0) {
+    // Exercise the release with filesystem reads enabled but without a write
+    // or child-process grant. Doctor also checks workspace markers in ancestors.
+    const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+    const result = spawnSync(process.execPath, [permission, '--allow-fs-read=*', file, ...args], {
+      cwd: project, timeout: 15000, windowsHide: true, encoding: 'utf8',
+      env: { ...process.env, N27_STORE_DIR: '', N27_LANG: 'en', npm_config_offline: 'true' },
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, status, result.stderr);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-project|private-inspect|private-lib/);
+    return result.stdout.trim();
+  }
+  assert.equal(run(['--version']), version);
+  assert.match(run(['help', 'audit', 'zh-CN']), /只读统计/);
+  assert.match(run(['--help']), /N27 Inspect/);
+  for (const command of ['install', 'add', 'store', 'import', 'refs']) run([command], 1);
+  const report = JSON.parse(run(['audit', '--package', 'private-lib', '--json', '--redact', '--max-duplicate-bytes', '3'], 2));
+  assert.equal(report.matchedFolders, 1);
+  assert.equal(report.logicalBytes, '12');
+  assert.equal(report.sameVolumeDuplicateBytes, '4');
+  assert.equal(report.hardlinkReuseBytes, '4');
+  assert.match(run(['audit', '--html', '--top', '1']), /^<!doctype html>[^]+Largest duplicate groups/);
+  const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
+  assert.equal(preflight.projects[0].migration, true);
+  const saved = JSON.parse(run(['backups', '--redact', '--measure', '--json']));
+  assert.equal(saved.backups.length, 0);
+  assert.deepEqual(snapshot(), before);
+}

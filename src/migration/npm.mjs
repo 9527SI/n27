@@ -1,38 +1,13 @@
 import { createInterface } from 'node:readline/promises';
-import { mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runPnpm } from '../engine/pnpm.mjs';
-import {
-  checkStandalone, info, localDirectory, lockfiles, regular, sameEntry, withProjectLock,
-} from '../project.mjs';
+import { info, localDirectory, regular, sameEntry } from '../project.mjs';
+import { withProjectLock } from '../operation-lock.mjs';
+import { migrationPlan } from './plan.mjs';
 
-export function migrationPlan(root) {
-  const directory = realpathSync(root);
-  if (relative(directory, root) !== '') throw new Error('Run from the physical project directory.');
-  const { hasPnpmLock, npmLocks, foreign } = lockfiles(directory);
-  if (hasPnpmLock || npmLocks.length !== 1 || foreign.length) {
-    throw new Error('Expected exactly one npm lockfile and no other lockfile. Migrate in a clean copy.');
-  }
-  const manifest = join(directory, 'package.json');
-  const lock = join(directory, npmLocks[0]);
-  const modules = join(directory, 'node_modules');
-  const manifestStat = regular(manifest);
-  const current = readFileSync(manifest);
-  const pkg = JSON.parse(current.toString('utf8'));
-  checkStandalone(directory, pkg);
-  if (pkg.packageManager && !/^(npm|pnpm)@/.test(pkg.packageManager)) {
-    throw new Error('packageManager is not npm or pnpm. Migrate manually.');
-  }
-  const moduleStat = info(modules) && localDirectory(modules);
-  if (moduleStat && info(join(modules, '.modules.yaml'))) {
-    throw new Error('This folder has a pnpm install but no pnpm lockfile. Use a clean copy.');
-  }
-  return {
-    directory, manifest, lock, modules, manifestStat, moduleStat, current,
-    lockStat: regular(lock), lockBytes: readFileSync(lock), pkg,
-  };
-}
+export { migrationPlan };
 
 export async function askMigration(plan, explicit, io = {}) {
   if (explicit) return true;

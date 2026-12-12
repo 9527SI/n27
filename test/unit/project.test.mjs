@@ -10,7 +10,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
 import { splitImportMethod } from '../../src/cli/import-method.mjs';
-import { withProjectLock } from '../../src/project.mjs';
+import { withProjectLock } from '../../src/operation-lock.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const version = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).dependencies.pnpm;

@@ -1,0 +1,8 @@
+{
+  "name": "n27-inspect-build",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rollup/wasm-node": "4.70.2"
+  }
+}

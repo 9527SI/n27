@@ -19,6 +19,9 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
+            script: test:inspect
+            extension: mjs
+          - os: ubuntu-latest
             script: test:package
             extension: tgz
           - os: windows-latest
@@ -79,19 +82,32 @@ jobs:
           version="${tag#v}"
           cli="n27-$version.tgz"
           windows="n27-windows-$version.zip"
-          for file in "$cli" "$windows"; do
+          inspector="n27-inspect-$version.mjs"
+          for file in "$inspector" "$cli" "$windows"; do
             [[ -s "$file" && ! -L "$file" ]]
           done
-          sha256sum "$cli" "$windows" > SHA256SUMS
+          sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
+          **Check dependency storage with one file**
+
+          Download \`$inspector\` and \`SHA256SUMS\`. Verify the checksum, then run the following command with Node.js 22 or newer. Replace the two paths with projects that already have \`node_modules\`.
+
+          ~~~sh
+          node $inspector audit --package typescript --top 5 ./web ./api
+          ~~~
+
+          Inspect includes \`audit\`, \`doctor\` and \`backups\`. It has no installer or package manager. Try an [offline HTML report](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#offline-html-report) or [choose a file import method](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#choose-how-dependencies-are-shared) with the full CLI.
+
+          **只查磁盘占用，下载一个文件即可。** 校验 \`$inspector\` 后，用 Node.js 22 或以上版本运行上面的命令。它只提供审计、预检和备份检查。离线报告用 \`--html\`，自动省略路径和包名。
+
           **Upgrading from alpha.3?** Use this version before changing stores in an existing checkout. N27 stops if pnpm requests a full dependency directory rebuild, even in CI. Keep your own files outside \`node_modules\`.
 
           **从 alpha.3 升级时请注意**，请先升级再切换仓库。若 pnpm 要求重建整个依赖目录，N27 会中止安装，包括在 CI 环境中。请将个人文件保存在依赖目录之外。
 
-          Compare sibling projects with \`n27 audit --children ./projects\`, identify multiple installed versions with \`n27 refs --multiple-versions\`, or add a [read-only disk check](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/github-action.md) to your GitHub workflow.
+          **Install dependencies with the full CLI**
 
-          **Node.js 22 or newer is required.** Both packages include the pinned pnpm engine. Check the downloaded file against \`SHA256SUMS\` before installing.
+          Both full packages bundle the pinned pnpm engine. Verify each download with \`SHA256SUMS\`.
 
           - **Windows, macOS and Linux** — Download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
           - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs --version\` there. No setup or PATH changes required. See \`INSTALL.zh-CN.md\` for upgrades.
@@ -101,7 +117,7 @@ jobs:
 
           [Guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) · [简体中文](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md) · [Changes](https://github.com/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md)
           EOF
-          gh release create "$tag" "$cli" "$windows" SHA256SUMS \
+          gh release create "$tag" "$inspector" "$cli" "$windows" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
             --title "N27 $version" --notes-file notes.md
           echo "version=$version" >> "$GITHUB_OUTPUT"

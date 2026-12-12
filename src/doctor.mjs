@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { checkStandalone, info, lockfiles, regular } from './project.mjs';
 import { inspectLayout } from './layout.mjs';
-import { migrationPlan } from './migration/npm.mjs';
+import { migrationPlan } from './migration/plan.mjs';
 import { storeLocation } from './store.mjs';
 
 function inspect(root, store) {

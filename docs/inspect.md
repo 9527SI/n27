@@ -1,0 +1,44 @@
+# N27 Inspect
+
+Inspect is a single JavaScript file for answering three questions about a checkout.
+
+| Question | Command |
+| --- | --- |
+| Where are the duplicate files? | `audit` |
+| What might block an installation? | `doctor` |
+| How much old dependency data did migration retain? | `backups` |
+
+It needs Node.js 22 or newer and runs offline. It includes no package manager, installation code or registry client. Use the [full CLI](../README.md#installation) to install dependencies or list installed package references.
+
+## Run the file
+
+Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.5 filename.
+
+~~~sh
+node n27-inspect-0.1.0-alpha.5.mjs --version
+node n27-inspect-0.1.0-alpha.5.mjs doctor --redact ../web ../api
+node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.5.mjs audit --package typescript --json --redact ../web ../api
+node n27-inspect-0.1.0-alpha.5.mjs backups --measure --redact ../web
+~~~
+
+Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
+
+- For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
+- To create an [offline report](audit.md#offline-html-report), select `--html` and save stdout as UTF-8 to a new file. Names and paths are omitted. Counts, sizes and budgets remain visible.
+- Keep installation tools and editors idle during measurement. Inspect reads project metadata, and a full audit reads selected file contents. Choose only directories you trust. See [scope and privacy](audit.md#scope-and-privacy).
+- A duplicate budget overrun returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
+
+## Reproduce the build
+
+Maintainers can run this from the repository with Node.js and npm. The first run needs access to the npm registry or a populated cache for the locked build tools.
+
+~~~sh
+npm run test:inspect
+~~~
+
+The check installs the [build dependencies](../packaging/inspect/package-lock.json) in a temporary directory with install scripts and optional dependencies disabled. It bundles only the read-only entry and selected modules, validates imports, builds twice, compares the bytes and exercises the result without file-write or child-process grants under [Node's permission model](https://nodejs.org/api/permissions.html). These checks help catch regressions. They cannot establish the trustworthiness of an arbitrary file.
+
+To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits do not install the bundler.
+
+[Audit guide](audit.md) · [Preflight checks](migration.md#check-before-installing) · [Back to N27](../README.md)

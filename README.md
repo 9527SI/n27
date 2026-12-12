@@ -16,6 +16,8 @@ N27 is a Node.js CLI for developers with more than one checkout. Start with a re
 
 ## Audit your projects
 
+Only need a report? [N27 Inspect](docs/inspect.md) packages the three read-only commands in one JavaScript file. The source checkout also runs them directly.
+
 The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
 
 ~~~sh

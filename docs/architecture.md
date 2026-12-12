@@ -1,6 +1,6 @@
 # Architecture
 
-N27 has no background service. Each invocation either inspects selected directories or delegates a package operation to the pinned pnpm CLI.
+N27 has no background service. Each invocation either inspects selected directories or delegates a package operation to the pinned pnpm CLI. [N27 Inspect](inspect.md) uses the same audit, preflight and backup commands with a separate entry point. Its dependency graph excludes the engine, migration writer and project lock writer.
 
 ## Read-only commands
 
@@ -27,5 +27,5 @@ An exclusive marker coordinates N27 writers. Before an npm migration, N27 checks
 | `src/project.mjs`, `src/layout.mjs`, `src/store.mjs` | Filesystem, existing installation and store checks |
 | `src/migration/`, `src/refs/` | npm migration, backup verification and dependency references |
 | `test/unit/`, `scripts/` | Regression tests, installation checks and packaging |
-| `packaging/` | Windows installer and managed launcher |
+| `packaging/` | Windows installer, managed launcher and standalone inspector |
 | `bench/` | Repeatable storage comparisons and timings |

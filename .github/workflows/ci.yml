@@ -36,10 +36,13 @@ jobs:
           node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs
           test/unit/audit-package.test.mjs test/unit/audit-html.test.mjs
           test/unit/doctor.test.mjs test/unit/children.test.mjs test/unit/api.test.mjs
-          test/unit/backups.test.mjs
+          test/unit/backups.test.mjs test/unit/inspect.test.mjs
       - name: Compare hard links, copies and distinct content without a package manager
         if: matrix.node == 24
         run: node bench/audit.mjs 24
+      - name: Build the single-file inspector twice and run it without installed dependencies
+        if: matrix.node == 24
+        run: npm run test:inspect
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Measure installed dependencies with the local N27 action
         id: disk
