@@ -306,11 +306,17 @@ interface ScanSettings {
 type ScanRows = { summary?: false; paths?: boolean };
 type ScanDisplay = { summary: true; paths?: false; top?: never } | (ScanRows & { top?: number });
 
+type ScanPackages =
+  | { package?: string; largestPackages?: never; topPackages?: never; packageNames?: false }
+  | { package?: never; largestPackages: number; topPackages?: never; packageNames?: boolean }
+  | { mode: 'duplicates'; package?: never; largestPackages?: number; topPackages: number; packageNames?: boolean };
+
 /** Discovery is the default. Comparing file contents requires mode 'duplicates'. */
 export type ScanOptions = ScanSettings & (
-  | (ScanDisplay & { mode?: 'discover'; package?: never; top?: never; topCopies?: never })
-  | (ScanDisplay & { mode: 'measure' | 'duplicates'; package?: string; topCopies?: never })
-  | (ScanRows & { mode: 'duplicates'; package?: string; top?: never; topCopies: number })
+  | (ScanDisplay & { mode?: 'discover'; package?: never; top?: never; topCopies?: never;
+      topPackages?: never; largestPackages?: never; packageNames?: false })
+  | (ScanDisplay & ScanPackages & { mode: 'measure' | 'duplicates'; topCopies?: never })
+  | (ScanRows & ScanPackages & { mode: 'duplicates'; top?: never; topCopies: number })
 );
 
 export interface ScanProject {
@@ -365,7 +371,9 @@ export interface ScanReport {
   ranking?: ScanRanking;
   summary?: ScanSummary;
   /** Absent for discovery and when no installation was measured. */
-  totals?: DependencySize & {
+  totals?: DependencySize & Pick<AuditReport,
+    'largestPackages' | 'otherPackageUniqueFileBytes' | 'unattributedUniqueFileBytes' |
+    'topPackages' | 'otherPackageDuplicateBytes' | 'unattributedDuplicateBytes'> & {
     linkScope: LinkScope;
     sharedAcrossProjects: LinkCounts;
     sameVolumeDuplicateBytes: ByteCount | null;

@@ -6,6 +6,8 @@ import { info, localDirectory, physicalPath, sameEntry } from './project.mjs';
 export const scanBounds = new Map([
   ['--top', ['top', undefined, 100]],
   ['--top-copies', ['topCopies', undefined, 100]],
+  ['--top-packages', ['topPackages', undefined, 100]],
+  ['--largest-packages', ['largestPackages', undefined, 100]],
   ['--max-depth', ['depth', 32, 128]],
   ['--max-projects', ['projects', 500, 5000]],
   ['--max-dirs', ['directories', 100000, 1000000]],
@@ -22,6 +24,13 @@ const locks = new Map([['pnpm-lock.yaml', 'pnpm'], ['package-lock.json', 'npm'],
 const reserved = path => path.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s));
 
 export function resolveScan(path, options, limits) {
+  const ranked = options.topPackages || options.largestPackages;
+  if (options.packageNames && !ranked) throw new TypeError('--package-names requires a package ranking.');
+  if (ranked && options.package) throw new TypeError('Package rankings cannot be combined with --package.');
+  if (options.topPackages && !options.duplicates) throw new TypeError('--top-packages requires --duplicates.');
+  if (options.largestPackages && !options.measure && !options.duplicates) {
+    throw new TypeError('--largest-packages requires --measure or --duplicates.');
+  }
   if (options.summary && (options.paths || options.top || options.topCopies)) {
     throw new TypeError('Use --summary without --paths, --top or --top-copies.');
   }
@@ -211,7 +220,8 @@ export async function scanProjects(options, { signal, progress } = {}) {
     };
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
-      package: options.package, redact: true, signal, onProgress: progress,
+      package: options.package, topPackages: options.topPackages, largestPackages: options.largestPackages,
+      redact: !options.packageNames, signal, onProgress: progress,
       scanEntry(stat, index) {
         if (inScope(stat)) return true;
         incomplete(index);

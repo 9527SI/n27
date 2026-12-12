@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rank dependency packages across a folder by size or duplicate bytes. Combine package and project rankings in one content pass. Keep package names hidden unless explicitly requested with `--package-names`.
+
 - Check all release filenames before exporting files, reject linked destinations and verify the exported bytes.
 
 - Offer a matching TypeScript declaration for the standalone module. Check it against the full package and include it in the release checksums.

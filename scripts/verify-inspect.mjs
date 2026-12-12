@@ -133,6 +133,11 @@ export function verifyInspect(parent, file, version, reference) {
       assert.equal(summary.summary.discovered, scan.projects.length);
       assert.deepEqual(summary.totals, scan.totals);
       run(['scan', '.', '--summary', '--paths'], 1);
+      const ranks = JSON.parse(run(['scan', '.', '--duplicates', '--top-packages', '1',
+        '--largest-packages', '1', '--top-copies', '1', '--json']));
+      assert.deepEqual(ranks.totals.largestPackages, [{ files: 2, uniqueFileBytes: '8' }]);
+      assert.deepEqual(ranks.totals.topPackages, [{ duplicateBytes: '4', extraFiles: 1, duplicateGroups: 1 }]);
+      assert.equal(ranks.ranking.assignedBytes, '4');
     }
     assert.equal(JSON.parse(run(['scan', '.', '--duplicates', '--json'])).totals.sameVolumeDuplicateBytes, '4');
   }

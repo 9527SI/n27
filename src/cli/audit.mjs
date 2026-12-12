@@ -114,6 +114,29 @@ export function linkSummary({ withinScanBytes, alsoOutsideBytes, unknownBytes })
     '  unknown: ' + bytes(unknownBytes);
 }
 
+export function appendPackageRanks(lines, report) {
+  if (report.largestPackages) {
+    lines.push('', 'Largest packages by unique file ID');
+    for (const [index, row] of report.largestPackages.entries()) {
+      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +
+        '  files: ' + row.files + storeSizes(row.storeSharedBytes, row.storeCopyBytes));
+    }
+    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes) +
+      storeSizes(report.otherPackageStoreSharedBytes, report.otherPackageStoreCopyBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes) +
+      storeSizes(report.unattributedStoreSharedBytes, report.unattributedStoreCopyBytes));
+  }
+  if (report.topPackages) {
+    lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');
+    for (const [index, row] of report.topPackages.entries()) {
+      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.duplicateBytes) +
+        '  extra files: ' + row.extraFiles + '  groups: ' + row.duplicateGroups);
+    }
+    lines.push('  Other packages: ' + bytes(report.otherPackageDuplicateBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedDuplicateBytes));
+  }
+}
+
 export function printAudit(report) {
   const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
     (p.root === 'project-' + (i + 1) ? '' : '  ' + label(p.root)) +
@@ -175,26 +198,7 @@ export function printAudit(report) {
     }
     lines.push('  Shared across projects: ' + bytes(common.bytes) + storeSizes(common.storeSharedBytes, common.storeCopyBytes));
   }
-  if (report.largestPackages) {
-    lines.push('', 'Largest packages by unique file ID');
-    for (const [index, row] of report.largestPackages.entries()) {
-      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +
-        '  files: ' + row.files + storeSizes(row.storeSharedBytes, row.storeCopyBytes));
-    }
-    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes) +
-      storeSizes(report.otherPackageStoreSharedBytes, report.otherPackageStoreCopyBytes));
-    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes) +
-      storeSizes(report.unattributedStoreSharedBytes, report.unattributedStoreCopyBytes));
-  }
-  if (report.topPackages) {
-    lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');
-    for (const [index, row] of report.topPackages.entries()) {
-      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.duplicateBytes) +
-        '  extra files: ' + row.extraFiles + '  groups: ' + row.duplicateGroups);
-    }
-    lines.push('  Other packages: ' + bytes(report.otherPackageDuplicateBytes));
-    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedDuplicateBytes));
-  }
+  appendPackageRanks(lines, report);
   if (report.topDuplicates?.length) {
     lines.push('', 'Largest duplicate groups (one example per group)');
     for (const group of report.topDuplicates) {

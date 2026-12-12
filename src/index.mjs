@@ -13,7 +13,7 @@ function selectedProjects(paths) {
 }
 
 const limitNames = { depth: 'maxDepth', projects: 'maxProjects', directories: 'maxDirs' };
-const scanKeys = new Set(['mode', 'package', 'volume', 'paths', 'summary', 'signal', 'onProgress',
+const scanKeys = new Set(['mode', 'package', 'packageNames', 'volume', 'paths', 'summary', 'signal', 'onProgress',
   ...Array.from(scanBounds.values(), ([key]) => limitNames[key] ?? key)]);
 
 function checkProgress(signal, onProgress) {
@@ -36,16 +36,17 @@ export async function scan(directory, options = {}) {
     throw new TypeError('Expected a scan options object with supported keys.');
   }
   const input = Object.assign(Object.create(null), options);
-  const { mode = 'discover', package: name, volume = false, paths = false, summary = false, signal, onProgress } = input;
+  const { mode = 'discover', package: name, volume = false, paths = false, summary = false,
+    packageNames = false, signal, onProgress } = input;
   if (!['discover', 'measure', 'duplicates'].includes(mode)) {
     throw new TypeError('mode must be discover, measure or duplicates.');
   }
-  if ([volume, paths, summary].some(v => typeof v !== 'boolean')) {
-    throw new TypeError('volume, paths and summary must be booleans.');
+  if ([volume, paths, summary, packageNames].some(v => typeof v !== 'boolean')) {
+    throw new TypeError('volume, paths, summary and packageNames must be booleans.');
   }
   if (name !== undefined && !isPackageName(name)) throw new TypeError('Pass one exact package name.');
   checkProgress(signal, onProgress);
-  const settings = { volume, paths, summary, measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
+  const settings = { volume, paths, summary, packageNames, measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
   const limits = {};
   for (const [key, fallback, max] of scanBounds.values()) {
     const field = limitNames[key] ?? key;

@@ -68,6 +68,8 @@ With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migrat
 
 For large folders, ask for totals first. With alpha.16 or newer, [`n27 scan ./work --measure --summary --json`](audit.md#summarize-a-large-folder) gives an agent one short report. Check `summary.discovered`, `summary.review`, `installed` and `partial`. The empty `projects` list is intentional. Omit `--measure` for an inventory without measuring files.
 
+When you do not know which package to investigate, ask for [the five largest packages](audit.md#rank-packages-across-a-folder) with `n27 scan ./work --measure --largest-packages 5 --summary --json`. For an authorized content comparison, use `--duplicates --top-packages 5` in place of `--measure --largest-packages 5`. Even a private package name can be sensitive. Only show names with `--package-names` if needed for local review.
+
 For a long list, ask for the first ten projects to investigate. From alpha.14, `n27 scan ./work --measure --top 10 --json` ranks installed projects by the length of files with all hard links confined to that project. Check `partial` and `ranking.review` before drawing conclusions. Keep paths private. A high rank alone never justifies deletion.
 
 To check just TypeScript from alpha.15, ask the agent to run [`n27 scan ./work --measure --package typescript --json`](audit.md#find-one-package-across-projects). Ask for the number of matching projects, physical folders and bytes shared across projects. The scan keeps the package name out of its report. A missing folder may still resolve through a workspace link.

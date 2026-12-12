@@ -131,6 +131,14 @@ try {
     "const knownLocks: number = overview.summary?.lockfiles.npm ?? 0",
     "const sharedFiles: number = overview.totals?.sharedAcrossProjects.files ?? 0",
     "const ranked = await scan('..', { mode: 'duplicates', topCopies: 3, paths: true, signal: AbortSignal.timeout(1000) })",
+    "const sizes = await scan('..', { mode: 'measure', summary: true, largestPackages: 3 })",
+    "const names = await scan('..', { mode: 'duplicates', topPackages: 3, topCopies: 2, packageNames: true })",
+    "const owner: string | undefined = names.totals?.topPackages?.[0]?.name",
+    "const largest: bigint = BigInt(sizes.totals?.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
+    "// @ts-expect-error package rankings do not accept a single package filter",
+    "await scan('..', { mode: 'duplicates', topPackages: 3, package: 'typescript' })",
+    "// @ts-expect-error metadata does not establish duplicate contents",
+    "await scan('..', { mode: 'measure', topPackages: 3 })",
     "const extraBytes: bigint = BigInt(ranked.projects[0]?.extraCopyBytes ?? 0)",
     "const linked: bigint = BigInt(ranked.projects[0]?.onlyHereLinks?.alsoOutsideBytes ?? 0)",
     "const missingBytes: bigint = BigInt(ranked.ranking?.unassignedBytes ?? 0)",
@@ -230,9 +238,14 @@ try {
   // It must rank the independent installation ahead of the two linked ones.
   const rankedProjects = JSON.parse(run(original, [
     cli, 'scan', work, '--duplicates', '--top-copies', '1', '--paths', '--json',
+    '--largest-packages', '1', '--top-packages', '1', '--package-names',
   ]));
   assert.equal(rankedProjects.partial, false);
   assert.equal(rankedProjects.installed, 3);
+  assert.equal(rankedProjects.totals.topPackages[0].name, 'typescript');
+  assert.equal(rankedProjects.totals.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);
+  assert.equal(rankedProjects.totals.largestPackages[0].name, 'typescript');
+  assert.equal(rankedProjects.totals.largestPackages[0].uniqueFileBytes, separate.uniqueFileBytes);
   assert.equal(rankedProjects.projects[0].path, 'independent');
   assert(BigInt(rankedProjects.projects[0].extraCopyBytes) >= BigInt(separate.sameVolumeDuplicateBytes));
   assert.equal(BigInt(rankedProjects.ranking.assignedBytes) + BigInt(rankedProjects.ranking.unassignedBytes),

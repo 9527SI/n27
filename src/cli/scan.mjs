@@ -1,8 +1,8 @@
-import { bytes, linkSummary } from './audit.mjs';
+import { appendPackageRanks, bytes, linkSummary } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME] [--summary | --top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json']);
 
@@ -15,10 +15,12 @@ export function parseScanArgs(args) {
     if (arg === '--package') {
       if (options.package || !isPackageName(args[++i])) throw new Error('Use --package once with an exact package name.');
       options.package = args[i];
+    } else if (arg === '--package-names' && !options.packageNames) {
+      options.packageNames = true;
     } else if (scanBounds.has(arg)) {
-      const [key, , max] = scanBounds.get(arg);
+      const [key, fallback, max] = scanBounds.get(arg);
       const value = args[++i];
-      const target = key === 'top' || key === 'topCopies' ? options : limits;
+      const target = fallback === undefined ? options : limits;
       if (key in target || !/^(0|[1-9]\d{0,6})$/.test(value) || Number(value) > max ||
           (key !== 'depth' && value === '0')) throw new Error('Invalid or repeated ' + arg + '.');
       target[key] = Number(value);
@@ -63,6 +65,7 @@ function format(report) {
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
     if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +
       ' · unassigned: ' + bytes(ranking.unassignedBytes) + '. One baseline per content group.');
+    appendPackageRanks(lines, totals);
     lines.push('Only here is relative to this selection. These byte counts do not predict free space.');
   }
   lines.push('No files changed. Review project requirements and backups before any cleanup.');

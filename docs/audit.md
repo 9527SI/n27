@@ -350,6 +350,23 @@ n27 scan ./projects --duplicates --package typescript --summary --json
 - `summary.review` counts projects flagged for review, including access issues found during measurement. Inspect `partial`, `skipped` and the exit code even if that count is zero.
 - The scan does the same work. Project counts cover the full inventory, even with a package filter. Use `matchedProjects` and `totals` for the filtered measurements. To list projects, run again without `--summary` before adding `--paths`, `--top` or `--top-copies`.
 
+### Rank packages across a folder
+
+From alpha.16, scan an entire project folder before choosing a single package to investigate. The first command reads file metadata. The second also compares contents and ranks both packages and projects in one pass.
+
+~~~sh
+n27 scan ./projects --measure --largest-packages 5 --summary
+n27 scan ./projects --duplicates --top-packages 5 --top-copies 5
+~~~
+
+- `--largest-packages N` ranks package directories by file length after counting hard links once. Use either measurement mode. A package can be large while contributing no extra copies.
+- `--top-packages N` requires `--duplicates`. It assigns duplicate bytes to a package only when the names of the observed files agree. Hard links between packages and common files such as a license can prevent attribution.
+- Use 1–100 for each list. You can combine both lists, including with `--summary` to omit individual project rows. Omit `--package` when ranking packages.
+- Package names stay hidden. For local review add `--package-names` explicitly. `--paths` controls only project paths. A numbered package in one ranking need not be the same package at that position in another ranking.
+- In JSON, read `totals.largestPackages` and `totals.topPackages`. The [size](#find-the-largest-packages) and [duplicate](#rank-packages) breakdowns include separate fields for other packages and unassigned bytes. These and the project ranking describe overlapping sets of files. Never add the rankings together.
+
+For example, two apps might share all 132 TypeScript files while a third keeps a separate copy. In our [mixed install test](performance.md#separate-copies-in-the-store) TypeScript ranked first in both package lists. The copy ranking also identified the third app. Use a private local scan to check the names and paths before planning any change.
+
 ### Find one package across projects
 
 From alpha.15, choose one folder and one exact name. Start with file IDs. To find a project with an independent copy, allow content comparison in the second command.

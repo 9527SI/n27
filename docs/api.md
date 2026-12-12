@@ -52,8 +52,10 @@ Use one explicit directory. Paths stay hidden unless you request `paths: true`. 
 | `mode: 'measure'` | Measure dependency files by file ID. Leaves `sameVolumeDuplicateBytes` at `null`. |
 | `mode: 'duplicates'` | Also compare file contents. Required for `topCopies`. |
 | `package` | Measure one exact physical package name in either measurement mode. |
-| `summary: true` | Return [aggregate project counts](audit.md#summarize-a-large-folder) and an empty `projects` array. Excludes paths and rankings. |
+| `summary: true` | Return [aggregate project counts](audit.md#summarize-a-large-folder) and an empty `projects` array. Excludes paths and project rankings. |
 | `top` or `topCopies` | Return 1–100 projects ranked by file bytes confined to a project or by [separate copies](audit.md#rank-independent-copies). Totals still cover the full selection. |
+| `largestPackages`, `topPackages` | Return [package rankings](audit.md#rank-packages-across-a-folder) under `totals`. Each takes 1–100 and excludes `package`. `topPackages` requires `mode: 'duplicates'`. |
+| `packageNames: true` | Include package names in the rankings. Project paths remain hidden unless `paths` is also set. |
 | `maxDepth`, `maxProjects`, `maxDirs` | Bound discovery. Defaults are 32 levels, 500 projects and 100,000 directories. |
 | `volume: true` | Required only when passing an explicit, literal drive root. |
 | `signal` | Cancel via an AbortSignal. Cancellation rejects with an `AbortError`. |

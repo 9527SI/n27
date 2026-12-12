@@ -234,6 +234,124 @@ test('a package scan isolates nested npm and pnpm files without exposing the req
   }
 });
 
+test('folder scans rank packages and projects in one pass with separate privacy controls', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('private-a'), b = add('private-b'), c = add('private-c');
+  const put = (project, owner, data) => {
+    const dir = join(project.modules, owner);
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'data');
+    if (typeof data === 'string') writeFileSync(file, data);
+    return file;
+  };
+  const compiler = '@scope/compiler';
+  const shared = put(a, compiler, 'abcdefghijklmnop');
+  linkSync(shared, put(b, '.pnpm/compiler/node_modules/' + compiler));
+  put(c, 'tools/node_modules/' + compiler, 'abcdefghijklmnop');
+  put(a, 'second', 'alt');
+  put(b, 'second', 'alt');
+  put(a, 'left', 'four');
+  put(c, 'right', 'four');
+  writeFileSync(join(a.modules, '.metadata'), 'x');
+
+  const size = ['--largest-packages', '1'];
+  const flags = ['--duplicates', '--top-packages', '1', ...size];
+  const output = run(parent, ...flags, '--top-copies', '1', '--progress', '--json');
+  assert.equal(output.status, 0, output.stderr);
+  assert.doesNotMatch(output.stdout + output.stderr, /compiler|second|\.pnpm|tools/);
+  assert.match(output.stderr, /bytes read for hashing 46/);
+  const report = JSON.parse(output.stdout);
+  assert.equal(report.projects[0].id, 'project-3');
+  assert.equal(report.projects[0].extraCopyBytes, '20');
+  assert.equal(report.ranking.assignedBytes, '23');
+  const totals = report.totals;
+  assert.equal(totals.uniqueFileBytes, '47');
+  assert.equal(totals.hardlinkReuseBytes, '16');
+  assert.deepEqual(totals.largestPackages, [{ files: 2, uniqueFileBytes: '32' }]);
+  assert.equal(totals.otherPackageUniqueFileBytes, '14');
+  assert.equal(totals.unattributedUniqueFileBytes, '1');
+  assert.equal(totals.sameVolumeDuplicateBytes, '23');
+  assert.deepEqual(totals.topPackages, [{ duplicateBytes: '16', duplicateGroups: 1, extraFiles: 1 }]);
+  assert.equal(totals.otherPackageDuplicateBytes, '3');
+  assert.equal(totals.unattributedDuplicateBytes, '4');
+
+  const paths = run(parent, ...flags, '--paths', '--json');
+  assert.match(paths.stdout, /private-a/);
+  assert.doesNotMatch(paths.stdout, /compiler|second|\.pnpm|tools/);
+  const named = JSON.parse(run(parent, ...flags, '--package-names', '--summary', '--json').stdout);
+  assert.deepEqual(named.projects, []);
+  assert.equal(named.totals.largestPackages[0].name, compiler);
+  assert.equal(named.totals.topPackages[0].name, compiler);
+  assert.equal(named.totals.sameVolumeDuplicateBytes, '23');
+  const text = run(parent, '--measure', ...size, '--package-names').stdout;
+  assert.match(text, /@scope\/compiler +32 B/);
+  assert.doesNotMatch(text, /Duplicate bytes by package/);
+  const meta = JSON.parse(run(parent, '--measure', ...size, '--json').stdout);
+  assert.deepEqual(meta.totals.largestPackages, totals.largestPackages);
+  assert.equal(meta.totals.sameVolumeDuplicateBytes, null);
+  const anonymous = run(parent, ...flags, '--summary').stdout;
+  assert.match(anonymous, /#1 +16 B +extra files: 1/);
+  assert.doesNotMatch(anonymous, /compiler|second|project-\d/);
+});
+
+test('a locked copy leaves only fully verified bytes in the package ranking', async t => {
+  const { parent, add } = fixture(t);
+  const dirs = ['a', 'b', 'c'].map(name => join(add(name).modules, 'private-lib'));
+  for (const dir of dirs) {
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'file'), 'same');
+  }
+  const locked = join(dirs[2], 'file');
+  const { open } = fs;
+  const finished = Promise.withResolvers();
+  let closed = 0;
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    if (path === locked) {
+      // The last open fails after the other digests completed.
+      await finished.promise;
+      throw Object.assign(new Error('private'), { code: 'EBUSY' });
+    }
+    const handle = await open(path, ...args);
+    const close = handle.close.bind(handle);
+    handle.close = async () => {
+      await close();
+      if (++closed === 2) setImmediate(finished.resolve);
+    };
+    return handle;
+  });
+  syncBuiltinESMExports();
+  try {
+    const result = await scanProjects(parseScanArgs([parent, '--duplicates', '--top-packages', '2',
+      '--top-copies', '1', '--largest-packages', '1']));
+    assert(result.partial);
+    assert.equal(result.skipped.unavailable, 1);
+    assert.equal(result.ranking.assignedBytes, '4');
+    assert.equal(result.totals.largestPackages[0].uniqueFileBytes, '12');
+    assert.equal(result.totals.sameVolumeDuplicateBytes, '4');
+    assert.equal(result.totals.topPackages[0].duplicateBytes, '4');
+    assert.equal(result.totals.unattributedDuplicateBytes, '0');
+    assert.doesNotMatch(JSON.stringify(result), /private/);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('package rankings require explicit modes, valid limits and opt-in names', () => {
+  for (const args of [
+    ['--package-names'], ['--measure', '--package-names'], ['--largest-packages', '2'],
+    ['--measure', '--top-packages', '1'], ['--duplicates', '--package', 'foo', '--largest-packages', '1'],
+    ['--duplicates', '--top-packages', '1', '--package', 'foo'],
+    ['--duplicates', '--top-packages', '3', '--package-names', '--package-names'],
+  ]) assert.throws(() => parseScanArgs(['.', ...args]));
+  for (const flag of ['--top-packages', '--largest-packages']) {
+    for (const limit of ['0', '-1', '101', '2.2', '02']) {
+      assert.throws(() => parseScanArgs(['.', '--duplicates', flag, limit]));
+    }
+    assert.throws(() => parseScanArgs(['.', '--duplicates', flag, '5', flag, '5']));
+  }
+});
+
 test('package filters preserve partial coverage and distinguish missing installs and absent packages', t => {
   const { parent, add, run } = fixture(t);
   const missing = add('a', false);

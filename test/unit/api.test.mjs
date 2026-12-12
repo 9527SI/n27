@@ -116,6 +116,14 @@ test('scan returns an anonymous inventory and awaits immutable progress snapshot
   assert.equal(compact.summary.lockfiles.npm, 2);
   assert.deepEqual(compact.projects, []);
   assert.doesNotMatch(JSON.stringify([snapshots, discovery, ranked, compact]), /private|n27-scan-api-/);
+  const ranks = await scan(root, { mode: 'duplicates', topCopies: 1, topPackages: 1, largestPackages: 1 });
+  assert.doesNotMatch(JSON.stringify(ranks), /private/);
+  assert.equal(ranks.totals.topPackages[0].duplicateBytes, '9');
+  assert.equal(ranks.totals.largestPackages[0].uniqueFileBytes, '18');
+  assert.equal(ranks.ranking.assignedBytes, '9');
+  const named = await scan(root, { mode: 'measure', summary: true, largestPackages: 1, packageNames: true });
+  assert.equal(named.totals.largestPackages[0].name, 'private-lib');
+  assert.doesNotMatch(JSON.stringify(named), /private-[ab]/);
   const selected = await scan(root, { mode: 'measure', top: 1, paths: true });
   assert.equal(selected.projects[0].path, 'private-a');
   assert.equal(selected.totals.sameVolumeDuplicateBytes, null);
@@ -133,6 +141,8 @@ test('scan rejects invalid or ambiguous options before opening directories', asy
   }
   const missing = join(tmpdir(), 'private-n27-missing-' + process.pid);
   for (const settings of [null, true, [], 'measure', new Map(), { mode: 'full' }, { volume: 1 }, { paths: 1 },
+    { packageNames: true }, { packageNames: 1 }, { mode: 'measure', topPackages: 1 },
+    { mode: 'duplicates', package: 'a', topPackages: 1 }, { largestPackages: 1 },
     { maxDepths: 1 }, { signal: {} }, { onProgress: 2 }, { summary: 'true' }, { duplicates: true },
     { mode: 'measure', package: '../private' }, { top: 2 }, { mode: 'measure', topCopies: 2 },
     { paths: true, summary: true }, { mode: 'duplicates', summary: true, top: 1 },
