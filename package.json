@@ -12,13 +12,14 @@
   },
   "scripts": {
     "test": "node --test",
+    "test:windows": "node scripts/check-windows.mjs",
     "smoke": "node scripts/smoke.mjs",
     "bench": "node bench/install.mjs",
     "demo": "node scripts/quick-demo.mjs",
     "build:windows": "node scripts/build-windows.mjs"
   },
   "dependencies": {
-    "pnpm": "10.32.1"
+    "pnpm": "10.34.10"
   },
   "license": "MIT",
   "author": "9527SI",

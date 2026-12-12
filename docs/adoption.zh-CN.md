@@ -1,4 +1,4 @@
-﻿# 新项目、旧项目与可用性
+# 新项目、旧项目与可用性
 
 ## 先看三件事
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | 选一个项目试点 | 优先选独立、纯 JavaScript、没有私有 registry 和安装脚本的项目。工作区、私有包、原生模块或 postinstall 项目暂不批量切换。 |
 | 留回退入口 | 在旧分支保留原 package.json、package-lock.json 和 CI 配置。记录旧项目测试结果。用干净工作树或副本测试；不要复制旧 node_modules。 |
-| 导入锁文件 | 在副本执行 `n27 import`，确认生成 pnpm-lock.yaml，原 package-lock.json 未改写。如果 packageManager 仍指向 npm，先确认 CI 和团队同意切换，再在测试分支明确改为 pnpm@10.32.1。 |
+| 导入锁文件 | 在副本执行 `n27 import`，确认生成 pnpm-lock.yaml，原 package-lock.json 未改写。如果 packageManager 仍指向 npm，先确认 CI 和团队同意切换，再在测试分支明确改为 pnpm@10.34.10。 |
 | 核对行为 | 执行 `n27 install --frozen-lockfile`，复查构建、启动、测试和关键依赖版本；如需离线，再验证第二个干净工作树用热仓安装。 |
 | 确认上线或回退 | 成功后才更改实际项目的安装方式。失败时继续使用旧分支／独立副本与原 npm 锁文件，按原 CI 流程运行 npm ci。不把两个包管理器交替用于同一个工作树和 node_modules。 |
 

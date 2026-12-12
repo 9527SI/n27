@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+if (process.platform !== 'win32') throw new Error('Run this test on Windows.');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const tmp = realpathSync(tmpdir());
+const scratch = mkdtempSync(join(tmp, 'n27-windows-'));
+const dest = join(scratch, 'Portable 示例');
+const bundle = join(scratch, 'n27-windows-' + version);
+const setup = [join(bundle, 'setup.mjs'), '--no-path', '--dir', dest];
+const exe = join(dest, 'bin', 'n27.exe');
+
+function run(bin, args, success = true) {
+  const result = spawnSync(bin, args, {
+    cwd: scratch, encoding: 'utf8', timeout: 120000, windowsHide: true,
+    env: { ...process.env, N27_STORE_DIR: join(scratch, 'store') },
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, success ? 0 : 1, result.stdout + result.stderr);
+  return success ? result.stdout.trim() : result.stderr;
+}
+
+try {
+  run(process.execPath, [join(root, 'scripts', 'build-windows.mjs'), scratch]);
+  const conflict = join(scratch, 'conflict');
+  const config = join(conflict, 'bin', 'n27-launcher.conf');
+  mkdirSync(join(conflict, 'bin'), { recursive: true });
+  writeFileSync(config, 'unrelated');
+  assert.match(run(process.execPath, [...setup.slice(0, -1), conflict], false), /unmanaged/);
+  assert.equal(readFileSync(config, 'utf8'), 'unrelated');
+  run(process.execPath, setup);
+  assert.equal(run(exe, ['--version']), version);
+  assert.match(run(exe, ['help', 'zh-CN']), /生命周期/);
+  const project = join(scratch, 'app & demo');
+  mkdirSync(join(project, 'node_modules'), { recursive: true });
+  writeFileSync(join(project, 'node_modules', 'sample.txt'), 'abcd');
+  assert.equal(JSON.parse(run(exe, ['audit', '--json', project])).logicalBytes, '4');
+  assert.match(run(exe, ['bad-command'], false), /Unknown command/);
+  writeFileSync(join(scratch, 'package.json'), '{"name":"portable-test","private":true}');
+  run(exe, ['install', '--offline']);
+  console.log('Portable Windows launcher, bundled engine and conflict protection passed.');
+} finally {
+  assert.match(relative(tmp, realpathSync(scratch)), /^n27-windows-[a-z0-9]+$/i);
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+}

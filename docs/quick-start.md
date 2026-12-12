@@ -76,7 +76,7 @@ The second app prints `true` without downloading packages, since it reuses the f
 先新建 Git 分支或干净副本，优先选不依赖安装脚本的纯 JS 项目。保留原 `package-lock.json`。在目标项目根目录运行（`$node` 和 `$n27` 仍指向上面准备好的工具）：
 
 1. `& $node $n27 import` 生成 `pnpm-lock.yaml`；如果已有该文件，不会覆盖。
-2. 检查清单的 `packageManager`。如果指定 npm，先查看项目的 CI 和团队约定，再在测试分支显式改为 `pnpm@10.32.1`。N27 不会替你改该字段。
+2. 检查清单的 `packageManager`。如果指定 npm，先查看项目的 CI 和团队约定，再在测试分支显式改为 `pnpm@10.34.10`。N27 不会替你改该字段。
 3. `& $node $n27 install --frozen-lockfile`，确认原来项目的构建和测试能跑。若旧的 `node_modules` 提示会被替换，不要在原目录继续，换一个没有旧安装的干净副本。
 4. 如果不适合迁移，回到原分支，用原锁文件按 npm 流程安装。
 

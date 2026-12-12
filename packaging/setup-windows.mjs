@@ -1,6 +1,6 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 if (process.platform !== 'win32') throw new Error('This installer is for Windows.');
@@ -22,7 +22,8 @@ if(pkg.name!=='n27'||!(/^[A-Za-z0-9.-]+$/).test(pkg.version)||bundled.version!==
  throw new Error('Invalid N27 release bundle.');
 }
 function plainDir(dir) {
- if(existsSync(dir)&&(!lstatSync(dir).isDirectory()||lstatSync(dir).isSymbolicLink())) throw new Error('Expected a regular folder: '+dir);
+ const entry=lstatSync(dir,{throwIfNoEntry:false});
+ if(entry&&(!entry.isDirectory()||entry.isSymbolicLink())) throw new Error('Expected a regular folder: '+dir);
  mkdirSync(dir,{recursive:true});
 }
 if (/[%"!\r\n;]/.test(dest) || /[%"!\r\n]/.test(process.execPath)) throw new Error('Unsupported characters in install or Node path.');
@@ -31,17 +32,26 @@ const bin=join(dest,'bin'), releases=join(dest,'releases');
 plainDir(bin);plainDir(releases);
 const shim=join(bin,'n27.exe'), config=join(bin,'n27-launcher.conf'), magic='N27 managed launcher';
 for (const target of [shim,config]) {
-  if(existsSync(target)&&(!lstatSync(target).isFile()||lstatSync(target).isSymbolicLink())) throw new Error('Invalid launcher path: '+target);
+  const entry=lstatSync(target,{throwIfNoEntry:false});
+  if(entry&&(!entry.isFile()||entry.isSymbolicLink()||entry.nlink!==1)) throw new Error('Invalid launcher path: '+target);
 }
-if(existsSync(shim)&&(!existsSync(config)||!readFileSync(config,'utf8').startsWith(magic+'\n'))) {
- throw new Error('Not overwriting an unmanaged file: '+shim);
+if(existsSync(shim)||existsSync(config)) {
+ const lines=existsSync(config)?readFileSync(config,'utf8').split('\n'):[];
+ if(!existsSync(shim)||lines.length!==4||lines[0]!==magic||!isAbsolute(lines[1])||
+    !resolve(lines[2]).startsWith(releases+'\\')||!lines[2].endsWith('\\bin\\n27.mjs')) {
+   throw new Error('Not overwriting an unmanaged launcher in '+bin);
+ }
 }
-const release=mkdtempSync(join(releases,pkg.version+'-'));
-for (const name of readdirSync(source)) cpSync(join(source,name),join(release,name),{recursive:true,errorOnExist:true,force:false});
 const exe=fileURLToPath(new URL('./n27-launcher.exe',import.meta.url));
 if(!existsSync(exe)) throw new Error('N27 launcher missing from bundle.');
-cpSync(exe,shim,{force:true});
-writeFileSync(config,[magic,process.execPath,join(release,'bin','n27.mjs')].join('\n')+'\n');
+const release=mkdtempSync(join(releases,pkg.version+'-'));
+for (const name of readdirSync(source)) cpSync(join(source,name),join(release,name),{recursive:true,errorOnExist:true,force:false});
+const prepared=mkdtempSync(join(bin,'.n27-'));
+cpSync(exe,join(prepared,'n27.exe'),{force:false,errorOnExist:true});
+writeFileSync(join(prepared,'n27.conf'),[magic,process.execPath,join(release,'bin','n27.mjs')].join('\n')+'\n',{flag:'wx'});
+renameSync(join(prepared,'n27.exe'),shim);
+renameSync(join(prepared,'n27.conf'),config);
+rmdirSync(prepared);
 if(!noPath) {
  const conflicts=spawnSync(process.env.ComSpec??'cmd.exe',['/d','/s','/c','where.exe n27'],{encoding:'utf8'});
  if(conflicts.status===0 && conflicts.stdout.split(/\r?\n/).filter(Boolean).some(x=>x.toLowerCase()!==shim.toLowerCase())){

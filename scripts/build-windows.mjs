@@ -1,5 +1,5 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -13,9 +13,11 @@ if (pnpm.version!==pkg.dependencies.pnpm) throw new Error('Unexpected pnpm versi
 if (!/^[A-Za-z0-9.-]+$/.test(pkg.version)) throw new Error('Invalid release version.');
 const compiler=join(process.env.SystemRoot??'C:\\Windows','Microsoft.NET','Framework64','v4.0.30319','csc.exe');
 if(process.platform!=='win32'||!existsSync(compiler)) throw new Error('The Windows bundle builder needs the Windows .NET Framework compiler.');
-const out=join(root,'dist','n27-windows-'+pkg.version);
-if (existsSync(out)) throw new Error('Build output already exists: '+out);
-mkdirSync(out,{recursive:true});
+if (process.argv.length > 3) throw new Error('Usage: npm run build:windows -- [output-parent]');
+const parent = process.argv[2] ? resolve(process.argv[2]) : join(root, 'dist');
+const out = join(parent, 'n27-windows-' + pkg.version);
+mkdirSync(parent, {recursive:true});
+mkdirSync(out);
 const app=join(out,'app');
 mkdirSync(join(app,'node_modules'),{recursive:true});
 for (const name of ['package.json','bin','src','n27.cmd','LICENSE']) {

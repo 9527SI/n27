@@ -20,7 +20,7 @@ function fixture(t) {
 }
 test('opt-in migration preserves npm lock and backs up old dependencies',t=>{
  const x=fixture(t),calls=[];
- const backup=migrateNpm(x.plan,'10.32.1',(args)=>{
+ const backup=migrateNpm(x.plan,'10.34.10',(args)=>{
   calls.push(args);
   if(args[0]==='import') writeFileSync(join(x.d,'pnpm-lock.yaml'),'lockfileVersion: 9.0');
   else mkdirSync(x.modules);
@@ -29,13 +29,13 @@ test('opt-in migration preserves npm lock and backs up old dependencies',t=>{
  assert.deepEqual(calls.map(a=>a[0]),['import','install']);
  assert(calls[1].includes('--frozen-lockfile'));
  assert.equal(readFileSync(x.lock,'utf8'),'{"lockfileVersion":3}');
- assert.equal(JSON.parse(readFileSync(x.manifest)).packageManager,'pnpm@10.32.1');
+ assert.equal(JSON.parse(readFileSync(x.manifest)).packageManager,'pnpm@10.34.10');
  assert(existsSync(join(backup,'node_modules','original-marker')));
  assert(!existsSync(join(x.d,'.n27-migration.lock')));
 });
 test('failed frozen install restores original manifest, lock and dependency directory',t=>{
  const x=fixture(t);
- assert.throws(()=>migrateNpm(x.plan,'10.32.1',(args)=>{
+ assert.throws(()=>migrateNpm(x.plan,'10.34.10',(args)=>{
   if(args[0]==='import'){writeFileSync(join(x.d,'pnpm-lock.yaml'),'temporary');return 0;}
   mkdirSync(x.modules);
   writeFileSync(join(x.modules,'partial'),'incomplete');
