@@ -26,6 +26,24 @@ n27 skill install --agent claude --apply
 
 Start a new session. Try `$n27` in Codex or `/n27` in Claude Code. Agents can also select a skill from its description. Selection depends on the agent and its settings. The skill does not intercept shell commands, change PATH or force existing projects to migrate.
 
+## Check the installation
+
+From alpha.15, run this after changing the CLI location or updating N27. Use the full CLI you intend to keep. The check compares the instructions, agent metadata and launcher with the files that CLI would create. It never runs the installed launcher, writes files or outputs local paths.
+
+~~~sh
+n27 skill status
+n27 skill status --agent claude --json
+~~~
+
+| Status | Exit | What to do |
+| --- | --- | --- |
+| `ready` | 0 | Start a new session. The files match this CLI. Check agent discovery separately. |
+| `missing` | 2 | Preview `skill install` for the same agent. |
+| `different` | 2 | Review `issues`. Preserve local edits before a fresh installation. |
+| `blocked` | 2 | Check access, physical directories and the N27 installation. Avoid running an unverified launcher. |
+
+The JSON report includes `agent` and `status`. Differences can include `launcher` (for example after moving the CLI), `instructions`, `metadata` or `layout` for missing or unexpected entries. Links and unreadable files can prevent verification. Invalid arguments exit 1. A match checks local files only. It cannot tell whether an agent has loaded the skill or whether a project shares dependencies.
+
 ## Two prompts to try
 
 > Create a small TypeScript app in a new folder. Use N27 for dependency sharing, run a test and tell me how you verified reuse.

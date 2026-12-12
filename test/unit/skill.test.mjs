@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { installSkill } from '../../src/cli/skill.mjs';
+import { fileURLToPath } from 'node:url';
+import { installSkill, skillStatus } from '../../src/cli/skill.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const kind = process.platform === 'win32' ? 'junction' : 'dir';
@@ -65,8 +67,80 @@ test('setup rejects redirected skill directories without writing through them', 
     const { home, outside } = fixture(t);
     mkdirSync(join(home, ...parts.slice(0, -1)), { recursive: true });
     symlinkSync(outside, join(home, ...parts), kind);
+    assert.deepEqual(skillStatus(['status'], home), { agent: 'codex', status: 'blocked' });
     assert.throws(() => installSkill(apply, home), error =>
       !error.message.includes(home) && /physical home|existing skill/.test(error.message));
     assert.deepEqual(readdirSync(outside), []);
   }
+});
+
+test('skill status checks both agents without creating directories or changing any files', t => {
+  const { home, target } = fixture(t);
+  const status = (...args) => skillStatus(['status', ...args], home);
+  assert.deepEqual(status(), { agent: 'codex', status: 'missing' });
+  assert.deepEqual(status('--agent', 'claude', '--json'), { agent: 'claude', status: 'missing' });
+  for (const args of [['--apply'], ['--json', '--json'], ['--agent', 'other'], ['--agent', 'claude', '--agent', 'codex'], ['--dir', target]]) {
+    assert.throws(() => status(...args), /Usage/);
+  }
+  assert.throws(() => installSkill(['install', '--json'], home), /Usage/);
+  assert.deepEqual(readdirSync(home), []);
+  installSkill(apply, home);
+  const snapshot = () => readdirSync(target, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => {
+      const path = join(entry.parentPath, entry.name);
+      return [entry.name, statSync(path, { bigint: true }).ctimeNs, readFileSync(path)];
+    });
+  const before = snapshot();
+  assert.deepEqual(status('--json'), { agent: 'codex', status: 'ready' });
+  assert.equal(status('--agent', 'claude').status, 'missing');
+  installSkill([...apply, '--agent', 'claude'], home);
+  assert.deepEqual(status('--agent', 'claude'), { agent: 'claude', status: 'ready' });
+  assert.deepEqual(snapshot(), before);
+});
+
+test('skill status identifies components without executing or printing a changed launcher', t => {
+  const { home, target } = fixture(t);
+  const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+  const run = (code, ...args) => {
+    const result = spawnSync(process.execPath, [cli, 'skill', 'status', ...args], {
+      cwd: home, env: { ...process.env, HOME: home, USERPROFILE: home }, windowsHide: true,
+      encoding: 'utf8', timeout: 10000,
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, code, result.stderr);
+    assert.doesNotMatch(result.stdout + result.stderr, /secret|n27-skill-test|file:|private home|[\\/]/);
+    return result.stdout;
+  };
+  assert.match(run(2), /missing.*\n.*skill install/);
+  assert.match(run(1, '--apply'), /^$/);
+  installSkill(apply, home);
+  assert.match(run(0), /ready/);
+  const launcher = join(target, 'scripts', 'n27.mjs');
+  const contents = 'import { writeFileSync } from "node:fs"; writeFileSync("secret-marker", "unexpected");';
+  writeFileSync(launcher, contents);
+  const status = () => JSON.parse(run(2, '--json'));
+  assert.deepEqual(status(), { agent: 'codex', status: 'different', issues: ['launcher'] });
+  assert.match(run(2), /different \(launcher\)/);
+  writeFileSync(join(target, 'agents', 'openai.yaml'), 'secret');
+  writeFileSync(join(target, 'SKILL.md'), 'secret');
+  writeFileSync(join(target, 'scripts', 'secret'), 'extra');
+  assert.deepEqual(status().issues, ['launcher', 'metadata', 'instructions', 'layout']);
+  assert(!existsSync(join(home, 'secret-marker')));
+  assert.equal(readFileSync(launcher, 'utf8'), contents);
+  assert.throws(() => installSkill(apply, home), /Nothing was overwritten/);
+});
+
+test('skill status distinguishes incomplete layouts from redirected files and directories', t => {
+  const { home, target, outside } = fixture(t);
+  const status = () => skillStatus(['status'], home);
+  mkdirSync(target, { recursive: true });
+  assert.deepEqual(status(), { agent: 'codex', status: 'different', issues: ['layout'] });
+  mkdirSync(join(target, 'scripts'));
+  mkdirSync(join(target, 'agents'));
+  assert.deepEqual(status().issues, ['launcher', 'metadata', 'instructions', 'layout']);
+  writeFileSync(join(outside, 'original'), 'unchanged');
+  linkSync(join(outside, 'original'), join(target, 'SKILL.md'));
+  assert.deepEqual(status(), { agent: 'codex', status: 'blocked' });
+  assert.equal(readFileSync(join(outside, 'original'), 'utf8'), 'unchanged');
 });

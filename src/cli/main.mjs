@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { installSkill } from './skill.mjs';
+import { runSkill } from './skill.mjs';
 import { reportReuse } from './reuse.mjs';
 import { runScan } from './scan.mjs';
 import { runAudit } from './audit.mjs';
@@ -32,7 +32,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (['-v', '--version'].includes(command) && !input.length) return void console.log(metadata.version);
   if (command === 'refs') return runRefs(input);
-  if (command === 'skill') return void console.log(installSkill(input));
+  if (command === 'skill') return runSkill(input);
   if (command === 'scan') return runScan(input);
   if (command === 'audit') return runAudit(input);
   if (command === 'backups') return runBackups(input);

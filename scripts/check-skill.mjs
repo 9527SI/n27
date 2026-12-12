@@ -17,6 +17,8 @@ export function checkSkill(scratch, cli, version) {
     return result.stdout.trim();
   };
   assert.equal(run('-p', 'require("node:os").homedir()'), home);
+  const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
+  const supportsStatus = !alpha || Number(alpha[1]) >= 15;
   const install = [cli, 'skill', 'install'];
   assert.match(run(...install), /Preview only/);
   assert.deepEqual(readdirSync(home), []);
@@ -24,6 +26,12 @@ export function checkSkill(scratch, cli, version) {
   const apply = [...install, '--apply'];
   assert.match(run(...apply), /Installed/);
   assert.match(run(...apply), /already installed/);
+  if (supportsStatus) {
+    // No writes or subprocesses allowed during inspection.
+    const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+    const status = JSON.parse(run(permission, '--allow-fs-read=*', cli, 'skill', 'status', '--json'));
+    assert.deepEqual(status, { agent: 'codex', status: 'ready' });
+  }
   assert.equal(existsSync(join(home, '.claude')), false);
   assert.match(readFileSync(join(dest, 'SKILL.md'), 'utf8'), /^---\r?\nname: n27\r?\n/);
   assert.match(readFileSync(join(dest, 'agents', 'openai.yaml'), 'utf8'), /\$n27/);
