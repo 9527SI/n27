@@ -99,6 +99,8 @@ Why are the 70,950,453 matching bytes slightly larger than the combined differen
 
 The [TypeScript integration test](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs) also checked one project on its own. With `clone-or-copy`, all 132 TypeScript files matched separate store files, totaling 23,625,066 bytes. With `hardlink`, all 132 already shared IDs with the store.
 
+A mixed test in the same script uses two hard-linked installs of the compiler and one `clone-or-copy` install. The store breakdown counts 23,625,066 bytes once in the shared group. All 132 separate matches belong to the independent project. No other project contributes separate TypeScript matches.
+
 ### TypeScript alone
 
 The source benchmark also measures [only the TypeScript directories](audit.md#measure-one-package). Each group had three physical package folders containing 396 file paths and 70,875,198 logical bytes.

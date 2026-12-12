@@ -90,26 +90,26 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **How much of your project already lives in the pnpm store?**
+          **Which checkout has its own copy of TypeScript?**
 
-          A standalone scan of TypeScript 5.9.3 found zero duplicate bytes. Comparing the same folder with the pnpm store found 132 files that matched by content but had separate file IDs. That is 22.53 MiB by file ID. [Reproduce the measurements](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#separate-copies-in-the-store) on your own filesystem.
+          In a three-project test, two checkouts shared the same compiler files with the pnpm store. The third had its own 132 matching files, totaling 22.53 MiB. The [project breakdown](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#store-matches-by-project) put all 132 in that third project. [See the measurements](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#separate-copies-in-the-store).
 
-          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the example paths with a trusted project and its pnpm 10 store on the same volume.
+          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Substitute two installed projects and a pnpm 10 store on their volume.
 
           ~~~sh
-          node $inspector audit --include-store ./store --compare-store --progress --redact ./app
-          node $inspector audit --links-only --package typescript --expect-folder absent ./runtime
+          node $inspector audit --include-store ./store --compare-store --project-sharing --largest-packages 5 --redact ./web ./api
+          node $inspector doctor --installed --redact ./web ./api
           ~~~
 
-          - **Compare copies.** The first command reads eligible files to check their contents. [Set a limit](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#find-separate-copies-of-store-files) with \`--max-store-copy-bytes\`. File lengths cannot predict how many disk blocks you can free.
-          - **Check deployments.** The second command fails if it finds a physical TypeScript folder, including transitive installations. Use \`--expect-folder present\` to [require a package in every project](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#check-each-project-for-a-package-folder).
-          - **Keep the build intact.** Use the full CLI to run [\`n27 runtime ../runtime\`](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#prepare-an-offline-runtime) in a trusted standalone build with a pnpm 10 lockfile and cached registry dependencies. It creates a new production directory offline. Add your compiled files and test the app there.
+          - The first command checks file contents. It groups separate copies by project and [by package](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#store-matches-by-package). Those are two views of the same data. File lengths cannot predict free space. Add \`--html\` for an offline report that fits a phone.
+          - The second checks [required direct dependencies](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#check-installed-dependencies) in a supported pnpm layout. It reports missing links and mismatched exact versions without executing package code. Review external links separately.
+          - The full CLI checks for project edits before writing. [Optional Windows setup](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#windows-setup) reused 19.09 MiB of verified pnpm files when adding a second app in our test.
 
-          **项目里没有重复文件，还能省空间吗？**
+          **哪个项目多装了一份 TypeScript？**
 
-          单独检查 TypeScript 5.9.3 的安装目录时没有发现重复。和同卷的 pnpm 仓库比对后，找到了 132 个内容相同、文件 ID 不同的文件。核对单文件 Inspect 的 SHA-256 后，替换上面的示例路径即可试用。第一条命令对比仓库并显示进度，第二条检查部署目录里是否意外装入了 TypeScript。
+          三个测试项目里，两份编译器和仓库共用相同的文件，第三个项目单独存放了 132 个内容一致的文件。新版报告可以找出这 22.53 MiB 的副本属于哪个项目、哪个包。两个角度会统计到同一批文件，请勿相加。
 
-          完整版新增 \`n27 runtime ../runtime\`。在已有 pnpm 10 锁文件、所需注册表依赖已缓存的独立项目中运行，离线生成新的生产依赖目录。请自行放入构建产物并测试。没有现成项目也可以运行 \`n27 demo\`，离线试用复制与硬链接。[中文指南](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md)
+          校验单文件 Inspect 的 SHA-256 后，替换上面的示例路径即可试用。第二条命令核对已安装的 pnpm 直接依赖，提示缺失的入口和不符的精确版本。完整版还会在写入前复核项目变化，Windows 可选安装器可复用已核验的 pnpm 引擎。[中文指南](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md)
 
           **Get the full CLI**
 
