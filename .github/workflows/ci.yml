@@ -68,11 +68,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
         with:
           package: pnpm
           expect-folder: present
@@ -113,7 +113,7 @@ jobs:
       - name: Compare project sharing with the published action
         id: published-reuse
         if: matrix.node == 24
-        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -137,7 +137,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib
@@ -156,11 +156,22 @@ jobs:
           include-store: ${{ steps.sample.outputs.dir }}/copies
           compare-store: 'true'
           max-store-copy-bytes: '5'
+      - name: Compare separate project copies with the published action
+        id: published-copies
+        if: matrix.node == 24
+        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        with:
+          projects: ${{ steps.sample.outputs.dir }}/project
+          package: lib
+          include-store: ${{ steps.sample.outputs.dir }}/copies
+          compare-store: 'true'
+          max-store-copy-bytes: '5'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
           SAMPLE_DIR: ${{ steps.sample.outputs.dir }}
           LOCAL_COPIES: ${{ toJSON(steps.copies.outputs) }}
+          PUBLISHED_COPIES: ${{ toJSON(steps.published-copies.outputs) }}
           LOCAL_REUSE: ${{ toJSON(steps.reuse.outputs) }}
           PUBLISHED_REUSE: ${{ toJSON(steps.published-reuse.outputs) }}
           COMMON_FILES: ${{ steps.reuse.outputs.project-shared-files }}
@@ -201,6 +212,7 @@ jobs:
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
           throw new Error('Store and project measurements disagree');
           const copies = JSON.parse(process.env.LOCAL_COPIES);
+          require('node:assert/strict').deepEqual(copies, JSON.parse(process.env.PUBLISHED_COPIES));
           const match = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact',
           '--package', 'lib', '--include-store', process.env.SAMPLE_DIR + '/copies', '--compare-store',
           '--max-store-copy-bytes', '5', process.env.SAMPLE_DIR + '/project'])).store.separateCopies;

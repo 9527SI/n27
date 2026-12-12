@@ -105,14 +105,17 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 
 可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 
-也可以在项目安装依赖之后加上这一步。[N27 GitHub Action](../github-action.md) 会把依赖大小、已复用字节和重复字节写入工作流摘要，无需额外安装 N27 或授予仓库写权限。先观察正常用量，再用 `max-duplicate-bytes` 设置上限。工作流参数可能出现在 GitHub 日志中，请只使用仓库内的相对路径。[部署目录检查示例](../github-action.md#keep-a-build-tool-out-of-a-deployment)可以在不读取文件内容的情况下检查是否多装了编译器。若某个包在每个项目中都必须有实体目录，使用 [`expect-folder: present`](../github-action.md#check-each-project) 逐个核对。
+在已有的依赖安装步骤之后加上 [N27 GitHub Action](../github-action.md)，就能在任务摘要中查看依赖大小、复用量和重复量。无需额外安装 N27 或授予仓库写权限。
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+  uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
 ~~~
 
-有多个独立安装目录时，可启用 [`project-sharing`](../github-action.md#compare-projects)。任务摘要会按编号显示每个项目的共享量和独有量。
+先观察正常用量，再用 `max-duplicate-bytes` 设置上限。参数可能出现在 GitHub 日志里，请只使用仓库内的相对路径。
+
+- 用 [`project-sharing`](../github-action.md#compare-projects) 查看各项目的共享量和独有量。用 [`compare-store`](../github-action.md#detect-a-switch-from-hard-links-to-copies) 检查硬链接是否变成了独立副本。
+- [检查部署目录是否多装了编译器](../github-action.md#keep-a-build-tool-out-of-a-deployment)，或用 [`expect-folder: present`](../github-action.md#check-each-project) 逐个核对必需的包目录。
 
 | 需求 | 命令 |
 | --- | --- |
