@@ -1,0 +1,32 @@
+name: Verify published downloads
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/downloads.yml
+      - scripts/check-downloads.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    name: Public download / ${{ matrix.os }}
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download public packages, verify the pinned checksum file and install offline
+        run: npm run test:downloads -- 0.1.0-alpha.3 b15ce0071685d0fb93b81da9e0b62e1815c7197b58d163db7e5c8a1d1c34d657

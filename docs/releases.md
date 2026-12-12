@@ -32,6 +32,7 @@ Change the last two paths to your own installed projects. To use a global comman
 - Run `npm test`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
 - Run **Preview release** manually on the intended commit for a rehearsal. It calls the CI matrix and uploads the verified npm and Windows packages as short-lived workflow artifacts. A manual run cannot publish a release.
 - Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. The publish job checks both artifacts and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It never runs `npm publish`.
-- Check the published files and test an installation from a download before announcing a preview. Use a new version for any replacement build.
+- Copy the version and the GitHub asset digest for `SHA256SUMS` into the [download checks](../.github/workflows/downloads.yml). This triggers public downloads, digest verification and offline installation on all three operating systems. The check also runs locally via `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS`.
+- Check the published files before announcing a preview. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
