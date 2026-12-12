@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Limit project measurements and duplicate rankings to one physical package with `scan --package`. Count matching projects separately from matching folders and keep package names out of the report.
+
 - Add `runtime --report-size` to compare build and production dependency trees by file ID after an offline installation. Keep the verified runtime intact if measurement fails.
 
 - Preserve partial folder scan results when individual dependency entries cannot be opened. Mark impacted projects for review, exit 2 and keep explicit audits strict.

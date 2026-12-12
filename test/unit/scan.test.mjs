@@ -99,6 +99,112 @@ test('metadata-only and duplicate scans distinguish shared file IDs from separat
   assert.equal(readFileSync(file, 'utf8'), 'same');
 });
 
+test('a package scan isolates nested npm and pnpm files without exposing the requested name', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('a'), b = add('b'), c = add('c'), d = add('d');
+  add('e', false);
+  const name = '@private/secret';
+  function put(project, path, content = 'same') {
+    const directory = join(project.modules, path);
+    mkdirSync(directory, { recursive: true });
+    const file = join(directory, 'index');
+    writeFileSync(file, content, { flag: 'wx' });
+    return file;
+  }
+  const file = put(a, name);
+  const nested = 'lib/node_modules/' + name;
+  const virtual = '.pnpm/@private+secret@1.0.0/node_modules/' + name;
+  mkdirSync(join(b.modules, virtual), { recursive: true });
+  linkSync(file, join(b.modules, virtual, 'index'));
+  put(c, nested);
+  mkdirSync(join(c.modules, name), { recursive: true }); // A second, empty folder.
+  // Files of exactly the same size and content under other package names
+  // must not enter the digest comparison, even below a matching package.
+  const outside = [
+    put(a, name + '/node_modules/other'), put(b, '@other/secret'),
+    put(c, name + '-extra'), put(d, 'secret'), put(d, 'lib'),
+  ];
+  const args = [parent, '--package', name];
+  const meta = JSON.parse(run(...args, '--measure', '--json').stdout);
+  assert.equal(meta.installed, 4);
+  assert.equal(meta.matchedProjects, 3);
+  assert.equal(meta.totals.matchedFolders, 4);
+  assert.deepEqual(meta.projects.map(p => p.matchedFolders), [1, 1, 2, 0, undefined]);
+  assert.equal(meta.totals.logicalBytes, '12');
+  assert.equal(meta.totals.uniqueFileBytes, '8');
+  assert.equal(meta.totals.hardlinkReuseBytes, '4');
+  assert.equal(meta.totals.sameVolumeDuplicateBytes, null);
+  const top = JSON.parse(run(...args, '--measure', '--top', '10', '--json').stdout);
+  assert.deepEqual(top.projects.map(p => p.id), ['project-3', 'project-1', 'project-2']);
+  assert.equal(top.ranking.discovered, 5);
+  assert.deepEqual(top.totals, meta.totals);
+  const result = run(...args, '--duplicates', '--top-copies', '1', '--json', '--progress');
+  assert.equal(result.status, 0, result.stderr);
+  const copies = JSON.parse(result.stdout);
+  assert.equal(copies.matchedProjects, 3);
+  assert.equal(copies.totals.sameVolumeDuplicateBytes, '4');
+  assert.equal(copies.ranking.assignedBytes, '4');
+  assert.equal(copies.ranking.omitted, 4);
+  assert.equal(copies.projects[0].id, 'project-3');
+  assert.match(result.stderr, /bytes read for hashing 8\b/);
+  const text = run(...args, '--measure').stdout;
+  assert.match(text, /4 physical folders in 3 projects/);
+  assert.match(text, /matching folders: 2/);
+  assert.match(text, /Unique matching file bytes across projects: 8 B/);
+
+  const { open, lstat } = fs;
+  const calls = [];
+  t.mock.method(fs, 'open', async (path, ...options) => {
+    calls.push(path);
+    return open(path, ...options);
+  });
+  t.mock.method(fs, 'lstat', async (path, ...options) => {
+    assert(!outside.includes(path));
+    return lstat(path, ...options);
+  });
+  syncBuiltinESMExports();
+  try {
+    const scan = mode => scanProjects(parseScanArgs([...args, mode]));
+    await scan('--measure');
+    assert.deepEqual(calls, []);
+    await scan('--duplicates');
+    assert.deepEqual(calls.sort(), [file, join(c.modules, nested, 'index')].sort());
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('package filters preserve partial coverage and distinguish missing installs and absent packages', t => {
+  const { parent, add, run } = fixture(t);
+  const missing = add('a', false);
+  const app = add('b');
+  mkdirSync(join(app.modules, 'typescript'));
+  const args = ['--measure', '--package', 'typescript', '--top', '5', '--json'];
+  const empty = JSON.parse(run(missing.dir, ...args).stdout);
+  assert.equal(empty.matchedProjects, 0);
+  assert.equal(empty.totals, undefined);
+  assert.deepEqual(empty.projects, []);
+  const limited = run(parent, ...args, '--max-projects', '1');
+  assert.equal(limited.status, 2);
+  const partial = JSON.parse(limited.stdout);
+  assert.equal(partial.partial, true);
+  assert.equal(partial.matchedProjects, 0);
+  const zero = JSON.parse(run(parent, ...args).stdout);
+  assert.equal(zero.matchedProjects, 1);
+  assert.equal(zero.totals.uniqueFileBytes, '0');
+  const absent = JSON.parse(run(parent, '--duplicates', '--package', 'other', '--top', '4', '--json').stdout);
+  assert.equal(absent.matchedProjects, 0);
+  assert.equal(absent.totals.matchedFolders, 0);
+  assert.deepEqual(absent.projects, []);
+  const result = run(parent, '--package', '@private/secret');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /requires --measure or --duplicates/);
+  for (const values of [[], ['--json'], [''], ['foo@1'], ['@secret'], ['../x'], ['a/b'], ['*'], ['x', '--package', 'y']]) {
+    assert.throws(() => parseScanArgs([parent, '--measure', '--package', ...values]), /exact package name/);
+  }
+});
+
 test('top projects rank by internal-only bytes and keep all IDs and totals from the full scan', async t => {
   const { parent, add, run } = fixture(t);
   add('a missing', false);

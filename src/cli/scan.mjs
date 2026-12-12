@@ -2,9 +2,10 @@ import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { bytes, linkSummary } from './audit.mjs';
 import { audit } from '../audit/index.mjs';
+import { isPackageName } from '../package-name.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--package NAME] [--top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const bounds = new Map([
   ['--top', ['top', undefined, 100]],
@@ -30,7 +31,10 @@ export function parseScanArgs(args) {
   let path;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (bounds.has(arg)) {
+    if (arg === '--package') {
+      if (options.package || !isPackageName(args[++i])) throw new Error('Use --package once with an exact package name.');
+      options.package = args[i];
+    } else if (bounds.has(arg)) {
       const [key, , max] = bounds.get(arg);
       const value = args[++i];
       const target = key === 'top' || key === 'topCopies' ? options : limits;
@@ -42,6 +46,7 @@ export function parseScanArgs(args) {
     else throw new Error('Usage: ' + scanUsage);
   }
   if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
+  if (options.package && !options.measure && !options.duplicates) throw new Error('--package requires --measure or --duplicates.');
   if (options.top && !options.measure && !options.duplicates) throw new Error('--top requires --measure or --duplicates.');
   if (options.topCopies && (!options.duplicates || options.top)) {
     throw new Error('--top-copies requires --duplicates and cannot be combined with --top.');
@@ -82,7 +87,8 @@ function projectAt(path, device) {
 // measurement can misclassify links that connect two different projects.
 function rank(report, limit, copies) {
   const desc = (a, b) => Number(BigInt(b) - BigInt(a));
-  const rows = report.projects.filter(p => copies ? p.extraCopyBytes && p.extraCopyBytes !== '0' : p.onlyHereLinks);
+  const rows = report.projects.filter(p => copies ? p.extraCopyBytes && p.extraCopyBytes !== '0' :
+    p.onlyHereLinks && p.matchedFolders !== 0);
   const score = p => copies ? p.extraCopyBytes : p.onlyHereLinks.withinScanBytes;
   rows.sort((a, b) => desc(score(a), score(b)) || desc(a.uniqueFileBytes, b.uniqueFileBytes));
   report.ranking = {
@@ -121,6 +127,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
   const report = {
     mode: duplicates ? 'duplicates' : options.measure ? 'measure' : 'discover',
     directories: 0, installed: 0, skipped, limits, partial: false, projects: [],
+    ...(options.package && { matchedProjects: 0 }),
   };
   let next = 0;
   for (let i = 0; i < queue.length; i++) {
@@ -205,7 +212,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
     };
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
-      redact: true, signal, onProgress: progress,
+      package: options.package, redact: true, signal, onProgress: progress,
       scanEntry(stat, index) {
         if (inScope(stat)) return true;
         incomplete(index);
@@ -223,7 +230,12 @@ export async function scanProjects(options, { signal, progress } = {}) {
     const { projects, ...totals } = result;
     report.totals = totals;
     for (const [i, p] of projects.entries()) {
-      Object.assign(selected[i].row, { files: p.files, logicalBytes: p.logicalBytes, ...p.sharing });
+      const { row } = selected[i];
+      Object.assign(row, { files: p.files, logicalBytes: p.logicalBytes, ...p.sharing });
+      if (options.package) {
+        row.matchedFolders = p.matchedFolders;
+        if (p.matchedFolders) report.matchedProjects++;
+      }
     }
   }
   if (options.top || options.topCopies) rank(report, options.top ?? options.topCopies, Boolean(options.topCopies));
@@ -238,6 +250,9 @@ function format(report) {
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
   if (report.partial) lines.push('Partial scan. Check skipped entries, access and limits or select a smaller folder.');
+  const filtered = report.matchedProjects !== undefined;
+  if (filtered) lines.push('Package filter: ' + (totals?.matchedFolders ?? 0) + ' physical folders in ' +
+    report.matchedProjects + ' projects. Sizes cover matching files only.');
   const copies = ranking?.by === 'extraCopyBytes';
   if (ranking) lines.push('Showing ' + projects.length + ' installed projects by ' +
     (copies ? 'independent extra copies. ' : 'bytes linked only within one project. ') +
@@ -245,12 +260,13 @@ function format(report) {
   for (const row of projects) {
     const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
     const size = row.files === undefined ? '' : ' · ' + bytes(row.uniqueFileBytes) + ' by ID, ' + bytes(row.onlyHereBytes) + ' only here';
-    lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + size);
+    const matches = row.matchedFolders === undefined ? '' : ' · matching folders: ' + row.matchedFolders;
+    lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + matches + size);
     if (copies) lines.push('  Extra copies: ' + bytes(row.extraCopyBytes));
     if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks));
   }
   if (totals) {
-    lines.push('Unique node_modules file bytes across projects: ' + bytes(totals.uniqueFileBytes));
+    lines.push((filtered ? 'Unique matching file bytes' : 'Unique node_modules file bytes') + ' across projects: ' + bytes(totals.uniqueFileBytes));
     lines.push('Shared across projects: ' + bytes(totals.sharedAcrossProjects.bytes));
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
     if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +

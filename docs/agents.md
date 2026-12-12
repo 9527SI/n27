@@ -50,6 +50,8 @@ With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migrat
 
 For a long list, ask for the first ten projects to investigate. From alpha.14, `n27 scan ./work --measure --top 10 --json` ranks installed projects by the length of files with all hard links confined to that project. Check `partial` and `ranking.review` before drawing conclusions. Keep paths private. A high rank alone never justifies deletion.
 
+To check just TypeScript from alpha.15, ask the agent to run [`n27 scan ./work --measure --package typescript --json`](audit.md#find-one-package-across-projects). Ask for the number of matching projects, physical folders and bytes shared across projects. The scan keeps the package name out of its report. A missing folder may still resolve through a workspace link.
+
 To prioritize duplicate contents with permission to read the dependency files, use [`n27 scan ./work --duplicates --top-copies 10 --json`](audit.md#rank-independent-copies) from alpha.15. A high score can help select a project for migration testing. Ask for both assigned and unassigned bytes, including the projects below the display limit.
 
 In alpha.14 and later, ask the agent to [separate files with outside links](audit.md#which-files-still-have-links-elsewhere). A project may be the only one using a tool in your selection while still sharing all its files with a store.

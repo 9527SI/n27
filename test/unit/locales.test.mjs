@@ -33,7 +33,7 @@ test('one root README and eight reachable languages with local assets', () => {
     const full = resolve(root,file);
     const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
-    for (const example of ['N27 Inspect', 'n27 skill install --apply', '--agent claude', 'n27 scan ./projects --measure', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
+    for (const example of ['N27 Inspect', 'n27 skill install --apply', '--agent claude', 'n27 scan ./projects --measure --package typescript', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
       'doctor --redact', 'doctor --installed', 'doctor --prod', 'install --prod', 'audit --top', '--children', '--links-only', '--link-scope', '--project-sharing',
       '--include-store', '--max-combined-bytes', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', 'refs --why', '--offline --frozen-lockfile',
       'backups --compare', 'n27 lock', 'n27 demo', 'n27 runtime ../runtime', '--compare-store --largest-packages 5', '--compare-store', '--progress', '--expect-folder absent']) {

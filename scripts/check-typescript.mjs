@@ -210,6 +210,21 @@ try {
     BigInt(rankedProjects.totals.sameVolumeDuplicateBytes));
   console.log('The independent project ranked first, including ' + separate.sameVolumeDuplicateBytes +
     ' TypeScript bytes. All duplicate bytes accounted for.');
+  // Narrow the inventory to compiler files. Generated metadata must no
+  // longer affect the duplicate ranking or the combined file size.
+  const focused = JSON.parse(run(original, [
+    cli, 'scan', work, '--package', 'typescript', '--duplicates', '--top-copies', '1', '--paths', '--json',
+  ]));
+  assert.equal(focused.matchedProjects, 3);
+  assert.equal(focused.totals.matchedFolders, 3);
+  assert.equal(focused.totals.uniqueFileBytes, separate.uniqueFileBytes);
+  assert.equal(focused.totals.hardlinkReuseBytes, measured.hardlinkReuseBytes);
+  assert.equal(focused.totals.sameVolumeDuplicateBytes, separate.sameVolumeDuplicateBytes);
+  assert.equal(focused.projects[0].path, 'independent');
+  assert.equal(focused.projects[0].extraCopyBytes, separate.sameVolumeDuplicateBytes);
+  assert.equal(focused.ranking.unassignedBytes, '0');
+  console.log('Package scan matched three TypeScript folders. Shared ' + focused.totals.hardlinkReuseBytes +
+    ' B, independent copies ' + focused.ranking.assignedBytes + ' B.');
   // Check each project in isolation. No store or peer paths are passed.
   const linkScope = root => JSON.parse(run(root, [
     cli, 'audit', '--package', 'typescript', '--links-only', '--link-scope', '--redact', '--json',

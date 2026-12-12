@@ -52,6 +52,8 @@ n27 scan ./work --duplicates --progress --json
 
 从 alpha.14 起，可让助手先列出最值得核查的十个项目。运行 `n27 scan ./work --measure --top 10 --json`，按所有硬链接都在本项目内的文件总大小排序。汇总仍然包含全部测量结果。请同时查看 `partial` 和 `ranking.review`，排名靠前不代表可以删除。
 
+从 alpha.15 起，想单独检查 TypeScript，可让助手运行 [`n27 scan ./work --measure --package typescript --json`](../audit.md#find-one-package-across-projects)。`matchedProjects` 表示匹配的项目数，`totals.matchedFolders` 统计实际目录数，`totals.sharedAcrossProjects.bytes` 统计跨项目共享的文件字节数。一个项目可能有多个版本。工作区依赖也可能只有链接。需要比对副本时，可将 `--measure` 换成 `--duplicates`，再按需添加 `--top-copies 10`。
+
 如果允许读取依赖内容，想先了解哪些项目有独立重复副本，从 alpha.15 起可运行 [`n27 scan ./work --duplicates --top-copies 10 --json`](../audit.md#rank-independent-copies)。同卷同内容的文件保留一个编号作统计基准，已跨项目共享或存在外部硬链接的编号优先。只有其余编号里硬链接都在一个项目内的文件才计入该项目。`ranking.assignedBytes` 覆盖全部已测项目，加上 `ranking.unassignedBytes` 就是总重复字节数。这个排序只用于选择要检查的项目。
 
 还可以让助手对比每个项目的[外部硬链接](../audit.md#which-files-still-have-links-elsewhere)。例如，一个 4 KiB 的文件只出现在一个项目里，但仓库里仍有一条硬链接。此时 `onlyHereBytes` 为 4 KiB，`onlyHereLinks.alsoOutsideBytes` 也为 4 KiB，`withinScanBytes` 为零。未找到外部链接也不能证明文件可以安全删除。

@@ -19,6 +19,8 @@ node n27-inspect-0.1.0-alpha.14.mjs audit --top-packages 5 ../web ../api
 
 **[讓 Codex 和 Claude Code 在新專案共用相依套件](../agents.md)** · 從 alpha.13 起，在完整版 CLI 中執行 `n27 skill install` 預覽，再用 `n27 skill install --apply` 安裝 Codex 技能。使用 Claude Code 時加上 `--agent claude`。執行 `n27 scan ./projects --measure` 即可找出專案並統計相依套件大小，預設隱藏路徑，不會變更檔案。
 
+從 alpha.15 起，執行 [`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects)，就能查出哪些專案有 TypeScript 實體目錄、共用了多少位元組，無需讀取檔案內容。
+
 ### 從原始碼執行
 
 ~~~sh

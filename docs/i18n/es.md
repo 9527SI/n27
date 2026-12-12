@@ -19,6 +19,8 @@ node n27-inspect-0.1.0-alpha.14.mjs audit --top-packages 5 ../web ../api
 
 **[N27 para Codex y Claude Code](../agents.md)** · Desde alpha.13, usa `n27 skill install` en la CLI completa para ver qué se instalará y `n27 skill install --apply` para configurar Codex. Para Claude Code añade `--agent claude`. Con `n27 scan ./projects --measure` puedes medir las dependencias instaladas sin cambiar archivos. Las rutas se ocultan de forma predeterminada.
 
+Desde alpha.15, [`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects) muestra cuántos proyectos contienen TypeScript y cuántos bytes comparten, sin leer el contenido de los archivos.
+
 ### Ejecutar desde el código fuente
 
 ~~~sh

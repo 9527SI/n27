@@ -39,6 +39,7 @@ node n27-inspect-0.1.0-alpha.14.mjs backups --compare --redact ../web
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
 - From alpha.12, add `--installed` to `doctor` to [check required direct dependencies](migration.md#check-installed-dependencies) in pnpm projects. This requires an existing installation and skips external link targets.
+- From alpha.15, [measure a single package](audit.md#find-one-package-across-projects) with `scan ../projects --measure --package typescript` or [rank independent copies](audit.md#rank-independent-copies) with `scan ../projects --duplicates --top-copies 5`.
 - From alpha.11, [follow a long scan](audit.md#follow-a-long-scan) with `--progress`. It writes only counts and scan phases to stderr.
 - For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
 - From alpha.11, use `--include-store ../store --compare-store` for a [content comparison](audit.md#find-separate-copies-of-store-files). This reads the selected project files and candidate store files. Omit `--links-only`. From alpha.12, add [`--largest-packages 5`](audit.md#store-matches-by-package) to break down those matches by package or [`--project-sharing`](audit.md#store-matches-by-project) to identify the affected projects. Add [`--max-store-copy-bytes 0`](audit.md#set-a-limit-on-separate-copies) to flag any separate match.

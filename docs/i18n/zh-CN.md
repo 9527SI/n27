@@ -46,7 +46,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 
 - **一个项目的重复量为零，还能省空间吗？** 从 alpha.11 起，可[核对仓库中的相同内容](../zh-CN/performance.md#仓库里还有相同内容吗)。实测一个 TypeScript 项目，有 132 个文件与仓库内容相同，却没有共用文件 ID。[试算副本上限](https://9527si.github.io/n27/zh-CN/#matches)。
 - **仓库太大，想只查一个包？** 从 alpha.13 起用 `n27 audit --lookup-store ../store --package typescript --redact ./web` [定向查找匹配文件](../zh-CN/performance.md#定向查询仓库)，无需遍历整个仓库。
-- **哪些项目在共用 TypeScript？** 加上 [`--project-sharing`](../audit.md#compare-sharing-across-projects) 就能逐个项目查看。从 alpha.12 起，如果三个项目中只有一个使用独立副本，可以[和仓库一起比对](../zh-CN/performance.md#哪些项目有独立副本)，找出是哪个项目。
+- **哪些项目在共用 TypeScript？** 从 alpha.15 起，用 `n27 scan ./projects --measure --package typescript` [在指定目录里查找](../audit.md#find-one-package-across-projects)，无需读取依赖文件内容。已知项目路径时，可用 [`audit --project-sharing`](../audit.md#compare-sharing-across-projects) 查看共享字节数，或[和仓库一起比对](../zh-CN/performance.md#哪些项目有独立副本)。
 - [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
 - 可以生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。

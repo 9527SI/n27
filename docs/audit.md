@@ -335,6 +335,21 @@ Only scan a whole volume when you intend to include it. Use a literal root and t
 
 For a specific project, use [audit](#measure-one-package) to identify large dependencies and [doctor](migration.md#check-before-installing) to review install constraints. No scan result authorizes deletion. Keep development tools in the working tree and try an [offline runtime](migration.md#prepare-an-offline-runtime) in a new directory when you need a smaller deployment.
 
+### Find one package across projects
+
+From alpha.15, choose one folder and one exact name. Start with file IDs. To find a project with an independent copy, allow content comparison in the second command.
+
+~~~sh
+n27 scan ./projects --measure --package typescript
+n27 scan ./projects --duplicates --package typescript --top-copies 5 --json
+~~~
+
+In the [TypeScript fixture](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs) all three projects have a physical compiler folder. Two share the same 23,625,066 bytes by file ID. The third holds an independent copy of those bytes. The second command ranks just that project. Three folders alone cannot tell you whether the files are shared.
+
+- Use `--package` once with `--measure` or `--duplicates`. Exact, case-sensitive [physical names](#measure-one-package) such as `@types/node` work in npm's nested layout and pnpm's virtual store. The scan still visits directories to find nested packages. Files belonging to other packages stay out of size and content comparisons. A link to such a file counts as an outside link.
+- `installed` includes every installed project in the inventory. `matchedProjects` counts the projects with at least one matching folder, including empty folders. Each measured row shows `matchedFolders`. `totals.matchedFolders` counts all matching folders, even multiple versions in one project. Without installed trees, `totals` remains absent.
+- The report omits the filter name. The command itself may appear in shell history. `--top` omits projects without a matching folder. `--top-copies` also omits zero scores. Both keep the same totals. Check `partial` before interpreting an empty result. A package available through a link or workspace may have no physical folder in the selected trees.
+
 ### Rank independent copies
 
 From alpha.15, find projects with extra copies of the same content even when the largest project contains only unique files.

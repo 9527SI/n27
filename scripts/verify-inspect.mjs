@@ -81,6 +81,14 @@ export function verifyInspect(parent, file, version, reference) {
     assert.equal(result.ranking.assignedBytes, '4');
     assert.equal(result.ranking.unassignedBytes, '0');
     run(['scan', '.', '--measure', '--top-copies', '1'], 1);
+    const filtered = JSON.parse(run(['scan', '.', '--package', 'private-lib', '--duplicates', '--json']));
+    assert.equal(filtered.matchedProjects, 1);
+    assert.equal(filtered.projects[0].matchedFolders, 1);
+    assert.equal(filtered.totals.sameVolumeDuplicateBytes, '4');
+    const absent = JSON.parse(run(['scan', '.', '--package', 'absent', '--measure', '--top', '5', '--json']));
+    assert.equal(absent.matchedProjects, 0);
+    assert.deepEqual(absent.projects, []);
+    run(['scan', '.', '--package', 'private-lib'], 1);
   }
   if (revision >= 13) {
     const scan = JSON.parse(run(['scan', '.', '--json', '--measure']));
