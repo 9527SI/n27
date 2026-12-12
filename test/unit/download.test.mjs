@@ -84,6 +84,86 @@ test('resume from the first missing byte, reuse the asset redirect and refresh a
   assert.doesNotMatch(messages.join(''), /private|https:|Disconnected/);
 });
 
+test('a dropped range resumes at the next byte without widening its end or disclosing the redirect', async () => {
+  const data = Buffer.alloc(2 * chunk + 11);
+  for (let i = 0; i < data.length; i++) data[i] = i % 251;
+  const requests = [], warnings = [];
+  const fetchImpl = async (url, { headers }) => {
+    if (url.host === 'github.com') return redirect(target);
+    if (!headers.Range) return interrupted(data.subarray(0, 5), data.length);
+    const [, start, end] = /bytes=(\d+)-(\d+)/.exec(headers.Range).map(Number);
+    requests.push([start, end]);
+    const body = data.subarray(start, end + 1);
+    const drop = start === 5 || start === chunk + 5;
+    return new Response(drop ? interrupted(body.subarray(0, 1234), body.length).body : body, {
+      status: 206, headers: { 'content-range': 'bytes ' + start + '-' + end + '/' + data.length,
+        'content-length': String(body.length) },
+    });
+  };
+  const result = await fetchAsset(version, name, { ...silent, fetchImpl, warn: m => warnings.push(m) });
+  assert.deepEqual(result, data);
+  assert.deepEqual(requests.sort((a, b) => a[0] - b[0]), [
+    [5, chunk + 4], [1239, chunk + 4], [chunk + 5, 2 * chunk + 4],
+    [chunk + 1239, 2 * chunk + 4], [2 * chunk + 5, data.length - 1],
+  ]);
+  assert.doesNotMatch(warnings.join(''), /private|https:|Disconnected/);
+});
+
+test('partial range retries stay bounded, enforce the original total and reject fallback bodies', async () => {
+  for (const failure of ['disconnect', 'size', 'whole']) {
+    const requests = [];
+    const fetchImpl = async (url, { headers }) => {
+      if (!headers.Range) throw new Error('Interrupted ' + target);
+      requests.push(headers.Range);
+      const n = requests.length - 1;
+      if (n && failure === 'whole') return new Response('abcdef');
+      const changed = n && failure === 'size';
+      const start = changed ? 1 : n;
+      return new Response(changed ? 'bcdef' : interrupted(Buffer.from('x'), 6 - start).body, {
+        status: 206, headers: { 'content-range': 'bytes ' + start + '-5/' + (changed ? 7 : 6) },
+      });
+    };
+    await assert.rejects(fetchAsset(version, name, { ...silent, fetchImpl }),
+      e => /Cannot verify/.test(e.message) && !e.message.includes('private'));
+    assert.deepEqual(requests, ['bytes=0-' + (chunk - 1), 'bytes=1-5', failure === 'disconnect' ? 'bytes=2-5' : 'bytes=1-5']);
+  }
+});
+
+test('two readers can fill later ranges without waiting for a slow range and join on failure', async () => {
+  const data = Buffer.alloc(4 * chunk + 13, 42);
+  for (const fail of [false, true]) {
+    let active = 0, peak = 0;
+    const finished = [];
+    const fetchImpl = async (url, { headers }) => {
+      if (!headers.Range) throw new Error('Retry');
+      const [, start, end] = /bytes=(\d+)-(\d+)/.exec(headers.Range).map(Number);
+      peak = Math.max(peak, ++active);
+      try {
+        // Let the other reader move forward while this one is waiting.
+        if (start === chunk) await new Promise(resolve => setImmediate(resolve));
+        if (start === 2 * chunk && fail) throw new Error('Failed');
+        const last = Math.min(data.length - 1, end);
+        return new Response(data.subarray(start, last + 1), {
+          status: 206, headers: { 'content-range': 'bytes ' + start + '-' + last + '/' + data.length },
+        });
+      } finally {
+        active--;
+        finished.push(start);
+      }
+    };
+    const transfer = fetchAsset(version, name, { ...silent, fetchImpl });
+    if (fail) {
+      await assert.rejects(transfer, /Cannot verify/);
+      assert.deepEqual(finished, [0, 2 * chunk, 2 * chunk, 2 * chunk, chunk]);
+    } else {
+      assert.deepEqual(await transfer, data);
+      assert.deepEqual(finished, [0, 2 * chunk, 3 * chunk, 4 * chunk, chunk]);
+    }
+    assert.equal(active, 0);
+    assert.equal(peak, 2);
+  }
+});
+
 test('if the host ignores Range, replace the prefix with one complete response of the original size', async () => {
   const data = Buffer.alloc(2 * chunk + 37, 5);
   const seen = [];

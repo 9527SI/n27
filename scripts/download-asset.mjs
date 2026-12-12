@@ -56,7 +56,7 @@ async function part(source, range, fetchImpl) {
     if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes ||
         (length !== undefined && length !== Number(declared)))) throw new Error('Unexpected length');
     if (length === undefined && declared !== null) length = Number(declared);
-    let received = 0;
+    let received = 0, interrupted = false;
     const chunks = [];
     try {
       for await (const chunk of response.body) {
@@ -65,12 +65,13 @@ async function part(source, range, fetchImpl) {
         chunks.push(chunk);
       }
     } catch (error) {
-      // Only a full, length-delimited response has a usable prefix. Ranges
-      // must be complete, and the caller verifies the final SHA-256.
-      if (range || !received || length === undefined || received >= length) throw error;
+      // Keep a prefix only for a length-delimited initial request or a
+      // validated range. Never splice a partial 200 into a resumed file.
+      if ((range && response.status !== 206) || !received || length === undefined || received >= length) throw error;
+      interrupted = true;
     }
-    if (!received || (range && length !== undefined && received !== length)) throw new Error('Incomplete asset');
-    return { bytes: Buffer.concat(chunks, received), total: total ?? length ?? received, url };
+    if (!received || (range && !interrupted && length !== undefined && received !== length)) throw new Error('Incomplete asset');
+    return { bytes: Buffer.concat(chunks, received), total: total ?? length ?? received, url, interrupted };
   } finally {
     if (response.body && !response.body.locked) await response.body.cancel().catch(() => {});
   }
@@ -94,18 +95,29 @@ export async function fetchAsset(version, name, { fetchImpl = fetch, pause = del
   let source = first?.url ?? url;
 
   async function retry(start, total, allowFull = false) {
-    const end = Math.min(start + chunkSize, total ?? maxBytes) - 1;
+    let end = Math.min(start + chunkSize, total ?? maxBytes) - 1;
+    const pieces = [];
     for (let attempt = 1; attempt <= 3; attempt++) {
       const current = source;
       try {
-        const result = await part(current, { start, end, total, allowFull }, fetchImpl);
-        if (source === current) source = result.url;
-        return result;
+        const partResult = await part(current, { start, end, total, allowFull }, fetchImpl);
+        if (source === current) source = partResult.url;
+        if (!partResult.interrupted) {
+          if (pieces.length) partResult.bytes = Buffer.concat([...pieces, partResult.bytes]);
+          return partResult;
+        }
+        // The range was validated before reading. Resume its exact missing
+        // suffix and pin the asset size even if the first request failed.
+        pieces.push(partResult.bytes);
+        total = partResult.total;
+        end = Math.min(end, total - 1);
+        start += partResult.bytes.length;
+        allowFull = false;
       } catch {
         if (source === current) source = url;
-        if (attempt === 3) throw new Error('Cannot verify download of ' + name + ' at byte ' + start);
-        await pause(1000 * attempt);
       }
+      if (attempt === 3) throw new Error('Cannot verify download of ' + name + ' at byte ' + start);
+      await pause(1000 * attempt);
     }
   }
 
@@ -115,15 +127,22 @@ export async function fetchAsset(version, name, { fetchImpl = fetch, pause = del
   const result = Buffer.alloc(first.total);
   let offset = prefix?.copy(result) ?? 0;
   offset += first.bytes.copy(result, offset);
-  // Limit concurrent requests. Stop at the first failed batch and always join
-  // pending reads before the temporary test directory can be released.
-  for (; offset < first.total; offset += 2 * chunkSize) {
-    const starts = [offset, offset + chunkSize].filter(start => start < first.total);
-    const reads = await Promise.allSettled(starts.map(start => retry(start, first.total)));
-    for (const [i, read] of reads.entries()) {
-      if (read.status === 'rejected') throw read.reason;
-      read.value.bytes.copy(result, starts[i]);
+  // Keep at most two requests in flight. One slow range need not delay
+  // unrelated ranges. Always join both readers before returning or failing.
+  let failure;
+  async function reader() {
+    while (!failure && offset < first.total) {
+      const start = offset;
+      offset += chunkSize;
+      try {
+        const segment = await retry(start, first.total);
+        segment.bytes.copy(result, start);
+      } catch (error) {
+        failure ??= error;
+      }
     }
   }
+  await Promise.all([reader(), reader()]);
+  if (failure) throw failure;
   return result;
 }
