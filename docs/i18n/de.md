@@ -25,6 +25,13 @@ Mit [`--max-read-bytes 67108864`](../audit.md#limit-content-reads) liest N27 bei
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
+Mit Node.js 22 oder neuer kannst du die Vorschau von [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) installieren, wenn der Befehl `n27` noch frei ist.
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 demo
+~~~
+
 **[N27 für Codex und Claude Code](../agents.md)** · Ab alpha.13 zeigt `n27 skill install` in der vollständigen CLI eine Vorschau. Mit `n27 skill install --apply` richtest du Codex für neue Projekte ein. Für Claude Code ergänze `--agent claude`. `n27 scan ./projects --measure` misst installierte Abhängigkeiten, ohne Dateien zu ändern. Pfade bleiben standardmäßig verborgen.
 
 Ab alpha.15 zeigt [`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects), wie viele Projekte TypeScript enthalten und wie viele Bytes sie gemeinsam nutzen. Die Prüfung liest keine Dateiinhalte.

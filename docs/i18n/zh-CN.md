@@ -5,11 +5,18 @@
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) · [下载 alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
 **三个项目，一份编译器。** 在 [Windows 实测](#三个项目同一份锁文件)中，同样三个项目按文件 ID 统计，复制安装占 67.69 MiB，硬链接安装占 22.59 MiB。可以先[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
+
+**在临时项目里试用** · 使用 Node.js 22 或更高版本，确认 `n27` 命令名未被占用后，从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) 安装预览版。演示会在支持硬链接的磁盘上，用临时项目离线对比独立副本和硬链接。[其他安装方式](#安装与演示)
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 demo
+~~~
 
 ## 让 AI 创建项目时就复用依赖
 

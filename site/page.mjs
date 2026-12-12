@@ -131,7 +131,7 @@ function localFlags(args) {
   return ' data-local="' + flags.join(' ') + '"';
 }
 
-export function page(t, locale, release, data) {
+export function page(t, locale, release, data, packageVersion) {
   const zh = locale !== 'en';
   const canonical = homepage + (zh ? 'zh-CN/' : '');
   const prefix = zh ? '../' : './';
@@ -306,6 +306,8 @@ export function page(t, locale, release, data) {
   <section class="closing" id="offline">
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
     <h2>${t.full}</h2>
+    <p><a href="https://www.npmjs.com/package/@9527si/n27/v/${packageVersion}">npm ↗</a> · ${t.checkName}<br>
+      <code>npm install -g --ignore-scripts @9527si/n27@${packageVersion}</code></p>
     <p>${t.offline.replace('{cmd}', '<code>n27 demo</code>')}</p>
     <p id="runtime">${t.runtime.replace('{cmd}', '<code>n27 runtime ../runtime --report-size</code>')}
       <a href="${docs}/blob/main/docs/migration.md#prepare-an-offline-runtime">${t.runtimeGuide} ${arrow}</a></p>

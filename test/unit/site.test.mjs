@@ -13,6 +13,9 @@ const release = JSON.parse(read('site/release.json'));
 const data = JSON.parse(read('site/benchmark.json'));
 const files = render();
 const root = 'https://9527si.github.io/n27/';
+const npm = JSON.parse(read('site/npm.json'));
+const npmUrl = 'https://www.npmjs.com/package/@9527si/n27/v/' + npm.version;
+const command = 'npm install -g --ignore-scripts @9527si/n27@' + npm.version;
 const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-audit';
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
@@ -32,6 +35,10 @@ test('the site ships only a fixed set of small static assets, without private pa
     if (!file.endsWith('index.html')) assert.doesNotMatch(body, /<script|href=|src=/);
     for (const [, attr, url] of body.matchAll(/\b(href|src)="([^"]+)"/g)) {
       const target = new URL(url, root + file);
+      if (target.href === npmUrl) {
+        assert.equal(attr, 'href');
+        continue;
+      }
       if (target.host === 'github.com') {
         assert.equal(attr, 'href');
         assert(target.href === marketplace || /^https:\/\/github\.com\/9527SI\/n27(?:[\/#]|$)/.test(target.href), url);
@@ -55,6 +62,7 @@ test('the download on both homepages agrees with the published checksum table', 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     assert(page.includes(url) && page.includes(release.inspect));
+    assert(page.includes(npmUrl) && page.includes(command));
     for (const mode of ['copy', 'hardlink']) {
       const group = data[mode];
       assert(page.includes((Number(group.uniqueFileBytes) / 1048576).toFixed(2)));
@@ -74,6 +82,7 @@ test('all quick starts agree and the download workflow pins the latest complete 
   for (const name of ['README.md', ...languages.map(lang => 'docs/i18n/' + lang + '.md')]) {
     const doc = read(name);
     assert(doc.includes(prefix + file), name);
+    assert(doc.includes(npmUrl) && doc.includes(command), name);
     assert(doc.includes('node ' + file + ' audit '), name);
     if (name === 'README.md' || name.endsWith('/zh-CN.md')) {
       assert(doc.includes((bytes / 1024).toFixed(1) + ' KiB'), name);
@@ -83,6 +92,9 @@ test('all quick starts agree and the download workflow pins the latest complete 
     }
   }
   const guide = read('docs/releases.md');
+  assert.match(npm.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+  assert(guide.includes(npmUrl) && guide.includes(command));
+  assert(guide.includes('/v' + npm.version + '/n27-' + npm.version + '.tgz) |'));
   const workflow = read('.github/workflows/downloads.yml');
   const preparingTag = JSON.parse(read('package.json')).version === version &&
     read('CHANGELOG.md').split(/^## /m)[1].split(/\r?\n/)[0] === version;

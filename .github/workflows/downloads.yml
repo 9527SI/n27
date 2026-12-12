@@ -15,6 +15,9 @@ on:
     paths:
       - .github/workflows/downloads.yml
       - scripts/check-downloads.mjs
+      - scripts/check-registry.mjs
+      - site/npm.json
+      - src/engine/isolated-environment.mjs
       - scripts/download-asset.mjs
       - scripts/release-files.mjs
       - scripts/check-reinstall.mjs
@@ -52,3 +55,6 @@ jobs:
           N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.19' }}
           N27_RELEASE_CHECKSUM: ${{ inputs.checksum || '28c76e6bd0765b1255c234ffe96fe4f4a80a96ffba1d6832cc2d4792e7d08f96' }}
         run: npm run test:downloads
+      - name: Check the pinned npm release against GitHub in an empty home
+        if: ${{ !inputs.version }}
+        run: npm run test:registry

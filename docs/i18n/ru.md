@@ -25,6 +25,13 @@ node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../ap
 
 [Команды Inspect](../inspect.md) · [Установка полной версии CLI](../../README.md#installation)
 
+Если команда `n27` свободна, установите предварительную версию из [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19). Потребуется Node.js 22 или новее.
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 demo
+~~~
+
 **[N27 для Codex и Claude Code](../agents.md)** · Начиная с alpha.13, полная версия CLI показывает план установки по команде `n27 skill install`. Для настройки Codex выполните `n27 skill install --apply`. Для Claude Code добавьте `--agent claude`. Команда `n27 scan ./projects --measure` измеряет размер зависимостей без изменения файлов. По умолчанию пути скрыты.
 
 С alpha.15 команда [`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects) показывает, в скольких проектах есть папки TypeScript и сколько байтов эти проекты используют совместно. Содержимое файлов не читается.

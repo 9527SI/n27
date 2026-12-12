@@ -25,6 +25,13 @@ node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../ap
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
 
+Node.js 22 以降で `n27` コマンドが未使用なら、[npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) からプレビュー版をインストールできます。
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 demo
+~~~
+
 **[Codex と Claude Code で N27 を使う](../agents.md)** · alpha.13 以降のフル版 CLI で `n27 skill install` を実行して内容を確認し、`n27 skill install --apply` で Codex 用のスキルを導入します。Claude Code の場合は `--agent claude` を追加します。`n27 scan ./projects --measure` はファイルを変更せずに依存関係の容量を集計します。パスは既定で非表示です。
 
 alpha.15 以降では、[`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects) でファイルの内容を読まずに、TypeScript のフォルダーがあるプロジェクト数と共有バイト数を確認できます。

@@ -5,6 +5,17 @@ N27 previews target trusted standalone Node.js projects. The release workflow pa
 > [!WARNING]
 > Read the [installation notice](migration.md#preview-then-decide) before migration. Use alpha.10 or later to check store locations set through pnpm configuration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
 
+## Install from npm
+
+The [npm alpha package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) uses the same CLI archive as the corresponding GitHub release. If the `n27` command is free, install a specific preview with Node.js 22 or newer. The bundled engine works without a global pnpm installation.
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 demo
+~~~
+
+Use `@9527si/n27@alpha` in place of the exact version to follow the current preview on your next installation. For offline installation or a local command, use the [verified GitHub archive](#try-the-package-without-changing-global-commands).
+
 ## Verify a download
 
 Download the asset and `SHA256SUMS` from the same [GitHub release](https://github.com/9527SI/n27/releases). Match the filename and the entire digest before installing. For example, for the CLI package run one command for your system.
@@ -200,6 +211,7 @@ After upload, the read-only `registry` job downloads the same release archive an
 - After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
 - Confirm the release page shows the expected digests. Complete the table and update the fallback version and digest in the download workflow before pushing the docs to the default branch. The site tests recompute the SHA-256 of each checksum file from its rows. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
 - Keep release credentials outside the repository. After publishing, compare the registry integrity to the archive SHA-512 digest and install the exact version in a fresh directory.
+- Update [the npm pin](https://github.com/9527SI/n27/blob/main/site/npm.json) and translated examples only after confirming the public package. Run `npm run test:registry` to download the exact version in an isolated home, match GitHub SHA-256 and npm SHA-512, and install by name. The download workflow runs the same check on the default branch and manual runs. Tag builds can precede npm publication.
 - Check the published files before announcing a preview. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)
