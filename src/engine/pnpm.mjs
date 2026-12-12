@@ -46,7 +46,14 @@ export function runPnpm(input, root, options = {}) {
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
   const write = input[0] === 'install' || input[0] === 'add';
-  if (write) {
+  if (input[0] === 'install' && options.lockfileOnly) {
+    // This path resolves all dependency categories for a new lockfile.
+    // It never accepts selectors or reuses an existing dependency tree.
+    args.push('--config.lockfile-only=true', '--config.enable-modules-dir=false',
+      '--config.frozen-lockfile=false', '--config.frozen-lockfile-if-exists=false',
+      '--config.merge-git-branch-lockfiles=false', '--config.update=false',
+      '--config.only=', '--config.production=false', '--config.dev=false', '--config.optional=true');
+  } else if (write) {
     // A lockfile or virtual store alone can look like a successful install
     // even when Node cannot resolve any of the selected packages.
     args.push('--config.lockfile-only=false', '--config.enable-modules-dir=true', '--config.symlink=true');

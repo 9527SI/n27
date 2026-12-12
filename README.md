@@ -99,7 +99,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 
 ## Commands
 
-Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `doctor()` with TypeScript declarations.
+Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()` and, from alpha.10, `backups()` with TypeScript declarations.
 
 | Goal | Command |
 | --- | --- |
@@ -125,6 +125,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | See [which direct dependencies brought it in](docs/references.md#trace-a-package) | `n27 refs --why is-number ./web` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
+| Create a [first pnpm lockfile](docs/migration.md#create-the-first-lockfile) without installing dependencies (alpha.10+) | `n27 lock` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |
 | See examples for one command | `n27 help audit en` |
@@ -132,6 +133,8 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 Each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
 
 ## Leave build tools in the build checkout
+
+**Starting with just a manifest?** In a fresh standalone project without a lockfile or `node_modules`, use `n27 lock` (alpha.10+) to resolve all versions. Review the lockfile, then install only the runtime dependencies with `n27 install --prod`. [See which downloads this can avoid](docs/migration.md#create-the-first-lockfile).
 
 If your deployed app runs compiled JavaScript, it may no longer need the TypeScript compiler. In a separate deployment directory, put the built files, matching `package.json`, `pnpm-lock.yaml` and any required local dependencies. Use the full CLI from alpha.6 or newer.
 

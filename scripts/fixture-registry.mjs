@@ -71,6 +71,7 @@ export async function fixtureRegistry(scratch, env) {
   return {
     registry,
     requests: () => requests,
+    archives: () => [...fetched].sort(),
     verify: () => assert.equal(fetched.size, packages.length, 'Expected to fetch each local package'),
     close: () => new Promise(resolve => {
       server.close(resolve);

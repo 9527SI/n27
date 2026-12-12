@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Create the first pnpm lockfile in a new standalone project with `n27 lock`. Review the resolved versions before installing only runtime dependencies with `n27 install --prod`. Existing lockfiles and dependency trees block the command.
 - Run `backups --compare` to measure the active dependency tree and all retained npm originals together. The report counts shared file IDs once and separates partial installs.
 - Inspect a single project with the read-only `backups(project, options)` API, including cancellation, redaction and TypeScript declarations.
 - Reject invalid UTF-8 in migration recovery records. Withhold comparisons when the saved files, selected directories or operation marker indicate an incomplete check.

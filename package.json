@@ -29,6 +29,7 @@
     "bench": "node bench/install.mjs",
     "bench:audit": "node bench/audit.mjs",
     "bench:sharing": "node bench/sharing.mjs",
+    "bench:runtime": "node bench/runtime.mjs",
     "demo": "node scripts/quick-demo.mjs",
     "build:windows": "node scripts/build-windows.mjs"
   },

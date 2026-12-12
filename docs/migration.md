@@ -43,6 +43,24 @@ The preflight compares path strings in the JSON metadata written by the pinned e
 
 For an existing `node_modules/.modules.yaml`, N27 alpha.9 checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
 
+## Create the first lockfile
+
+Use `n27 lock` (full CLI, alpha.10+) when you have a trusted standalone `package.json` and want to review the resolved versions before installing anything. A typical use is a JavaScript app that can start without its development tools.
+
+~~~sh
+n27 lock
+# Review pnpm-lock.yaml and package.json before continuing.
+n27 doctor --prod --redact
+n27 install --prod
+~~~
+
+For a development environment, run `n27 install --frozen-lockfile` instead of the last two commands. Keep the reviewed lockfile with the project. Subsequent checkouts can install from it directly.
+
+- Start without a lockfile or a `node_modules` entry. An empty directory, a link, a pnpm branch lockfile or a supported foreign lockfile also stops the command. Keep the existing project intact. Use [npm migration](#preview-then-decide) if you already have an npm lock.
+- N27 asks the pinned pnpm engine for a [lockfile-only install](https://pnpm.io/10.x/cli/install#--lockfile-only) with no package selectors. It disables install scripts and pnpmfile hooks, then checks that the manifest bytes are unchanged, the lockfile is a nonempty unlinked file and no dependency directory appeared. Stop other writers first. Investigate unexpected changes before retrying.
+- Lock creation resolves development and optional versions too. It can use disk space for metadata or package data. Use `n27 lock --offline` only when the required metadata and local inputs are already available. A lockfile alone cannot provide the archives needed by an offline installation.
+- The [loopback registry test](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs) resolves a direct package, its transitive dependency and a separate development version. Lock creation requests metadata and zero archives. The following production install downloads the two runtime archives. Other dependency sources can behave differently. [Compare fresh stores](performance.md#runtime-only-installation).
+
 ## Production installs
 
 Use a separate directory for the runnable app. Finish the build first. Put the compiled files, the matching `package.json`, `pnpm-lock.yaml` and any required local package sources in the deployment copy. Leave the original `node_modules` in place in the build checkout. Run both commands from the deployment copy with the full CLI.

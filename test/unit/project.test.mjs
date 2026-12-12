@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
+import { runLock } from '../../src/cli/lock.mjs';
 import { splitImportMethod } from '../../src/cli/import-method.mjs';
 import { withProjectLock } from '../../src/operation-lock.mjs';
 
@@ -443,5 +444,122 @@ test('invalid, oversized and non-object manifests stop before migration and neve
     assert.deepEqual(readdirSync(x.root).sort(), before);
     assert.deepEqual(readFileSync(x.path('package.json')), Buffer.from(invalid));
     assert.equal(x.read('package-lock.json'), x.lock);
+  }
+});
+
+test('lock creates only a fresh lock with all categories and ignores hooks and conflicting defaults', t => {
+  const x = fixture(t);
+  const spec = {
+    name: 'fresh', private: true, scripts: { preinstall: 'node no-script.cjs', postinstall: 'node absent.cjs' },
+    dependencies: { required: 'file:./required' }, devDependencies: { compiler: 'file:./compiler' },
+    optionalDependencies: { extra: 'file:./extra' },
+  };
+  for (const name of ['required', 'compiler', 'extra']) {
+    mkdirSync(x.path(name));
+    x.write(name + '/package.json', JSON.stringify({ name, version: '1.0.0' }));
+    x.write(name + '/index.js', 'module.exports = 42;');
+  }
+  const source = JSON.stringify(spec, null, 3) + '\r\n';
+  x.write('package.json', source);
+  x.write('.pnpmfile.cjs', 'throw Error("unexpected hook")');
+  const config = 'lockfile-only=false\nlockfile=false\nenable-modules-dir=true\nignore-scripts=false\n' +
+    'frozen-lockfile=true\nupdate=true\nproduction=true\noptional=false\nonly=dev\ngit-branch-lockfile=true\n';
+  x.write('.npmrc', config);
+  const before = readdirSync(x.root, { recursive: true }).sort();
+  const result = x.run('lock', '--offline');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Created pnpm-lock.yaml/);
+  assert.deepEqual(readdirSync(x.root, { recursive: true }).sort(), [...before, 'pnpm-lock.yaml'].sort());
+  assert.equal(x.read('package.json'), source);
+  assert.equal(x.read('.npmrc'), config);
+  const lock = x.read('pnpm-lock.yaml');
+  for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) assert(lock.includes(field + ':'));
+  for (const name of ['required', 'compiler', 'extra']) assert(lock.includes('file:' + name));
+  const again = x.run('lock');
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /first lockfile only/);
+  assert.equal(x.read('pnpm-lock.yaml'), lock);
+  assert(!existsSync(x.path('node_modules')));
+  x.write('.npmrc', '');
+  const installed = x.run('install', '--offline', '--prod', '--no-optional');
+  assert.equal(installed.status, 0, installed.stdout + installed.stderr);
+  assert.equal(createRequire(x.path('package.json'))('required'), 42);
+  for (const name of ['extra', 'compiler']) assert(!existsSync(x.path('node_modules', name)));
+  assert.equal(x.read('package.json'), source);
+  assert.equal(x.read('pnpm-lock.yaml'), lock);
+});
+
+test('lock refuses existing inputs, other managers, invalid flags and operations before contacting the engine', t => {
+  for (const name of ['pnpm-lock.yaml', 'pnpm-lock.topic.yaml', 'package-lock.json', 'npm-shrinkwrap.json',
+    'yarn.lock', 'bun.lockb', 'bun.lock', 'pnpm-workspace.yaml', '.n27-migration.lock']) {
+    const x = fixture(t);
+    x.write(name, 'retain me');
+    const result = x.run('lock', '--offline');
+    assert.equal(result.status, 1, name);
+    assert.equal(x.read(name), 'retain me');
+    assert.equal(x.read('package.json'), x.pkg);
+    assert.deepEqual(readdirSync(x.root).sort(), [name, 'package.json'].sort());
+    assert(!existsSync(join(x.dir, 'store')));
+  }
+  const x = fixture(t);
+  for (const args of [['--prod'], ['--offline', '--offline'], ['--no-optional'], ['file:./tool'],
+    ['--ignore-scripts=false'], ['--import-method', 'copy'], ['--migrate'], ['--force']]) {
+    const result = x.run('lock', ...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Usage: n27 lock/);
+  }
+  for (const packageManager of ['npm@11.0.0', 'yarn@4', [], '', 'pnpm@']) {
+    const source = JSON.stringify({ packageManager });
+    x.write('package.json', source);
+    const result = x.run('lock', '--offline');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /packageManager/);
+    assert.equal(x.read('package.json'), source);
+  }
+  assert.deepEqual(readdirSync(x.root), ['package.json']);
+  assert(!existsSync(join(x.dir, 'store')));
+});
+
+test('lock rejects physical and linked dependency trees and never writes through existing aliases', t => {
+  const x = fixture(t);
+  mkdirSync(x.path('node_modules'));
+  assert.equal(x.run('lock', '--offline').status, 1);
+  x.write('node_modules/sentinel', 'preserve');
+  assert.equal(x.run('lock', '--offline').status, 1);
+  const saved = join(x.dir, 'retained');
+  renameSync(x.path('node_modules'), saved);
+  symlinkSync(saved, x.path('node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  const blocked = x.run('lock', '--offline');
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /node_modules/);
+  assert.equal(readFileSync(join(saved, 'sentinel'), 'utf8'), 'preserve');
+  assert(!existsSync(x.path('pnpm-lock.yaml')));
+  const y = fixture(t);
+  y.write('original', 'preserve');
+  linkSync(y.path('original'), y.path('pnpm-lock.yaml'));
+  assert.equal(y.run('lock', '--offline').status, 1);
+  assert.equal(y.read('original'), 'preserve');
+  assert(!existsSync(join(y.dir, 'store')));
+});
+
+test('lock checks engine results and releases its own marker without undoing concurrent writes', t => {
+  for (const scenario of ['missing', 'empty', 'manifest', 'modules', 'failure']) {
+    const x = fixture(t);
+    const invoke = () => runLock(x.root, ['--offline'], (args, root, options) => {
+      assert.equal(root, x.root);
+      assert(existsSync(x.path('.n27-migration.lock')));
+      assert.deepEqual(args, ['install', '--ignore-scripts', '--offline']);
+      assert.deepEqual(options, { lockfileOnly: true });
+      if (scenario !== 'missing') x.write('pnpm-lock.yaml', scenario === 'empty' ? '' : 'retain');
+      if (scenario === 'manifest') x.write('package.json', '{"changed":true}');
+      if (scenario === 'modules') mkdirSync(x.path('node_modules'));
+      return scenario === 'failure' ? 3 : 0;
+    });
+    if (scenario === 'failure') assert.equal(invoke(), 3);
+    else assert.throws(invoke, /changed|No usable/);
+    if (scenario === 'manifest') assert.equal(x.read('package.json'), '{"changed":true}');
+    if (scenario === 'modules') assert(existsSync(x.path('node_modules')));
+    if (!['missing', 'empty'].includes(scenario)) assert.equal(x.read('pnpm-lock.yaml'), 'retain');
+    assert(!existsSync(x.path('.n27-migration.lock')));
   }
 });

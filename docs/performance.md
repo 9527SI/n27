@@ -1,6 +1,6 @@
 # Reproduce the measurements
 
-Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The two install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads.
+Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads.
 
 ## Scanner throughput
 
@@ -82,6 +82,27 @@ Run `npm run test:typescript` from the source checkout. It builds with TypeScrip
 | Bytes also observed in the explicit store | 23,625,066 | 0 |
 
 Each scan selected only one project. A second hard-linked checkout existed during this test. The first two rows use link counts. The final row independently matches file IDs against the test store. Neither method detects blocks shared through cloning.
+
+## Runtime-only installation
+
+~~~sh
+npm run --silent bench:runtime
+~~~
+
+This benchmark needs registry access and a local volume that supports hard links. It starts two projects with identical manifests. Both use `is-odd@3.0.1` at runtime and `typescript@5.9.3` during development. Each project has a fresh pnpm store and metadata cache. Both generate a [first lockfile](migration.md#create-the-first-lockfile) and compare it byte for byte. One installs the full tree and the other passes `--prod`. Both run the same `is-odd` check.
+
+Two runs on Windows x64 with NTFS, Node.js 26.13.0 and pnpm 10.34.10 returned the same values.
+
+| Bytes | Full | Runtime only |
+| --- | ---: | ---: |
+| First lockfile | 946 | 946 |
+| Registry metadata cache, logical | 8,849,130 | 8,849,130 |
+| Project dependency files by ID | 23,651,136 | 17,557 |
+| Store data by ID | 23,667,215 | 16,989 |
+| Shared between project and store | 23,640,536 | 15,470 |
+| **Project and store, counted once** | **23,677,815** | **19,076** |
+
+The combined difference was **23,658,739 bytes (22.56 MiB)**. The last row adds project and store file sizes and subtracts their overlap. It excludes the lockfile, manifest and metadata cache. Registry metadata changes over time, even for pinned versions. File lengths cannot measure filesystem allocation. If your store already contains the compiler for another project, skipping it in a new install will have a smaller effect.
 
 ## Install timing
 

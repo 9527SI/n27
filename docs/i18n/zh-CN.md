@@ -95,7 +95,7 @@ npm run demo
 
 ## 常用命令
 
-从 alpha.4 起，N27 还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
+N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。从 alpha.10 起，还可用 `backups()` 检查迁移备份。
 
 可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 
@@ -132,10 +132,13 @@ npm run demo
 | 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用) | `n27 refs --why is-number ./web` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
+| [生成首份 pnpm 锁文件](../migration.md#create-the-first-lockfile)，先不安装依赖（alpha.10 起） | `n27 lock` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |
 
 ## 编译器留在构建目录
+
+**手里只有一份 `package.json`？** 从 alpha.10 起，在没有锁文件和 `node_modules` 的独立项目中执行 `n27 lock`，可以先解析所有版本。审阅锁文件后，按下方命令直接安装运行依赖。解析时可能写入元数据缓存。已有 npm 锁文件的项目请先[检查迁移条件](#试用已有-npm-项目)。
 
 如果程序上线后只运行编译好的 JavaScript，部署副本可以跳过 TypeScript 等开发工具。新建独立的部署目录，放入构建产物、匹配的 `package.json` 和 `pnpm-lock.yaml`，以及项目需要的本地依赖。进入该目录，用 alpha.6 或更新的完整 CLI 运行以下命令。
 

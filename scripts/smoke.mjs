@@ -16,8 +16,8 @@ const env = {
   npm_config_cache: join(scratch, 'cache'), npm_config_cache_dir: join(scratch, 'cache-pnpm'),
   npm_config_userconfig: join(scratch, 'empty.npmrc'), npm_config_fetch_retries: '0',
 };
-async function run(cwd, args) {
-  const result = await execute(process.execPath, args, { cwd, env, timeout: 90000, windowsHide: true });
+async function run(cwd, args, settings = env) {
+  const result = await execute(process.execPath, args, { cwd, env: settings, timeout: 90000, windowsHide: true });
   return result.stdout.trim();
 }
 
@@ -36,6 +36,49 @@ const modules = String.raw`
     odd: require('n27-fixture-odd')(3), file: nested.resolve('n27-fixture-number'), custom: tryLocal(),
   }));`;
 const readModules = async dir => JSON.parse(await run(dir, ['-e', modules]));
+
+async function checkFirstLock() {
+  // Empty store and metadata cache. Resolve both versions before a
+  // production install, then check which archives were actually fetched.
+  const spec = {
+    name: 'lock-sample', private: true,
+    dependencies: { 'n27-fixture-odd': '3.0.1' },
+    devDependencies: { 'n27-fixture-number': '7.0.0' },
+  };
+  const settings = { ...env, N27_STORE_DIR: join(scratch, 'lock-store'), npm_config_cache_dir: join(scratch, 'lock-cache') };
+  const [fresh, replay] = ['fresh', 'offline'].map(name => join(scratch, 'first lock', name));
+  for (const root of [fresh, replay]) {
+    await mkdir(root, { recursive: true });
+    await manifest(root, spec);
+  }
+  const locked = root => readFile(join(root, 'pnpm-lock.yaml'), 'utf8');
+  const noTree = root => assert.rejects(stat(join(root, 'node_modules')), { code: 'ENOENT' });
+  const prior = source.requests();
+  await assert.rejects(run(fresh, [cli, 'lock', '--offline'], settings));
+  assert.equal(source.requests(), prior);
+  await noTree(fresh);
+  await assert.rejects(locked(fresh), { code: 'ENOENT' });
+  await run(fresh, [cli, 'lock'], settings);
+  assert(source.requests() > prior);
+  const lock = await locked(fresh);
+  assert.match(lock, /n27-fixture-number@7\.0\.0/);
+  assert.match(lock, /n27-fixture-number@6\.0\.0/);
+  assert.match(lock, /n27-fixture-odd@3\.0\.1/);
+  await noTree(fresh);
+  assert.deepEqual(source.archives(), []);
+  const metadataReads = source.requests();
+  await run(replay, [cli, 'lock', '--offline'], settings);
+  assert.equal(source.requests(), metadataReads, 'An offline lock contacted the registry');
+  assert.equal(await locked(replay), lock);
+  await noTree(replay);
+  await run(fresh, [cli, 'install', '--prod'], settings);
+  assert.deepEqual(source.archives(), ['/n27-fixture-number-6.0.0.tgz', '/n27-fixture-odd-3.0.1.tgz']);
+  assert.equal(await run(fresh, ['-p', "require('n27-fixture-odd')(3)"]), 'true');
+  await assert.rejects(stat(join(fresh, 'node_modules', 'n27-fixture-number')), { code: 'ENOENT' });
+  assert.equal(await locked(fresh), lock);
+  assert.equal(await readFile(join(fresh, 'package.json'), 'utf8'), JSON.stringify(spec));
+  console.log('First lock resolved three versions with zero archive requests. Production downloaded only two runtime archives.');
+}
 
 async function checkOptionalSelection() {
   // Version 6 is also a dependency of the optional package. Omitting its
@@ -91,6 +134,7 @@ try {
   await writeFile(env.npm_config_userconfig, '');
   source = await fixtureRegistry(scratch, env);
   env.npm_config_registry = source.registry;
+  await checkFirstLock();
   for (const p of [a, b, c, local]) await mkdir(p, { recursive: true });
   const config = p => 'package-import-method=' + (p === b ? 'hardlink' : 'copy') + '\n';
   for (const p of [a, b, c]) {

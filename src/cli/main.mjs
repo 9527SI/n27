@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { runAudit } from './audit.mjs';
 import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
+import { runLock } from './lock.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
@@ -28,6 +29,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'audit') return runAudit(input);
   if (command === 'backups') return runBackups(input);
   if (command === 'doctor') return runDoctor(input);
+  if (command === 'lock') {
+    process.exitCode = runLock(process.cwd(), input);
+    if (!process.exitCode) console.log('Created pnpm-lock.yaml without installing dependencies. Review it before a frozen install.');
+    return;
+  }
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
   const root = process.cwd();
   const manifest = join(root, 'package.json');

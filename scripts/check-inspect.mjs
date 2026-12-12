@@ -79,7 +79,7 @@ try {
   }
   assert(bytes.byteLength < 128 * 1024, 'Inspect must remain smaller than 128 KiB.');
   assert(!code.includes(root) && !code.includes(scratch));
-  assert.doesNotMatch(code, /\bn27 (?:add|refs|import|store|install)\b/, 'Full CLI examples leaked into Inspect');
+  assert.doesNotMatch(code, /\bn27 (?:add|refs|import|lock|store|install)\b/, 'Full CLI examples leaked into Inspect');
   assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
   writeFileSync(file, bytes, { flag: 'wx' });
   verifyInspect(scratch, file, version);

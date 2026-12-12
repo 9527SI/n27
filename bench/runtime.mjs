@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { audit } from '../src/index.mjs';
+import { walk } from '../src/audit/walk.mjs';
+
+const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
+const tmp = realpathSync(tmpdir());
+const root = mkdtempSync(join(tmp, 'n27-runtime-'));
+const spec = {
+  name: 'runtime-fixture', private: true,
+  dependencies: { 'is-odd': '3.0.1' },
+  devDependencies: { typescript: '5.9.3' },
+};
+const manifest = JSON.stringify(spec);
+const options = { linksOnly: true, redact: true };
+
+// Keep the metadata cache visible. Registry versions can change this cost
+// independently of the exact dependency versions in the generated lock.
+async function inventory(directory) {
+  let files = 0, bytes = 0n;
+  if (existsSync(directory)) await walk(directory, (_, s) => {
+    files++;
+    bytes += s.size;
+  });
+  return { files, logicalBytes: String(bytes) };
+}
+
+async function measure(name, production) {
+  const cwd = join(root, name);
+  const store = join(root, name + '-store');
+  const metadata = join(root, name + '-metadata');
+  mkdirSync(cwd);
+  const file = join(cwd, 'package.json');
+  const lockfile = join(cwd, 'pnpm-lock.yaml');
+  writeFileSync(file, manifest, { flag: 'wx' });
+  const env = {
+    ...process.env, CI: 'true', N27_STORE_DIR: store, npm_config_cache_dir: metadata,
+    npm_config_registry: 'https://registry.npmjs.org/', npm_config_userconfig: join(root, 'empty.npmrc'),
+    npm_config_cache: join(root, name + '-npm'), npm_config_fetch_retries: '2',
+  };
+  function run(...args) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd, env, timeout: 120000, windowsHide: true, encoding: 'utf8',
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  }
+  run('lock');
+  assert(!existsSync(join(cwd, 'node_modules')));
+  const lock = readFileSync(lockfile, 'utf8');
+  assert.match(lock, /typescript@5\.9\.3/);
+  const resolution = {
+    lockfileBytes: Buffer.byteLength(lock),
+    metadata: await inventory(metadata),
+    store: await inventory(store),
+  };
+  run('install', '--frozen-lockfile', '--import-method', 'hardlink', ...(production ? ['--prod'] : []));
+  assert.equal(readFileSync(file, 'utf8'), manifest);
+  assert.equal(readFileSync(lockfile, 'utf8'), lock);
+  assert.equal(createRequire(file)('is-odd')(3), true);
+  const all = await audit([cwd], { ...options, includeStore: store });
+  const compiler = await audit([cwd], { ...options, package: 'typescript' });
+  assert.equal(compiler.matchedFolders, production ? 0 : 1);
+  return {
+    lock, resolution, projectUniqueFileBytes: all.uniqueFileBytes, compilerUniqueFileBytes: compiler.uniqueFileBytes,
+    store: all.store, metadata: await inventory(metadata),
+  };
+}
+
+try {
+  writeFileSync(join(root, 'empty.npmrc'), '', { flag: 'wx' });
+  // Equal-length directory names keep generated path metadata comparable.
+  const { lock: a, ...development } = await measure('build', false);
+  const { lock: b, ...production } = await measure('serve', true);
+  assert.equal(a, b, 'The two fresh lockfiles differ. Repeat with the same registry metadata.');
+  const difference = BigInt(development.store.combinedUniqueFileBytes) - BigInt(production.store.combinedUniqueFileBytes);
+  assert(BigInt(development.compilerUniqueFileBytes) > 0n);
+  assert.equal(production.compilerUniqueFileBytes, '0');
+  assert(BigInt(development.store.sharedBytes) >= BigInt(development.compilerUniqueFileBytes));
+  assert(BigInt(production.store.sharedBytes) > 0n);
+  assert(difference > 0n);
+  console.log(JSON.stringify({
+    platform: process.platform, arch: process.arch, node: process.version,
+    dependencies: spec.dependencies, devDependencies: spec.devDependencies,
+    development, production, combinedDifferenceBytes: String(difference),
+  }, null, 2));
+} finally {
+  assert.match(relative(tmp, realpathSync(root)), /^n27-runtime-[a-z0-9]+$/i);
+  rmSync(root, { recursive: true, force: true, maxRetries: 4 });
+}

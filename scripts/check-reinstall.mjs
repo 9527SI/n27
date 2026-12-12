@@ -41,11 +41,22 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
 
   write(dir, 'empty.npmrc', '');
   prepare(root);
+  const revision = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
+  const firstLock = !revision || Number(revision[1]) >= 10;
   const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
   const checkLinks = !legacy && version !== '0.1.0-alpha.6';
   const conflicting = 'lockfile-only=true\nenable-modules-dir=false\nsymlink=false\n';
   write(root, '.npmrc', 'confirm-modules-purge=false\n' + (checkLinks ? conflicting : ''));
   const frozen = ['install', '--offline', '--frozen-lockfile'];
+  if (firstLock) {
+    run(root, ['lock', '--offline']);
+    assert(!existsSync(join(root, 'node_modules')));
+    assert.equal(read(root, 'package.json'), manifest);
+    const lock = read(root, 'pnpm-lock.yaml');
+    assert.match(lock, /devDependencies:/);
+    assert.match(run(root, ['lock', '--offline'], 1), /first lockfile only/);
+    assert.equal(read(root, 'pnpm-lock.yaml'), lock);
+  }
   run(root, ['install', '--offline']);
   assert.equal(createRequire(join(root, 'package.json'))('fixture'), 42);
   write(root, 'node_modules/keep.txt', 'preserve this file');
@@ -130,8 +141,7 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   assert.equal(saved.backups.length, 1);
   assert.equal(saved.backups[0].integrity, 'verified');
   assert.equal(saved.originals.logicalBytes, String(Buffer.byteLength('old install')));
-  const revision = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
-  if (!revision || Number(revision[1]) >= 10) {
+  if (firstLock) {
     const compared = JSON.parse(run(imported, ['backups', '--compare', '--redact', '--json']));
     assert.equal(compared.needsAttention, false);
     assert.deepEqual(compared.originals, saved.originals);
