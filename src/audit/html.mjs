@@ -58,13 +58,27 @@ export const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
+// Previous reports, including the published sample, have no overlap data.
+function copySection(report, t) {
+  const counts = report.copyBreakdown;
+  if (counts === undefined) return '';
+  if (counts === null) return `<p>${t.unknownOverlap}</p>`;
+  const rows = [
+    [t.projectsAlone, counts.projectDuplicatesOnlyBytes],
+    [t.storeAlone, counts.storeMatchesOnlyBytes],
+    [t.overlap, counts.overlapBytes],
+  ].map(([label, size]) => `<tr><th scope="row">${label}</th><td>${bytes(size)}</td></tr>`);
+  return `<section class="groups"><div class="row caption"><h2 id="copy-breakdown">${t.countedOnce} · ${bytes(counts.totalBytes)}</h2></div>
+    ${table('copy-breakdown', [t.group, t.ids], rows)}</section>`;
+}
+
 export function storeTable(report, t, files) {
   if (report.storeLookup) {
     const { sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
     const rows = [[t.shared, sharedFiles, sharedBytes], [t.separateCopies, separateCopies.files, separateCopies.bytes]]
       .map(([label, count, size]) => `<tr><th scope="row">${label}</th><td>${integer(count)}</td><td>${bytes(size)}</td></tr>`);
     return `<section class="groups"><div class="row caption"><h2 id="store-lookup">${t.lookup}</h2></div>
-      ${table('store-lookup', [t.group, t.copies, t.ids], rows)}<p>${t.lookupDetail} ${t.separateNote}</p></section>`;
+      ${table('store-lookup', [t.group, t.copies, t.ids], rows)}<p>${t.lookupDetail} ${t.separateNote}</p></section>${copySection(report, t)}`;
   }
   const s = report.store;
   if (!s) return '';
@@ -79,7 +93,7 @@ export function storeTable(report, t, files) {
   const note = separate ? `<p><strong>${t.separateCopies} · ${integer(separate.files)} · ${bytes(separate.bytes)}</strong>
     ${t.separateNote}</p>` : '';
   return `<section class="groups"><div class="row caption"><h2 id="store-summary">${t.store}</h2></div>
-    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}${note}</section>`;
+    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}${note}</section>${copySection(report, t)}`;
 }
 
 function sharingTable(report, projects, t) {

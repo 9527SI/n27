@@ -192,7 +192,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope) : null;
   const scope = new LinkScope();
   const projects = [], nodes = new Map(), candidates = new Candidates();
-  let logical = 0n, unique = 0n;
+  let logical = 0n, unique = 0n, reliableIds = true;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
     const unavailable = scanError ? error => scanError(error, project) : undefined;
@@ -216,6 +216,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         return;
       }
       unique += s.size;
+      if (compare && s.size && (!s.ino || s.nlink < 1n)) reliableIds = false;
       const row = footprints?.first(owner, s.size);
       let reference = null;
       if (!linksOnly && s.size) {
@@ -261,9 +262,25 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     signal, copies, progress, accept: scanEntry, lookupDirectories: lookup ? directories : undefined,
   }) : null;
   nodes.clear();
+  let copyBreakdown = null;
   if (copies) {
     if (progress) await progress.stage('verifying');
-    store.separateCopies = await copies.report(signal);
+    const { files, bytes, overlap } = await copies.report(signal);
+    store.separateCopies = { files, bytes: String(bytes) };
+    // Store verification needs a known file ID. Do not infer a combined
+    // figure when project duplicates may include unidentifiable files.
+    if (reliableIds) {
+      const project = comparison.duplicate;
+      const total = project + bytes - overlap;
+      if (overlap < 0n || overlap > bytes || overlap > project || total > unique) {
+        throw new Error('Inconsistent copy totals.');
+      }
+      copyBreakdown = {
+        projectDuplicatesOnlyBytes: String(project - overlap),
+        storeMatchesOnlyBytes: String(bytes - overlap),
+        overlapBytes: String(overlap), totalBytes: String(total),
+      };
+    }
   }
   const { duplicate, leaders } = linksOnly ? {} : comparison ?? await compareProjects();
   signal?.throwIfAborted();
@@ -274,6 +291,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     hardlinkReuseBytes: String(logical - unique),
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
+  if (copies) report.copyBreakdown = copyBreakdown;
   if (linkScope) report.linkScope = scope.report();
   if (sharing) {
     report.sharedAcrossProjects = sharing.total(store);

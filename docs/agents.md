@@ -80,7 +80,7 @@ To prioritize duplicate contents with permission to read the dependency files, u
 
 In alpha.14 and later, ask the agent to [separate files with outside links](audit.md#which-files-still-have-links-elsewhere). A project may be the only one using a tool in your selection while still sharing all its files with a store.
 
-If the user has supplied a local pnpm 10 store and approved a content comparison, use [`n27 scan ./work --duplicates --lookup-store ./store --top-store-copies 5 --json`](audit.md#find-project-copies-already-in-a-store) from alpha.17. Replace both paths with the chosen locations. Report how many bytes match the store under separate IDs. Keep that figure separate from duplicates across projects.
+If the user has supplied a local pnpm 10 store and approved a content comparison, use [`n27 scan ./work --duplicates --lookup-store ./store --top-store-copies 5 --json`](audit.md#find-project-copies-already-in-a-store) from alpha.17. Replace both paths with the chosen locations. Report how many bytes match the store under separate IDs. Keep that figure separate from duplicates across projects. For a combined count, use [`totals.copyBreakdown.totalBytes`](audit.md#count-overlapping-copies-once) when present in alpha.18 or later. If the field is missing or the breakdown is null, report the two figures separately.
 
 A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.
 

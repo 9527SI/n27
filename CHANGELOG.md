@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Count overlapping project duplicates and separate store matches once. Compare three disjoint amounts in text, JSON or offline reports without hashing files again.
 - Carry requested folder exclusions through every agent scan. The skill updater recognizes unmodified alpha.17 instructions.
 - Reduce the Inspect download by compressing static report styles and help examples. Executable code stays directly inspectable.
 - Skip specific project folders with `scan --exclude archive --exclude team/drafts` or `scan(root, { exclude: ['archive', 'team/drafts'] })`. Missing, overlapping, linked or replaced exclusions stop the scan. Names stay out of reports.

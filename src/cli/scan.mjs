@@ -1,4 +1,4 @@
-import { appendPackageRanks, appendStoreLookup, bytes, linkSummary, storeSizes } from './audit.mjs';
+import { appendPackageRanks, appendStoreComparison, bytes, linkSummary, storeSizes } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
@@ -80,7 +80,7 @@ function format(report) {
     if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +
       ' · unassigned: ' + bytes(ranking.unassignedBytes) + '. One baseline per content group.');
     if (totals.storeLookup) {
-      appendStoreLookup(lines, totals);
+      appendStoreComparison(lines, totals);
       const group = totals.sharedAcrossProjects;
       lines.push('  Shared across projects' + storeSizes(group.storeSharedBytes, group.storeCopyBytes));
       if (storeCopies) lines.push('  Store copies in just one project: ' + bytes(ranking.assignedBytes) +

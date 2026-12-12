@@ -87,6 +87,8 @@ node bin/n27.mjs audit --include-store ../store --compare-store --package typesc
 
 单独检查一个 TypeScript 项目时，`clone-or-copy` 安装有 132 个文件与仓库内容一致，共 23,625,066 字节。`hardlink` 安装里的 132 个文件已经和仓库共用文件 ID，所以独立副本数为零。JSON 中的 `store.separateCopies` 可能和项目自己的重复量重叠，请勿相加。
 
+从 alpha.18 起，同一组测试还会验证[如何扣除重叠量](../audit.md#count-overlapping-copies-once)。两份硬链接安装加一份独立安装时，项目重复量和仓库匹配的独立副本量都是 23,625,066 字节，且都来自那一份独立安装。合计只算 **23,625,066 字节**。实际占用的磁盘空间取决于文件系统。
+
 ## 只安装运行依赖
 
 ~~~sh

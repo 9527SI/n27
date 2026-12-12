@@ -322,6 +322,23 @@ The list stays ordered by project file size, counting each ID once. For each pac
 
 In the [three-project benchmark](performance.md#separate-copies-in-the-store), TypeScript accounted for 70,875,198 of 70,950,453 matching bytes. Check the package's role before changing how it is installed.
 
+### Count overlapping copies once
+
+From alpha.18, when you compare contents with `--lookup-store` or `--include-store PATH --compare-store`, look for **Extra copies counted once**. A folder scan includes the same breakdown under `totals.copyBreakdown`. N27 uses the file IDs and hashes already collected.
+
+Suppose two projects each keep an independent copy of an 8 KiB file. Both files match a third copy in the selected pnpm store. Within the projects one copy is a baseline, so the project duplicate count is 8 KiB. The store comparison counts both project copies, or 16 KiB. The overlap is 8 KiB, giving **16 KiB counted once**.
+
+| Contents of the selected projects | Project duplicates | Separate store matches | Overlap | Counted once |
+| --- | ---: | ---: | ---: | ---: |
+| One independent file matching the store | 0 | 8 KiB | 0 | 8 KiB |
+| Two independent files matching the store | 8 KiB | 16 KiB | 8 KiB | 16 KiB |
+| One ID shared with the store and one independent copy | 8 KiB | 8 KiB | 8 KiB | 8 KiB |
+| Two independent files with no verified store match | 8 KiB | 0 | 0 | 8 KiB |
+
+Within a group of identical contents on one device, the project count reserves one baseline. A project file already linked to the store can serve as that baseline. The calculation keeps a single count per file ID, even if the store has both regular and executable entries for the same content.
+
+In JSON, `copyBreakdown` has three disjoint byte strings. Sum `projectDuplicatesOnlyBytes`, `storeMatchesOnlyBytes` and `overlapBytes` to get `totalBytes`. The breakdown is absent without a store comparison and `null` when a nonempty project file lacks a reliable identity. A partial folder scan only covers verified matches. File lengths do not measure freeable space. Leave files in place and use a fresh installation to test sharing.
+
 ### Set a limit on separate copies
 
 When a project should hard-link its TypeScript files to the store, use a zero limit to catch a switch to copies. [Try the limit on three measured projects](https://9527si.github.io/n27/#matches). The slider uses local sample data and converts MiB to a byte limit for the command.

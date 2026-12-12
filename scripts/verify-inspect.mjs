@@ -255,6 +255,12 @@ export function verifyInspect(parent, file, version, reference) {
       const compare = ['audit', '--include-store', store, '--compare-store'];
       const report = JSON.parse(run([...compare, '--json', '--redact']));
       assert.deepEqual(report.store.separateCopies, { files: 1, bytes: '4' });
+      if (revision >= 18) {
+        assert.deepEqual(report.copyBreakdown, {
+          projectDuplicatesOnlyBytes: '0', storeMatchesOnlyBytes: '0', overlapBytes: '4', totalBytes: '4',
+        });
+        assert.match(run([...compare, '--html']), /Extra copies counted once/);
+      }
       if (revision >= 12) {
         const rank = [...compare, '--largest-packages', '1', '--project-sharing'];
         const result = JSON.parse(run([...rank, '--json', '--redact']));
@@ -279,6 +285,11 @@ export function verifyInspect(parent, file, version, reference) {
         });
         assert.equal(report.store, undefined);
         assert.match(run([...lookup, '--html'], 2), /id="store-lookup"/);
+        if (revision >= 18) {
+          assert.deepEqual(report.copyBreakdown, {
+            projectDuplicatesOnlyBytes: '0', storeMatchesOnlyBytes: '4', overlapBytes: '4', totalBytes: '8',
+          });
+        }
         if (revision >= 17) {
           const args = ['scan', '.', '--duplicates', '--lookup-store', store, '--top-store-copies', '1'];
           const raw = run([...args, '--json']);
@@ -286,6 +297,10 @@ export function verifyInspect(parent, file, version, reference) {
           const found = JSON.parse(raw);
           assert.equal(found.partial, false);
           assert.deepEqual(found.totals.storeLookup, report.storeLookup);
+          if (revision >= 18) {
+            assert.deepEqual(found.totals.copyBreakdown, report.copyBreakdown);
+            assert.match(run([...args, '--html'], 0, 'zh-CN'), /额外副本去重合计/);
+          }
           assert.equal(found.projects[0].onlyHereStoreCopyBytes, '8');
           assert.equal(found.ranking.assignedBytes, '8');
           run(['scan', '.', '--measure', '--lookup-store', store], 1);

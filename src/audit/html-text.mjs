@@ -1,5 +1,8 @@
 export const text = {
   en: {
+    countedOnce: "Extra copies counted once", projectsAlone: "Project duplicates only",
+    storeAlone: "Store matches only", overlap: "In both counts",
+    unknownOverlap: "No combined figure because some file IDs are unavailable.",
     title: 'Dependency storage', brand: 'Disk audit', privacy: 'Names hidden',
     status: 'Status', projectDetails: 'Project details',
     scanTitle: 'Folder scan', inventory: 'Inventory only', installed: 'Installed',
@@ -40,6 +43,9 @@ export const text = {
     warning: 'These numbers exclude the external store and cannot predict free space. Copies may already share disk blocks. Keep the files intact.',
   },
   'zh-CN': {
+    countedOnce: "额外副本去重合计", projectsAlone: "仅计入项目重复量",
+    storeAlone: "仅计入仓库匹配量", overlap: "两项重叠",
+    unknownOverlap: "部分文件缺少可靠的文件编号，无法计算去重合计。",
     title: '依赖占用分析', brand: '磁盘审计', privacy: '已隐藏名称',
     status: '状态', projectDetails: '项目明细',
     scanTitle: '项目目录扫描', inventory: '仅清点项目', installed: '已安装', missing: '未安装', skippedInstall: '跳过安装目录',
@@ -77,6 +83,9 @@ export const text = {
     warning: '统计不含外部共享仓库。副本可能已经共用磁盘块，无法据此推算实际可释放空间。请保留这些文件。',
   },
   'zh-TW': {
+    countedOnce: "額外副本去重合計", projectsAlone: "僅計入專案重複量",
+    storeAlone: "僅計入儲存區相符量", overlap: "兩項重疊",
+    unknownOverlap: "部分檔案缺少可靠的檔案識別碼，無法計算去重合計。",
     title: '相依套件空間分析', brand: '磁碟稽核', privacy: '已隱藏名稱',
     status: '狀態', projectDetails: '專案明細',
     scanTitle: '專案目錄掃描', inventory: '僅清點專案', installed: '已安裝', missing: '未安裝', skippedInstall: '略過安裝目錄',
@@ -114,6 +123,9 @@ export const text = {
     warning: '統計不含外部共用儲存區。副本可能已共用磁碟區塊，無法據此推算實際可釋放空間。請保留這些檔案。',
   },
   ja: {
+    countedOnce: "重複を除いた追加コピーの合計", projectsAlone: "プロジェクトの重複のみ",
+    storeAlone: "ストアとの一致のみ", overlap: "両方に含まれる分",
+    unknownOverlap: "一部のファイル ID を確認できないため、合計を表示できません。",
     title: '依存パッケージの容量', brand: 'ディスク監査', privacy: '名前は非表示',
     status: '状態', projectDetails: 'プロジェクトの詳細',
     scanTitle: 'フォルダーのスキャン', inventory: '一覧のみ', installed: 'インストール済み', missing: '未インストール',
@@ -152,6 +164,9 @@ export const text = {
     warning: '外部ストアは対象外です。コピーがディスクブロックを共有している場合もあり、解放できる容量は予測できません。ファイルは削除しないでください。',
   },
   de: {
+    countedOnce: "Zusätzliche Kopien, einfach gezählt", projectsAlone: "Nur Projektduplikate",
+    storeAlone: "Nur Speichertreffer", overlap: "In beiden Werten",
+    unknownOverlap: "Keine Summe verfügbar, da einige Datei-IDs fehlen.",
     title: 'Speicher für Abhängigkeiten', brand: 'Speicheranalyse', privacy: 'Namen ausgeblendet',
     status: 'Status', projectDetails: 'Projektdetails',
     scanTitle: 'Ordneranalyse', inventory: 'Nur Bestand', installed: 'Installiert',
@@ -192,6 +207,9 @@ export const text = {
     warning: 'Der externe Speicher ist ausgenommen. Kopien können bereits Blöcke teilen. Aus diesen Zahlen lässt sich kein freier Speicherplatz ableiten. Behalte die Dateien.',
   },
   es: {
+    countedOnce: "Copias adicionales sin contar dos veces", projectsAlone: "Solo duplicados de proyectos",
+    storeAlone: "Solo coincidencias con el almacén", overlap: "En ambos recuentos",
+    unknownOverlap: "Faltan identificadores de archivo para calcular el total.",
     title: 'Espacio de las dependencias', brand: 'Análisis de disco', privacy: 'Nombres ocultos',
     status: 'Estado', projectDetails: 'Detalles de los proyectos',
     scanTitle: 'Análisis de carpeta', inventory: 'Solo inventario', installed: 'Instalados',
@@ -232,6 +250,9 @@ export const text = {
     warning: 'El almacén externo queda excluido. Las copias pueden compartir bloques. Estas cifras no indican cuánto espacio se puede liberar. Conserva los archivos.',
   },
   fr: {
+    countedOnce: "Copies supplémentaires sans double comptage", projectsAlone: "Doublons des projets uniquement",
+    storeAlone: "Correspondances avec le dépôt uniquement", overlap: "Dans les deux décomptes",
+    unknownOverlap: "Certains identifiants de fichiers manquent pour calculer le total.",
     title: 'Espace des dépendances', brand: 'Audit du disque', privacy: 'Noms masqués',
     status: 'État', projectDetails: 'Détail des projets',
     scanTitle: 'Analyse du dossier', inventory: 'Inventaire seul', installed: 'Installés',
@@ -272,6 +293,9 @@ export const text = {
     warning: 'Le magasin externe est exclu. Les copies peuvent déjà partager des blocs. Ces chiffres ne permettent pas de prévoir l’espace libérable. Conservez les fichiers.',
   },
   ru: {
+    countedOnce: "Лишние копии без двойного счёта", projectsAlone: "Только дубликаты в проектах",
+    storeAlone: "Только совпадения с хранилищем", overlap: "В обоих подсчётах",
+    unknownOverlap: "Сумма недоступна, так как часть файлов не имеет надёжных идентификаторов.",
     title: 'Объём зависимостей', brand: 'Анализ диска', privacy: 'Имена скрыты',
     status: 'Состояние', projectDetails: 'Сведения о проектах',
     scanTitle: 'Сканирование папки', inventory: 'Только перечень', installed: 'Установлено',

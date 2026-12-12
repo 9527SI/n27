@@ -128,6 +128,8 @@ The [TypeScript integration test](https://github.com/9527SI/n27/blob/main/script
 
 A mixed test in the same script uses two hard-linked installs of the compiler and one `clone-or-copy` install. The store breakdown counts 23,625,066 bytes once in the shared group. All 132 separate matches belong to the independent project. No other project contributes separate TypeScript matches.
 
+From alpha.18 the same test checks [how these figures overlap](audit.md#count-overlapping-copies-once). The independent compiler files account for both 23,625,066 project duplicate bytes and 23,625,066 bytes of separate store matches. They overlap completely. The combined count is **23,625,066 bytes**. Actual allocated space depends on the filesystem.
+
 ### Read each shared compiler file once
 
 Run `npm run test:typescript` to reproduce the mixed installation with TypeScript 5.9.3. The test reads the hash byte count from `--progress` and checks the full store comparison and the targeted lookup independently. Both found the same 132 separate matches on Windows with Node.js 24.23.0.

@@ -191,7 +191,7 @@ test('concurrent store variants use one deferred project read and honor a later 
     if (shared) check.shared(file);
     await Promise.all(jobs);
     assert.equal(reads.mock.callCount(), 1);
-    assert.deepEqual(await check.report(), shared ? { files: 0, bytes: '0' } : { files: 1, bytes: '7' });
+    assert.deepEqual(await check.report(), shared ? { files: 0, bytes: 0n, overlap: 0n } : { files: 1, bytes: 7n, overlap: 0n });
     assert.equal(row.separate, shared ? 0n : 7n);
   }
 });
@@ -230,7 +230,11 @@ test('one project can have no internal duplicates and still have separate copies
   assert.equal(check.sameVolumeDuplicateBytes, '0');
   assert.equal(check.store.sharedBytes, '0');
   assert.deepEqual(check.store.separateCopies, { files: 2, bytes: String(sample.length + 5) });
-  assert.deepEqual(check, { ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies } });
+  const size = String(sample.length + 5);
+  assert.deepEqual(check, {
+    ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies },
+    copyBreakdown: { projectDuplicatesOnlyBytes: '0', storeMatchesOnlyBytes: size, overlapBytes: '0', totalBytes: size },
+  });
   assert.doesNotMatch(JSON.stringify(check), /private|n27-blob-check|[0-9a-f]{32}/);
   assert.deepEqual(await readFile(path), sample);
 });
@@ -255,6 +259,7 @@ test('each matching project file ID counts once and linked IDs never count as se
     assert.equal(check.sameVolumeDuplicateBytes, '15');
     assert.deepEqual(check, {
       ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies },
+      copyBreakdown: { projectDuplicatesOnlyBytes: '0', storeMatchesOnlyBytes: '0', overlapBytes: '15', totalBytes: '15' },
       projects: baseline.projects.map(p => ({
         ...p, sharing: { ...p.sharing, onlyHereStoreCopyBytes: '5' },
       })),
@@ -304,7 +309,7 @@ test('store matches respect device identity and reject files replaced after disc
   other.candidate(source, file, { ...snapshot, ino: 0n });
   local.candidate(source, file, snapshot);
   await writeFile(file, 'changed contents');
-  assert.deepEqual(await other.report(), { files: 0, bytes: '0' });
+  assert.deepEqual(await other.report(), { files: 0, bytes: 0n, overlap: 0n });
   await assert.rejects(local.report(), /changed during audit/);
 });
 

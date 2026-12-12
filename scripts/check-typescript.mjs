@@ -144,6 +144,7 @@ try {
     "const owner: string | undefined = names.totals?.topPackages?.[0]?.name",
     "const largest: bigint = BigInt(sizes.totals?.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
     "const found = await scan('..', { mode: 'duplicates', lookupStore: '../store', topStoreCopies: 3, paths: true })",
+    "const overlap: bigint = BigInt(found.totals?.copyBreakdown?.overlapBytes ?? 0)",
     "const storeFiles: number = found.totals?.storeLookup?.addresses ?? 0",
     "const storeMatch: bigint = BigInt(found.projects[0]?.onlyHereStoreCopyBytes ?? 0)",
     "const storeAliases: bigint = BigInt(found.totals?.sharedAcrossProjects.storeSharedBytes ?? 0)",
@@ -363,6 +364,12 @@ try {
   ], recordBytes));
   assert.equal(selective.store, undefined);
   assert.deepEqual(selective.storeLookup.separateCopies, independentCopies);
+  const once = {
+    projectDuplicatesOnlyBytes: '0', storeMatchesOnlyBytes: '0',
+    overlapBytes: independentCopies.bytes, totalBytes: independentCopies.bytes,
+  };
+  assert.deepEqual(mixed.copyBreakdown, once);
+  assert.deepEqual(selective.copyBreakdown, once);
   assert.deepEqual(selective.sharedAcrossProjects, mixed.sharedAcrossProjects);
   assert.deepEqual(selective.projects, mixed.projects);
   assert(selective.storeLookup.files < mixed.store.files);
@@ -379,6 +386,9 @@ try {
   assert.equal(inventory.partial, false);
   assert.equal(inventory.matchedProjects, 3);
   assert.deepEqual(inventory.totals.storeLookup, selective.storeLookup);
+  assert.deepEqual(inventory.totals.copyBreakdown, once);
+  console.log('Project duplicates and store matches overlap by ' + once.overlapBytes +
+    ' TypeScript bytes. Counted once: ' + once.totalBytes + '.');
   assert.deepEqual(inventory.totals.sharedAcrossProjects, selective.sharedAcrossProjects);
   assert.equal(inventory.ranking.by, 'onlyHereStoreCopyBytes');
   assert.equal(inventory.ranking.assignedBytes, independentCopies.bytes);

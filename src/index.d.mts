@@ -125,6 +125,15 @@ export interface ProjectSharing {
   onlyHereStoreCopyBytes?: ByteCount;
 }
 
+/** Same-volume extra copies grouped by file content, without double counting. */
+export interface CopyBreakdown {
+  projectDuplicatesOnlyBytes: ByteCount;
+  storeMatchesOnlyBytes: ByteCount;
+  overlapBytes: ByteCount;
+  /** Sum of the three disjoint parts, not an estimate of free space. */
+  totalBytes: ByteCount;
+}
+
 export interface AuditReport {
   projects: Array<{
     root: string;
@@ -151,6 +160,8 @@ export interface AuditReport {
   store?: StoreMeasurement;
   /** Targeted address checks instead of a full store measurement. No combined size. */
   storeLookup?: StoreLookup;
+  /** Present when comparing to a store. Null for nonempty files without reliable identities. */
+  copyBreakdown?: CopyBreakdown | null;
   /** null when linksOnly was requested. */
   sameVolumeDuplicateBytes: ByteCount | null;
   topDuplicates?: DuplicateGroup[];
@@ -382,7 +393,7 @@ export interface ScanReport {
   summary?: ScanSummary;
   /** Absent for discovery and when no installation was measured. */
   totals?: DependencySize & Pick<AuditReport,
-    'storeLookup' | 'otherPackageStoreSharedBytes' | 'otherPackageStoreCopyBytes' |
+    'storeLookup' | 'copyBreakdown' | 'otherPackageStoreSharedBytes' | 'otherPackageStoreCopyBytes' |
     'unattributedStoreSharedBytes' | 'unattributedStoreCopyBytes' | 'largestPackages' | 'otherPackageUniqueFileBytes' | 'unattributedUniqueFileBytes' |
     'topPackages' | 'otherPackageDuplicateBytes' | 'unattributedDuplicateBytes'> & {
     linkScope: LinkScope;

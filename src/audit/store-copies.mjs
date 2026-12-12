@@ -41,13 +41,14 @@ export class StoreCopies {
     const id = file.dev + ':' + address.digest('hex');
     let group = this.#groups.get(id);
     if (!group) {
-      group = { hash, size: file.size, count: 0, candidates: [] };
+      group = { hash, size: file.size, count: 0, shared: false, candidates: [] };
       this.#groups.set(id, group);
     } else if (group.hash !== hash || group.size !== file.size) {
       throw new Error('Inconsistent project file hashes.');
     }
     // A later alias can mark this ID shared while its read is pending.
-    if (!file.inStore) {
+    if (file.inStore) group.shared = true;
+    else {
       group.count++;
       // Retain only counter references, never paths or entire snapshots.
       // Equal contents can belong to separate IDs with different owners.
@@ -76,8 +77,10 @@ export class StoreCopies {
       file.attribution.row = null;
       file.attribution.project = null;
     }
-    if (file.storeGroup) file.storeGroup.count--;
-    else this.#singletons.delete(file.dev + ':' + file.size);
+    if (file.storeGroup) {
+      file.storeGroup.count--;
+      file.storeGroup.shared = true;
+    } else this.#singletons.delete(file.dev + ':' + file.size);
   }
 
   // An alias is proof only if the device, ID and snapshot were checked by
@@ -107,7 +110,7 @@ export class StoreCopies {
 
   async report(signal) {
     this.#singletons.clear();
-    let files = 0, bytes = 0n;
+    let files = 0, bytes = 0n, overlap = 0n;
     const groups = this.#groups.values();
     const progress = this.#progress;
     async function worker(buffer, stop) {
@@ -125,7 +128,12 @@ export class StoreCopies {
           if (!matched) continue;
         }
         files += group.count;
-        bytes += BigInt(group.count) * group.size;
+        const matchedBytes = BigInt(group.count) * group.size;
+        bytes += matchedBytes;
+        // Project duplicates reserve one file per content and device.
+        // An existing store link can serve as that baseline. Otherwise
+        // one separate match is new information from the store lookup.
+        overlap += group.shared ? matchedBytes : matchedBytes - group.size;
         for (let item = group.members; item; item = item.next) {
           if (item.row) item.row.separate += group.size;
           if (item.project) item.project.separate += group.size;
@@ -138,6 +146,6 @@ export class StoreCopies {
       await runQueue(this.#buffers, worker, signal);
     }
     this.#groups.clear();
-    return { files, bytes: String(bytes) };
+    return { files, bytes, overlap };
   }
 }

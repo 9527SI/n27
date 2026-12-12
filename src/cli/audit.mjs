@@ -122,7 +122,7 @@ export function linkSummary({ withinScanBytes, alsoOutsideBytes, unknownBytes })
     '  unknown: ' + bytes(unknownBytes);
 }
 
-export function appendStoreLookup(lines, report) {
+export function appendStoreComparison(lines, report) {
   if (report.storeLookup) {
     const { addresses, files, sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
     lines.push('', 'Targeted pnpm 10 lookup (no store total)');
@@ -130,6 +130,14 @@ export function appendStoreLookup(lines, report) {
     lines.push('  Shared file IDs: ' + sharedFiles + ' files  ' + bytes(sharedBytes));
     lines.push('  Separate project copies matching the store: ' + separateCopies.files + ' files  ' + bytes(separateCopies.bytes));
     lines.push('  Selected nonempty files on the same volume only. Matches may overlap project duplicates.');
+  }
+  const counts = report.copyBreakdown;
+  if (counts === null) lines.push('  No combined figure because some file IDs are unavailable.');
+  else if (counts) {
+    lines.push('', 'Extra copies counted once · ' + bytes(counts.totalBytes),
+      '  Project duplicates only · ' + bytes(counts.projectDuplicatesOnlyBytes),
+      '  Store matches only · ' + bytes(counts.storeMatchesOnlyBytes),
+      '  Overlap · ' + bytes(counts.overlapBytes));
   }
 }
 
@@ -200,7 +208,7 @@ export function printAudit(report) {
     }
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
   }
-  appendStoreLookup(lines, report);
+  appendStoreComparison(lines, report);
   const common = report.sharedAcrossProjects;
   if (common?.storeSharedBytes !== undefined) {
     lines.push('', 'Store matches by project (each file ID counts in one row)');

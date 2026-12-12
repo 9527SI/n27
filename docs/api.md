@@ -66,6 +66,8 @@ Use one explicit directory. Paths stay hidden unless you request `paths: true`. 
 
 Check `partial` and `skipped` before comparing results. A limit or recoverable access issue can produce a partial report. `totals` is absent if no project was measured. Errors from the filesystem and progress handlers reject with a generic message to keep paths and private callback data out of logs. Unknown option names are rejected.
 
+With alpha.18+, see [how project duplicates and store matches overlap](audit.md#count-overlapping-copies-once) in `report.copyBreakdown` for audits or `report.totals?.copyBreakdown` for folder scans. Check `partial` before comparing folder reports.
+
 ## API reference
 
 ### `await audit(paths, options?)`

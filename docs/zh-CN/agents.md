@@ -80,7 +80,7 @@ n27 scan ./work --duplicates --progress --json
 
 如果允许读取依赖内容，想先了解哪些项目有独立重复副本，从 alpha.15 起可运行 [`n27 scan ./work --duplicates --top-copies 10 --json`](../audit.md#rank-independent-copies)。同卷同内容的文件保留一个编号作统计基准，已跨项目共享或存在外部硬链接的编号优先。只有其余编号里硬链接都在一个项目内的文件才计入该项目。`ranking.assignedBytes` 覆盖全部已测项目，加上 `ranking.unassignedBytes` 就是总重复字节数。这个排序只用于选择要检查的项目。
 
-从 alpha.17 起，用户明确指定同一卷的 pnpm 10 仓库，并允许比对内容后，可以运行 [`n27 scan ./work --duplicates --lookup-store ./store --top-store-copies 5 --json`](../audit.md#find-project-copies-already-in-a-store)。请替换两个示例路径。结果按仅在单个项目中出现、与仓库内容相同但文件编号不同的字节数排序。多个项目共用的独立副本单列为 `ranking.unassignedBytes`。这些数据可能与项目间重复量重叠，请勿相加。
+从 alpha.17 起，用户明确指定同一卷的 pnpm 10 仓库，并允许比对内容后，可以运行 [`n27 scan ./work --duplicates --lookup-store ./store --top-store-copies 5 --json`](../audit.md#find-project-copies-already-in-a-store)。请替换两个示例路径。结果按仅在单个项目中出现、与仓库内容相同但文件编号不同的字节数排序。多个项目共用的独立副本单列为 `ranking.unassignedBytes`。这些数据可能与项目间重复量重叠，请勿相加。从 alpha.18 起，可以读取 [`totals.copyBreakdown.totalBytes`](../audit.md#count-overlapping-copies-once) 获取扣除重叠后的合计。字段缺失或 `copyBreakdown` 为 `null` 时只分别报告两项。
 
 还可以让助手对比每个项目的[外部硬链接](../audit.md#which-files-still-have-links-elsewhere)。例如，一个 4 KiB 的文件只出现在一个项目里，但仓库里仍有一条硬链接。此时 `onlyHereBytes` 为 4 KiB，`onlyHereLinks.alsoOutsideBytes` 也为 4 KiB，`withinScanBytes` 为零。未找到外部链接也不能证明文件可以安全删除。
 
