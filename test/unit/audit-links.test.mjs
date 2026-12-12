@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { audit } from 'n27';
+import { audit } from '@9527si/n27';
 import { LinkScope, ProjectSharing } from '../../src/audit/links.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 

@@ -56,7 +56,12 @@ try {
   writeFileSync(join(sample, 'package.json'), '{"name":"sample","private":true}');
   run(process.execPath, [npm, 'install', '--prefix', './tools', '--offline', '--ignore-scripts',
     '--no-audit', '--no-fund', './' + tgz], scratch);
-  const installed = join(scratch, 'tools', 'node_modules', 'n27');
+  const legacyPackage = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
+  const name = legacyPackage && Number(legacyPackage[1]) < 19 ? 'n27' : '@9527si/n27';
+  const installed = join(scratch, 'tools', 'node_modules', name);
+  const metadata = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
+  assert.equal(metadata.name, name);
+  assert.equal(metadata.version, version);
   if (files.includes(types)) {
     assert.deepEqual(readFileSync(join(scratch, types)), readFileSync(join(installed, 'src', 'index.d.mts')),
       'Standalone declarations differ from the released package');

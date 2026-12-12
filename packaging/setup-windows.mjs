@@ -78,7 +78,7 @@ if (!checkFolder(modules) || !checkFolder(manager) || !checkFolder(join(manager,
 }
 const pkg = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
 const bundled = JSON.parse(readFileSync(join(manager, 'package.json'), 'utf8'));
-if (pkg.name !== 'n27' || !/^[A-Za-z0-9.-]+$/.test(pkg.version) ||
+if (pkg.name !== '@9527si/n27' || !/^[A-Za-z0-9.-]+$/.test(pkg.version) ||
     !/^\d+\.\d+\.\d+$/.test(bundled.version) || bundled.version !== pkg.dependencies.pnpm) {
   throw new Error('Invalid N27 release bundle.');
 }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { audit } from 'n27';
+import { audit } from '@9527si/n27';
 import { AuditProgress } from '../../src/audit/progress.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 

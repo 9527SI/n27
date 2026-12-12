@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, parse } from 'node:path';
 import { tmpdir } from 'node:os';
-import { audit, backups, doctor, scan } from 'n27';
+import { audit, backups, doctor, scan } from '@9527si/n27';
 import { createScratch } from '../../src/scratch.mjs';
 
 test('public API accepts explicit arrays and leaves its inputs unchanged', async t => {

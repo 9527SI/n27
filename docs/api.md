@@ -2,12 +2,12 @@
 
 N27 exports read-only functions for ESM consumers. `audit` and `doctor` are available from alpha.4, `backups` from alpha.10 and `scan` from alpha.16.
 
-For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. For an application consuming a package built from current source, import from `n27`. Node.js 22 or newer is required.
+For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. Import from `@9527si/n27` for the full package from alpha.19 onward. GitHub archives through alpha.18 used `n27` as the module name. The command remains `n27`. Node.js 22 or newer is required.
 
 ## Make a duplicate budget visible in CI
 
 ~~~js
-import { audit } from 'n27'
+import { audit } from '@9527si/n27'
 
 const report = await audit(['./web', './api'], { top: 5, redact: true })
 console.log(JSON.stringify(report, null, 2))
@@ -29,7 +29,7 @@ From alpha.16, [import N27 Inspect as a single file](inspect.md#use-the-single-f
 Use `scan()` from alpha.16 to inventory one folder from an editor, a CI job or an agent. The result matches [`n27 scan --json`](audit.md#find-projects-under-a-folder). N27 leaves the project directories intact.
 
 ~~~js
-import { scan } from 'n27'
+import { scan } from '@9527si/n27'
 
 const report = await scan('./projects', {
   mode: 'measure',
@@ -185,7 +185,7 @@ Cancellation stops scheduling work, lets pending filesystem calls finish and clo
 ### `doctor(paths, options?)`
 
 ~~~js
-import { doctor } from 'n27'
+import { doctor } from '@9527si/n27'
 
 const report = doctor(['./web', './api'], { redact: true })
 for (const project of report.projects) {
@@ -212,7 +212,7 @@ When available, `project.direct.required` equals `verified + external + failed`.
 ### `backups(project, options?)`
 
 ~~~js
-import { backups } from 'n27'
+import { backups } from '@9527si/n27'
 
 const report = await backups('./web', {
   redact: true, compare: true, signal: AbortSignal.timeout(30_000)

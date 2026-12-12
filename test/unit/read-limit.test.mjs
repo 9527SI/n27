@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { audit, scan } from 'n27';
+import { audit, scan } from '@9527si/n27';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 import { parseScanArgs } from '../../src/cli/scan.mjs';
 import { createScratch } from '../../src/scratch.mjs';

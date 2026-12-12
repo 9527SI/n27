@@ -32,9 +32,11 @@ function run(cwd, args) {
 
 try {
   const [pkg] = JSON.parse(run(source, [npm, 'pack', '--json', '--ignore-scripts', '--offline', '--pack-destination', scratch]));
-  assert.equal(pkg.filename, 'n27-' + metadata.version + '.tgz');
+  assert.equal(pkg.filename, '9527si-n27-' + metadata.version + '.tgz');
   assert.deepEqual(pkg.bundled, ['pnpm']);
-  assert.equal(metadata.name, 'n27');
+  assert.equal(metadata.name, '@9527si/n27');
+  assert.equal(pkg.name, metadata.name);
+  assert.deepEqual(metadata.bin, { n27: './bin/n27.mjs' });
   assert.equal(metadata.private, undefined);
   assert.deepEqual(metadata.publishConfig, {
     access: 'public', tag: 'alpha', registry: 'https://registry.npmjs.org/',
@@ -49,7 +51,7 @@ try {
     npm, 'publish', tarball, '--dry-run', '--offline', '--ignore-scripts', '--json',
     '--access=public', '--tag=alpha', '--registry=https://registry.npmjs.org/',
   ]));
-  const details = preview.n27 ?? preview;
+  const details = preview[metadata.name] ?? preview;
   for (const key of ['name', 'version', 'integrity', 'size', 'entryCount', 'shasum']) {
     assert.equal(details[key], pkg[key], 'npm publish preview differs for ' + key);
   }
@@ -85,7 +87,7 @@ try {
   writeFileSync(join(consumer, 'package.json'), '{"name":"n27-consumer","private":true}');
   writeFileSync(join(testApp, 'package.json'), '{"name":"n27-test-app","private":true}');
   run(consumer, [npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', join(scratch, pkg.filename)]);
-  const installation = join(consumer, 'node_modules', 'n27');
+  const installation = join(consumer, 'node_modules', '@9527si', 'n27');
   // A link may exist in the checkout but be absent from the published tarball.
   for (const name of files) {
     if (!/^(?:docs\/.*|README|CHANGELOG|CONTRIBUTING|SECURITY)\.md$/.test(name)) continue;
@@ -113,7 +115,7 @@ try {
   assert.match(html, /project-1/);
   assert.doesNotMatch(html, /private-sample|sample app|<script|n27-package-/);
   const consumerCheck = [
-    "import { audit, backups, doctor, scan } from 'n27'",
+    "import { audit, backups, doctor, scan } from '@9527si/n27'",
     "const roots = ['../sample app']",
     "if ((await backups(roots[0], { compare: true })).comparisonIssue !== 'no-originals') throw Error('Unexpected backup state')",
     "if (doctor(roots).blocked) throw Error('Unexpected project blocker')",
@@ -125,7 +127,8 @@ try {
   const api = JSON.parse(run(consumer, ['--input-type=module', '-e', consumerCheck]));
   assert.deepEqual(api, report);
   if (process.argv[2] === '--export') {
-    exportAssets(source, metadata.version, [[pkg.filename, join(scratch, pkg.filename)]]);
+    // Keep the GitHub asset name stable and publish these exact bytes to npm.
+    exportAssets(source, metadata.version, [['n27-' + metadata.version + '.tgz', tarball]]);
   }
   console.log(pkg.filename + ' installed and ran offline with bundled pnpm ' + bundled.version + '.');
 } finally {

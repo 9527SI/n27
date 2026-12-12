@@ -118,11 +118,13 @@ jobs:
 
           部署前，可以在可信的 pnpm 构建目录中用完整版 \`n27 runtime ../service --check --json\` 只读检查，不会新建目录。确认要安装时才换成 \`--report-size --json\`，离线安装成功后即可对比构建目录和生产依赖的体积。
 
+          完整版的模块导入名从本版起改为 \`@9527si/n27\`，命令仍为 \`n27\`。
+
           [让 AI 助手复用依赖](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md) · [复现实测](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/performance.md) · [复制 GitHub Actions 配置](https://9527si.github.io/n27/zh-CN/#ci)
 
           **Get the full CLI**
 
-          Both packages include pnpm. Verify each download against \`SHA256SUMS\`.
+          Both packages include pnpm. Verify each download against \`SHA256SUMS\`. The module name is now \`@9527si/n27\`. The command remains \`n27\`.
 
           - **Windows, macOS and Linux** — If the command name is free, download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
           - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs demo\` there.

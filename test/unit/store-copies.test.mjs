@@ -5,7 +5,7 @@ import { link, lstat, mkdir, readFile, symlink, writeFile } from 'node:fs/promis
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { audit } from 'n27';
+import { audit } from '@9527si/n27';
 import { StoreCopies } from '../../src/audit/store-copies.mjs';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 import { createScratch } from '../../src/scratch.mjs';

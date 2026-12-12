@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { shortPaths } from '../../scripts/fixture-windows.mjs';
-import { audit } from 'n27';
+import { audit } from '@9527si/n27';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 

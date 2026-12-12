@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { link, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit } from 'n27';
+import { audit } from '@9527si/n27';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
 import { PackageFootprints, PackageTotals } from '../../src/audit/packages.mjs';
 import { createScratch } from '../../src/scratch.mjs';

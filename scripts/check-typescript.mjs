@@ -121,15 +121,15 @@ try {
   assert.deepEqual(compile(second), before);
   // Resolve the same declaration entry a package consumer would get.
   const consumer = join(work, 'typed consumer');
-  const installed = join(consumer, 'node_modules', 'n27');
+  const installed = join(consumer, 'node_modules', '@9527si', 'n27');
   mkdirSync(join(installed, 'src'), { recursive: true });
   for (const file of ['package.json', 'src/index.d.mts']) {
     copyFileSync(join(dirname(cli), '..', file), join(installed, file));
   }
   writeFileSync(join(consumer, 'example.mts'), [
-    "import { audit, doctor, type AuditReport, type DoctorReport, type DirectCheck, type LinkScope, type ProjectSharing, type AuditProgress } from 'n27'",
-    "import { backups, type BackupReport, type BackupComparisonIssue } from 'n27'",
-    "import { scan, type ScanOptions, type ScanReport, type ScanProgress } from 'n27'",
+    "import { audit, doctor, type AuditReport, type DoctorReport, type DirectCheck, type LinkScope, type ProjectSharing, type AuditProgress } from '@9527si/n27'",
+    "import { backups, type BackupReport, type BackupComparisonIssue } from '@9527si/n27'",
+    "import { scan, type ScanOptions, type ScanReport, type ScanProgress } from '@9527si/n27'",
     "const observe = async (p: ScanProgress) => { if (p.phase === 'discovery') console.log(p.directories); else BigInt(p.contentBytesRead) }",
     "const query: ScanOptions = { mode: 'measure', package: 'typescript', summary: true, maxDirs: 1000, onProgress: observe }",
     "const overview: ScanReport = await scan('..', query)",
@@ -226,8 +226,8 @@ try {
   const [inspect, types] = releaseFiles(version);
   copyFileSync(join(installed, 'src', 'index.d.mts'), join(consumer, types));
   const example = readFileSync(join(consumer, 'example.mts'), 'utf8');
-  assert(example.includes("from 'n27'"));
-  writeFileSync(join(consumer, 'standalone.mts'), example.replaceAll("from 'n27'", "from './" + inspect + "'"));
+  assert(example.includes("from '@9527si/n27'"));
+  writeFileSync(join(consumer, 'standalone.mts'), example.replaceAll("from '@9527si/n27'", "from './" + inspect + "'"));
   run(consumer, [join(second, compiler), '--strict', '--target', 'es2022', '--module', 'nodenext',
     '--noEmit', 'example.mts', 'standalone.mts']);
   assert.deepEqual(readFileSync(join(second, 'pnpm-lock.yaml')), readFileSync(join(original, 'pnpm-lock.yaml')));
