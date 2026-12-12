@@ -90,46 +90,35 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **How much of node_modules is already shared?**
+          **Which projects already share TypeScript?**
 
-          Check one project with \`node $inspector audit --links-only --link-scope --redact ./web\`. The link count tells you whether more paths exist outside the selection. To check against a particular pnpm 10 store, run \`node $inspector audit --links-only --include-store ./store --redact ./web\`. Replace the sample paths with existing directories you trust.
-
-          - [Compare two measured installs](https://9527si.github.io/n27/#benchmark). Our three Windows projects shared 144 files with the selected store when installed with hard links. Switch scope to see both totals. File lengths cannot predict reclaimable space.
-          - Check the same measurements in [GitHub Actions](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/github-action.md#include-a-local-pnpm-store). The action accepts stores inside the checkout only.
-          - Try \`n27 doctor --prod --no-optional\` and \`n27 install --prod --no-optional\` with the full CLI in a fresh deployment copy. This requires a pnpm lockfile. Test platform-specific features that depend on optional packages.
-
-          **哪些文件已经和共享仓库复用？**
-
-          - 用上面的单文件命令检查一个项目。\`--link-scope\` 根据硬链接数判断范围外是否还有链接。\`--include-store\` 只读取指定仓库的元数据，并在合计时扣除共享文件。仓库可能包含其他项目的依赖。
-          - [查看实测对照](https://9527si.github.io/n27/zh-CN/#benchmark)。Windows 上的三个测试项目通过硬链接复用了仓库中的 144 个文件。按文件 ID 计算的大小无法预测磁盘可释放空间。
-          - 完整 CLI 可在全新部署副本上按锁文件跳过可选依赖。请在目标系统测试启动和关键功能，尤其要检查依赖平台专用二进制文件的功能。
-
-          **Check dependency storage with one file**
-
-          Download \`$inspector\` and \`SHA256SUMS\`. Verify the checksum, then run these commands with Node.js 22 or newer. Replace the two paths with projects that already have \`node_modules\`.
+          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the example paths with projects that already have \`node_modules\`.
 
           ~~~sh
-          node $inspector audit --top-packages 5 ./web ./api
-          node $inspector audit --package typescript --top 5 ./web ./api
+          node $inspector audit --links-only --project-sharing --package typescript ./web ./api
+          node $inspector audit --links-only --largest-packages 5 ./web ./api
           ~~~
 
-          Inspect includes \`audit\`, \`doctor\` and \`backups\`. It has no installer or package manager. Try an [offline HTML report](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#offline-html-report) or [choose a file import method](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#choose-how-dependencies-are-shared) with the full CLI.
+          - **See the overlap.** In the [Windows sample](https://9527si.github.io/n27/hardlink.html), three projects shared 144 files. Each project had just 10,923 additional bytes by file ID. File lengths cannot predict free space.
+          - **Find the largest packages.** The second command works even if a full comparison finds no duplicates. Add \`--include-store ./store\` to see how much each package shares with the selected pnpm 10 store. Use \`--html\` for an offline report without names or paths.
+          - **Trace a dependency.** In a pnpm project, the full CLI can show [how a package reached your app](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/references.md#trace-a-package). Try \`n27 refs --why typescript ./web\`. Unverified references now include a reason.
+          - **Check before reinstalling.** This preview handles Windows short directory names and blocks changes when an existing installation record is incompatible. Use long paths for projects and stores, especially with earlier releases.
 
-          **只查磁盘占用，下载一个文件即可。** 校验 \`$inspector\` 后，用 Node.js 22 或以上版本运行上面的命令。它只提供审计、预检和备份检查。离线报告用 \`--html\`，自动省略路径和包名。
+          **三个项目装了 TypeScript，磁盘里有几份？**
 
-          **Before changing install settings** — Reinstalls keep the recorded dependency categories, even when configuration changes. Keep development checkouts intact and use a [fresh deployment copy](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#production-installs) for \`n27 doctor --prod\` and \`n27 install --prod\`. Upgrade before migrating. Alpha.6 and earlier can leave dependencies unavailable when installation settings conflict.
+          校验上面的单文件工具后，用 Node.js 22 或更高版本运行示例。第一条命令逐个项目显示 TypeScript 的共享量和独有量，第二条按文件 ID 去重后列出最大的五个包。两条命令都只读取元数据。
 
-          **调整安装设置前请升级**。alpha.5 和更早的版本可能在配置切换后移除开发依赖。新版重装会保留原来的依赖类别。请在全新的部署副本中使用 \`n27 doctor --prod\` 和 \`n27 install --prod\`，保留原开发目录。alpha.6 及更早版本在安装选项冲突时可能缺失依赖。请先升级再迁移。
+          - [查看中文报告](https://9527si.github.io/n27/zh-CN/hardlink.html)。实测三个项目共用 144 个文件，各自另有 10,923 字节。数字只对应选定的项目，无法预测删除后能释放多少空间。
+          - 完整 CLI 提供 \`n27 refs --why typescript ./web\`，能查到引入包的直接依赖和示例路径。无法核实的引用会标出原因。
+          - 本版修复了 Windows 短目录名影响项目和仓库判断的问题。请使用长路径，保留原始迁移备份。安装记录不兼容时，先在独立副本里验证。
 
           **Install dependencies with the full CLI**
 
-          Both full packages bundle the pinned pnpm engine. Verify each download with \`SHA256SUMS\`.
+          Both packages include pnpm. Verify your download against \`SHA256SUMS\`.
 
           - **Windows, macOS and Linux** — Download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
-          - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs --version\` there. No setup or PATH changes required. See \`INSTALL.zh-CN.md\` for upgrades.
-          - **First run** — Try \`n27 doctor --redact\` and \`n27 audit --top 5\` in a project with installed dependencies.
-
-          This is an alpha for standalone projects. Install scripts and pnpmfile hooks are disabled. Review migration and keep a backup.
+          - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs --version\` there.
+          - **Before migrating** — Start with \`n27 doctor --redact\` and read the [migration guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md). This alpha targets trusted standalone projects. Install scripts and pnpmfile hooks stay off.
 
           [Guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) · [简体中文](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md) · [Changes](https://github.com/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md)
           EOF
