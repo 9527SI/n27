@@ -17,6 +17,15 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
+### [0.1.0-alpha.7](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.7)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) | `eaef03d9d89351448b27dd2efcd5d343f2e98f2e4b8ca40da9b45f9a4f82fb46` |
+| [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-0.1.0-alpha.7.tgz) | `62254aa056dfa67c953fb51c62c35de0db1c7b6201e0985854d2ff24272f09d9` |
+| [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-windows-0.1.0-alpha.7.zip) | `71e991c2a26ae8e82fc5ab4cc2684270122101cbb2299dbb687a575d4c5ddb17` |
+| [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/SHA256SUMS) | `de642dda0f26741084589b5efd836b0fe85745fddc37e16426249b6889565b3c` |
+
 ### [0.1.0-alpha.6](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.6)
 
 | Download | SHA-256 |

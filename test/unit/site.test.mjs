@@ -60,6 +60,30 @@ test('the download on both homepages agrees with the published checksum table', 
   }
 });
 
+test('all quick starts and the download workflow use one verified release', () => {
+  const { version, bytes } = release;
+  const file = 'n27-inspect-' + version + '.mjs';
+  const prefix = 'https://github.com/9527SI/n27/releases/download/v' + version + '/';
+  const languages = ['de', 'es', 'fr', 'ja', 'ru', 'zh-CN', 'zh-TW'];
+  for (const name of ['README.md', ...languages.map(lang => 'docs/i18n/' + lang + '.md')]) {
+    const doc = read(name);
+    assert(doc.includes(prefix + file), name);
+    assert(doc.includes('node ' + file + ' audit '), name);
+    if (name === 'README.md' || name.endsWith('/zh-CN.md')) {
+      assert(doc.includes((bytes / 1024).toFixed(1) + ' KiB'), name);
+    }
+    for (const [, url] of doc.matchAll(/\]\((https:\/\/github\.com\/9527SI\/n27\/releases\/download\/[^)]+)\)/g)) {
+      assert(url.startsWith(prefix), name + ' has a different release URL');
+    }
+  }
+  const guide = read('docs/releases.md');
+  const workflow = read('.github/workflows/downloads.yml');
+  const sum = guide.split('\n').find(line => line.includes(prefix + 'SHA256SUMS'))?.match(/[a-f0-9]{64}/)?.[0];
+  assert(sum);
+  assert(workflow.includes("inputs.version || '" + version + "'"));
+  assert(workflow.includes("inputs.checksum || '" + sum + "'"));
+});
+
 test('benchmark examples balance exactly and expose only numbered projects and group counts', () => {
   for (const group of [data.copy, data.hardlink]) {
     assert.equal(group.projects.length, data.projectsPerGroup);
