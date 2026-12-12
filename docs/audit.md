@@ -28,10 +28,34 @@ node .\bin\n27.mjs audit --html --top 10 ../web ../api |
 Open the result locally. Switch between readable sizes and exact bytes with the unit selector. Set `N27_LANG` to `en`, `zh-CN`, `zh-TW`, `ja`, `de`, `es`, `fr` or `ru` before scanning. The page uses no JavaScript, tracking or external assets.
 
 - The chart splits logical bytes into the first copy of each distinct content per volume, bytes reused by hard links and extra identical copies. Independent rounding can shift the displayed percentages slightly.
-- Project numbers follow input order after removing repeated roots. Rows are sorted by logical size. Each small bar shows that row’s share of all logical bytes, or of all extra copies in the duplicate table.
+- Project numbers follow input order after removing repeated roots. Project bars show shares of logical bytes. The size ranking uses unique file bytes, and the duplicate rankings use extra bytes. Each ranking has its own row numbers.
 - Add `--package typescript` for one package or `--links-only` to skip reading contents. In the latter case, the report shows file IDs and hard-link reuse only. Extra copies are unknown.
 - HTML always omits paths, package names and examples. Counts, sizes and any budget remain visible. Review these before sharing. Use `--json` separately for automation.
 - Check the exit code before opening the result. Redirection may create an empty file if the scan fails. A budget overrun still produces a complete report with exit code 2.
+
+## Find the largest packages
+
+One copy of a build tool can take more space than all your runtime dependencies combined. To spot it in a deployment copy, run this metadata-only scan from the source checkout.
+
+~~~sh
+node bin/n27.mjs audit --links-only --largest-packages 5 ../runtime
+~~~
+
+Three independent 4 MiB files under the same package name contribute 12 MiB. Three hard links to one 4 MiB file contribute 4 MiB. A package with no duplicates can still rank first. If a build tool is present, check who uses it and test a [fresh production install](migration.md#production-installs) before changing deployment settings.
+
+| JSON field | What it counts |
+| --- | --- |
+| `largestPackages[].uniqueFileBytes` | File sizes grouped by the nearest physical package name across all versions. Each row includes `files` (distinct file IDs, including empty files) and, unless redacted, `name`. |
+| `otherPackageUniqueFileBytes` | Bytes for named packages below the cutoff. |
+| `unattributedUniqueFileBytes` | Files with no known package or with hard links across different package names in this selection. |
+
+The rows plus both remaining amounts sum to project `uniqueFileBytes`. A store scan keeps its own totals. Sizes describe file lengths. Shared disk blocks and actual free space depend on the filesystem.
+
+Choose 1–100 rows. Ties use ascending physical names. Use `--package` in a separate scan. To compare both rankings in one pass, omit `--links-only` and add `--top-packages`. The same bytes can appear in both rankings. Row numbers in an anonymous report only apply within that table.
+
+~~~sh
+node bin/n27.mjs audit --largest-packages 5 --top-packages 5 ../web ../api
+~~~
 
 ## Rank packages
 
@@ -54,7 +78,7 @@ N27 uses the directory name below the nearest `node_modules`, including scopes. 
 
 These three amounts sum to `sameVolumeDuplicateBytes`. A `--top` file ranking describes the same data from another angle. Keep its totals separate. Budgets always use the complete scan.
 
-Choose 1–100 rows. Ties use the physical name in ascending order. Combine with `--children`, `--top` or `--html`. HTML and `--redact` omit package names. Use `--package` separately to look at a single package, including files that have matching content in other packages. Both rankings require a full scan.
+Choose 1–100 rows. Ties use the physical name in ascending order. Combine with `--children`, `--top` or `--html`. HTML and `--redact` omit package names. Use `--package` separately to look at a single package, including files that have matching content in other packages. Both duplicate rankings require a full scan.
 
 ## Measure one package
 

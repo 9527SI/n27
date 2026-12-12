@@ -23,11 +23,12 @@ node n27-inspect-0.1.0-alpha.8.mjs audit --top 5 ../web ../api
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --links-only --largest-packages 5 ../web ../api
 node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-**从哪个包开始查？** [N27 Inspect](../audit.md#rank-packages) 的 `--top-packages 5` 会按重复副本的字节数给包排序。多个包都有的相同许可证文件会单独统计。加上 `--redact` 可隐去包名。
+**没有重复，为什么依赖还是很大？** 一份编译器就可能占去几十 MiB。源码版用 [`--links-only --largest-packages 5`](../audit.md#find-the-largest-packages) 按文件 ID 去重后给包排序，无需读取文件内容。想找相同内容的多份副本，用 [`--top-packages 5`](../audit.md#rank-packages)，alpha.8 下载版也支持。加上 `--redact` 可隐藏包名。
 
 - `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
 - [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。

@@ -67,6 +67,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | Im Quellcode die größten Pakete ermitteln. Jede Datei-ID zählt einmal. |
 | `n27 audit --links-only --link-scope ../web` | Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
 | `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |

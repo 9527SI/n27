@@ -33,7 +33,7 @@ test('one root README and eight reachable languages with local assets', () => {
     const full = resolve(root,file);
     const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
-    for (const example of ['N27 Inspect', 'audit --package', 'audit --top-packages', 'audit --html', 'backups --measure', '--import-method',
+    for (const example of ['N27 Inspect', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
       'doctor --redact', 'doctor --prod', 'install --prod', 'audit --top', '--children', '--links-only', '--link-scope',
       '--include-store', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', '--offline --frozen-lockfile']) {
       assert(text.includes(example), file + ': missing ' + example);

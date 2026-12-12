@@ -44,8 +44,9 @@ async function fixture(t) {
 
 test('a store scan counts internal aliases and overlap with projects only once', async t => {
   const { roots, store, version } = await fixture(t);
-  const options = { linkScope: true, top: 3, topPackages: 2, redact: true };
+  const options = { linkScope: true, top: 3, topPackages: 2, largestPackages: 3, redact: true };
   const baseline = await audit(roots, options);
+  assert.deepEqual(baseline.largestPackages, [{ files: 2, uniqueFileBytes: '10' }]);
   assert.equal(baseline.logicalBytes, '15');
   assert.equal(baseline.uniqueFileBytes, '10');
   assert.equal(baseline.sameVolumeDuplicateBytes, '5');

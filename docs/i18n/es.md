@@ -67,6 +67,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 backups --measure --redact` | Verificar las copias de npm y medir las dependencias antiguas. |
 | `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | En la versión de código fuente, muestra los paquetes más grandes contando cada ID de archivo una vez. |
 | `n27 audit --links-only --link-scope ../web` | Detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |

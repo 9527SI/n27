@@ -4,7 +4,7 @@ import { digest } from './digest.mjs';
 import { Candidates } from './candidates.mjs';
 import { linkKey, LinkScope } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
-import { PackageTotals } from './packages.mjs';
+import { PackageFootprints, PackageTotals } from './packages.mjs';
 import { walk } from './walk.mjs';
 import { storeFolders, measureStore } from './store.mjs';
 
@@ -106,7 +106,7 @@ async function projectRoots(paths, signal) {
   return roots;
 }
 
-export function validateRankings(top, topPackages, linksOnly, packageName) {
+export function validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName }) {
   if (!Number.isInteger(top) || top < 0 || top > 100 || (linksOnly && top)) {
     throw new RangeError('Use top 1–100 for a full audit or omit it when using linksOnly.');
   }
@@ -114,16 +114,21 @@ export function validateRankings(top, topPackages, linksOnly, packageName) {
       (topPackages && (linksOnly || packageName))) {
     throw new RangeError('Use topPackages 1–100 for a full audit without a package filter.');
   }
+  if (!Number.isInteger(largestPackages) || largestPackages < 0 || largestPackages > 100 ||
+      (largestPackages && packageName)) {
+    throw new RangeError('Use largestPackages 1–100 without a package filter.');
+  }
 }
 
-export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
+export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
   redact = false, signal, includeStore, package: packageName } = {}) {
-  validateRankings(top, topPackages, linksOnly, packageName);
+  validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName });
   const packages = topPackages ? new PackageTotals() : null;
+  const footprints = largestPackages ? new PackageFootprints() : null;
   const roots = await projectRoots(paths, signal);
   signal?.throwIfAborted();
   const folders = includeStore === undefined ? null : storeFolders(roots, includeStore);
-  const scope = linkScope || folders ? new LinkScope() : null;
+  const scope = linkScope || folders || footprints ? new LinkScope() : null;
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
@@ -136,6 +141,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
         const prior = scope ? scope.again(entry, s) : entry;
+        footprints?.again(entry, owner);
         if (prior) {
           if (prior.project === project && path < prior.path) prior.path = path;
           if (packages && prior.owner !== owner) prior.owner = undefined;
@@ -152,8 +158,13 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
         if (top || packages) reference = file;
       }
       if (scope) reference = scope.first(s, reference);
+      if (footprints) {
+        // Reuse the link-scope entry. No per-file state for singletons.
+        const row = footprints.first(owner, s.size);
+        if (key) reference.package = row;
+      }
       if (key) nodes.set(key, reference);
-    }, signal, packageName, topPackages);
+    }, signal, packageName, topPackages || largestPackages);
     logical += projectBytes;
     projects.push({
       root: redact ? 'project-' + (project + 1) : root,
@@ -176,6 +187,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
   if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
+  if (footprints) Object.assign(report, footprints.report(largestPackages, unique, redact));
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({
     fileBytes: String(size), duplicateBytes: String(bytes), copies, ...(!redact && { example }),
   }));

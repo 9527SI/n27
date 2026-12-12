@@ -12,6 +12,53 @@ export function packageAt(root, directory) {
   return { name, atRoot: parts.length === start + length };
 }
 
+function rank(a, b) {
+  if (a.bytes !== b.bytes) return a.bytes > b.bytes ? -1 : 1;
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
+// Account for file IDs independently of content. A second name for the
+// same ID can make ownership ambiguous, but can never add another file.
+export class PackageFootprints {
+  #packages = new Map();
+
+  first(owner, size) {
+    if (!owner) return null;
+    let row = this.#packages.get(owner);
+    if (!row) {
+      row = { name: owner, files: 0, bytes: 0n };
+      this.#packages.set(owner, row);
+    }
+    row.files++;
+    row.bytes += size;
+    return row;
+  }
+
+  again(entry, owner) {
+    const row = entry.package;
+    if (row && row.name !== owner) {
+      row.files--;
+      row.bytes -= entry.size;
+      entry.package = null;
+    }
+  }
+
+  report(limit, unique, redact) {
+    const rows = [...this.#packages.values()].filter(row => row.files).sort(rank);
+    let shown = 0n;
+    const largestPackages = rows.slice(0, limit).map(({ name, files, bytes }) => {
+      shown += bytes;
+      return { ...(!redact && { name }), files, uniqueFileBytes: String(bytes) };
+    });
+    const attributed = rows.reduce((sum, row) => sum + row.bytes, 0n);
+    return {
+      largestPackages,
+      otherPackageUniqueFileBytes: String(attributed - shown),
+      unattributedUniqueFileBytes: String(unique - attributed),
+    };
+  }
+}
+
 export class PackageTotals {
   #bytes = 0n;
   #packages = new Map();
@@ -34,11 +81,7 @@ export class PackageTotals {
   }
 
   report(limit, duplicate, redact) {
-    const rows = [...this.#packages.values()];
-    rows.sort((a, b) => {
-      if (a.bytes !== b.bytes) return a.bytes > b.bytes ? -1 : 1;
-      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-    });
+    const rows = [...this.#packages.values()].sort(rank);
     let shown = 0n;
     const topPackages = rows.slice(0, limit).map(({ name, bytes, duplicateGroups, extraFiles }) => {
       shown += bytes;

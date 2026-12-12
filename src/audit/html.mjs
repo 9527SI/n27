@@ -82,6 +82,18 @@ function scopeTable(scope, t, total) {
     <p>${t.scopeDetail}</p>${table('link-scope', [t.scope, t.copies, t.size], rows)}</section>`;
 }
 
+function footprintTable(report, t, unique) {
+  if (!report.largestPackages) return '';
+  const rows = report.largestPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.uniqueFileBytes, unique)}
+    <td>${integer(p.files)}</td><td>${bytes(p.uniqueFileBytes)}</td></tr>`);
+  for (const [label, value] of [[t.otherPackages, report.otherPackageUniqueFileBytes],
+    [t.unattributed, report.unattributedUniqueFileBytes]]) {
+    if (integer(value)) rows.push(`<tr>${meter(label, value, unique)}<td>—</td><td>${bytes(value)}</td></tr>`);
+  }
+  return `<section class="groups"><div class="row caption"><h2 id="largest-packages">${t.largestPackages}</h2></div>
+    ${rows.length ? table('largest-packages', [t.rank, t.copies, t.ids], rows) : `<p class="empty">${t.empty}</p>`}</section>`;
+}
+
 function packageTable(report, t, extra) {
   if (!report.topPackages) return '';
   const rows = report.topPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.duplicateBytes, extra)}
@@ -163,6 +175,7 @@ ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
 ${scopeTable(report.linkScope, t, unique)}
 ${storeTable(report, t, files)}
+${footprintTable(report, t, unique)}
 ${quick ? '' : packageTable(report, t, extra)}
 ${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
 <footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${report.store ? t.storeWarning : t.warning}</p></footer>

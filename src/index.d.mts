@@ -6,7 +6,7 @@ export interface AuditOptions {
   package?: string;
   /** Replace project paths and omit package names, example paths and filesystem error details. */
   redact?: boolean;
-  /** Skip reading file contents. Cannot be combined with either ranking. */
+  /** Skip reading file contents. Compatible with largestPackages but excludes top and topPackages. */
   linksOnly?: boolean;
   /** Group file IDs by whether more hard links exist outside the selected paths. */
   linkScope?: boolean;
@@ -16,6 +16,8 @@ export interface AuditOptions {
   top?: number;
   /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
   topPackages?: number;
+  /** Rank up to 100 package names by unique file bytes. Incompatible with package. */
+  largestPackages?: number;
   /** Cancel pending work and close files before rejecting the Promise. */
   signal?: AbortSignal;
 }
@@ -33,6 +35,14 @@ export interface DuplicatePackage {
   duplicateBytes: ByteCount;
   duplicateGroups: number;
   extraFiles: number;
+}
+
+export interface PackageFootprint {
+  /** Physical directory name, omitted when redacted. */
+  name?: string;
+  /** File IDs, including empty files. */
+  files: number;
+  uniqueFileBytes: ByteCount;
 }
 
 export interface LinkCounts {
@@ -79,6 +89,11 @@ export interface AuditReport {
   otherPackageDuplicateBytes?: ByteCount;
   /** Extra bytes in groups with multiple or unknown package names. */
   unattributedDuplicateBytes?: ByteCount;
+  largestPackages?: PackageFootprint[];
+  /** Unique bytes attributed to packages below the largestPackages cutoff. */
+  otherPackageUniqueFileBytes?: ByteCount;
+  /** Unique bytes belonging to mixed or unknown package names. */
+  unattributedUniqueFileBytes?: ByteCount;
 }
 
 export interface DoctorOptions {

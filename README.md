@@ -28,11 +28,12 @@ Prefer the source? The scanner runs on **Node.js 22+** with zero installed depen
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --links-only --largest-packages 5 ../web ../api
 node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-**Which package should I check first?** [N27 Inspect](docs/audit.md#rank-packages) ranks duplicate bytes by package with `--top-packages 5`. A shared license found under different package names goes into a separate total. Add `--redact` to hide names.
+**Where did the space go?** A single large compiler can pass a zero-duplicate check. In the source build, [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies and also works with the alpha.8 download. Add `--redact` to hide names.
 
 - **Already hard-linked** counts bytes shared across the paths you selected.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.

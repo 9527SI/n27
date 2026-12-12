@@ -21,6 +21,8 @@ const sample = {
   topDuplicates: [{ fileBytes: '1024', copies: 2, duplicateBytes: '1024', example: poison }],
   topPackages: [{ name: poison, duplicateBytes: '900', duplicateGroups: 3, extraFiles: 4 }],
   otherPackageDuplicateBytes: '100', unattributedDuplicateBytes: '24',
+  largestPackages: [{ name: poison, files: 1, uniqueFileBytes: '2048' }],
+  otherPackageUniqueFileBytes: '1000', unattributedUniqueFileBytes: '24',
   linkScope: {
     withinScan: { files: 2, bytes: '2048' },
     alsoOutside: { files: 1, bytes: '1024', example: poison },
@@ -39,6 +41,8 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.match(html, /Within budget/);
   assert.match(html, /Largest duplicate groups/);
   assert.match(html, /Extra copies by package/);
+  assert.match(html, /Largest packages by unique file size/);
+  assert.throws(() => auditHtml({ ...sample, largestPackages: [{ files: poison, uniqueFileBytes: '0' }] }));
   assert.match(html, /Other packages[^]+100 B/);
   assert.match(html, /Mixed or unknown names[^]+24 B/);
   assert.throws(() => auditHtml({ ...sample, unattributedDuplicateBytes: poison }));
@@ -52,6 +56,8 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
 test('links-only reports mark content as unknown and empty audits avoid invalid percentages', () => {
   const quick = auditHtml({ ...sample, sameVolumeDuplicateBytes: null });
   assert.match(quick, /File contents were not compared/);
+  assert.match(quick, /Largest packages by unique file size/);
+  assert.doesNotMatch(quick, /untrusted|<script|test-private/);
   assert.match(quick, /class="base" style="width:75%"/);
   assert.doesNotMatch(quick, /class="extra"|Largest duplicate groups|Extra copies by package|No extra copies/);
   const empty = auditHtml({
@@ -77,7 +83,7 @@ test('HTML handles counters beyond Number precision and localizes every string',
     assert.ok(html.includes('<html lang="' + language + '">'));
     assert.ok(html.includes(copy.title) && html.includes(copy.over));
     assert.ok(html.includes(copy.within) && html.includes(copy.uniqueLimit));
-    for (const key of ['scope', 'alsoOutside', 'withinScan', 'unknown', 'scopeDetail']) {
+    for (const key of ['scope', 'alsoOutside', 'withinScan', 'unknown', 'scopeDetail', 'largestPackages']) {
       assert(html.includes(copy[key]), language + ' ' + key);
     }
     assert(topics[language].audit.includes('--link-scope'));

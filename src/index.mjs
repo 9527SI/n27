@@ -13,7 +13,7 @@ function selectedProjects(paths) {
 /** Measure existing dependency directories without running project code. */
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
-  const { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
+  const { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
     redact = false, signal, includeStore, package: packageName } = options;
   if (includeStore !== undefined &&
       (typeof includeStore !== 'string' || !includeStore.trim() || includeStore.includes('\0'))) {
@@ -29,8 +29,9 @@ export async function audit(paths, options = {}) {
     throw new TypeError('signal must be an AbortSignal.');
   }
   // Keep invalid option errors actionable even when filesystem errors are redacted.
-  validateRankings(top, topPackages, linksOnly, packageName);
-  try { return await scan(roots, { top, topPackages, linksOnly, linkScope, includeStore, redact, signal, package: packageName }); }
+  const settings = { top, topPackages, largestPackages, linksOnly, linkScope, includeStore, redact, signal, package: packageName };
+  validateRankings(settings);
+  try { return await scan(roots, settings); }
   catch (error) {
     if (!redact) throw error;
     if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');

@@ -3,12 +3,13 @@ import { checkBudgets, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--link-scope] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let limit, uniqueLimit, packageName, includeStore, topPackages = 0;
-  let json = false, html = false, linksOnly = false, linkScope = false, redact = false, children = false, top = 0;
+  const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
+  let limit, uniqueLimit, packageName, includeStore;
+  let json = false, html = false, linksOnly = false, linkScope = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
@@ -39,25 +40,27 @@ export function parseAuditArgs(args) {
       if (uniqueLimit !== undefined) throw new Error('Pass --max-unique-file-bytes only once.');
       uniqueLimit = parseBudget(args[++i]);
     }
-    else if (arg === '--top' || arg === '--top-packages') {
-      const prior = arg === '--top' ? top : topPackages;
-      if (prior || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) throw new Error('Pass one integer from 1 to 100 to ' + arg + '.');
-      if (arg === '--top') top = Number(args[++i]);
-      else topPackages = Number(args[++i]);
+    else if (Object.hasOwn(ranks, arg)) {
+      if (ranks[arg] || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) {
+        throw new Error('Pass one integer from 1 to 100 to ' + arg + '.');
+      }
+      ranks[arg] = Number(args[++i]);
     } else if (arg === '--') {
       paths.push(...args.slice(i + 1));
       break;
     } else if (arg.startsWith('-')) throw new Error('Usage: ' + auditUsage);
     else paths.push(arg);
   }
+  const { '--top': top, '--top-packages': topPackages, '--largest-packages': largestPackages } = ranks;
   if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
   if (linksOnly && topPackages) throw new Error('--top-packages requires a full audit. Omit --links-only.');
   if (packageName && topPackages) throw new Error('Choose --package or --top-packages.');
+  if (packageName && largestPackages) throw new Error('Choose --package or --largest-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope,
-    redact: redact || html, top, topPackages, limit, uniqueLimit, includeStore, package: packageName };
+    redact: redact || html, top, topPackages, largestPackages, limit, uniqueLimit, includeStore, package: packageName };
 }
 
 function bytes(value) {
@@ -102,6 +105,15 @@ export function printAudit(report) {
     lines.push('  Also in selected projects: ' + store.sharedFiles + ' files  ' + bytes(store.sharedBytes));
     lines.push('  Projects and store combined by unique file ID: ' + bytes(store.combinedUniqueFileBytes));
     lines.push('  Store totals include unrelated packages. Budgets apply to project files only.');
+  }
+  if (report.largestPackages) {
+    lines.push('', 'Largest packages by unique file ID');
+    for (const [index, row] of report.largestPackages.entries()) {
+      lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +
+        '  files: ' + row.files);
+    }
+    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes));
   }
   if (report.topPackages) {
     lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');

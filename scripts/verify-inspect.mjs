@@ -42,7 +42,10 @@ export function verifyInspect(parent, file, version) {
   assert.equal(report.sameVolumeDuplicateBytes, '4');
   assert.equal(report.hardlinkReuseBytes, '4');
   assert.match(run(['audit', '--html', '--top', '1']), /^<!doctype html>[^]+Largest duplicate groups/);
-  if (version !== '0.1.0-alpha.5') {
+  // Keep public download checks compatible with each published Inspect.
+  const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
+  const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 6) {
     const packages = JSON.parse(run(['audit', '--top-packages', '1', '--json', '--redact']));
     assert.deepEqual(packages.topPackages, [{ duplicateBytes: '4', duplicateGroups: 1, extraFiles: 1 }]);
     assert.match(run(['audit', '--top-packages', '1', '--html']), /Extra copies by package/);
@@ -51,12 +54,12 @@ export function verifyInspect(parent, file, version) {
     assert.equal(check.projects[0].migration, false);
     assert(check.projects[0].findings.some(f => f.code === 'production-lock'));
   }
-  if (!['0.1.0-alpha.5', '0.1.0-alpha.6'].includes(version)) {
+  if (revision >= 7) {
     const fast = JSON.parse(run(['audit', '--redact', '--links-only', '--json', '--max-unique-file-bytes', '7'], 2));
     assert.equal(fast.uniqueFileBytes, '8');
     assert.equal(fast.sameVolumeDuplicateBytes, null);
   }
-  if (!['0.1.0-alpha.5', '0.1.0-alpha.6', '0.1.0-alpha.7'].includes(version)) {
+  if (revision >= 8) {
     const scoped = JSON.parse(run(['audit', '--redact', '--links-only', '--link-scope', '--json']));
     assert.deepEqual(scoped.linkScope.withinScan, { files: 2, bytes: '8' });
     assert.deepEqual(scoped.linkScope.alsoOutside, { files: 0, bytes: '0' });
@@ -70,6 +73,12 @@ export function verifyInspect(parent, file, version) {
     const optional = JSON.parse(run(['doctor', '--no-optional', '--redact', '--json'], 1));
     assert.equal(optional.omitOptional, true);
     assert(optional.projects[0].findings.some(f => f.code === 'optional-lock'));
+  }
+  if (revision >= 9) {
+    const sizes = JSON.parse(run(['audit', '--links-only', '--largest-packages', '1', '--redact', '--json']));
+    assert.deepEqual(sizes.largestPackages, [{ files: 2, uniqueFileBytes: '8' }]);
+    assert.equal(sizes.sameVolumeDuplicateBytes, null);
+    assert.match(run(['audit', '--links-only', '--largest-packages', '1', '--html']), /id="largest-packages"/);
   }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);

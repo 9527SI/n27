@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from 'n27';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
-import { PackageTotals } from '../../src/audit/packages.mjs';
+import { PackageFootprints, PackageTotals } from '../../src/audit/packages.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 
@@ -35,6 +35,86 @@ async function fixture(t) {
   await symlink(pnpm, join(b, 'typescript'), process.platform === 'win32' ? 'junction' : 'dir');
   return projects;
 }
+
+test('largest packages include single copies, nested and scoped installs without counting aliases twice', async t => {
+  const projects = await fixture(t);
+  const [a, b] = projects.map(p => join(p, 'node_modules'));
+  const compiler = join(a, 'typescript');
+  await writeFile(join(compiler, 'empty'), '');
+  await writeFile(join(a, 'outer', 'large'), 'x'.repeat(40));
+  await writeFile(join(b, '.pnpm', 'metadata'), '1234');
+  await writeFile(join(b, 'root'), '123');
+  const mixed = join(compiler, 'mixed');
+  await writeFile(mixed, 'mixed!');
+  await link(mixed, join(a, 'outer', 'alias'));
+  await link(mixed, join(b, 'mixed'));
+  await link(mixed, join(compiler, 'alias'));
+  const rows = [
+    { name: 'outer', files: 1, uniqueFileBytes: '40' },
+    { name: 'typescript', files: 3, uniqueFileBytes: '20' },
+    { name: 'other', files: 1, uniqueFileBytes: '10' },
+    { name: '@private/pkg', files: 2, uniqueFileBytes: '8' },
+  ];
+  for (const roots of [projects, projects.toReversed(), [...projects, projects[0]]]) {
+    const fast = await audit(roots, { largestPackages: 100, linksOnly: true });
+    assert.deepEqual(fast.largestPackages, rows);
+    assert.equal(fast.otherPackageUniqueFileBytes, '0');
+    assert.equal(fast.unattributedUniqueFileBytes, '13');
+    assert.equal(fast.uniqueFileBytes, '91');
+    assert.equal(fast.sameVolumeDuplicateBytes, null);
+    assert.equal(fast.linkScope, undefined);
+    assert.match(printAudit(fast), /typescript  20 B  files: 3/);
+    const options = { topPackages: 10, linkScope: true, top: 3 };
+    const full = await audit(roots, options);
+    assert.deepEqual(await audit(roots, { ...options, largestPackages: 2 }), {
+      ...full, largestPackages: rows.slice(0, 2), otherPackageUniqueFileBytes: '18', unattributedUniqueFileBytes: '13',
+    });
+  }
+});
+
+test('footprint totals stay exact above 2^53 and discard names with only ambiguous IDs', () => {
+  const costs = new PackageFootprints();
+  assert.deepEqual(costs.report(2, 0n, true), {
+    largestPackages: [], otherPackageUniqueFileBytes: '0', unattributedUniqueFileBytes: '0',
+  });
+  const size = 9007199254740993n;
+  const entry = { package: costs.first('ambiguous', size), size };
+  costs.again(entry, 'other');
+  costs.again(entry, 'ambiguous');
+  for (const name of ['z', 'a']) costs.first(name, size);
+  costs.first('big', size + 1n);
+  assert.deepEqual(costs.report(2, 4n * size + 1n, false), {
+    largestPackages: [
+      { name: 'big', files: 1, uniqueFileBytes: String(size + 1n) },
+      { name: 'a', files: 1, uniqueFileBytes: String(size) },
+    ],
+    otherPackageUniqueFileBytes: String(size), unattributedUniqueFileBytes: String(size),
+  });
+});
+
+test('package size rankings respect redaction, byte budgets and option bounds', async t => {
+  const projects = await fixture(t);
+  const flag = '--largest-packages';
+  const args = [cli, 'audit', '--json', '--links-only', '--redact', flag, '1', '--max-unique-file-bytes', '37'];
+  const run = spawnSync(process.execPath, [...args, ...projects], { encoding: 'utf8' });
+  assert.equal(run.status, 2, run.stderr);
+  const result = JSON.parse(run.stdout);
+  assert.doesNotMatch(run.stdout + run.stderr + printAudit(result), /@private|typescript|n27-package-scan/);
+  assert.deepEqual(result.largestPackages, [{ files: 2, uniqueFileBytes: '20' }]);
+  assert.equal(result.otherPackageUniqueFileBytes, '18');
+  assert.equal(result.uniqueFileBytes, '38');
+  for (const value of ['0', '-1', '01', '1e2', '1.1', '101', undefined]) {
+    assert.throws(() => parseAuditArgs([flag, value]), /integer/);
+  }
+  for (const flags of [[flag, '1'], ['--package', 'typescript']]) {
+    assert.throws(() => parseAuditArgs([flag, '2', ...flags]), /--largest-packages/);
+    assert.throws(() => parseAuditArgs([...flags, flag, '2']), /--largest-packages/);
+  }
+  for (const largestPackages of [null, '1', true, -1, 1.1, Infinity, 101]) {
+    await assert.rejects(audit(projects, { redact: true, largestPackages }), /largestPackages/);
+  }
+  await assert.rejects(audit(projects, { package: 'private', largestPackages: 1 }), RangeError);
+});
 
 test('package audit counts npm, nested and virtual folders without counting links or child dependencies', async t => {
   const projects = await fixture(t);

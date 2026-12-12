@@ -98,7 +98,9 @@ try {
     "const folders: number | undefined = result.matchedFolders",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
-    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store' })",
+    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5 })",
+    "const bytes: bigint = BigInt(full.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
+    "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
     "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
     "const name: string | undefined = byPackage.topPackages?.[0]?.name",
@@ -157,7 +159,16 @@ try {
     BigInt(independent.uniqueFileBytes));
   console.log('TypeScript bytes also observed in the explicit store: ' + combined.sharedBytes +
     ' with hardlink, ' + separateStore.sharedBytes + ' with clone-or-copy.');
-  const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--json', original, isolated]));
+  const big = JSON.parse(run(second, [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', original, second]));
+  assert.equal(big.sameVolumeDuplicateBytes, null);
+  assert.deepEqual(big.largestPackages, [{
+    name: 'typescript', files: measured.projects[0].files, uniqueFileBytes: measured.uniqueFileBytes,
+  }]);
+  const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--largest-packages', '1', '--json', original, isolated]));
+  assert.equal(ranked.largestPackages[0].name, 'typescript');
+  assert.equal(ranked.largestPackages[0].uniqueFileBytes, separate.uniqueFileBytes);
+  console.log('TypeScript ranked first by file ID bytes: ' + big.largestPackages[0].uniqueFileBytes +
+    ' shared and ' + ranked.largestPackages[0].uniqueFileBytes + ' in separate copies.');
   assert.equal(ranked.topPackages[0].name, 'typescript');
   assert.equal(ranked.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);
   const accounted = ranked.topPackages.reduce((sum, p) => sum + BigInt(p.duplicateBytes),
