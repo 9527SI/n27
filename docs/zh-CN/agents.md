@@ -88,6 +88,8 @@ n27 scan ./work --duplicates --progress --json
 
 重复文件可能通过写时复制共享磁盘块，硬链接也可能指向扫描范围外的文件。不能把重复字节数当作清理后必然增加的可用空间。
 
+从 alpha.17 起，可以直接说“只检查 ./work，按文件大小统计，不读取依赖内容，生成一份新的匿名 HTML 报告。告诉我哪些范围没扫全，保留所有项目。”[离线报告](../audit.md#save-a-folder-report)隐藏名称和路径，仍会显示数量、字节数和锁文件类型。
+
 ## 安装内容与隐私
 
 安装器复制技能说明和 `agents/openai.yaml`，另外在本机生成 `scripts/n27.mjs`，直接调用当前 CLI，复用同一份 pnpm。启动脚本包含本机绝对路径，请勿公开。N27 在本机分析文件，编程助手可能把提示词和命令输出发送给其服务提供方。建议使用脱敏报告和可信项目。
@@ -102,6 +104,6 @@ n27 skill update --apply
 n27 skill status
 ~~~
 
-使用 Claude Code 时，给每条命令加上 `--agent claude`。更新器只接受 alpha.13 至 alpha.15 的原版指令，并核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
+使用 Claude Code 时，给每条命令加上 `--agent claude`。更新器识别 alpha.13 至 alpha.15 的原版指令，从 alpha.17 起也识别 alpha.16。更新前会核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
 
 相同内容重复安装不会写入文件。如果移动过 CLI、定制过技能或遇到冲突，请先核对文件，将原技能单独备份到助手扫描范围外的私有目录，再重新安装。不要通过链接写入。只想停用时，移走这个技能目录即可，无需改动项目或仓库。

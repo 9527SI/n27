@@ -86,6 +86,8 @@ A duplicate is a lead for review. Equal contents can already share storage throu
 - For an existing npm project, [test migration in a separate copy](migration.md#preview-then-decide). Keep the original and validate application behavior.
 - For an old checkout, verify the exact location, uncommitted changes, required local inputs and recovery plan before deciding what to retain. Neither the scanner nor the installer removes dependency trees, backups or stores.
 
+For a report you can review offline, ask the agent to [save a folder report](audit.md#save-a-folder-report) to a new file (alpha.17+). For example, “Scan only ./work, measure file sizes without reading dependency contents and save an anonymous HTML report. Tell me if any folders were inaccessible. Leave all projects in place.” The report omits names and paths. It still shows counts, byte totals and lockfile types.
+
 ## What gets installed
 
 The installer copies the skill instructions and `agents/openai.yaml`. It generates a private `scripts/n27.mjs` launcher that loads the current CLI by absolute file URL. It reuses the same pnpm installation. Keep the launcher local because the URL can reveal your username or folder names. N27 processes files locally. Your agent may send prompts and command output to its provider, so use redacted reports and trusted projects.
@@ -100,6 +102,6 @@ n27 skill update --apply
 n27 skill status
 ~~~
 
-Add `--agent claude` to each command for Claude Code. The update accepts the original alpha.13–15 instructions only when the launcher, metadata and directory layout still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
+Add `--agent claude` to each command for Claude Code. The updater recognizes unmodified alpha.13–15 instructions. From alpha.17 it also recognizes alpha.16. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
 
 Repeating setup with identical files leaves them intact. If you moved the CLI, customized the skill or found a conflict, review the files and preserve a private copy outside skill discovery before setting up again. Do not write through links. To disable the skill, move just its folder out of the agent’s skills directory. Your projects and stores stay in place.

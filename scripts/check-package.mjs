@@ -57,7 +57,7 @@ try {
   console.log('Verified npm dry run for ' + pkg.id + ' with the same SHA-512 as the offline archive.');
   const files = new Set(pkg.files.map(f => f.path));
   for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs', 'src/cli/reuse.mjs',
-    'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/scan.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+    'src/audit/scan-html.mjs', 'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/scan.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
   const allowed = [

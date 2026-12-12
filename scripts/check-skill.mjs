@@ -37,6 +37,11 @@ export function checkSkill(scratch, cli, version) {
     for (const flag of ['--summary', '--top-packages', '--report-reuse', '--report-size']) {
       assert(instructions.includes(flag), 'Missing agent guidance for ' + flag);
     }
+    if (!alpha || Number(alpha[1]) >= 17) {
+      for (const flag of ['--lookup-store', '--top-store-copies', '--html']) {
+        assert(instructions.includes(flag), 'Missing agent guidance for ' + flag);
+      }
+    }
     assert.match(run(cli, 'skill', 'update'), /already current/);
     assert.deepEqual(readdirSync(join(home, '.agents')), ['skills']);
   }
@@ -48,6 +53,11 @@ export function checkSkill(scratch, cli, version) {
   const empty = JSON.parse(run(launcher, 'scan', home, '--json'));
   assert.equal(empty.directories, 1);
   assert.equal(empty.projects.length, 0);
+  if (!alpha || Number(alpha[1]) >= 17) {
+    const html = run(launcher, 'scan', home, '--measure', '--summary', '--html');
+    assert.match(html, /^<!doctype html>[^]+<\/html>$/);
+    assert.doesNotMatch(html, /skills 示例|n27\.mjs|<script|file:|project-\d|undefined/);
+  }
   assert.equal(readdirSync(dest, { recursive: true }).length, 5);
   console.log('Skill preview, isolated installation, repeat setup and read-only launch passed.');
 }

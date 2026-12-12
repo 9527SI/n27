@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide Codex and Claude Code through folder reports and explicitly selected store comparisons. The skill updater also recognizes unchanged alpha.16 instructions.
 - Open an offline folder report with `scan --html` in eight languages. Check scan coverage, partial results and project or package rankings without disclosing paths or package names.
 - Reuse a complete project digest when the matching pnpm store entry is a verified hard link. Both store comparison modes read one third fewer bytes in the mixed TypeScript example.
 - Set per-package limits on file size and duplicate bytes in CLI audits, Inspect and the GitHub Action. Keep totals for ambiguous ownership separate, and apply global budgets independently.

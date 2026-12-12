@@ -149,8 +149,12 @@ test('skill status distinguishes incomplete layouts from redirected files and di
 const legacy = readFileSync(new URL('../fixtures/skill-alpha13.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
 test('only an explicit update moves a recognized original out of skill discovery', t => {
-  const { home } = fixture(t);
-  for (const [agent, scope, text] of [['codex', '.agents', legacy], ['claude', '.claude', legacy.replaceAll('\n', '\r\n')]]) {
+  const prior = readFileSync(new URL('../fixtures/skill-alpha16.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  for (const [agent, scope, text] of [
+    ['codex', '.agents', legacy], ['claude', '.claude', legacy.replaceAll('\n', '\r\n')],
+    ['claude', '.claude', prior], ['codex', '.agents', prior.replaceAll('\n', '\r\n')],
+  ]) {
+    const { home } = fixture(t);
     const args = ['--agent', agent];
     const parent = join(home, scope);
     const target = join(parent, 'skills', 'n27');
@@ -164,6 +168,13 @@ test('only an explicit update moves a recognized original out of skill discovery
       return [readFileSync(path), statSync(path, { bigint: true }).ctimeNs];
     });
     const before = scripts();
+    // Same byte length and version heading do not establish identity.
+    const changed = text.replace('N27', 'N28');
+    assert.notEqual(changed, text);
+    writeFileSync(file, changed);
+    assert.equal(status().updateAvailable, undefined);
+    assert.throws(() => update('--apply'), /preserve local edits/);
+    assert.equal(readFileSync(file, 'utf8'), changed);
     writeFileSync(file, text);
     const { ino, ctimeNs } = statSync(file, { bigint: true });
     assert.deepEqual(status(), { agent, status: 'different', issues: ['instructions'], updateAvailable: true });
