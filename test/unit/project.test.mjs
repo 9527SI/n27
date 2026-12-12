@@ -87,6 +87,77 @@ test('CI never approves pnpm recreation on store and layout changes', t => {
   assert.equal(x.read('node_modules/keep.txt'), 'user content');
 });
 
+test('a full install resists implicit dependency pruning on reinstall and add', t => {
+  const x = fixture(t);
+  for (const name of ['main', 'tools', 'extra', 'another']) {
+    mkdirSync(x.path(name));
+    x.write(name + '/package.json', JSON.stringify({ name, version: '1.0.0' }));
+    x.write(name + '/index.js', 'module.exports = ' + JSON.stringify(name));
+  }
+  x.write('package.json', JSON.stringify({
+    name: 'sample', private: true, dependencies: { main: 'file:./main' },
+    devDependencies: { tools: 'file:./tools' }, optionalDependencies: { extra: 'file:./extra' },
+  }));
+  const initial = x.run('install', '--offline');
+  assert.equal(initial.status, 0, initial.stderr + initial.stdout);
+  const files = ['main', 'tools', 'extra'].map(n => 'node_modules/' + n + '/index.js');
+  const before = files.map(x.read);
+  x.write('node_modules/local-note', 'preserve');
+  const lock = x.read('pnpm-lock.yaml');
+  const check = result => {
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.deepEqual(files.map(x.read), before);
+    assert.equal(x.read('node_modules/local-note'), 'preserve');
+    const { included } = JSON.parse(x.read('node_modules/.modules.yaml'));
+    assert.deepEqual(included, { dependencies: true, devDependencies: true, optionalDependencies: true });
+  };
+  x.write('.npmrc', 'production=true\noptional=false\nconfirm-modules-purge=false\nci=true\n');
+  check(x.run('install', '--frozen-lockfile', '--offline'));
+  assert.equal(x.read('pnpm-lock.yaml'), lock);
+  x.write('.npmrc', 'only=dev\ndev=true\n');
+  check(x.withEnvironment({ npm_config_production: 'true', NODE_ENV: 'production' }, 'install', '--offline'));
+  assert.equal(x.read('pnpm-lock.yaml'), lock);
+  check(x.run('add', '-D', 'file:./another', '--offline'));
+  assert(JSON.parse(x.read('package.json')).devDependencies.another);
+  assert.equal(x.read('node_modules/another/index.js'), 'module.exports = "another"');
+});
+
+test('production mode requires a pnpm lock and never migrates or trims a development tree', t => {
+  const x = fixture(t);
+  x.write('package-lock.json', x.lock);
+  mkdirSync(x.path('node_modules'));
+  x.write('node_modules/untouched', 'original');
+  const before = readdirSync(x.root);
+  for (const flags of [['--prod'], ['--prod', '--migrate'], ['--prod', '--prod']]) {
+    const result = x.run('install', ...flags);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /pnpm-lock\.yaml|separately|only once/);
+  }
+  assert.deepEqual(readdirSync(x.root), before);
+  assert.equal(x.read('node_modules/untouched'), 'original');
+  assert.equal(x.read('package-lock.json'), x.lock);
+  const y = localInstallation(t);
+  const files = ['package.json', 'pnpm-lock.yaml', 'node_modules/keep.txt', 'node_modules/.modules.yaml'];
+  const snapshot = files.map(y.read);
+  const preflight = y.run('doctor', '--prod', '--redact', '--json');
+  assert.equal(preflight.status, 1);
+  assert.match(preflight.stdout, /production-layout/);
+  const denied = y.run('install', '--prod', '--offline', '--import-method', 'copy');
+  assert.equal(denied.status, 1);
+  assert.match(denied.stderr, /production-layout/);
+  assert.match(y.run('add', '-D', '-O', 'file:./dep').stderr, /either -D or -O/);
+  assert.deepEqual(files.map(y.read), snapshot);
+  y.write('node_modules/.modules.yaml', 'layoutVersion: 5\n');
+  for (const args of [['install', '--prod'], ['install'], ['add', 'file:./dep']]) {
+    const result = y.run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /layout-unverified/);
+  }
+  assert.equal(y.read('node_modules/.modules.yaml'), 'layoutVersion: 5\n');
+  assert.equal(y.read('node_modules/keep.txt'), 'user content');
+  assert(!existsSync(y.path('.n27-migration.lock')));
+});
+
 test('CI still rejects a stale lockfile on a protected reinstall without an explicit frozen flag', t => {
   const x = localInstallation(t);
   const original = x.read('pnpm-lock.yaml');

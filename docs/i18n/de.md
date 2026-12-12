@@ -48,6 +48,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | CLI | Zweck |
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
+| `n27 doctor --prod` → `n27 install --prod` | Eine neue Bereitstellungskopie prüfen und mit fester pnpm-Lockdatei ohne Entwicklungsabhängigkeiten installieren. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
 | `n27 doctor --redact ../web ../api` | Projektlayout, mögliche Migration und Speicherlaufwerk vor der Installation prüfen. |

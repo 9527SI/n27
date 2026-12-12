@@ -67,7 +67,7 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Upgrading from alpha.3?** Use alpha.4 or newer before changing stores or layouts. The new version stops when pnpm requests a full rebuild of `node_modules`. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
+> **Upgrading from an earlier preview?** Use alpha.6 or newer before changing dependency categories. Older builds can prune development packages after a configuration change. Alpha.3 can also replace `node_modules` when switching stores. Preserve existing installations and use a fresh copy for a new layout. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
 
 Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-0.1.0-alpha.5.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
@@ -110,6 +110,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
+| Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
 | Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
@@ -119,6 +120,17 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | See examples for one command (source build) | `n27 help audit en` |
 
 In the source build, each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
+
+## Leave build tools in the build checkout
+
+If your deployed app runs compiled JavaScript, it may no longer need the TypeScript compiler. In a separate deployment directory, put the built files, matching `package.json`, `pnpm-lock.yaml` and any required local dependencies. Use the full CLI from alpha.6 or newer.
+
+~~~sh
+n27 doctor --prod
+n27 install --prod
+~~~
+
+The install freezes the lockfile and skips development dependencies. It stops on an existing development tree. Our [TypeScript test](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs) runs the same compiled program with zero compiler files in the deployment copy. [Production installs](docs/migration.md#production-installs)
 
 ## What gets shared?
 

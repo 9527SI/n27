@@ -46,6 +46,10 @@ export function verifyInspect(parent, file, version) {
     const packages = JSON.parse(run(['audit', '--top-packages', '1', '--json', '--redact']));
     assert.deepEqual(packages.topPackages, [{ duplicateBytes: '4', duplicateGroups: 1, extraFiles: 1 }]);
     assert.match(run(['audit', '--top-packages', '1', '--html']), /Extra copies by package/);
+    const check = JSON.parse(run(['doctor', '--prod', '--redact', '--json'], 1));
+    assert.equal(check.production, true);
+    assert.equal(check.projects[0].migration, false);
+    assert(check.projects[0].findings.some(f => f.code === 'production-lock'));
   }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);

@@ -91,9 +91,10 @@ jobs:
           cat > notes.md <<EOF
           **Check dependency storage with one file**
 
-          Download \`$inspector\` and \`SHA256SUMS\`. Verify the checksum, then run the following command with Node.js 22 or newer. Replace the two paths with projects that already have \`node_modules\`.
+          Download \`$inspector\` and \`SHA256SUMS\`. Verify the checksum, then run these commands with Node.js 22 or newer. Replace the two paths with projects that already have \`node_modules\`.
 
           ~~~sh
+          node $inspector audit --top-packages 5 ./web ./api
           node $inspector audit --package typescript --top 5 ./web ./api
           ~~~
 
@@ -101,9 +102,9 @@ jobs:
 
           **只查磁盘占用，下载一个文件即可。** 校验 \`$inspector\` 后，用 Node.js 22 或以上版本运行上面的命令。它只提供审计、预检和备份检查。离线报告用 \`--html\`，自动省略路径和包名。
 
-          **Upgrading from alpha.3?** Use this version before changing stores in an existing checkout. N27 stops if pnpm requests a full dependency directory rebuild, even in CI. Keep your own files outside \`node_modules\`.
+          **Before changing install settings** — Upgrade from alpha.5 and earlier. Reinstalls now keep the recorded dependency categories, even when configuration changes. Keep development checkouts intact and use a [fresh deployment copy](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#production-installs) for \`n27 doctor --prod\` and \`n27 install --prod\`. Alpha.3 users should also upgrade before switching stores.
 
-          **从 alpha.3 升级时请注意**，请先升级再切换仓库。若 pnpm 要求重建整个依赖目录，N27 会中止安装，包括在 CI 环境中。请将个人文件保存在依赖目录之外。
+          **调整安装设置前请升级**。alpha.5 和更早的版本可能在配置切换后移除开发依赖。新版重装会保留原来的依赖类别。请在全新的部署副本中使用 \`n27 doctor --prod\` 和 \`n27 install --prod\`，保留原开发目录。alpha.3 用户切换仓库前也请先升级。
 
           **Install dependencies with the full CLI**
 

@@ -9,7 +9,7 @@ import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkStandalone, info, lockfiles, regular } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
-import { inspectLayout } from '../layout.mjs';
+import { inspectLayout, productionLockMessage } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
 import { hasHelp, helpText } from './help.mjs';
 import { splitImportMethod } from './import-method.mjs';
@@ -43,12 +43,18 @@ export async function main(argv = process.argv.slice(2)) {
   checkStandalone(root, pkg);
   const { volume } = storeLocation(root);
   const { args, method } = command === 'import' ? { args: input } : splitImportMethod(input, volume);
-  const run = (params, cwd) => runPnpm(params, cwd, { importMethod: method });
-  if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate'].includes(x))) {
+  if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate', '--prod'].includes(x))) {
     throw new Error('Use n27 add <package> to add a dependency.');
   }
   const { hasPnpmLock, npmLocks, foreign } = lockfiles(root);
   if (foreign.length || npmLocks.length > 1) throw new Error('Conflicting or unsupported lockfiles. Use a clean standalone copy.');
+  const production = command === 'install' && args.includes('--prod');
+  if (production) {
+    if (args.indexOf('--prod') !== args.lastIndexOf('--prod')) throw new Error('Pass --prod only once.');
+    if (args.includes('--migrate')) throw new Error('Run npm migration separately before using --prod in a clean copy.');
+    if (!hasPnpmLock) throw new Error(productionLockMessage);
+    if (!args.includes('--frozen-lockfile')) args.push('--frozen-lockfile');
+  }
   if (command === 'import') {
     if (args.length) throw new Error('Usage: n27 import');
     if (!npmLocks.length) throw new Error('No npm lockfile to import.');
@@ -70,7 +76,8 @@ export async function main(argv = process.argv.slice(2)) {
       console.log('Migration skipped; no files changed. / 已取消，未修改文件。');
       return;
     }
-    const backup = migrateNpm(plan, metadata.dependencies.pnpm, run);
+    const backup = migrateNpm(plan, metadata.dependencies.pnpm,
+      (params, cwd) => runPnpm(params, cwd, { importMethod: method }));
     console.log('Migration complete. Review the lockfile, build and tests before committing.');
     console.log('Original npm lockfile retained. Migration backup (do not commit): ' + backup);
     return;
@@ -84,13 +91,18 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (command === 'add') {
     const flags = new Set(['--save-exact', '-E', '-D', '-O', '--offline']);
+    if (args.includes('-D') && args.includes('-O')) throw new Error('Choose either -D or -O when adding a package.');
     if (args.some(x => x.startsWith('-') && !flags.has(x)) || !args.some(x => !x.startsWith('-'))) {
       throw new Error('Usage: n27 add <package[@version]|./local-dir|./local.tgz> [-D|-O|-E]');
     }
   }
   process.exitCode = withProjectLock(root, () => {
-    const issue = inspectLayout(root, process.env.N27_STORE_DIR);
-    if (issue?.severity === 'blocked') throw new Error(issue.code + ' — ' + issue.message);
-    return run([command, '--ignore-scripts', ...args], root);
+    const { issue, included } = inspectLayout(root, process.env.N27_STORE_DIR, { production });
+    if (issue) throw new Error(issue.code + ' — ' + issue.message);
+    if (command === 'add' && included) {
+      const kind = args.includes('-D') ? 'devDependencies' : args.includes('-O') ? 'optionalDependencies' : 'dependencies';
+      if (!included[kind]) throw new Error('This installation excludes ' + kind + '. Use a clean copy to change the selection.');
+    }
+    return runPnpm([command, '--ignore-scripts', ...args], root, { importMethod: method, included });
   });
 }

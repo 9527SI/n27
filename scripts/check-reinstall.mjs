@@ -1,46 +1,80 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Exercise the actual packaged entry point in an isolated, offline project.
 // The caller owns the temporary parent and removes it after the test.
-export function checkReinstall(parent, bin, prefix = []) {
+export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   const dir = mkdtempSync(join(parent, 'reinstall-'));
   const root = join(dir, 'app');
-  const local = join(root, 'local');
-  mkdirSync(local, { recursive: true });
-  const write = (name, value) => writeFileSync(join(root, name), value, { flag: 'wx' });
-  write('local/package.json', '{"name":"fixture","version":"1.0.0"}');
-  write('local/index.js', 'module.exports = 42;');
-  write('package.json', '{"name":"sample","private":true,"dependencies":{"fixture":"file:./local"}}');
-  write('.npmrc', 'confirm-modules-purge=false\n');
-
-  function install(store, frozen, status) {
-    const args = [...prefix, 'install', '--offline'];
-    if (frozen) args.push('--frozen-lockfile');
-    const result = spawnSync(bin, args, {
-      cwd: root, encoding: 'utf8', windowsHide: true, timeout: 90000,
+  const runtime = join(dir, 'runtime');
+  const write = (cwd, name, value) => writeFileSync(join(cwd, name), value, { flag: 'wx' });
+  const read = (cwd, name) => readFileSync(join(cwd, name), 'utf8');
+  const manifest = JSON.stringify({
+    name: 'sample', private: true,
+    dependencies: { fixture: 'file:./local' },
+    devDependencies: { tooling: 'file:./tools' },
+  });
+  function prepare(cwd) {
+    for (const [folder, name] of [['local', 'fixture'], ['tools', 'tooling']]) {
+      mkdirSync(join(cwd, folder), { recursive: true });
+      write(cwd, folder + '/package.json', JSON.stringify({ name, version: '1.0.0' }));
+      write(cwd, folder + '/index.js', 'module.exports = 42;');
+    }
+    write(cwd, 'package.json', manifest);
+  }
+  function run(cwd, args, status = 0, store = 'original', env = {}) {
+    const result = spawnSync(bin, [...prefix, ...args], {
+      cwd, encoding: 'utf8', windowsHide: true, timeout: 90000,
       env: {
         ...process.env, CI: 'true', N27_STORE_DIR: join(dir, store),
         npm_config_offline: 'true', npm_config_cache: join(dir, 'cache'),
+        npm_config_userconfig: join(dir, 'empty.npmrc'), ...env,
       },
     });
     if (result.error) throw result.error;
     assert.equal(result.status, status, result.stdout + result.stderr);
-    // The previous preview protects at the engine prompt. New previews can
-    // stop before starting pnpm by recognizing the recorded store.
-    if (status) assert.match(result.stdout + result.stderr, /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
+    return status ? result.stdout + result.stderr : result.stdout;
   }
 
-  install('original', false, 0);
-  write('node_modules/keep.txt', 'preserve this file');
+  write(dir, 'empty.npmrc', '');
+  prepare(root);
+  write(root, '.npmrc', 'confirm-modules-purge=false\n');
+  const frozen = ['install', '--offline', '--frozen-lockfile'];
+  run(root, ['install', '--offline']);
+  write(root, 'node_modules/keep.txt', 'preserve this file');
   const files = ['package.json', 'pnpm-lock.yaml', 'node_modules/.modules.yaml', 'node_modules/keep.txt'];
-  const snapshot = () => files.map(file => readFileSync(join(root, file)));
+  const snapshot = () => files.map(file => read(root, file));
   const before = snapshot();
-  install('different', true, 1);
+  assert.match(run(root, frozen, 1, 'different'), /store-mismatch|ABORTED_REMOVE_MODULES_DIR_NO_TTY/);
   assert.deepEqual(snapshot(), before);
-  install('original', true, 0);
-  assert.equal(readFileSync(join(root, 'node_modules/keep.txt'), 'utf8'), 'preserve this file');
+  const legacy = ['0.1.0-alpha.4', '0.1.0-alpha.5'].includes(version);
+  run(root, frozen, 0, 'original', legacy ? {} : { npm_config_production: 'true' });
+  assert.equal(read(root, 'node_modules/keep.txt'), 'preserve this file');
   console.log('Store change stopped without rewriting dependencies. Original-store reinstall passed.');
+  if (legacy) return;
+
+  const prod = ['install', '--prod', '--offline'];
+  assert.equal(read(root, 'node_modules/tooling/index.js'), 'module.exports = 42;');
+  const after = snapshot();
+  assert.match(run(root, prod, 1), /production-layout/);
+  assert.deepEqual(snapshot(), after);
+  assert.equal(read(root, 'node_modules/tooling/index.js'), 'module.exports = 42;');
+
+  prepare(runtime);
+  const lock = read(root, 'pnpm-lock.yaml');
+  write(runtime, 'pnpm-lock.yaml', lock);
+  write(runtime, '.npmrc', 'only=dev\ndev=true\nlockfile-only=true\n');
+  const doctor = ['doctor', '--prod', '--redact', '--json'];
+  assert.equal(JSON.parse(run(runtime, doctor)).blocked, false);
+  run(runtime, prod);
+  assert.equal(JSON.parse(run(runtime, doctor)).production, true);
+  run(runtime, [...prod, '--frozen-lockfile']);
+  assert.equal(read(runtime, 'node_modules/fixture/index.js'), 'module.exports = 42;');
+  assert(!existsSync(join(runtime, 'node_modules', 'tooling')));
+  assert.equal(read(runtime, 'package.json'), manifest);
+  assert.equal(read(runtime, 'pnpm-lock.yaml'), lock);
+  assert.match(run(runtime, ['add', '-D', 'file:./tools', '--offline'], 1), /excludes devDependencies/);
+  console.log('The deployment copy skipped development packages and preserved its frozen lockfile.');
 }

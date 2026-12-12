@@ -54,7 +54,7 @@ test('shallow discovery only selects visible physical child projects in stable o
   const check = cliRun('doctor', '--children', '--redact', '--json', parent);
   assert.equal(check.status, 1);
   const reports = JSON.parse(check.stdout).projects;
-  assert.deepEqual(reports.map(p => p.status), ['review', 'review', 'ready', 'blocked']);
+  assert.deepEqual(reports.map(p => p.status), ['blocked', 'blocked', 'ready', 'blocked']);
   assert.equal(reports[0].findings[0].code, 'layout-unverified');
 });
 

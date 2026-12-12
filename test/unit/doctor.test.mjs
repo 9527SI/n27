@@ -144,7 +144,8 @@ test('doctor detects a known layout conflict and treats legacy or undecodable me
     assert.doesNotMatch(JSON.stringify(report), /private|n27-preflight/);
     return report.projects[0];
   }
-  const config = { storeDir: join(store, 'v10'), virtualStoreDir: '.pnpm', nodeLinker: 'isolated' };
+  const included = { dependencies: true, devDependencies: true, optionalDependencies: true };
+  const config = { storeDir: join(store, 'v10'), virtualStoreDir: '.pnpm', nodeLinker: 'isolated', included };
   assert.equal(inspect(config).status, 'ready');
   assert.equal(inspect({ ...config, virtualStoreDir: join(modules, '.pnpm') }).status, 'ready');
   assert.equal(inspect({ ...config, storeDir: join(store, 'v3') }).status, 'ready');
@@ -153,12 +154,43 @@ test('doctor detects a known layout conflict and treats legacy or undecodable me
     assert.equal(result.status, 'blocked');
     assert.equal(result.findings[0].code, 'layout-mismatch');
   }
-  for (const raw of ['layoutVersion: 5\n', '{}', 'null', '{', '[]', 'x'.repeat(8 * 1024 * 1024 + 1)]) {
+  for (const raw of ['layoutVersion: 5\n', '{}', 'null', '{', '[]', 'x'.repeat(8 * 1024 * 1024 + 1),
+    { ...config, included: {} }, { ...config, included: { ...included, devDependencies: 'false' } },
+    { ...config, included: { ...included, dependencies: false } }]) {
     const result = inspect(raw);
-    assert.equal(result.status, 'review');
+    assert.equal(result.status, 'blocked');
     assert.equal(result.findings[0].code, 'layout-unverified');
   }
   assert(!existsSync(store));
+});
+
+test('production checks disclose only selection booleans and block implicit migrations or pruning', t => {
+  const { base, project } = fixture(t);
+  const npm = project('private-npm');
+  writeFileSync(join(npm, 'package-lock.json'), '{}');
+  const fresh = project('private-runtime');
+  const full = project('private-dev');
+  const prod = project('private-prod');
+  const store = join(base, 'private-storage');
+  for (const folder of [fresh, full, prod]) writeFileSync(join(folder, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0');
+  for (const dir of [full, prod]) {
+    mkdirSync(join(dir, 'node_modules'));
+    writeFileSync(join(dir, 'node_modules', '.modules.yaml'), JSON.stringify({
+      storeDir: join(store, 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
+      included: { dependencies: true, devDependencies: dir === full, optionalDependencies: true, private: 'hidden' },
+    }));
+  }
+  const before = readdirSync(base, { recursive: true }).sort();
+  const result = doctor([npm, fresh, full, prod], { production: true, store, redact: true });
+  assert.equal(result.production, true);
+  assert.equal(result.blocked, true);
+  assert.deepEqual(result.projects.map(p => p.status), ['blocked', 'ready', 'blocked', 'ready']);
+  assert.deepEqual(result.projects.flatMap(p => p.findings.map(f => f.code)), ['production-lock', 'production-layout']);
+  assert(result.projects.every(p => !p.migration));
+  assert.doesNotMatch(JSON.stringify(result), /private|hidden|n27-preflight/);
+  assert.deepEqual(result.projects[3].included, { dependencies: true, devDependencies: false, optionalDependencies: true });
+  assert.equal(result.projects[2].included.devDependencies, true);
+  assert.deepEqual(readdirSync(base, { recursive: true }).sort(), before);
 });
 
 test('N27 keeps migration backups read-only even if selected as the project', t => {

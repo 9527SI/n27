@@ -56,7 +56,7 @@ try {
     '--no-audit', '--no-fund', './' + tgz], scratch);
   const cli = join(scratch, 'tools', 'node_modules', 'n27', 'bin', 'n27.mjs');
   assert.equal(run(process.execPath, [cli, '--version']), version);
-  if (version !== '0.1.0-alpha.3') checkReinstall(scratch, process.execPath, [cli]);
+  if (version !== '0.1.0-alpha.3') checkReinstall(scratch, process.execPath, [cli], version);
   run(process.execPath, [cli, 'install', '--offline']);
   run(process.execPath, [cli, 'install', '--offline', '--frozen-lockfile']);
   const audit = JSON.parse(run(process.execPath, [cli, 'audit', '--redact', '--json']));
@@ -78,8 +78,8 @@ try {
     if (!legacy) {
       const direct = join(scratch, folder, 'n27.mjs');
       assert.equal(run(process.execPath, [direct, '--version']), version);
-      checkReinstall(scratch, process.execPath, [direct]);
-      checkReinstall(scratch, bin, prefix);
+      checkReinstall(scratch, process.execPath, [direct], version);
+      checkReinstall(scratch, bin, prefix, version);
     }
     run(bin, [...prefix, 'install', '--offline', '--frozen-lockfile']);
     assert.equal(JSON.parse(run(bin, [...prefix, 'doctor', '--redact', '--json'])).blocked, false);

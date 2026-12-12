@@ -15,12 +15,17 @@ test('public API accepts explicit arrays and leaves its inputs unchanged', async
   const modules = join(root, 'node_modules');
   await mkdir(modules);
   await writeFile(join(root, 'package.json'), '{}');
-  await writeFile(join(modules, '.modules.yaml'), 'layoutVersion: 5\n');
+  await writeFile(join(modules, '.modules.yaml'), JSON.stringify({
+    nodeLinker: 'isolated', virtualStoreDir: '.pnpm', storeDir: join(root, 'store', 'v10'),
+    included: { dependencies: true, devDependencies: true, optionalDependencies: true },
+  }));
   await writeFile(join(modules, 'a'), 'identical');
   await writeFile(join(modules, 'b'), 'identical');
   const roots = Object.freeze([root]);
   const preflight = doctor(roots, { redact: true, store: '' });
   assert.equal(preflight.blocked, false);
+  assert.equal(preflight.projects[0].included.devDependencies, true);
+  assert.doesNotMatch(JSON.stringify(preflight), /n27-public-/);
   const report = await audit(roots, Object.freeze({ redact: true, top: 1 }));
   assert.equal(report.sameVolumeDuplicateBytes, '9');
   assert.equal(report.topDuplicates[0].copies, 2);
@@ -44,6 +49,7 @@ test('API validation rejects implicit scans, string iteration, and invalid optio
   const reason = new Error('cancelled before scanning');
   await assert.rejects(audit(['.'], { signal: AbortSignal.abort(reason) }), e => e === reason);
   assert.throws(() => doctor(['.'], { store: true }), TypeError);
+  assert.throws(() => doctor(['.'], { production: 'true' }), TypeError);
   const missing = join(tmpdir(), 'private-n27-missing-' + process.pid);
   await assert.rejects(audit([missing], { redact: true }), err =>
     err.message.includes('Audit failed') && !err.message.includes('private-n27-missing'));

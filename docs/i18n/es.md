@@ -48,6 +48,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | CLI | Objetivo |
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
+| `n27 doctor --prod` → `n27 install --prod` | Comprobar una copia limpia para el despliegue y omitir las dependencias de desarrollo sin cambiar el archivo de bloqueo de pnpm. |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
 | `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |

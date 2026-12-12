@@ -48,6 +48,7 @@ npm run demo
 | CLI | 用途 |
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
+| `n27 doctor --prod` → `n27 install --prod` | 檢查全新部署副本，依照現有 pnpm 鎖定檔略過開發相依套件。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |
 | `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |

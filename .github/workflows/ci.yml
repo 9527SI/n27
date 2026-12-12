@@ -72,14 +72,14 @@ jobs:
           result.uniqueFileBytes !== process.env.ACTION_UNIQUE || process.env.ACTION_BUDGET !== 'false')
           throw new Error('Action and CLI measurements disagree')"
       - run: npm test
-      - name: Check package contents and offline installation with an empty npm cache
+      - name: Verify offline installation, dependency selection and frozen production copies
         run: npm run test:package
       - name: Verify shared files and zero offline requests with a loopback registry
         run: npm run smoke
       - name: Check the two-project demo
         if: matrix.node == 24
         run: npm run demo
-      - name: Compare TypeScript output before migration, after migration and offline
+      - name: Compile before and after migration, then run without the TypeScript devDependency
         if: matrix.node == 24
         run: npm run test:typescript
       - name: Check portable Windows installation

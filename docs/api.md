@@ -33,7 +33,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `redact: true` | Replace project paths with numbered labels, omit package names and file examples and hide paths in filesystem errors. |
 | `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
-| `topPackages: 5` | Source build. [Rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
+| `topPackages: 5` | From alpha.6, [rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
 | `package: 'typescript'` | Source build. Limit files to an exact [package folder name](audit.md#measure-one-package) and include `matchedFolders` per project and in the totals. |
 
@@ -55,4 +55,6 @@ if (report.blocked) process.exitCode = 1
 
 This synchronous function returns a `DoctorReport` with per-project checks and a count of filesystem volumes. Set `store` to an absolute directory to check it without changing the environment. Otherwise N27 uses `N27_STORE_DIR` if set. `redact` hides project paths. Unreadable projects are reported as blocked, allowing the remaining projects to be inspected. Invalid argument types throw.
 
-Both functions accept explicit project directories. They never invoke a package manager or change the process exit code. TypeScript consumers can import `AuditOptions`, `AuditReport`, `DuplicateGroup`, `DoctorOptions`, `DoctorReport`, `ProjectCheck` and `Finding` as types. See the [type declarations](../src/index.d.mts).
+Set `production: true` to check a [deployment copy](migration.md#production-installs). The result includes `production: true` and flags a missing pnpm lockfile or an existing full installation. A recognized installation exposes only the three selection booleans in `project.included` for regular, development and optional dependencies.
+
+Both functions accept explicit project directories. They never invoke a package manager or change the process exit code. TypeScript consumers can import `AuditOptions`, `AuditReport`, `DuplicateGroup`, `DuplicatePackage`, `DoctorOptions`, `DoctorReport`, `ProjectCheck` and `Finding` as types. See the [type declarations](../src/index.d.mts).

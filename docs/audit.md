@@ -35,7 +35,7 @@ Open the result locally. Switch between readable sizes and exact bytes with the 
 
 ## Rank packages
 
-Use the source build to find which packages account for the most duplicate bytes. The alpha.5 downloads support individual package scans only.
+Starting with alpha.6, find which packages account for the most duplicate bytes. The alpha.5 downloads support individual package scans only.
 
 ~~~sh
 node bin/n27.mjs audit --top-packages 5 ../web ../api

@@ -50,6 +50,8 @@ export interface AuditReport {
 
 export interface DoctorOptions {
   redact?: boolean;
+  /** Check eligibility for a frozen install without development dependencies. */
+  production?: boolean;
   /** An absolute store path. Defaults to N27_STORE_DIR when present. */
   store?: string;
 }
@@ -62,6 +64,8 @@ export interface Finding {
 
 export interface ProjectCheck {
   root: string;
+  /** Dependency categories recorded by a recognized pnpm install. */
+  included?: { dependencies: boolean; devDependencies: boolean; optionalDependencies: boolean };
   status: 'ready' | 'review' | 'blocked';
   volume: string | null;
   store: {
@@ -73,6 +77,8 @@ export interface ProjectCheck {
 }
 
 export interface DoctorReport {
+  /** Only present for a production preflight. */
+  production?: true;
   projects: ProjectCheck[];
   volumeCount: number;
   blocked: boolean;

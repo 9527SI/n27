@@ -1,11 +1,11 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { checkStandalone, info, lockfiles, regular } from './project.mjs';
-import { inspectLayout } from './layout.mjs';
+import { inspectLayout, productionLockMessage } from './layout.mjs';
 import { migrationPlan } from './migration/plan.mjs';
 import { storeLocation } from './store.mjs';
 
-function inspect(root, store) {
+function inspect(root, store, production) {
   const findings = [];
   const block = (code, message) => findings.push({ severity: 'blocked', code, message });
   const review = (code, message) => findings.push({ severity: 'review', code, message });
@@ -47,6 +47,8 @@ function inspect(root, store) {
   }
   if (locks.foreign.length || locks.npmLocks.length > 1) {
     block('lock-conflict', 'Conflicting or unsupported lockfiles need manual review.');
+  } else if (production && !locks.hasPnpmLock) {
+    block('production-lock', productionLockMessage);
   } else if (locks.npmLocks.length && !locks.hasPnpmLock) {
     try {
       migrationPlan(root);
@@ -60,7 +62,8 @@ function inspect(root, store) {
       block('manager', 'The manifest specifies a different package manager. Check the project workflow.');
     }
     try {
-      const issue = inspectLayout(root, report.store?.source === 'N27_STORE_DIR' ? store : undefined);
+      const { issue, included } = inspectLayout(root, report.store?.source === 'N27_STORE_DIR' ? store : undefined, { production });
+      if (included) report.included = included;
       if (issue) findings.push(issue);
     }
     catch { block('modules', 'The dependency directory is linked or unrecognized. Start in a clean copy.'); }
@@ -68,7 +71,7 @@ function inspect(root, store) {
   return report;
 }
 
-export function doctor(inputs, { redact = false, store = process.env.N27_STORE_DIR } = {}) {
+export function doctor(inputs, { redact = false, store = process.env.N27_STORE_DIR, production = false } = {}) {
   const projects = [], seen = new Set(), volumes = new Map();
   for (const input of inputs) {
     let path = resolve(input), volume = null, scan;
@@ -80,7 +83,7 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
       if (!entry.isDirectory()) throw new Error();
       if (!volumes.has(entry.dev)) volumes.set(entry.dev, 'volume-' + (volumes.size + 1));
       volume = volumes.get(entry.dev);
-      scan = inspect(path, store);
+      scan = inspect(path, store, production);
     } catch {
       scan = {
         migration: false, store: null,
@@ -91,5 +94,6 @@ export function doctor(inputs, { redact = false, store = process.env.N27_STORE_D
       scan.findings.length ? 'review' : 'ready';
     projects.push({ root: redact ? 'project-' + (projects.length + 1) : path, volume, status, ...scan });
   }
-  return { projects, volumeCount: volumes.size, blocked: projects.some(p => p.status === 'blocked') };
+  return { projects, volumeCount: volumes.size, blocked: projects.some(p => p.status === 'blocked'),
+    ...(production && { production: true }) };
 }

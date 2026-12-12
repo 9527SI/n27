@@ -27,11 +27,32 @@ The source build checks the layout recorded by the bundled pnpm before an instal
 | --- | --- |
 | `store-mismatch` | The recorded store differs from the one selected by `N27_STORE_DIR`. Restore the original setting for this checkout. |
 | `layout-mismatch` | The recorded linker or virtual store differs from the isolated `node_modules/.pnpm` layout. Use a fresh checkout. |
-| `layout-unverified` | The metadata is missing expected fields, uses another format or exceeds 8 MiB. Review the original settings. |
+| `layout-unverified` | N27 cannot verify the prior selection. Metadata may lack required fields, use another format or exceed 8 MiB. Preserve this installation and test in a fresh copy. |
+| `production-lock` | A production install requires an existing `pnpm-lock.yaml`. Run the regular build and any migration separately. |
+| `production-layout` | This installation includes development dependencies. Prepare a separate deployment directory. |
 | `invalid-store` | Use a dedicated absolute path outside dependency trees, Git internals and migration backups. Check the versioned directory and its data directories for unexpected links. |
 | `migration-backup` | Keep this copy intact. Run the installer from the project or a separate clean checkout. |
 
 The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, N27 leaves store selection and its compatibility check to the engine.
+
+## Production installs
+
+Use a separate directory for the runnable app. Finish the build first. Put the compiled files, the matching `package.json`, `pnpm-lock.yaml` and any required local package sources in the deployment copy. Leave the original `node_modules` in place in the build checkout. Run both commands from the deployment copy with the full CLI.
+
+~~~sh
+n27 doctor --prod --redact
+n27 install --prod
+~~~
+
+The source build passes a frozen lockfile to [pnpm](https://pnpm.io/10.x/cli/install#--prod--p) and omits development dependencies. A dependency also required at runtime can still be installed transitively. Optional packages follow the project's configuration. Use `--offline` with a populated store. Test the deployed program, including any native modules that might require installation scripts.
+
+In the [TypeScript integration check](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs), the build uses TypeScript 5.9.3 as its only development dependency. The compiled JavaScript runs in a fresh production directory without the compiler. The build checkout and shared store still contain TypeScript.
+
+### Reinstalling without changing the dependency selection
+
+Run `n27 doctor` to see the recorded dependency categories. On a recognized installation, N27 keeps that selection for `install` and `add`, even after changes to `only`, `production`, `dev` or `optional` settings. An existing full install cannot be converted with `--prod`. Adding a package in an excluded category also stops before pnpm starts.
+
+For a different selection, use a new clean copy. If N27 cannot verify the existing metadata, it blocks installation. These checks protect the dependency selection. Package upgrades or manifest changes can still replace managed files. Keep your own edits outside `node_modules`.
 
 Starting in alpha.4, N27 stops if pnpm requests permission to recreate an existing dependency directory. This also applies to CI and projects with `confirm-modules-purge=false`. If you see `ABORTED_REMOVE_MODULES_DIR_NO_TTY`, keep the original checkout intact. Restore the original store settings or install into a clean copy containing the same manifest and lockfile. Verify the new copy before retiring the old one.
 

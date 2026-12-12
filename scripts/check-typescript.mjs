@@ -91,7 +91,8 @@ try {
   writeFileSync(join(consumer, 'example.mts'), [
     "import { audit, doctor, type AuditReport, type DoctorReport } from 'n27'",
     "const roots = ['../original', '../offline copy'] as const",
-    "const status: DoctorReport = doctor(roots, { redact: true })",
+    "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
+    "const mode: true | undefined = status.production",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
     "const byPackage = await audit(roots, { topPackages: 10 })",
@@ -128,6 +129,23 @@ try {
   const accounted = ranked.topPackages.reduce((sum, p) => sum + BigInt(p.duplicateBytes),
     BigInt(ranked.otherPackageDuplicateBytes) + BigInt(ranked.unattributedDuplicateBytes));
   assert.equal(String(accounted), ranked.sameVolumeDuplicateBytes);
+  // Use the compiled output in a fresh runtime directory. The compiler is
+  // needed by the build checkout only and the shared store remains intact.
+  const runtime = join(work, 'runtime');
+  mkdirSync(runtime);
+  copyFileSync(join(original, 'build', 'index.js'), join(runtime, 'index.js'));
+  for (const file of ['package.json', 'pnpm-lock.yaml']) copyFileSync(join(original, file), join(runtime, file));
+  const frozen = readFileSync(join(runtime, 'pnpm-lock.yaml'));
+  const ready = JSON.parse(run(runtime, [cli, 'doctor', '--prod', '--redact', '--json']));
+  assert.equal(ready.blocked, false);
+  run(runtime, [cli, 'install', '--prod', '--offline']);
+  assert.equal(run(runtime, ['index.js']), '42');
+  const skipped = auditTypeScript(runtime);
+  assert.equal(skipped.logicalBytes, '0');
+  assert.equal(skipped.matchedFolders, 0);
+  assert.deepEqual(readFileSync(join(runtime, 'pnpm-lock.yaml')), frozen);
+  assert.equal(run(original, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
+  console.log('TypeScript devDependency bytes in the build and runtime directories: ' + measured.projects[0].logicalBytes + ' and 0.');
   console.log('Independent file IDs with clone-or-copy. Shared TypeScript bytes with hardlink: ' + measured.hardlinkReuseBytes);
   console.log('TypeScript package folders found before and after migration: 1 npm, 2 pnpm.');
   console.log('TypeScript ' + fixture.devDependencies.typescript +

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6
 
+- Preserve installed dependency categories across changes to pnpm settings. Block writes when the previous selection cannot be verified. Earlier previews can remove development packages if production mode is enabled on an existing installation.
+- Check a fresh deployment copy with `doctor --prod` and skip development dependencies with `install --prod`. Production installs require a frozen pnpm lockfile and refuse to trim a development tree.
 - Rank packages by duplicate bytes with `audit --top-packages N` or `audit(paths, { topPackages: N })`. Keep shared and ambiguous groups separate. Hide names in redacted and HTML reports.
 
 ## 0.1.0-alpha.5

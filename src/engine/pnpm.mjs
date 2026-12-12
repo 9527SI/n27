@@ -46,6 +46,18 @@ export function runPnpm(input, root, options = {}) {
   const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
   const write = input[0] === 'install' || input[0] === 'add';
+  if (write && options.included) {
+    // Preserve the prior selection across changes to project/user config or CI.
+    // pnpm 10 interprets production=false + dev=false + an empty "only" as both.
+    const { dependencies, devDependencies, optionalDependencies } = options.included;
+    const only = !dependencies ? 'dev' : !devDependencies ? 'prod' : '';
+    args.push('--config.only=' + only, '--config.production=' + (only === 'prod'),
+      '--config.dev=' + (only === 'dev'), '--config.optional=' + optionalDependencies);
+  }
+  if (input[0] === 'install' && input.includes('--prod')) {
+    if (!options.included) args.push('--config.only=prod', '--config.dev=false');
+    args.push('--config.lockfile-only=false');
+  }
   if (write && options.importMethod) args.push('--config.package-import-method=' + options.importMethod);
   const protectExisting = write && Boolean(info(join(root, 'node_modules')));
   if (protectExisting) {

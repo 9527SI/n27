@@ -61,7 +61,7 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **从 alpha.3 升级的用户**，请先升级到 alpha.4 或更新版本再切换仓库或布局。若 pnpm 请求重建整个 `node_modules`，新版会中止操作并保留原有目录。
+> **从旧预览版升级时**，调整依赖类别前请先使用 alpha.6 或更高版本。旧版本可能在配置切换后移除开发依赖。alpha.3 在更换仓库时还可能重建整个 `node_modules`。请保留已有安装，在新副本中验证不同的配置。
 
 下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-0.1.0-alpha.5.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
@@ -115,12 +115,26 @@ npm run demo
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
+| 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |
+
+## 编译器留在构建目录
+
+如果程序上线后只运行编译好的 JavaScript，部署副本可以跳过 TypeScript 等开发工具。新建独立的部署目录，放入构建产物、匹配的 `package.json` 和 `pnpm-lock.yaml`，以及项目需要的本地依赖。进入该目录，用 alpha.6 或更新的完整 CLI 运行以下命令。
+
+~~~sh
+n27 doctor --prod
+n27 install --prod
+~~~
+
+安装会冻结锁文件，跳过开发依赖。如果共享仓库已包含所需内容，还能追加 `--offline`。遇到完整开发目录，命令会停止，不会原地裁剪。在[真实的 TypeScript 示例](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs)里，构建目录保留了 23,625,066 字节的编译器文件，部署副本中为 0，运行结果相同。共享仓库里的文件仍然保留。
+
+重新安装或添加依赖时，N27 沿用已有安装记录的依赖类别。可用 `n27 doctor` 查看。需要切换类别时请使用独立副本。[生产安装说明](../migration.md#production-installs)
 
 ## 版本不同也能共用文件
 
@@ -136,7 +150,7 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
 
-预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。出现 `layout-unverified` 时，旧版或过大的元数据需要人工核对。请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
+预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。出现 `layout-unverified` 时，N27 无法核实已有布局或依赖类别，会停止安装。请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
 
 1. 选一个可信的独立项目，保留原项目，用干净副本测试。确保磁盘能暂时容纳新旧两份依赖。
 2. 运行 `n27 install`。首次迁移默认选“否”。确认后会备份清单、npm 锁文件和已有依赖目录，导入锁文件并冻结安装。

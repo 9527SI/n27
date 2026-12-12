@@ -36,9 +36,10 @@ export async function audit(paths, options = {}) {
 /** Inspect standalone project layouts and the optional explicit store. */
 export function doctor(paths, options = {}) {
   const roots = selectedProjects(paths);
-  const { redact = false, store } = options;
+  const { redact = false, store, production = false } = options;
+  if (typeof production !== 'boolean') throw new TypeError('production must be a boolean.');
   if (typeof redact !== 'boolean' || (store !== undefined && typeof store !== 'string')) {
     throw new TypeError('redact must be a boolean and store must be a directory path.');
   }
-  return check(roots, { redact, store });
+  return check(roots, { redact, store, production });
 }
