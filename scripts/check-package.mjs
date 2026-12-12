@@ -31,7 +31,8 @@ try {
   assert.equal(pkg.filename, 'n27-' + metadata.version + '.tgz');
   assert.deepEqual(pkg.bundled, ['pnpm']);
   const files = new Set(pkg.files.map(f => f.path));
-  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs',
+    'src/runtime-inputs.mjs', 'src/engine/isolated-environment.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
   for (const path of files) {

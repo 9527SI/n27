@@ -79,6 +79,24 @@ For a development environment, run `n27 install --frozen-lockfile` instead of th
 - Lock creation resolves development and optional versions too. It can use disk space for metadata or package data. Use `n27 lock --offline` only when the required metadata and local inputs are already available. A lockfile alone cannot provide the archives needed by an offline installation.
 - The [loopback registry test](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs) resolves a direct package, its transitive dependency and a separate development version. Lock creation requests metadata and zero archives. The following production install downloads the two runtime archives. Other dependency sources can behave differently. [Compare fresh stores](performance.md#runtime-only-installation).
 
+## Prepare an offline runtime
+
+From alpha.11 the full CLI can install just the runtime dependencies alongside a working build. Start in the **trusted build project** with a matching pnpm 10 lockfile and a populated store. Pick a destination that does not exist.
+
+~~~sh
+n27 runtime ../runtime
+n27 audit --links-only --package typescript --expect-folder absent ../runtime
+~~~
+
+The second command is an example for a project that needs TypeScript only at build time. It checks the whole dependency tree, including transitive packages. Add your built JavaScript and required assets to the new directory. Start the app there and test on its target platform. N27 does not build, run or publish the app.
+
+- The parent must already exist. Choose a physical local directory outside the source project, pnpm workspaces, dependency trees, stores, Git metadata and migration backups. Even an empty existing destination is refused.
+- N27 copies only `package.json` and `pnpm-lock.yaml` from the source. They can contain private information, script commands and development dependency declarations. Review both before sharing. N27 also writes local `.gitignore` and `.npmignore` files and installs a new `node_modules`.
+- Use registry dependencies, one standalone importer and a pnpm lockfile of at most 32 MiB. Local paths, workspaces, patches and custom lockfile formats can depend on their original location or settings. For those projects review [production installs](#production-installs).
+- N27 selects the source project's store or uses `N27_STORE_DIR`. The separate install uses a temporary home and blank user settings. It freezes the lockfile, disables scripts and runs offline. It does not copy the project's `.npmrc` or `.env`. Complete a normal source install first if the store lacks required packages.
+- To test a smaller runtime, pass [`--no-optional`](#optional-dependencies). To request hard links, keep the destination and store on the same volume and pass [`--import-method hardlink`](#choose-how-dependencies-are-shared). Treat installed files as read-only.
+- If installation fails, keep the incomplete directory and any `.n27-migration.lock` inside it for inspection. Never deploy it. Correct the cause and retry with a **new** destination. N27 does not remove a partial runtime or trim the source tree.
+
 ## Production installs
 
 Use a separate directory for the runnable app. Finish the build first. Put the compiled files, the matching `package.json`, `pnpm-lock.yaml` and any required local package sources in the deployment copy. Leave the original `node_modules` in place in the build checkout. Run both commands from the deployment copy with the full CLI.

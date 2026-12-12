@@ -12,10 +12,14 @@ export const sameEntry = (a, b) => Boolean(a && b && a.dev === b.dev && a.ino ==
 export const manifestLimit = 8n * 1024n * 1024n;
 const chunkBytes = 128 * 1024;
 
+function fileError(message, path) {
+  return Object.assign(new Error(message + ': ' + path), { path });
+}
+
 export function regular(path) {
   const s = info(path);
   if (!s?.isFile() || s.isSymbolicLink() || s.nlink !== 1n) {
-    throw new Error('Expected an unlinked regular file: ' + path);
+    throw fileError('Expected an unlinked regular file', path);
   }
   return s;
 }
@@ -23,7 +27,7 @@ export function regular(path) {
 // Read no more than the original length, even if a writer is appending to
 // the file. The callback must consume the slice before the next read.
 export function readChunks(path, snapshot, consume) {
-  const changed = () => { throw new Error('File changed while reading: ' + path); };
+  const changed = () => { throw fileError('File changed while reading', path); };
   function verify(s) {
     if (!s.isFile() || s.nlink !== 1n || !sameEntry(snapshot, s) || s.size !== snapshot.size ||
         s.mtimeNs !== snapshot.mtimeNs || s.ctimeNs !== snapshot.ctimeNs) changed();
@@ -45,11 +49,22 @@ export function readChunks(path, snapshot, consume) {
 }
 
 export function readSmall(path, limit, stat = regular(path)) {
-  if (stat.size > limit) throw new Error('Unexpected file size: ' + path);
+  if (stat.size > limit) throw fileError('Unexpected file size', path);
   const data = Buffer.allocUnsafe(Number(stat.size));
   let offset = 0;
   readChunks(path, stat, chunk => { offset += chunk.copy(data, offset); });
   return data;
+}
+
+// Compare a previously captured input without allocating another copy.
+export function sameContents(path, expected, snapshot = regular(path)) {
+  if (snapshot.size !== BigInt(expected.length)) return false;
+  let equal = true, offset = 0;
+  readChunks(path, snapshot, chunk => {
+    if (!chunk.equals(expected.subarray(offset, offset + chunk.length))) equal = false;
+    offset += chunk.length;
+  });
+  return equal;
 }
 
 export function readManifest(root) {
@@ -69,7 +84,7 @@ export function readManifest(root) {
 export function localDirectory(path) {
   const s = info(path);
   if (!s?.isDirectory() || s.isSymbolicLink() || relative(path, realpathSync(path)) !== '') {
-    throw new Error('Expected a physical directory: ' + path);
+    throw fileError('Expected a physical directory', path);
   }
   return s;
 }

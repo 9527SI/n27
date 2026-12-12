@@ -81,6 +81,9 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 refs --why is-number ../web` | Afficher des exemples de chemins depuis les dépendances directes. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
 | `n27 store path` | Afficher le magasin utilisé par le projet. |
+| `n27 audit --include-store ../store --compare-store --progress ../web` | Repérer les copies identiques aux fichiers du magasin sur le même volume et suivre la progression. Dès alpha.11. |
+| `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | Vérifier que le dossier de déploiement ne contient pas TypeScript, même comme dépendance indirecte. Dès alpha.11. |
+| [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | Dès alpha.11, la CLI complète installe les dépendances de production hors ligne dans un nouveau dossier. Il faut un projet autonome avec un fichier de verrouillage pnpm 10 et les paquets du registre en cache. Ajoutez les fichiers compilés et testez l’application. |
 | `n27 demo` | Comparer des copies et des liens physiques hors ligne dans des applications temporaires. Dès alpha.10. |
 | `n27 lock` | Créer le premier fichier de verrouillage pnpm sans installer les dépendances. Dès alpha.10, dans un projet sans fichier de verrouillage ni `node_modules`. |
 | `n27 import` | Importer un fichier de verrouillage npm sans supprimer l’original. |
@@ -103,4 +106,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

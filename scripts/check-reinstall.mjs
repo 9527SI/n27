@@ -65,6 +65,22 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   const snapshot = () => files.map(file => read(root, file));
   const before = snapshot();
   if (alpha11) {
+    const invalid = join(dir, 'cannot relocate');
+    assert.match(run(root, ['runtime', invalid], 1), /registry packages/);
+    assert(!existsSync(invalid));
+    const source = join(dir, 'standalone');
+    const stage = join(dir, 'offline stage');
+    const offlineStore = 'runtime-store';
+    for (const name of ['files', 'index']) mkdirSync(join(dir, offlineStore, 'v10', name), { recursive: true });
+    mkdirSync(source);
+    write(source, 'package.json', JSON.stringify({ private: true, scripts: { postinstall: 'node missing.cjs' } }));
+    write(source, '.env', 'private-test');
+    run(source, ['lock', '--offline'], 0, offlineStore);
+    run(source, ['runtime', stage, '--no-optional'], 0, offlineStore);
+    assert.deepEqual(readdirSync(stage).sort(), ['.gitignore', '.npmignore', 'node_modules', 'package.json', 'pnpm-lock.yaml']);
+    for (const file of ['package.json', 'pnpm-lock.yaml']) assert.equal(read(stage, file), read(source, file));
+    assert.deepEqual(JSON.parse(read(stage, 'node_modules/.modules.yaml')).included,
+      { dependencies: true, devDependencies: false, optionalDependencies: false });
     const missing = run(root, ['add', '@scope/alias@../missing-local', '--offline'], 1);
     assert.match(missing, /local package directory/);
     assert.deepEqual(snapshot(), before);

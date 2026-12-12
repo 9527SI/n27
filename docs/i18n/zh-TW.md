@@ -81,6 +81,9 @@ npm run demo
 | `n27 refs --why is-number ../web` | 查看從頂層相依套件到目標套件的路徑範例。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
+| `n27 audit --include-store ../store --compare-store --progress ../web` | 比對同一磁碟區上的套件庫，檢查內容相同但檔案 ID 不同的副本，並顯示進度。從 alpha.11 起提供。 |
+| `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | 確認執行目錄內沒有安裝 TypeScript，包含間接相依套件。從 alpha.11 起提供。 |
+| [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | 從 alpha.11 起，完整版可使用本機已快取的套件，在全新目錄離線安裝正式環境相依套件。需要獨立專案與 pnpm 10 鎖定檔。自行加入建置檔案再測試。 |
 | `n27 demo` | 離線比較獨立副本與硬式連結，無需指定專案。從 alpha.10 起提供。 |
 | `n27 lock` | 建立第一份 pnpm 鎖定檔，先不安裝相依套件。從 alpha.10 起，適用於沒有鎖定檔和 `node_modules` 的新專案。 |
 | `n27 import` | 匯入 npm 鎖定檔並保留原檔。 |
@@ -103,4 +106,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

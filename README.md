@@ -122,6 +122,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
 | Check for [other hard links outside a single project](docs/audit.md#check-for-links-outside-a-scan) | `n27 audit --links-only --link-scope ./web` |
 | Measure [projects and a pnpm store together](docs/audit.md#include-a-shared-store) | `n27 audit --links-only --include-store ./store ./web` |
+| Find [separate copies of store files](docs/audit.md#find-separate-copies-of-store-files) on the same volume (alpha.11+). | `n27 audit --include-store ./store --compare-store --progress ./web` |
 | Limit the [combined project and store size](docs/audit.md#limit-projects-and-store-together) to 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
@@ -130,6 +131,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Develop against a [local package](docs/migration.md#local-package-links) and reinstall offline | `n27 add ./lib --offline` |
 | Install a standalone project | `n27 install` |
+| [Prepare runtime dependencies offline](docs/migration.md#prepare-an-offline-runtime) beside a build project (full CLI, alpha.11+). | `n27 runtime ../runtime` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
 | [Skip optional packages](docs/migration.md#optional-dependencies) in a fresh deployment copy. Test the application before shipping. | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
 | Use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
@@ -147,6 +149,15 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 Each command has its own `--help`. Run `n27 install --help` anywhere, even outside a project. Choose a language with `n27 help install zh-CN` or set `N27_LANG` to one of the eight supported locales.
 
 ## Leave build tools in the build checkout
+
+**Already built your app?** With the full CLI from alpha.11, run this in a trusted standalone project with registry dependencies, a pnpm 10 lockfile and a populated store.
+
+~~~sh
+n27 runtime ../runtime
+n27 audit --links-only --package typescript --expect-folder absent ../runtime
+~~~
+
+N27 creates a new folder, copies just the manifest and lockfile from your project, then installs production dependencies offline. Your build keeps its tools. The second command checks for an unexpected compiler anywhere in the new tree. Add your compiled files and test the app there. [Measure the extra bytes](docs/performance.md#add-a-runtime-to-a-warm-build) · [Requirements and recovery](docs/migration.md#prepare-an-offline-runtime)
 
 **Starting with just a manifest?** In a fresh standalone project without a lockfile or `node_modules`, use `n27 lock` (alpha.10+) to resolve all versions. Review the lockfile, then install only the runtime dependencies with `n27 install --prod`. [See which downloads this can avoid](docs/migration.md#create-the-first-lockfile).
 

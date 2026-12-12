@@ -4,6 +4,7 @@ import { auditUsage } from './audit.mjs';
 import { backupsUsage } from './backups.mjs';
 import { doctorUsage } from './doctor.mjs';
 import { lockUsage } from './lock.mjs';
+import { runtimeUsage } from './runtime.mjs';
 import { refsUsage } from '../refs/index.mjs';
 import { examples, topics } from './help-topics.mjs';
 
@@ -12,6 +13,7 @@ const commands = {
   add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline] [--import-method MODE]',
   import: 'n27 import',
   lock: lockUsage,
+  runtime: runtimeUsage,
   demo: 'n27 demo [--json]',
   audit: auditUsage,
   backups: backupsUsage,
@@ -61,8 +63,8 @@ export function helpText(version, lang, command) {
   if (hasHelp(command)) {
     const lines = ['N27 ' + version, '  ' + commands[command], '', topics[code][command], '',
       ...examples[command].map(line => '  ' + line)];
-    if (['add', 'install'].includes(command)) lines.push('', '  ' + methodUsage);
-    if (['add', 'install', 'import', 'lock'].includes(command)) lines.push('', ...messages[code]);
+    if (['add', 'install', 'runtime'].includes(command)) lines.push('', '  ' + methodUsage);
+    if (['add', 'install', 'import', 'lock', 'runtime'].includes(command)) lines.push('', ...messages[code]);
     return lines.join('\n');
   }
   return ['N27 ' + version, ...usage.map(s => '  ' + s), '',

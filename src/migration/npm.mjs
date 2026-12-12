@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { prepareWrite } from '../engine/pnpm.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
-import { info, localDirectory, manifestLimit, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
+import { info, localDirectory, manifestLimit, readChunks, regular, sameContents, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { migrationLayout } from './plan.mjs';
 
@@ -56,10 +56,7 @@ function revalidate(plan) {
 }
 
 function checkFile(path, expected) {
-  const stat = regular(path);
-  if (stat.size !== BigInt(expected.length) || !readSmall(path, stat.size, stat).equals(expected)) {
-    throw new Error('Unexpected edit to ' + path);
-  }
+  if (!sameContents(path, expected)) throw new Error('Unexpected edit to ' + path);
 }
 
 function checkLock(path, expected) {

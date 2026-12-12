@@ -4,7 +4,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { audit } from '../audit/index.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { physicalPath } from '../project.mjs';
-import { fixtureEnvironment } from '../engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../engine/isolated-environment.mjs';
 import { createScratch } from '../scratch.mjs';
 import { printDemo } from './demo-text.mjs';
 import { runLock } from './lock.mjs';
@@ -36,7 +36,7 @@ function checkRuntime(project) {
 }
 
 async function compare({ path: root, verify }, phase) {
-  const env = fixtureEnvironment(root);
+  const env = isolatedEnvironment(root);
   const supported = supportsLinks(root);
   function engine(args, cwd, options) {
     verify();

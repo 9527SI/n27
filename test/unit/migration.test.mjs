@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { migrationPlan, migrateNpm, askMigration } from '../../src/migration/npm.mjs';
 import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, truncateSync } from 'node:fs';
-import { readChunks, regular } from '../../src/project.mjs';
+import { readChunks, regular, sameContents } from '../../src/project.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 function fixture(t) {
@@ -85,6 +85,21 @@ test('a same-length lock edit after approval stops before backup or package mana
   assert.equal(readFileSync(x.lock, 'utf8'), edited);
   assert.equal(readFileSync(x.manifest, 'utf8'), x.original);
   assert.equal(readFileSync(join(x.modules, 'original-marker'), 'utf8'), 'keep');
+});
+
+test('compare snapshots in bounded chunks including partial and empty files', t => {
+  const x = fixture(t);
+  const data = Buffer.alloc(300001, 42);
+  writeFileSync(x.lock, data);
+  assert(sameContents(x.lock, data));
+  for (const offset of [0, 131072, data.length - 1]) {
+    const different = Buffer.from(data);
+    different[offset]++;
+    assert(!sameContents(x.lock, different));
+  }
+  assert(!sameContents(x.lock, data.subarray(1)));
+  writeFileSync(x.lock, '');
+  assert(sameContents(x.lock, Buffer.alloc(0)));
 });
 
 test('snapshot reads reject short and growing files and close the handle on interruption', t => {

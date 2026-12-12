@@ -81,6 +81,9 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 refs --why is-number ../web` | 直接依存から対象パッケージまでの経路例を確認。 |
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |
 | `n27 store path` | 現在のプロジェクトが使用するストアを表示。 |
+| `n27 audit --include-store ../store --compare-store --progress ../web` | 同じボリューム上のストアと内容が等しい別ファイルを検出し、進捗を表示します。alpha.11 以降。 |
+| `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | 実行用ディレクトリに間接依存も含めて TypeScript が入っていないことを確認します。alpha.11 以降。 |
+| [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | alpha.11 以降のフル版 CLI では、新しいディレクトリに本番用の依存関係をオフラインでインストールできます。pnpm 10 のロックファイルを持つ単独のプロジェクトと、ストアに保存済みのレジストリパッケージが必要です。ビルド成果物を追加して動作を確認してください。 |
 | `n27 demo` | 手元のプロジェクトを使わず、コピーとハードリンクをオフラインで比較。alpha.10 以降で利用できます。 |
 | `n27 lock` | 依存関係をインストールせず、最初の pnpm ロックファイルを作成。alpha.10 以降で、ロックファイルも `node_modules` もない新規プロジェクトが対象です。 |
 | `n27 import` | 元ファイルを残して npm ロックファイルを取り込み。 |
@@ -103,4 +106,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。
+ソース版 `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). npm レジストリには未公開です。

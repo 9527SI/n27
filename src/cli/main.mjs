@@ -4,6 +4,7 @@ import { runAudit } from './audit.mjs';
 import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
 import { runLock } from './lock.mjs';
+import { runRuntime } from './runtime.mjs';
 import { prepareWrite, runPnpm } from '../engine/pnpm.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { runRefs } from './refs.mjs';
@@ -33,6 +34,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'demo') {
     const { runDemo } = await import('./demo.mjs');
     return runDemo(input);
+  }
+  if (command === 'runtime') {
+    runRuntime(process.cwd(), input);
+    console.log('Runtime dependencies installed offline. Add your built application files and test before deployment.');
+    return;
   }
   if (command === 'lock') {
     process.exitCode = runLock(process.cwd(), input);

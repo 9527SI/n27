@@ -81,6 +81,9 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 refs --why is-number ../web` | Muestra rutas desde las dependencias directas hasta el paquete. |
 | `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |
 | `n27 store path` | Muestra el almacén activo del proyecto. |
+| `n27 audit --include-store ../store --compare-store --progress ../web` | Detectar copias con el mismo contenido que los archivos del almacén en el mismo volumen y ver el progreso. Desde alpha.11. |
+| `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | Comprobar que el entorno de ejecución no incluya TypeScript, ni siquiera como dependencia indirecta. Desde alpha.11. |
+| [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | Desde alpha.11 la CLI completa instala las dependencias de producción sin conexión en un directorio nuevo. Requiere un proyecto independiente con archivo de bloqueo de pnpm 10 y paquetes del registro en el almacén local. Añade los archivos compilados y prueba la aplicación. |
 | `n27 demo` | Comparar copias y enlaces físicos sin conexión en aplicaciones temporales. Desde alpha.10. |
 | `n27 lock` | Crear el primer archivo de bloqueo de pnpm sin instalar dependencias. Desde alpha.10 en proyectos sin archivos de bloqueo ni `node_modules`. |
 | `n27 import` | Importa un archivo de bloqueo de npm y conserva el original. |
@@ -103,4 +106,4 @@ Mantenimiento: [9527SI](https://github.com/9527SI). Usa las plantillas de errore
 
 ## Versión y licencia
 
-Código fuente `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.
+Código fuente `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). El paquete aún no está publicado en el registro npm.

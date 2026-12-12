@@ -141,6 +141,24 @@ Two runs on Windows x64 with NTFS, Node.js 26.13.0 and pnpm 10.34.10 returned th
 
 The combined difference was **23,658,739 bytes (22.56 MiB)**. The last row adds project and store file sizes and subtracts their overlap. It excludes the lockfile, manifest and metadata cache. Registry metadata changes over time, even for pinned versions. File lengths cannot measure filesystem allocation. If your store already contains the compiler for another project, skipping it in a new install will have a smaller effect.
 
+### Add a runtime to a warm build
+
+~~~sh
+npm run --silent bench:runtime -- --stage
+~~~
+
+From alpha.11, add two [offline runtimes](migration.md#prepare-an-offline-runtime) to the same full build above. Each runs `is-odd` and excludes TypeScript. The benchmark measures the build plus store alone, then adds each runtime separately. All three scans see the same store. Two runs on the same Windows setup gave these file lengths in bytes.
+
+| Additional runtime | Copy | Hard link |
+| --- | ---: | ---: |
+| Dependency files by ID in the runtime alone | 17,564 | 17,568 |
+| Already present in the build by file ID | 0 | 15,470 |
+| Added to the build and store | 17,564 | 2,098 |
+| Manifest, lockfile and two ignore files | 1,066 | 1,066 |
+| **Total added by file ID** | **18,630** | **3,164** |
+
+Sharing package files reduced the extra cost by **15,466 bytes** in this small example. Generated pnpm metadata differed by four bytes. The compiler stays in the build and in the store in both cases. The totals exclude application files, directories, link entries, filesystem allocation and temporary caches. Generated metadata can vary with paths and platform.
+
 ## Install timing
 
 ~~~sh

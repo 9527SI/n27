@@ -37,7 +37,7 @@ export function verifyInspect(parent, file, version) {
   assert.equal(run(['--version']), version);
   assert.match(run(['help', 'audit', 'zh-CN']), /只读统计/);
   assert.match(run(['--help']), /N27 Inspect/);
-  for (const command of ['install', 'add', 'store', 'import', 'lock', 'demo', 'refs']) run([command], 1);
+  for (const command of ['install', 'add', 'store', 'import', 'lock', 'runtime', 'demo', 'refs']) run([command], 1);
   const report = JSON.parse(run(['audit', '--package', 'private-lib', '--json', '--redact', '--max-duplicate-bytes', '3'], 2));
   assert.equal(report.matchedFolders, 1);
   assert.equal(report.logicalBytes, '12');

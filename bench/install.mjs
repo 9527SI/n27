@@ -4,7 +4,7 @@ import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const rounds = Number(process.argv[2] ?? '3');
@@ -34,7 +34,7 @@ try {
     const base = join(work, String(i));
     const resolved = join(base,'resolved'), cold = join(base,'cold'), warm = join(base,'warm');
     await mkdir(base);
-    const env = { ...fixtureEnvironment(base, { online: true }), N27_STORE_DIR: join(base, 'install-store') };
+    const env = { ...isolatedEnvironment(base, { online: true }), N27_STORE_DIR: join(base, 'install-store') };
     for (const p of [resolved,cold,warm]) {
       await mkdir(p);
       await writeFile(join(p,'package.json'), manifest);

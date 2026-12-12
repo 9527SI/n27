@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare production dependencies offline with `n27 runtime <new-directory>` in the full CLI. Use a populated store and a standalone registry project. Preserve the build checkout, refuse existing destinations and keep incomplete installs for inspection.
+- Compare the extra file sizes of offline runtimes against a shared build and store with `npm run bench:runtime -- --stage`.
 - Recheck selected dependency and store directories before returning an audit. Stop if a root changes identity, redirects through a link or changes timestamps during the scan.
 - Follow long audits with `--progress` or the Node.js `onProgress` callback. Progress includes only scan phases, file counts and bytes read for hashing. JSON and HTML output stay unchanged.
 - Skip reading project files of unique lengths for store comparisons when no store blob could match or a shared file ID rules out a separate copy.

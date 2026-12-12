@@ -6,10 +6,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/index.mjs';
 import { walk } from '../src/audit/walk.mjs';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
+const args = process.argv.slice(2);
+const stage = args.length === 1 && args[0] === '--stage';
+if (args.length && !stage) throw new Error('Usage: npm run bench:runtime -- [--stage]');
 const { path: root, cleanup } = createScratch('n27-runtime-');
 const spec = {
   name: 'runtime-fixture', private: true,
@@ -30,6 +33,45 @@ async function inventory(directory) {
   return { files, logicalBytes: String(bytes) };
 }
 
+// Compare adding a separate offline runtime to the exact same warm build.
+// Take all three measurements after the engine finishes updating its store.
+async function stageRuntime(run, build, store, lock) {
+  const methods = ['copy', 'hardlink'];
+  const folder = method => join(root, method + '-runtime');
+  for (const method of methods) {
+    const path = folder(method);
+    run('runtime', path, '--import-method', method);
+    const entry = join(path, 'package.json');
+    assert.equal(readFileSync(entry, 'utf8'), manifest);
+    assert.equal(readFileSync(join(path, 'pnpm-lock.yaml'), 'utf8'), lock);
+    assert.equal(createRequire(entry)('is-odd')(3), true);
+    const compiler = await audit([path], { ...options, package: 'typescript' });
+    assert.equal(compiler.matchedFolders, 0);
+  }
+  const baseline = await audit([build], { ...options, includeStore: store });
+  const result = { buildAndStoreBytes: baseline.store.combinedUniqueFileBytes };
+  for (const method of methods) {
+    const path = folder(method);
+    const report = await audit([build, path], { ...options, projectSharing: true, includeStore: store });
+    const runtime = report.projects[1].sharing;
+    const extra = BigInt(report.store.combinedUniqueFileBytes) - BigInt(result.buildAndStoreBytes);
+    assert.equal(report.store.uniqueFileBytes, baseline.store.uniqueFileBytes);
+    assert.equal(extra, BigInt(runtime.onlyHereBytes));
+    const inputs = ['package.json', 'pnpm-lock.yaml', '.gitignore', '.npmignore'];
+    const inputBytes = inputs.reduce((n, file) => n + readFileSync(join(path, file)).length, 0);
+    result[method] = {
+      runtimeUniqueFileBytes: runtime.uniqueFileBytes, sharedWithBuildBytes: runtime.sharedBytes,
+      addedDependencyAndStoreBytes: String(extra), inputAndIgnoreBytes: inputBytes,
+      totalAddedBytes: String(extra + BigInt(inputBytes)),
+    };
+  }
+  assert.equal(result.copy.sharedWithBuildBytes, '0');
+  assert(BigInt(result.hardlink.sharedWithBuildBytes) > 0n);
+  result.differenceBytes = String(BigInt(result.copy.totalAddedBytes) - BigInt(result.hardlink.totalAddedBytes));
+  assert(BigInt(result.differenceBytes) > 0n);
+  return result;
+}
+
 async function measure(name, production) {
   const cwd = join(root, name);
   const store = join(root, name + '-store');
@@ -40,7 +82,7 @@ async function measure(name, production) {
   writeFileSync(file, manifest, { flag: 'wx' });
   const settings = join(root, name + '-environment');
   mkdirSync(settings);
-  const env = { ...fixtureEnvironment(settings, { online: true }), N27_STORE_DIR: store, npm_config_cache_dir: metadata };
+  const env = { ...isolatedEnvironment(settings, { online: true }), N27_STORE_DIR: store, npm_config_cache_dir: metadata };
   function run(...args) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd, env, timeout: 120000, windowsHide: true, encoding: 'utf8',
@@ -65,6 +107,7 @@ async function measure(name, production) {
   const compiler = await audit([cwd], { ...options, package: 'typescript' });
   assert.equal(compiler.matchedFolders, production ? 0 : 1);
   return {
+    ...(stage && !production && { staged: await stageRuntime(run, cwd, store, lock) }),
     lock, resolution, projectUniqueFileBytes: all.uniqueFileBytes, compilerUniqueFileBytes: compiler.uniqueFileBytes,
     store: all.store, metadata: await inventory(metadata),
   };

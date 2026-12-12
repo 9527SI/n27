@@ -81,6 +81,9 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 refs --why is-number ../web` | Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
+| `n27 audit --include-store ../store --compare-store --progress ../web` | Dateikopien mit gleichem Inhalt im Store auf demselben Volume finden und den Fortschritt anzeigen. Ab alpha.11. |
+| `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | Prüfen, ob TypeScript auch als indirekte Abhängigkeit im Zielverzeichnis fehlt. Ab alpha.11. |
+| [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | Ab alpha.11 installiert die vollständige CLI die Laufzeitpakete offline in einem neuen Ordner. Voraussetzung sind ein Einzelprojekt mit pnpm-10-Lockdatei und Registry-Pakete im lokalen Store. Build-Dateien ergänzen und testen. |
 | `n27 demo` | Kopien und Hardlinks offline in temporären Apps vergleichen. Ab alpha.10 verfügbar. |
 | `n27 lock` | Erste pnpm-Lockdatei ohne Installation erstellen. Ab alpha.10 für neue Projekte ohne Lockdateien und ohne `node_modules`. |
 | `n27 import` | Eine npm-Lockdatei importieren und das Original behalten. |
@@ -103,4 +106,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.10` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.11` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

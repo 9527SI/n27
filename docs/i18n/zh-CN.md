@@ -127,6 +127,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |
 | [检查范围外是否还有硬链接](../audit.md#check-for-links-outside-a-scan)，只需指定一个项目 | `n27 audit --links-only --link-scope ./web` |
 | [合计项目与 pnpm 仓库的大小](../audit.md#include-a-shared-store)，共享文件只算一次 | `n27 audit --links-only --include-store ./store ./web` |
+| [检查同卷上与仓库内容相同的独立副本](../zh-CN/performance.md#仓库里还有相同内容吗)，同时查看进度（alpha.11 起）。 | `n27 audit --include-store ./store --compare-store --progress ./web` |
 | 限制[项目与仓库的合计大小](../audit.md#limit-projects-and-store-together)不超过 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
 | 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
@@ -135,6 +136,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 链接带有 `package.json` 的[本地包](../migration.md#local-package-links)，可离线重装 | `n27 add ./lib --offline` |
 | 安装当前独立项目的依赖 | `n27 install` |
+| 从已构建的项目[离线生成运行目录](../migration.md#prepare-an-offline-runtime)（完整版 alpha.11 起）。 | `n27 runtime ../runtime` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
 | 在全新部署副本中[跳过可选依赖](../migration.md#optional-dependencies)。上线前请测试应用。 | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
 | 使用[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
@@ -149,6 +151,15 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 查看中文帮助 | `n27 help zh-CN` |
 
 ## 编译器留在构建目录
+
+**已经完成构建？** 从 alpha.11 起，如果依赖都来自包注册表、已有 pnpm 10 锁文件且本地仓库已缓存所需包，在可信的独立项目里用完整版执行以下命令。
+
+~~~sh
+n27 runtime ../runtime
+n27 audit --links-only --package typescript --expect-folder absent ../runtime
+~~~
+
+第一条命令在项目外新建目录，仅从源码目录复制 `package.json` 和 `pnpm-lock.yaml`，离线安装运行依赖。第二条检查运行目录是否还装着 TypeScript，包括间接依赖。请自行放入构建产物和必要资源，再启动应用测试。已有目录不会被覆盖。安装失败时保留现场，换一个新目录重试。[实测新增空间](../zh-CN/performance.md#已有构建项目再加一个运行目录) · [使用条件与恢复说明](../migration.md#prepare-an-offline-runtime)
 
 **手里只有一份 `package.json`？** 从 alpha.10 起，在没有锁文件和 `node_modules` 的独立项目中执行 `n27 lock`，可以先解析所有版本。审阅锁文件后，按下方命令直接安装运行依赖。解析时可能写入元数据缓存。已有 npm 锁文件的项目请先[检查迁移条件](#试用已有-npm-项目)。
 

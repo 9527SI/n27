@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { fixtureRegistry } from './fixture-registry.mjs';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const execute = promisify(execFile);
@@ -120,6 +120,32 @@ async function checkOptionalSelection() {
     assert.equal(await readFile(join(root, 'package.json'), 'utf8'), JSON.stringify(spec));
     assert.equal(await readFile(join(root, '.npmrc'), 'utf8'), 'optional=true\n');
   }
+  // The isolated runtime ignores project preferences and does not copy
+  // credentials or build files. Test both ways to select the warm store.
+  await writeFile(join(seed, '.env'), 'private-test');
+  await writeFile(join(seed, '.npmrc'), 'only=dev\noptional=false\nstore-dir=' +
+    env.N27_STORE_DIR.replaceAll('\\', '/') + '\n');
+  for (const omit of [true, false]) {
+    const stage = join(scratch, 'optional', omit ? 'minimal runtime' : 'full runtime');
+    await run(seed, [cli, 'runtime', stage, ...(omit ? ['--no-optional', '--import-method', 'hardlink'] : [])],
+      omit ? env : { ...env, N27_STORE_DIR: '' });
+    for (const name of ['.env', '.npmrc', 'node_modules/tools', '.n27-migration.lock']) {
+      await assert.rejects(stat(join(stage, name)), { code: 'ENOENT' });
+    }
+    assert.equal(await run(stage, ['-p', "require('n27-fixture-number')(42)"]), 'true');
+    if (omit) assert.equal((await measure(stage)).matchedFolders, 0);
+    else assert.equal(await run(stage, ['-p', "require('n27-fixture-odd')(3)"]), 'true');
+    assert.equal(await locked(stage), lock);
+    assert.equal(await readFile(join(stage, 'package.json'), 'utf8'), JSON.stringify(spec));
+  }
+  const cold = join(scratch, 'cold');
+  const partial = join(scratch, 'incomplete runtime');
+  for (const name of ['files', 'index']) await mkdir(join(cold, 'v10', name), { recursive: true });
+  await assert.rejects(run(seed, [cli, 'runtime', partial], { ...env, N27_STORE_DIR: cold }), err =>
+    /missing from the offline store/.test(err.stderr) && !/127\.0\.0\.1|n27-smoke-/.test(err.stderr));
+  assert((await stat(join(partial, '.n27-migration.lock'))).isFile());
+  assert.equal(await locked(seed), lock);
+  assert.equal(await readFile(join(seed, '.env'), 'utf8'), 'private-test');
   assert.deepEqual(await measure(seed), before);
   assert.equal(source.requests(), prior, 'An offline dependency selection contacted the registry');
   console.log('Optional package omitted from both frozen copies. A shared required dependency still ran.');
@@ -127,7 +153,7 @@ async function checkOptionalSelection() {
 
 let source;
 try {
-  env = fixtureEnvironment(scratch);
+  env = isolatedEnvironment(scratch);
   source = await fixtureRegistry(scratch, env);
   // Only enable online resolution after the loopback registry is ready.
   env.npm_config_registry = source.registry;
@@ -156,6 +182,12 @@ try {
   const lock = await readFile(join(a, 'pnpm-lock.yaml'), 'utf8');
   await writeFile(join(c, 'pnpm-lock.yaml'), lock);
   const requests = source.requests();
+  const stage = join(scratch, 'app-runtime');
+  await run(a, [cli, 'runtime', stage, '--import-method', 'hardlink']);
+  const staged = await readModules(stage);
+  assert.deepEqual([staged.nested, staged.root, staged.odd], ['6.0.0', '7.0.0', true]);
+  assert.equal(await run(stage, ['-p', "require('@fixture/num/package.json').version"]), '6.0.0');
+  assert.equal(source.requests(), requests, 'The runtime contacted the project registry');
   const demo = await run(a, [cli, 'demo'], { ...env, N27_LANG: 'zh_CN' });
   assert.match(demo, /离线演示/);
   assert.match(demo, /硬链接/);
@@ -172,7 +204,7 @@ try {
   assert.deepEqual(out.map(x => [x.nested, x.root, x.odd, x.custom]), [
     ['6.0.0', '7.0.0', true, null], ['6.0.0', '6.0.0', true, 42], ['6.0.0', '7.0.0', true, null],
   ]);
-  const files = await Promise.all(out.map(x => realpath(x.file).then(p => stat(p, { bigint: true }))));
+  const files = await Promise.all([...out, staged].map(x => realpath(x.file).then(p => stat(p, { bigint: true }))));
   assert(files[0].ino > 0n);
   for (const s of files) {
     assert.equal(s.dev, files[0].dev);
@@ -215,12 +247,13 @@ try {
   assert.doesNotMatch(JSON.stringify(anonymous), /fixture|n27-smoke|6\.0\.0|7\.0\.0/);
   const multiple = await refs('--multiple-versions', '--redact', '--children', scratch);
   assert.doesNotMatch(JSON.stringify(multiple), /n27-fixture|n27-smoke|6\.0\.0|7\.0\.0/);
-  assert.equal(multiple.projects.length, 3);
+  assert.equal(multiple.projects.length, 4); // a, b, c and the standalone runtime
   assert.equal(multiple.packages.length, 2);
   assert(multiple.packages.every(p => p.name === multiple.packages[0].name));
   await checkOptionalSelection();
   assert.equal(relative(scratch, await realpath(a)), 'a');
   await rename(a, join(scratch, 'a-moved'));
+  assert.deepEqual(await readModules(stage), staged, 'The runtime depended on the build directory');
   const after = await readModules(b);
   assert.equal(after.odd, true);
   assert.equal(after.nested, '6.0.0');

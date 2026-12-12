@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/audit/index.mjs';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -39,7 +39,7 @@ function install(name, method, frozen) {
 }
 
 try {
-  env = fixtureEnvironment(work, { online: true });
+  env = isolatedEnvironment(work, { online: true });
   install('seed', 'copy', false);
   const result = { platform: process.platform, arch: process.arch, node: process.version, dependencies, projectsPerGroup: 3 };
   // Finish both groups before measuring. Even if the engine updates its store

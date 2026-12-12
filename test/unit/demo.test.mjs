@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { printDemo } from '../../src/cli/demo-text.mjs';
 import { runDemo } from '../../src/cli/demo.mjs';
-import { fixtureEnvironment } from '../../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const one = '9007199254740993';
@@ -47,7 +47,7 @@ test('generated examples use fresh config and caches, default to offline and omi
   for (const online of [false, true]) {
     const { path, cleanup } = createScratch('n27-demo-settings-');
     try {
-      const env = online ? fixtureEnvironment(path, { online }) : fixtureEnvironment(path);
+      const env = online ? isolatedEnvironment(path, { online }) : isolatedEnvironment(path);
       assert.equal(env.HOME, join(path, 'home'));
       assert.equal(env.N27_STORE_DIR, join(path, 'store'));
       for (const field of ['userconfig', 'globalconfig']) {

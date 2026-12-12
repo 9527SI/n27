@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { refs, printRefs } from '../../src/refs/index.mjs';
 import { doctor } from '../../src/doctor.mjs';
-import { fixtureEnvironment } from '../../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../../src/engine/verify.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
@@ -18,7 +18,7 @@ const lock = 'node_modules/.pnpm/lock.yaml';
 function setup(t) {
   const { path: root, cleanup } = createScratch('n27-local-link-');
   t.after(cleanup);
-  const env = fixtureEnvironment(root);
+  const env = isolatedEnvironment(root);
   const app = join(root, 'app');
   const path = file => join(app, file);
   const write = (file, data) => writeFileSync(path(file), data);

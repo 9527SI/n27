@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const n27 = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -23,7 +23,7 @@ function check(dir) {
   console.log('node -p "require(\'is-odd\')(3)" → ' + result);
 }
 try {
-  env = fixtureEnvironment(demo, { online: true });
+  env = isolatedEnvironment(demo, { online: true });
   await mkdir(a); await mkdir(b);
   await writeFile(join(a, 'package.json'), JSON.stringify({ name:'n27-demo', private:true, version:'1.0.0' }));
   console.log('\n1. app-a: add one package (first run needs internet)');

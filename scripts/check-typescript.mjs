@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listInstalled } from '../src/engine/pnpm.mjs';
-import { fixtureEnvironment } from '../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -57,7 +57,7 @@ async function checkCompilerPath(root) {
 }
 
 try {
-  env = { ...fixtureEnvironment(work, { online: true }), N27_STORE_DIR: join(work, 'pnpm-store') };
+  env = { ...isolatedEnvironment(work, { online: true }), N27_STORE_DIR: join(work, 'pnpm-store') };
   mkdirSync(original);
   mkdirSync(second);
   writeFileSync(join(original, 'package.json'), JSON.stringify(fixture, null, 2) + '\n');
@@ -257,9 +257,15 @@ try {
   // Use the compiled output in a fresh runtime directory. The compiler is
   // needed by the build checkout only and the shared store remains intact.
   const runtime = join(work, 'runtime');
-  mkdirSync(runtime);
+  run(original, [cli, 'runtime', runtime, '--import-method', 'hardlink']);
+  for (const file of ['package-lock.json', '.npmrc', 'index.ts', 'build', 'node_modules/typescript']) {
+    assert(!existsSync(join(runtime, file)));
+  }
+  for (const file of ['package.json', 'pnpm-lock.yaml']) {
+    assert.deepEqual(readFileSync(join(runtime, file)), readFileSync(join(original, file)));
+  }
   copyFileSync(join(original, 'build', 'index.js'), join(runtime, 'index.js'));
-  for (const file of ['package.json', 'pnpm-lock.yaml']) copyFileSync(join(original, file), join(runtime, file));
+  assert.equal(run(runtime, ['index.js']), '42');
   const frozen = readFileSync(join(runtime, 'pnpm-lock.yaml'));
   const ready = JSON.parse(run(runtime, [cli, 'doctor', '--prod', '--redact', '--json']));
   assert.equal(ready.blocked, false);

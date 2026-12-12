@@ -5,14 +5,14 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fixtureEnvironment } from '../../src/engine/fixture-environment.mjs';
+import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 function setup(t) {
   const { path: root, cleanup } = createScratch('n27-store-settings-');
   t.after(cleanup);
-  const env = fixtureEnvironment(root);
+  const env = isolatedEnvironment(root);
   delete env.N27_STORE_DIR;
   const app = join(root, 'app');
   const write = (name, contents) => writeFileSync(join(app, name), contents);

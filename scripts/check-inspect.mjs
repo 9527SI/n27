@@ -21,7 +21,7 @@ const permitted = new Set(['node:fs', 'node:fs/promises', 'node:crypto', 'node:p
 
 function checkSource(code) {
   assert(!code.includes(root) && !code.includes(scratch));
-  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|store|install)\b/, 'Full CLI examples leaked into Inspect');
+  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|store|install)\b/, 'Full CLI examples leaked into Inspect');
   assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
 }
 
