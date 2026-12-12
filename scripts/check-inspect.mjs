@@ -18,7 +18,7 @@ const builder = join(scratch, 'builder');
 const name = 'n27-inspect-' + version + '.mjs';
 const file = join(scratch, name);
 const permitted = new Map([
-  ['node:fs', ['closeSync', 'constants', 'fstatSync', 'lstatSync', 'openSync', 'readSync',
+  ['node:fs', ['closeSync', 'constants', 'fstatSync', 'lstatSync', 'opendirSync', 'openSync', 'readSync',
     'readdirSync', 'readlinkSync', 'realpathSync', 'statSync']],
   ['node:fs/promises', ['lstat', 'open', 'opendir', 'realpath']],
   ['node:crypto', ['createHash']],

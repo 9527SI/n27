@@ -1,6 +1,6 @@
 # N27 Inspect
 
-Inspect is a single JavaScript file for answering three questions about a checkout.
+Inspect is a single JavaScript file for discovering Node.js projects and checking their dependencies.
 
 | Question | Command |
 | --- | --- |
@@ -45,7 +45,7 @@ Replace the paths with your own projects. Only `audit` requires installed depend
 - Use [`--include-store PATH`](audit.md#include-a-shared-store) only when you want a specific pnpm 10 store measured. Replace `../store` with its actual location. The full CLI's `n27 store path` command can show the current engine selection. A store can include packages used by other projects.
 - To create an [offline report](audit.md#offline-html-report), select `--html` and save stdout as UTF-8 to a new file. Names and paths are omitted. Counts, sizes and budgets remain visible.
 - Keep installation tools and editors idle during measurement. Inspect reads project metadata, and a full audit reads selected file contents. Choose only directories you trust. See [scope and privacy](audit.md#scope-and-privacy).
-- A budget overrun or folder mismatch returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
+- A partial discovery scan returns exit code 2 with the projects found so far. A budget overrun or folder mismatch also returns 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
 
 ## Reproduce the build
 

@@ -1,7 +1,7 @@
-import { opendir } from 'node:fs/promises';
+import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { audit } from '../audit/index.mjs';
-import { info, localDirectory, sameEntry } from '../project.mjs';
+import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
 export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
@@ -18,6 +18,8 @@ const system = new Set(['windows', 'windows.old', 'program files', 'program file
   'system', 'library', 'applications', 'volumes', 'bin', 'sbin', 'lib', 'lib64', 'usr', 'tmp']);
 const locks = new Map([['pnpm-lock.yaml', 'pnpm'], ['package-lock.json', 'npm'], ['npm-shrinkwrap.json', 'npm'],
   ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun']]);
+
+const reserved = path => path.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s));
 
 export function parseScanArgs(args) {
   const options = {};
@@ -43,8 +45,8 @@ export function parseScanArgs(args) {
       (volume && (process.platform === 'win32' ? !/^[a-z]:[\\/]$/i.test(path) : path !== '/'))) {
     throw new Error('To scan a whole volume, pass its literal root and --volume. Omit --volume for a folder.');
   }
-  if ((process.platform === 'win32' && !/^[a-z]:\\/i.test(root)) ||
-      root.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s))) {
+  if ((process.platform === 'win32' && (!/^[a-z]:\\/i.test(root) || /^[a-z]:(?![\\/])/i.test(path))) ||
+      reserved(root)) {
     throw new Error('Choose a local project parent outside node_modules, Git metadata and migration backups.');
   }
   return { root, limits, ...options };
@@ -68,12 +70,15 @@ function projectAt(path, device) {
   return { modules, lockfile, review, state: installed ? 'installed' : modules ? 'skipped' : 'missing' };
 }
 
-
 // The default pass uses names and metadata only. Do not parse a manifest,
 // run project code, enter a dependency tree or follow a directory link.
 export async function scanProjects(options, { signal, progress } = {}) {
-  const { root, limits, volume, duplicates } = options;
-  const base = localDirectory(root);
+  const { limits, volume, duplicates } = options;
+  const base = localDirectory(options.root);
+  // Expand DOS short names before checking excluded ancestors.
+  const root = physicalPath(options.root);
+  if (reserved(root) || (dirname(root) === root) !== Boolean(volume) ||
+      !sameEntry(base, localDirectory(root))) throw new Error('Unexpected scan root.');
   const queue = [root], seen = new Set(), selected = [];
   const skipped = { excluded: 0, links: 0, otherVolumes: 0, unavailable: 0, depth: 0 };
   const report = {
@@ -82,6 +87,9 @@ export async function scanProjects(options, { signal, progress } = {}) {
   };
   let next = 0;
   for (let i = 0; i < queue.length; i++) {
+    // Keep one directory handle open at a time. Yield between short batches
+    // so cancellation still reaches long inventories with many small folders.
+    if (i && i % 64 === 0) await new Promise(done => setImmediate(done));
     signal?.throwIfAborted();
     if (report.projects.length >= limits.projects) {
       report.stoppedBy = 'projects';
@@ -100,21 +108,30 @@ export async function scanProjects(options, { signal, progress } = {}) {
       if (dir.ino && seen.has(dir.ino)) { skipped.links++; continue; }
       if (dir.ino) seen.add(dir.ino);
       const children = [];
-      for await (const entry of await opendir(path)) {
-        signal?.throwIfAborted();
-        if (entry.isSymbolicLink()) { skipped.links++; continue; }
-        if (!entry.isDirectory()) continue;
-        const name = entry.name.toLowerCase();
-        if (name.startsWith('.') || ignore.has(name) || (volume && !depth && system.has(name)) ||
-            (process.platform === 'darwin' && name === 'library')) {
-          skipped.excluded++;
-        } else if (depth >= limits.depth) skipped.depth++;
-        else if (children.length + queue.length >= limits.directories) report.stoppedBy = 'directories';
-        else children.push(entry.name);
-      }
+      let manifest = false;
+      const handle = opendirSync(path, { bufferSize: 128 });
+      try {
+        let count = 0;
+        for (let entry; (entry = handle.readSync()); ) {
+          if (++count % 4096 === 0) await new Promise(done => setImmediate(done));
+          signal?.throwIfAborted();
+          if (entry.isSymbolicLink()) { skipped.links++; continue; }
+          if (!entry.isDirectory()) {
+            if (entry.isFile() && entry.name.toLowerCase() === 'package.json') manifest = true;
+            continue;
+          }
+          const name = entry.name.toLowerCase();
+          if (name.startsWith('.') || ignore.has(name) || (volume && !depth && system.has(name)) ||
+              (process.platform === 'darwin' && name === 'library')) {
+            skipped.excluded++;
+          } else if (depth >= limits.depth) skipped.depth++;
+          else if (children.length + queue.length >= limits.directories) report.stoppedBy = 'directories';
+          else children.push(entry.name);
+        }
+      } finally { handle.closeSync(); }
       if (!sameEntry(dir, localDirectory(path))) throw new Error('Directory changed.');
       report.directories++;
-      const found = projectAt(path, base.dev);
+      const found = manifest && projectAt(path, base.dev);
       if (found) {
         const { modules, ...description } = found;
         const row = { id: 'project-' + (report.projects.length + 1), ...description };
@@ -156,7 +173,6 @@ export async function scanProjects(options, { signal, progress } = {}) {
   if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   return report;
 }
-
 
 function format(report) {
   const { projects, totals, skipped } = report;

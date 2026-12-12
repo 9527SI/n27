@@ -119,6 +119,12 @@ test('scanning requires an explicit root and whole volumes require separate opt-
     ['--paths', '--paths', '.'], ['--delete', '.'], ['--apply', '.']]) {
     assert.throws(() => parseScanArgs(args));
   }
+  for (const dir of ['.git', 'node_modules', '.n27-migration-backup']) {
+    assert.throws(() => parseScanArgs([join('app', dir, 'nested')]));
+  }
+  if (process.platform === 'win32') {
+    for (const path of ['D:', 'C:folder', '//server/share/folder']) assert.throws(() => parseScanArgs([path]));
+  }
   // Only exercise argument handling here. Never scan a real drive.
   assert.equal(parseScanArgs([root, '--volume']).volume, true);
   assert.equal(parseScanArgs(['.', '--max-depth', '0']).limits.depth, 0);
@@ -137,4 +143,18 @@ test('a partial or mixed installation stays visible without treating metadata as
   await assert.rejects(scanProjects(options, {
     signal: controller.signal, progress: () => controller.abort(),
   }), { name: 'AbortError' });
+});
+
+test('large inventories yield to cancellation and leave all directories readable', async t => {
+  const { parent, add } = fixture(t);
+  add('one', false);
+  for (let i = 0; i < 80; i++) mkdirSync(join(parent, 'subfolder-' + i));
+  const options = parseScanArgs([parent]);
+  const controller = new AbortController();
+  setImmediate(() => controller.abort());
+  await assert.rejects(scanProjects(options, { signal: controller.signal }), { name: 'AbortError' });
+  const retry = await scanProjects(options);
+  assert.equal(retry.directories, 82);
+  assert.equal(retry.projects.length, 1);
+  assert.equal(retry.partial, false);
 });
