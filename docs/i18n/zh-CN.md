@@ -9,7 +9,11 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** 在 [GitHub 预览版](https://github.com/9527SI/n27/releases)中选择 [N27 Inspect](../inspect.md) 的 `n27-inspect-0.1.0-alpha.5.mjs`，先[核对摘要](../releases.md#verify-a-download)，再运行 `node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api`。无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-inspect-0.1.0-alpha.5.mjs)（71.6 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+
+~~~sh
+node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api
+~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
 
@@ -54,14 +58,14 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 > [!WARNING]
 > **从 alpha.3 升级的用户**，请先升级到 alpha.4 或更新版本再切换仓库或布局。若 pnpm 请求重建整个 `node_modules`，新版会中止操作并保留原有目录。
 
-Windows、macOS 和 Linux 用户可以从 [GitHub Releases](https://github.com/9527SI/n27/releases) 下载 `n27-0.1.0-alpha.5.tgz` 和 `SHA256SUMS`。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-0.1.0-alpha.5.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
 npm install -g --ignore-scripts ./n27-0.1.0-alpha.5.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 与发布说明](https://github.com/9527SI/n27/releases) · [局部安装](../releases.md)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-windows-0.1.0-alpha.5.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.5)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 

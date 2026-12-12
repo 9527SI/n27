@@ -10,13 +10,17 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**GitHub Releases**](https://github.com/9527SI/n27/releases) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.5**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.5) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
 ## Audit your projects
 
-**Just checking disk usage?** [N27 Inspect](docs/inspect.md) runs from one JavaScript file. In the [alpha.5 preview](https://github.com/9527SI/n27/releases), choose `n27-inspect-0.1.0-alpha.5.mjs` and [verify the digest](docs/releases.md#verify-a-download). Run `node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api`. No global installation needed.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-inspect-0.1.0-alpha.5.mjs) (71.6 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+
+~~~sh
+node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api
+~~~
 
 Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
 
@@ -62,14 +66,14 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 > [!WARNING]
 > **Upgrading from alpha.3?** Use alpha.4 or newer before changing stores or layouts. The new version stops when pnpm requests a full rebuild of `node_modules`. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
 
-Choose `n27-0.1.0-alpha.5.tgz` and `SHA256SUMS` from [GitHub Releases](https://github.com/9527SI/n27/releases) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-0.1.0-alpha.5.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
 npm install -g --ignore-scripts ./n27-0.1.0-alpha.5.tgz
 n27 --version
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP and release notes](https://github.com/9527SI/n27/releases)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.5/n27-windows-0.1.0-alpha.5.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.5)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
