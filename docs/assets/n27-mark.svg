@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">N27 — shared files, independent versions</title>
+  <rect x="16" y="16" width="480" height="480" rx="110" fill="#102039"/>
+  <path d="M148 361V151M364 361V151" fill="none" stroke="#EAF4FF" stroke-width="48" stroke-linecap="round"/>
+  <path d="M148 151 364 361" fill="none" stroke="#55E9B1" stroke-width="48" stroke-linecap="round"/>
+  <circle cx="148" cy="151" r="36" fill="#55E9B1"/>
+  <circle cx="364" cy="361" r="36" fill="#55E9B1"/>
+  <circle cx="148" cy="151" r="14" fill="#102039"/>
+  <circle cx="364" cy="361" r="14" fill="#102039"/>
+</svg>

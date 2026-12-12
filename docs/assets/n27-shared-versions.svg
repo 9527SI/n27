@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 356" role="img" aria-labelledby="title desc">
+<title id="title">Independent project versions, shared files</title>
+<desc id="desc">Project A requires is-number version 7. Project B requires version 6. Their common transitive dependency files are stored once on the same volume.</desc>
+<rect x="1" y="1" width="1038" height="354" rx="23" fill="#0e192c" stroke="#2c3e5b" stroke-width="2"/>
+<g font-family="system-ui,Segoe UI,Arial,sans-serif">
+  <text x="43" y="51" fill="#53e5b1" font-size="14" font-weight="700" letter-spacing="2.5">N27 / HOW THE STORE WORKS</text>
+  <text x="43" y="91" fill="#eff6ff" font-size="31" font-weight="750">Separate lockfiles. Shared package files.</text>
+  <path d="M356 204H406M684 204H634" stroke="#54e6b0" stroke-width="2.5" fill="none"/>
+  <circle cx="403" cy="204" r="4" fill="#54e6b0"/><circle cx="637" cy="204" r="4" fill="#54e6b0"/>
+  <rect x="42" y="117" width="314" height="164" rx="15" fill="#162741" stroke="#52709a"/>
+  <rect x="684" y="117" width="314" height="164" rx="15" fill="#162741" stroke="#52709a"/>
+  <rect x="405" y="138" width="230" height="129" rx="16" fill="#12313a" stroke="#57e8b3"/>
+  <text x="64" y="153" fill="#edf6ff" font-size="22" font-weight="700">Project A</text>
+  <text x="706" y="153" fill="#edf6ff" font-size="22" font-weight="700">Project B</text>
+  <g font-family="Consolas,monospace" font-size="15">
+   <text x="64" y="186" fill="#9fb4d2">pnpm-lock.yaml</text><text x="706" y="186" fill="#9fb4d2">pnpm-lock.yaml</text>
+   <text x="64" y="216" fill="#f1f6ff">direct: is-number@7.0.0</text><text x="706" y="216" fill="#f1f6ff">direct: is-number@6.0.0</text>
+   <text x="64" y="245" fill="#76efc2">nested: is-number@6.0.0</text><text x="706" y="245" fill="#76efc2">nested: is-number@6.0.0</text>
+  </g>
+  <text x="520" y="177" fill="#e2fff3" font-size="18" font-weight="700" text-anchor="middle">Same-volume store</text>
+  <text x="520" y="209" fill="#9de9ce" font-size="15" text-anchor="middle">shared package files</text>
+  <text x="520" y="234" fill="#9de9ce" font-size="15" text-anchor="middle">for is-number@6.0.0</text>
+  <text x="43" y="321" fill="#afc2dd" font-size="15">Hard links do not span volumes. Separate versions still resolve inside each project.</text>
+</g></svg>

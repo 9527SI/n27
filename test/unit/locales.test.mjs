@@ -1,0 +1,52 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const cli = resolve(root,'bin/n27.mjs');
+const probes = {
+  en:'Install scripts are disabled', 'zh-CN':'安装默认禁用', 'zh-TW':'安裝時停用',
+  ja:'インストール時', es:'están desactivados', de:'sind deaktiviert',
+  fr:'sont désactivés', ru:'отключены',
+};
+const paths = Object.keys(probes).map(k => k === 'en' ? 'README.md' : 'docs/i18n/' + k + '.md');
+const decoder = new TextDecoder('utf-8', {fatal:true});
+test('all eight language routes emit valid UTF-8 and retain install commands', () => {
+  for (const [locale, check] of Object.entries(probes)) {
+    const result = spawnSync(process.execPath,[cli,'help',locale]);
+    assert.equal(result.status,0, result.stderr?.toString());
+    const output = decoder.decode(result.stdout);
+    assert(output.includes(check), locale + ': ' + output);
+    assert(output.includes('n27 install'));
+  }
+  const alias = spawnSync(process.execPath,[cli,'--help'],{env:{...process.env,N27_LANG:'zh_Hant'}});
+  assert(decoder.decode(alias.stdout).includes(probes['zh-TW']));
+  const fallback = spawnSync(process.execPath,[cli,'help','invalid-locale']);
+  assert(decoder.decode(fallback.stdout).includes(probes.en));
+});
+test('one root README and eight reachable languages with local assets', () => {
+  for (const file of paths) {
+    const full = resolve(root,file);
+    const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
+    assert(!text.includes('\ufffd'), file + ': contains replacement characters');
+    const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');
+    for (const other of paths.filter(p => p !== file)) assert(text.includes('](' + link(other) + ')'), file + ': ' + other);
+    assert(text.includes('src="' + link('docs/assets/n27-wordmark.svg') + '"'));
+    for (const asset of ['n27-wordmark.svg','n27-terminal-demo.svg','n27-shared-versions.svg']) {
+      assert(text.includes(link('docs/assets/' + asset)), file + ': ' + asset);
+      assert(existsSync(resolve(root,'docs/assets',asset)));
+    }
+    for (const [,url] of text.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (url.includes('://') || url.startsWith('#')) continue;
+      assert(existsSync(resolve(dirname(full),url.split('#')[0])), file + ': ' + url);
+    }
+  }
+  for (const locale of Object.keys(probes).filter(k=>k!=='en')) {
+    assert(!existsSync(resolve(root,'README.'+locale+'.md')), 'stale root README: '+locale);
+  }
+  const p = JSON.parse(readFileSync(resolve(root,'package.json'),'utf8'));
+  const badge = readFileSync(resolve(root,'docs/assets/badge-version.svg'),'utf8');
+  assert(badge.includes(p.version), 'version badge disagrees with package version');
+});

@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a change to N27
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Explain where the current workflow falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should N27 do?
+      description: An example command and its expected result help.
+    validations:
+      required: true

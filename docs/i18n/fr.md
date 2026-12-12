@@ -1,0 +1,57 @@
+﻿<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
+
+[English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · **Français** · [Русский](ru.md)
+
+# Qu’est-ce que N27 ?
+
+N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
+
+
+L’installation globale avec npm est recommandée. Le paquet manuel pour Windows reste disponible. [Installation](../../README.md#installation)
+
+## Démarrage rapide
+
+Node.js 22 ou plus récent est requis. Ouvrez un terminal dans le dossier des sources de N27. La démo crée deux projets temporaires et installe d’abord en ligne, puis hors connexion.
+
+~~~sh
+npm ci --ignore-scripts
+npm run demo
+~~~
+
+Node affiche `true`, puis l’audit disque s’affiche. La première exécution nécessite Internet. Cette version alpha s’installe depuis les sources.
+
+![Sortie réelle sous Windows](../assets/n27-terminal-demo.svg)
+
+### Essayer pas à pas
+
+Le guide montre comment vérifier les fichiers partagés et comment lire les chiffres de l’audit. [Exemple à deux projets](../quick-start.md)
+
+## Commandes
+
+Exécutez ces commandes à la racine du projet cible. Pour activer la commande courte, exécutez d’abord `npm link --ignore-scripts` dans les sources de N27.
+
+| CLI | Action |
+| --- | --- |
+| `n27 install` | Installer les dépendances du projet courant. |
+| `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
+| `n27 audit [project ...]` | Inspecter un ou plusieurs projets en lecture seule. |
+| `n27 store path` | Afficher le magasin utilisé par le projet. |
+| `n27 import` | Importer un fichier de verrouillage npm sans supprimer l’original. |
+
+## Fonctionnement
+
+N27 utilise pnpm pour l’installation. Les mêmes fichiers peuvent partager l’espace disque sur le même volume sans imposer les mêmes versions aux projets. L’audit ne supprime rien.
+
+![Schéma de conception](../assets/n27-shared-versions.svg)
+
+## Avant de migrer
+
+Consultez le guide et testez dans une copie propre. Entre volumes, des copies peuvent être créées. Les scripts d’installation sont désactivés dans cette version alpha. [Guide de migration](../quick-start.md#migrate-an-npm-project)
+
+## Retours et contributions
+
+Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signalement et de proposition. [Bug](../../.github/ISSUE_TEMPLATE/bug_report.yml) · [Feature](../../.github/ISSUE_TEMPLATE/feature_request.yml) · [CONTRIBUTING](../../CONTRIBUTING.md)
+
+## Version et licence
+
+`0.1.0-alpha.2` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Version alpha locale, non publiée sur npm.

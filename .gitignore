@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+.test-tmp-*/
+*.tgz
+
+dist/
+.n27-migration-*/
+.n27-migration.lock

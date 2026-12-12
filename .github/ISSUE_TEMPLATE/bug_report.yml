@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible N27 problem
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Reproduce in a disposable project if possible. Remove tokens, personal paths, and private registry details.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and OS
+      description: Include n27 --version, node --version, and your operating system.
+      placeholder: "N27 0.1.0-alpha.2 / Node 22 / Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the command and whether the project is new, migrated from npm, or already using pnpm.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true

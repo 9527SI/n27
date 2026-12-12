@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 330" role="img" aria-labelledby="title desc">
+<title id="title">N27, verified Windows output from two demo projects</title>
+<desc id="desc">The first project loads is-odd. A second project installs offline. The audit reports 15470 logical bytes already reused by hard links. Paths are shortened and progress lines omitted.</desc>
+<rect x="1" y="1" width="1038" height="328" rx="21" fill="#101c30" stroke="#324664" stroke-width="2"/>
+<path d="M2 47h1036" stroke="#314561" stroke-width="2"/>
+<circle cx="28" cy="25" r="4.5" fill="#fca9a4"/><circle cx="45" cy="25" r="4.5" fill="#f8d787"/><circle cx="62" cy="25" r="4.5" fill="#6ee4b4"/>
+<g font-family="Consolas,ui-monospace,monospace">
+<text x="86" y="31" fill="#adc4e0" font-size="14">N27  /  WINDOWS RUN, PROGRESS LINES OMITTED</text>
+<g font-size="21">
+<text x="31" y="86" fill="#79f3c7">app-a&gt; n27 add is-odd@3.0.1 -E</text>
+<text x="31" y="116" fill="#eaf4ff">app-a&gt; node -p "require('is-odd')(3)"</text>
+<text x="31" y="146" fill="#eaf4ff">true</text>
+<text x="31" y="194" fill="#79f3c7">app-b&gt; n27 install --offline --frozen-lockfile</text>
+<text x="31" y="224" fill="#eaf4ff">Packages: +2 | reused 2 | downloaded 0</text>
+<text x="31" y="269" fill="#79f3c7">&gt; n27 audit app-a app-b</text>
+<text x="31" y="299" fill="#eaf4ff">Already hard-linked within the scan: 15470 B</text>
+</g></g></svg>
