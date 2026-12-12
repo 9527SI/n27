@@ -89,27 +89,31 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **Ask your coding agent to share dependencies from the first install.**
+          **Which installs are already sharing files?**
 
-          > Create a TypeScript app in a new folder. Use N27 to share dependencies, run a test and tell me what you verified.
-
-          The [N27 skill for Codex and Claude Code](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/agents.md) uses the full CLI below. Run \`n27 skill install\` to preview, then \`n27 skill install --apply\` for Codex. For Claude Code, add \`--agent claude\` to both commands. Open a new session. Each app keeps its own dependency tree and lockfile. The skill respects an existing package manager.
-
-          **Find projects before changing anything.** Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the paths with your projects and pnpm 10 store.
+          The full CLI can now check reuse after a successful install or dependency addition. Add \`--report-reuse\` to measure links to the selected pnpm store, separate files with matching content and the remaining bytes. The check does not change the install method or touch the original files.
 
           ~~~sh
-          node $inspector scan ./projects --measure --progress
-          node $inspector audit --lookup-store ./store --package typescript --project-sharing --redact ./web ./api
+          n27 install --report-reuse
           ~~~
 
-          - [Scan a folder](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#find-projects-under-a-folder) to count installed files by ID. Paths stay hidden by default. Replace \`--measure\` with \`--duplicates\` to compare contents. A partial scan returns exit code 2. The scanner never deletes files.
-          - [Look up a package](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#look-up-a-package-in-a-large-store) to verify shared files and separate copies without walking the whole store. In an [offline comparison](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#targeted-store-lookup), both modes found 16 KiB shared and 48 KiB in separate copies. The lookup examined 64 store files out of 4,160. File lengths cannot predict free space.
+          In a [TypeScript 5.9.3 comparison](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#verify-reuse-after-installing), 132 files totaling 23,625,066 bytes shared the same file IDs as the store. A separate install with \`clone-or-copy\` produced identical JavaScript and independent file IDs. Copy-on-write can still share physical blocks.
 
-          **让 AI 创建下一个项目时就复用依赖。**
+          **Find projects to review without installing anything.** Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the sample path with a folder of projects.
 
-          在完整版 CLI 中运行 \`n27 skill install\` 预览，加上 \`--apply\` 安装 Codex 技能。使用 Claude Code 时再加 \`--agent claude\`。打开新会话，试试「新建一个 TypeScript 小应用，用 N27 安装依赖，跑测试并告诉我哪些文件已经共享」。[中文安装说明](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md)
+          ~~~sh
+          node $inspector scan ./projects --measure --top 10 --progress
+          ~~~
 
-          只想查占用时，校验单文件 Inspect 后执行上面的第一条命令。它在指定目录找项目，默认隐藏路径。第二条命令能定向查找 TypeScript 与仓库的相同文件。扫描不会删除文件，重复字节数也不能直接当成可释放空间。
+          - [Rank installed projects](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#find-projects-under-a-folder) by file bytes whose links all stay inside one project. Shared files still contribute to the combined totals once. Paths stay hidden by default. Exit code 2 signals a partial scan. The scanner never deletes files.
+          - [Use the N27 skill](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/agents.md) to ask Codex or Claude Code to set up a new app, install with N27 and verify reuse.
+          - [Add the free GitHub Action](https://github.com/marketplace/actions/n27-dependency-disk-audit) after an existing dependency install. Compare file reuse and set a byte limit in CI. The Action has its own version and runs independently of the CLI.
+
+          **安装后直接看共享量，整理前先找重点。**
+
+          完整版运行 \`n27 install --report-reuse\`，就能看到哪些字节已通过硬链接共享，哪些文件内容相同但编号不同。只想查看现有项目时，校验后用上面的 Inspect 命令，按所有硬链接都在单个项目内的文件大小列出前十名。汇总覆盖全部已测量项目。扫描不会删除文件，也无法保证能释放同等空间。
+
+          [给 AI 助手安装技能](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md) · [复制 GitHub Actions 配置](https://9527si.github.io/n27/zh-CN/#ci)
 
           **Get the full CLI**
 
