@@ -177,7 +177,7 @@ test('an incomplete install that reports success still restores the original npm
       else if (metadata) {
         mkdirSync(x.path('node_modules'));
         x.write('node_modules/.modules.yaml', JSON.stringify({
-          storeDir: join(x.dir, 'store', 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
+          layoutVersion: 5, storeDir: join(x.dir, 'store', 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
           included: { dependencies: true, devDependencies: false, optionalDependencies: true },
         }));
       }
@@ -226,6 +226,33 @@ test('production mode requires a pnpm lock and never migrates or trims a develop
   assert.equal(y.read('node_modules/.modules.yaml'), 'layoutVersion: 5\n');
   assert.equal(y.read('node_modules/keep.txt'), 'user content');
   assert(!existsSync(y.path('.n27-migration.lock')));
+});
+
+test('invalid UTF-8 and missing or incompatible layout versions stop writers before pnpm touches installation records', t => {
+  const x = localInstallation(t);
+  const record = 'node_modules/.modules.yaml';
+  const observed = JSON.parse(x.read(record));
+  assert.equal(observed.layoutVersion, 5);
+  const corrupt = Buffer.from(JSON.stringify({ ...observed, comment: '!' }));
+  corrupt[corrupt.lastIndexOf('!')] = 0xff;
+  const stable = ['package.json', 'pnpm-lock.yaml', 'node_modules/keep.txt', 'node_modules/local-dep/index.js'];
+  const before = stable.map(x.read);
+  for (const [data, reason] of [
+    [corrupt, /layout-unverified/],
+    [Buffer.from(JSON.stringify({ ...observed, layoutVersion: undefined })), /layout-unverified/],
+    [Buffer.from(JSON.stringify({ ...observed, layoutVersion: 99 })), /layout-mismatch/],
+  ]) {
+    x.write(record, data);
+    for (const args of [['install', '--offline', '--frozen-lockfile'], ['add', '--offline', 'file:./dep']]) {
+      const result = x.run(...args);
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, reason);
+      assert.doesNotMatch(result.stdout + result.stderr, /ERR_PNPM|ABORTED_REMOVE/);
+      assert.deepEqual(readFileSync(x.path(record)), data);
+      assert.deepEqual(stable.map(x.read), before);
+      assert(!existsSync(x.path('.n27-migration.lock')));
+    }
+  }
 });
 
 test('CI still rejects a stale lockfile on a protected reinstall without an explicit frozen flag', t => {

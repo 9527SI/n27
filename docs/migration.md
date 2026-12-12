@@ -28,8 +28,8 @@ N27 checks the layout recorded by the bundled pnpm before an install or add. Run
 | Finding | What to check |
 | --- | --- |
 | `store-mismatch` | The recorded store differs from the one selected by `N27_STORE_DIR`. Restore the original setting for this checkout. |
-| `layout-mismatch` | The recorded linker or virtual store differs from the isolated `node_modules/.pnpm` layout. Use a fresh checkout. |
-| `layout-unverified` | N27 cannot verify the prior selection. Metadata may lack required fields, use another format or exceed 8 MiB. Preserve this installation and test in a fresh copy. |
+| `layout-mismatch` | The recorded layout version, linker or virtual store differs from the bundled engine's isolated `node_modules/.pnpm` layout. Use a fresh checkout. |
+| `layout-unverified` | N27 cannot verify the prior selection. Metadata may lack required fields, contain invalid UTF-8, use another format or exceed 8 MiB. Preserve this installation and test in a fresh copy. |
 | `production-lock` | A production install requires an existing `pnpm-lock.yaml`. Run the regular build and any migration separately. |
 | `production-layout` | This installation includes development dependencies. Prepare a separate deployment directory. |
 | `optional-lock` | Skipping optional dependencies requires an existing `pnpm-lock.yaml`. |
@@ -38,6 +38,8 @@ N27 checks the layout recorded by the bundled pnpm before an install or add. Run
 | `migration-backup` | Keep this copy intact. Run the installer from the project or a separate clean checkout. |
 
 The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, N27 leaves store selection and its compatibility check to the engine.
+
+For an existing `node_modules/.modules.yaml`, the source build checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
 
 ## Production installs
 

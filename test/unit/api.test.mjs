@@ -16,7 +16,7 @@ test('public API accepts explicit arrays and leaves its inputs unchanged', async
   await mkdir(modules);
   await writeFile(join(root, 'package.json'), '{}');
   await writeFile(join(modules, '.modules.yaml'), JSON.stringify({
-    nodeLinker: 'isolated', virtualStoreDir: '.pnpm', storeDir: join(root, 'store', 'v10'),
+    layoutVersion: 5, nodeLinker: 'isolated', virtualStoreDir: '.pnpm', storeDir: join(root, 'store', 'v10'),
     included: { dependencies: true, devDependencies: true, optionalDependencies: true },
   }));
   await writeFile(join(modules, 'a'), 'identical');

@@ -139,22 +139,28 @@ test('doctor detects a known layout conflict and treats legacy or undecodable me
   const metadata = join(modules, '.modules.yaml');
   mkdirSync(modules);
   function inspect(value) {
-    writeFileSync(metadata, typeof value === 'string' ? value : JSON.stringify(value));
+    writeFileSync(metadata, typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value));
     const report = doctor([root], { store, redact: true });
     assert.doesNotMatch(JSON.stringify(report), /private|n27-preflight/);
     return report.projects[0];
   }
   const included = { dependencies: true, devDependencies: true, optionalDependencies: true };
-  const config = { storeDir: join(store, 'v10'), virtualStoreDir: '.pnpm', nodeLinker: 'isolated', included };
+  const config = { layoutVersion: 5, storeDir: join(store, 'v10'), virtualStoreDir: '.pnpm', nodeLinker: 'isolated', included };
   assert.equal(inspect(config).status, 'ready');
+  assert.equal(inspect('\ufeff' + JSON.stringify(config)).status, 'ready');
   assert.equal(inspect({ ...config, virtualStoreDir: join(modules, '.pnpm') }).status, 'ready');
   assert.equal(inspect({ ...config, storeDir: join(store, 'v3') }).status, 'ready');
-  for (const partial of [{ nodeLinker: 'hoisted' }, { virtualStoreDir: '../private-external' }]) {
+  for (const partial of [{ nodeLinker: 'hoisted' }, { virtualStoreDir: '../private-external' },
+    { layoutVersion: 4 }, { layoutVersion: 99 }]) {
     const result = inspect({ ...config, ...partial });
     assert.equal(result.status, 'blocked');
     assert.equal(result.findings[0].code, 'layout-mismatch');
   }
-  for (const raw of ['layoutVersion: 5\n', '{}', 'null', '{', '[]', 'x'.repeat(8 * 1024 * 1024 + 1),
+  const corrupt = Buffer.from(JSON.stringify({ ...config, extra: '!' }));
+  corrupt[corrupt.lastIndexOf('!')] = 0xff;
+  for (const raw of ['layoutVersion: 5\n', '{}', 'null', '{', '[]', 'x'.repeat(8 * 1024 * 1024 + 1), corrupt,
+    { ...config, layoutVersion: undefined }, { ...config, layoutVersion: '5' }, { ...config, layoutVersion: 5.1 },
+    { ...config, storeDir: store + '\0x' }, { ...config, virtualStoreDir: '.pnpm\0' },
     { ...config, included: {} }, { ...config, included: { ...included, devDependencies: 'false' } },
     { ...config, included: { ...included, dependencies: false } }]) {
     const result = inspect(raw);
@@ -176,7 +182,7 @@ test('production checks disclose only selection booleans and block implicit migr
   for (const dir of [full, prod]) {
     mkdirSync(join(dir, 'node_modules'));
     writeFileSync(join(dir, 'node_modules', '.modules.yaml'), JSON.stringify({
-      storeDir: join(store, 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
+      layoutVersion: 5, storeDir: join(store, 'v10'), nodeLinker: 'isolated', virtualStoreDir: '.pnpm',
       included: { dependencies: true, devDependencies: dir === full, optionalDependencies: true, private: 'hidden' },
     }));
   }

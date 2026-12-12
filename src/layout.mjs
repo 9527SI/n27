@@ -8,6 +8,9 @@ export const optionalLockMessage = 'Omitting optional dependencies requires pnpm
 const blocked = (code, message) => ({ issue: { severity: 'blocked', code, message } });
 const unknown = () => blocked('layout-unverified',
   'Could not confirm the existing pnpm layout and dependency selection. Check the original settings and test in a clean copy.');
+// Layout written by the pinned pnpm engine. Changing it can trigger a
+// request to recreate node_modules even when the store and linker match.
+const supportedLayout = 5;
 
 function knownSelection(included) {
   return typeof included?.dependencies === 'boolean' &&
@@ -25,11 +28,21 @@ export function inspectLayout(root, store, { production = false, omitOptional = 
   const entry = info(path);
   if (!entry) return {};
   let metadata;
-  try { metadata = JSON.parse(readSmall(path, 8n * 1024n * 1024n, entry).toString('utf8')); }
+  try {
+    const contents = readSmall(path, 8n * 1024n * 1024n, entry);
+    metadata = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(contents));
+  }
   catch { return unknown(); }
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return unknown();
-  const { storeDir, virtualStoreDir, nodeLinker, included } = metadata;
-  if (store && typeof storeDir === 'string' && isAbsolute(storeDir)) {
+  const { storeDir, virtualStoreDir, nodeLinker, included, layoutVersion } = metadata;
+  if (!Number.isSafeInteger(layoutVersion) || layoutVersion < 1 ||
+      typeof storeDir !== 'string' || !isAbsolute(storeDir) || storeDir.includes('\0') ||
+      typeof virtualStoreDir !== 'string' || !virtualStoreDir || virtualStoreDir.includes('\0')) return unknown();
+  if (layoutVersion !== supportedLayout) {
+    return blocked('layout-mismatch',
+      'This pnpm layout version differs from the bundled engine. Preserve the current installation and test in a clean copy.');
+  }
+  if (store) {
     const expected = versionedStore(store);
     // pnpm 10 also recognizes the legacy v3 directory next to its v10 store.
     if (relative(expected, storeDir) && relative(join(expected, '..', 'v3'), storeDir)) {
@@ -38,13 +51,11 @@ export function inspectLayout(root, store, { production = false, omitOptional = 
     }
   }
   if ((nodeLinker && nodeLinker !== 'isolated') ||
-      (typeof virtualStoreDir === 'string' && virtualStoreDir &&
-        relative(join(modules, '.pnpm'), resolve(modules, virtualStoreDir)))) {
+      relative(join(modules, '.pnpm'), resolve(modules, virtualStoreDir))) {
     return blocked('layout-mismatch',
       'The installed layout differs from the isolated node_modules/.pnpm layout. Test in a clean copy.');
   }
-  if (typeof storeDir !== 'string' || !isAbsolute(storeDir) || nodeLinker !== 'isolated' ||
-      typeof virtualStoreDir !== 'string' || !virtualStoreDir || !knownSelection(included)) return unknown();
+  if (nodeLinker !== 'isolated' || !knownSelection(included)) return unknown();
   // pnpm can prune one dependency category without recreating node_modules.
   const { dependencies, devDependencies, optionalDependencies } = included;
   const selection = { dependencies, devDependencies, optionalDependencies };
