@@ -58,6 +58,15 @@ test('real import and frozen install ignore scripts and hooks, keep npm data and
   assert.equal(backups.length, 1);
   assert.equal(x.read(join(backups[0], 'node_modules', 'marker')), 'untouched');
   assert.equal(x.read(join(backups[0], 'package.json')), x.pkg);
+  const init = spawnSync('git', ['init', '-q', '--template='], { cwd: x.root, encoding: 'utf8' });
+  if (init.error?.code !== 'ENOENT') {
+    assert.equal(init.status, 0, init.stderr);
+    const files = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', backups[0]], {
+      cwd: x.root, encoding: 'utf8',
+    });
+    assert.equal(files.status, 0, files.stderr);
+    assert.equal(files.stdout, '', 'Git would stage the private backup');
+  }
   assert(!existsSync(x.path('wrong')));
   assert(!existsSync(x.path('.n27-migration.lock')));
   const again = x.run('install', '--offline', '--frozen-lockfile');

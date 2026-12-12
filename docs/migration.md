@@ -30,7 +30,7 @@ For manual review, run `n27 import` in a clean copy without existing dependencie
 
 ## Preserve the fallback
 
-Add the following entries to a local Git exclude file or to the project's `.gitignore` before migration. Review staged paths individually. Backups can contain private code and registry details.
+Add the following entries to a local Git exclude file or to the project's `.gitignore` before migration. The source build also creates local `.gitignore` and `.npmignore` files inside each new backup. Forced adds, custom packaging rules and other archive tools can still include private files. Review staged paths and release contents individually. Backups can contain private code and registry details.
 
 ~~~gitignore
 .n27-migration-*/

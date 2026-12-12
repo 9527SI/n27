@@ -1,0 +1,17 @@
+# Security and data protection
+
+N27 is an alpha for trusted, standalone Node.js projects. Reproduce issues against the latest GitHub preview or a current source checkout. The repository does not maintain security patches for earlier alpha versions.
+
+## Reporting a problem
+
+Do not publish credentials, private registry URLs, personal paths, private dependencies or a working exploit in a GitHub issue. Use **Report a vulnerability** under the [Security tab](https://github.com/9527SI/n27/security) if available. If private reporting is unavailable, open a minimal issue requesting a private contact method without including sensitive details.
+
+Include the N27 version, Node.js version, OS and filesystem when safe. A disposable project with public packages is the best way to demonstrate a problem. Review any logs before sharing them. Use `--redact` on `audit` and `doctor` reports to remove path details.
+
+## Operating safely
+
+- **Audit and preflight.** Scan directories you trust. Audit ignores symbolic links inside physical dependency trees. Avoid concurrent changes during a scan. A directory walk cannot guarantee a consistent snapshot while other processes are writing.
+- **Installation.** Install, add, import and migration can write dependency directories, lockfiles and shared store data. N27 invokes its pinned pnpm engine with lifecycle scripts and pnpmfile hooks disabled. A package manager still consumes project and registry configuration. Use trusted projects, registries and configuration, and run with ordinary user privileges.
+- **Shared files.** Changes to a hard-linked file can affect other projects and the store. Avoid editing installed package files. Never use an audit or reference report as permission to delete an entry.
+- **Recovery.** Keep migration backups private. Stop if an unexpected operation marker remains. Follow the [recovery guide](docs/migration.md#preserve-the-fallback) before attempting a new install.
+- **Downloads.** Use this repository's [GitHub releases](https://github.com/9527SI/n27/releases). Verify SHA-256 checksums before installing. A checksum detects differences from the published file. It cannot establish trust in the source of the checksum.

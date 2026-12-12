@@ -62,6 +62,8 @@ try {
   const backup = join(original, backups[0]);
   assert.deepEqual(readFileSync(join(backup, 'npm-lock.original')), npmLock);
   assert.equal(run(backup, [compiler, '--version']), 'Version ' + fixture.devDependencies.typescript);
+  const packed = JSON.parse(run(original, [npm, 'pack', '--ignore-scripts', '--offline', '--dry-run', '--json']));
+  assert(!packed[0].files.some(f => f.path.startsWith(backups[0] + '/')), 'npm would pack migration backups');
   assert.deepEqual(compile(original), before);
   for (const file of ['index.ts', 'package.json', 'pnpm-lock.yaml']) {
     copyFileSync(join(original, file), join(second, file));

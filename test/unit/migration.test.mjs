@@ -31,6 +31,8 @@ test('opt-in migration preserves npm lock and backs up old dependencies',t=>{
  assert.equal(readFileSync(x.lock,'utf8'),'{"lockfileVersion":3}');
  assert.equal(JSON.parse(readFileSync(x.manifest)).packageManager,'pnpm@10.34.10');
  assert(existsSync(join(backup,'node_modules','original-marker')));
+ assert.equal(readFileSync(join(backup,'.gitignore'),'utf8'),'*\n');
+ assert.equal(readFileSync(join(backup,'.npmignore'),'utf8'),'*\n');
  assert(!existsSync(join(x.d,'.n27-migration.lock')));
 });
 test('failed frozen install restores original manifest, lock and dependency directory',t=>{

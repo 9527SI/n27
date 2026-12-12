@@ -75,6 +75,10 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
     const pnpmLock = join(directory, 'pnpm-lock.yaml');
     const backup = mkdtempSync(join(directory, '.n27-migration-'));
     const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600 });
+    // Protect the backup even when the project has no ignore rules of its own.
+    // Set these before writing manifest data or moving existing dependencies.
+    save('.gitignore', '*\n');
+    save('.npmignore', '*\n');
     save('package.json', current);
     save('npm-lock.original', lockBytes);
     save('recovery.txt', 'Original npm manifest, lockfile and (if present) node_modules. Keep this folder private.\n');
