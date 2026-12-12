@@ -124,6 +124,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Check for [other hard links outside a single project](docs/audit.md#check-for-links-outside-a-scan) | `n27 audit --links-only --link-scope ./web` |
 | Measure [projects and a pnpm store together](docs/audit.md#include-a-shared-store) | `n27 audit --links-only --include-store ./store ./web` |
 | Find [separate copies of store files](docs/audit.md#find-separate-copies-of-store-files) on the same volume (alpha.11+). | `n27 audit --include-store ./store --compare-store --progress ./web` |
+| [How much of each large package matches a separate store file?](docs/audit.md#store-matches-by-package) (alpha.12+) | `n27 audit --include-store ./store --compare-store --largest-packages 5 ./web` |
 | Limit the [combined project and store size](docs/audit.md#limit-projects-and-store-together) to 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |

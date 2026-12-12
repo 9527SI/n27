@@ -133,14 +133,17 @@ test('benchmark examples balance exactly and expose only numbered projects and g
     assert.equal(extra, BigInt(group.sameVolumeDuplicateBytes));
     let unique = BigInt(group.otherPackageUniqueFileBytes) + BigInt(group.unattributedUniqueFileBytes);
     let shared = BigInt(group.otherPackageStoreSharedBytes) + BigInt(group.unattributedStoreSharedBytes);
+    let separate = BigInt(group.otherPackageStoreCopyBytes) + BigInt(group.unattributedStoreCopyBytes);
     for (const row of group.largestPackages) {
-      assert.deepEqual(Object.keys(row).sort(), ['files', 'storeSharedBytes', 'uniqueFileBytes']);
-      assert(BigInt(row.storeSharedBytes) <= BigInt(row.uniqueFileBytes));
+      assert.deepEqual(Object.keys(row).sort(), ['files', 'storeCopyBytes', 'storeSharedBytes', 'uniqueFileBytes']);
+      assert(BigInt(row.storeSharedBytes) + BigInt(row.storeCopyBytes) <= BigInt(row.uniqueFileBytes));
+      separate += BigInt(row.storeCopyBytes);
       unique += BigInt(row.uniqueFileBytes);
       shared += BigInt(row.storeSharedBytes);
     }
     assert.equal(unique, BigInt(group.uniqueFileBytes));
     assert.equal(shared, BigInt(group.store.sharedBytes));
+    assert.equal(separate, BigInt(group.store.separateCopies.bytes));
     assert.equal(group.largestPackages[0].uniqueFileBytes, group.typescript.uniqueFileBytes);
   }
   assert.equal(BigInt(data.copy.uniqueFileBytes) - BigInt(data.hardlink.uniqueFileBytes), BigInt(data.uniqueFileDifferenceBytes));
@@ -186,6 +189,9 @@ test('the store comparison counts each shared ID once across the table, reports 
       }
       assert(report.includes('id="store-summary"'));
       const copies = data[mode].store.separateCopies;
+      const compiler = data[mode].largestPackages[0].storeCopyBytes;
+      assert.equal(compiler, mode === 'copy' ? data[mode].typescript.uniqueFileBytes : '0');
+      assert(page.includes('>' + bytes(compiler) + '</td>'));
       assert(report.includes(copies.bytes + ' B'));
       assert(page.includes('>' + bytes(copies.bytes) + '</td>'));
       assert(guide.includes(bytes(copies.bytes)));
@@ -194,6 +200,7 @@ test('the store comparison counts each shared ID once across the table, reports 
       for (const row of data[mode].largestPackages) {
         assert(sizes.includes(row.uniqueFileBytes + ' B'));
         assert(sizes.includes(row.storeSharedBytes + ' B'));
+        assert(sizes.includes(row.storeCopyBytes + ' B'));
       }
       for (const key of ['uniqueFileBytes', 'sharedBytes', 'combinedUniqueFileBytes']) {
         const n = data[mode].store[key];

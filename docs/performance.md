@@ -40,7 +40,7 @@ One seed project populates a temporary store and generates a single lockfile for
 
 The scanner measures each group separately after all six installs finish. By default the seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine.
 
-Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and package rankings by size and duplicate bytes. Add `--include-store` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
+Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and package rankings by size and duplicate bytes. Add `--include-store --compare-store` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
 
 ### Windows sample
 
@@ -90,6 +90,8 @@ The [content check](audit.md#find-separate-copies-of-store-files) measures how m
 | Bytes in those files | 70,950,453 | 0 |
 | Bytes with an ID already shared with the store | 0 | 23,650,151 |
 | Other project bytes | 32,325 | 32,769 |
+
+The [package breakdown](audit.md#store-matches-by-package) puts TypeScript first. It accounted for **70,875,198 of the 70,950,453 bytes** in the copy group. The next two rows account for 55,725 and 19,530 bytes. All three rows show zero separate matches in the hard-link group. The [sample report](https://9527si.github.io/n27/copy.html#largest-packages) hides names. A separate TypeScript scan confirms the first row.
 
 Why are the 70,950,453 matching bytes slightly larger than the combined difference of 70,950,009? The hard-link group has **444 more bytes** in other project files. The observed difference includes that change. A count of matching contents alone cannot predict disk space savings.
 

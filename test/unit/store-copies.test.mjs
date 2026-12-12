@@ -60,7 +60,8 @@ test('concurrent store variants use one deferred project read and honor a later 
   const snapshots = await Promise.all(files.map(path => lstat(path, { bigint: true })));
   for (const shared of [false, true]) {
     const check = new StoreCopies();
-    const file = { path: name, ...await lstat(name, { bigint: true }) };
+    const row = { separate: 0n };
+    const file = { path: name, ...await lstat(name, { bigint: true }), attribution: { row } };
     check.defer(file);
     const reads = t.mock.method(check, 'project');
     const jobs = files.map((path, i) => check.candidate(join(store, 'files'), path, snapshots[i]));
@@ -68,6 +69,7 @@ test('concurrent store variants use one deferred project read and honor a later 
     await Promise.all(jobs);
     assert.equal(reads.mock.callCount(), 1);
     assert.deepEqual(await check.report(), shared ? { files: 0, bytes: '0' } : { files: 1, bytes: '7' });
+    assert.equal(row.separate, shared ? 0n : 7n);
   }
 });
 
@@ -128,7 +130,14 @@ test('each matching project file ID counts once and linked IDs never count as se
     assert.deepEqual(check.store.separateCopies, { files: 3, bytes: '15' });
     assert.equal(check.store.sharedBytes, '5');
     assert.equal(check.sameVolumeDuplicateBytes, '15');
-    assert.deepEqual(check, { ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies } });
+    assert.deepEqual(check, {
+      ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies },
+      largestPackages: [
+        { ...baseline.largestPackages[0], storeCopyBytes: '10' },
+        { ...baseline.largestPackages[1], storeCopyBytes: '5' },
+      ],
+      otherPackageStoreCopyBytes: '0', unattributedStoreCopyBytes: '0',
+    });
     const one = await audit(paths, { ...options, package: 'private-pkg' });
     assert.deepEqual(one.store.separateCopies, { files: 2, bytes: '10' });
     assert.equal(one.matchedFolders, 2);
@@ -217,4 +226,59 @@ test('the CLI keeps redaction, HTML and project budgets separate from store copi
   assert.equal(limited.stdout, json.stdout);
   assert.match(run().stdout, /Separate project copies.*1.*4 B/);
   assert.match(run('--html').stdout, /Separate project copies/);
+});
+
+test('store copies split by physical owner, cutoff and ambiguous aliases without extra hashes', async t => {
+  const { projects, a, b, blob, store, options } = await setup(t);
+  const other = join(b, 'node_modules', '@scope', 'small');
+  await mkdir(other, { recursive: true });
+  await blob('equal');
+  await blob('equal', { suffix: '-exec' });
+  await blob('unique');
+  await blob('same contents');
+  await blob('local', { contents: 'wrong' });
+  await writeFile(join(a, 'one'), 'equal');
+  await writeFile(join(other, 'two'), 'equal');
+  await writeFile(join(b, 'three'), 'unique');
+  await writeFile(join(a, 'mismatch'), 'local');
+  await writeFile(join(a, 'ambiguous'), 'equal');
+  await link(join(a, 'ambiguous'), join(other, 'alias'));
+  await writeFile(join(a, '..', '.unknown'), 'same contents');
+  // The store walk finds this ID in the index only after seeing a valid
+  // content match in files/. Do not charge it as a separate copy too.
+  await writeFile(join(a, 'shared'), 'equal');
+  await link(join(a, 'shared'), join(store, 'index', 'record'));
+  for (const paths of [projects, projects.toReversed()]) {
+    const measure = async (largestPackages, redact) => {
+      let bytes;
+      const report = await audit(paths, { ...options, largestPackages, redact, onProgress(e) { bytes = e.contentBytesRead; } });
+      assert.deepEqual(report.store.separateCopies, { files: 5, bytes: '34' });
+      return { report, bytes };
+    };
+    const { bytes } = await measure(0, true);
+    assert(BigInt(bytes) > 0n);
+    const ranked = await measure(1, false);
+    assert.equal(ranked.bytes, bytes);
+    assert.deepEqual(ranked.report.largestPackages, [
+      { name: 'private-pkg', files: 4, uniqueFileBytes: '21', storeSharedBytes: '5', storeCopyBytes: '11' },
+    ]);
+    assert.equal(ranked.report.otherPackageStoreCopyBytes, '5');
+    assert.equal(ranked.report.unattributedStoreCopyBytes, '18');
+    const all = await measure(4, true);
+    assert.equal(all.bytes, bytes);
+    assert.deepEqual(all.report.largestPackages.map(row => row.storeCopyBytes), ['11', '5']);
+    assert.equal(all.report.otherPackageStoreCopyBytes, '0');
+    assert.equal(all.report.unattributedStoreCopyBytes, '18');
+    assert.doesNotMatch(JSON.stringify(all.report), /private|n27-blob-check|@scope|\.unknown|[0-9a-f]{32}/);
+  }
+  const run = (...args) => spawnSync(process.execPath, [cli, 'audit', '--include-store', store,
+    '--compare-store', '--largest-packages', '1', ...args, ...projects], { encoding: 'utf8', windowsHide: true });
+  const cliResult = run();
+  assert.equal(cliResult.status, 0, cliResult.stderr);
+  assert.match(cliResult.stdout, /private-pkg.*also in store: 5 B.*separate store copies: 11 B/);
+  assert.match(cliResult.stdout, /Other packages.*separate store copies: 5 B/);
+  assert.match(cliResult.stdout, /Mixed or unknown names.*separate store copies: 18 B/);
+  const redacted = run('--redact');
+  assert.equal(redacted.status, 0);
+  assert.doesNotMatch(redacted.stdout, /private|n27-blob-check|@scope|\.unknown/);
 });

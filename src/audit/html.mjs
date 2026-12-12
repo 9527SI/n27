@@ -100,14 +100,19 @@ function footprintTable(report, t, unique) {
   if (!report.largestPackages) return '';
   const headers = [t.rank, t.copies, t.ids];
   if (report.store) headers.push(t.shared);
-  const shared = n => report.store ? `<td>${bytes(n)}</td>` : '';
-  const rows = report.largestPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.uniqueFileBytes, unique)}
-    <td>${integer(p.files)}</td><td>${bytes(p.uniqueFileBytes)}</td>${shared(p.storeSharedBytes)}</tr>`);
-  for (const [label, value, overlap] of [
-    [t.otherPackages, report.otherPackageUniqueFileBytes, report.otherPackageStoreSharedBytes],
-    [t.unattributed, report.unattributedUniqueFileBytes, report.unattributedStoreSharedBytes],
+  const showCopies = report.otherPackageStoreCopyBytes !== undefined;
+  if (showCopies) headers.push(t.storeCopies);
+  const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
+  const row = (label, files, value, shared, copies) => `<tr>${meter(label, value, unique)}
+    ${cell(t.copies, files)}${cell(t.ids, bytes(value))}${report.store ? cell(t.shared, bytes(shared)) : ''}
+    ${showCopies ? cell(t.storeCopies, bytes(copies)) : ''}</tr>`;
+  const rows = report.largestPackages.map((p, i) =>
+    row('#' + (i + 1), integer(p.files), p.uniqueFileBytes, p.storeSharedBytes, p.storeCopyBytes));
+  for (const [label, value, overlap, copies] of [
+    [t.otherPackages, report.otherPackageUniqueFileBytes, report.otherPackageStoreSharedBytes, report.otherPackageStoreCopyBytes],
+    [t.unattributed, report.unattributedUniqueFileBytes, report.unattributedStoreSharedBytes, report.unattributedStoreCopyBytes],
   ]) {
-    if (integer(value)) rows.push(`<tr>${meter(label, value, unique)}<td>—</td><td>${bytes(value)}</td>${shared(overlap)}</tr>`);
+    if (integer(value)) rows.push(row(label, '—', value, overlap, copies));
   }
   return `<section class="groups"><div class="row caption"><h2 id="largest-packages">${t.largestPackages}</h2></div>
     ${rows.length ? table('largest-packages', headers, rows) : `<p class="empty">${t.empty}</p>`}</section>`;

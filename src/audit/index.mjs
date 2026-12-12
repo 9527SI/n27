@@ -184,22 +184,22 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         return;
       }
       unique += s.size;
+      const row = footprints?.first(owner, s.size);
       let reference = null;
       if (!linksOnly && s.size) {
         const { dev, ino, size, mtimeNs, ctimeNs } = s;
         const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
         if (packages) file.owner = owner;
+        if (compareStore && row) file.attribution = { row, next: null };
         candidates.add(file);
         if (top || packages || compareStore) reference = file;
       }
       if (scope) reference = scope.first(s, reference);
       sharing?.first(project, s.size, reference);
-      if (footprints) {
-        // Reuse the link-scope entry. No per-file state for singletons.
-        const row = footprints.first(owner, s.size);
-        if (key) reference.package = row;
+      if (key) {
+        if (footprints) reference.package = row;
+        nodes.set(key, reference);
       }
-      if (key) nodes.set(key, reference);
     }, signal, { packageName, rankPackages: topPackages || largestPackages, progress });
     logical += projectBytes;
     projects.push({

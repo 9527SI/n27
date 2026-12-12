@@ -83,6 +83,7 @@ npm run demo
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
 | `n27 audit --include-store ../store --compare-store --progress ../web` | 比對同一磁碟區上的套件庫，檢查內容相同但檔案 ID 不同的副本，並顯示進度。從 alpha.11 起提供。 |
+| [`n27 audit --include-store ../store --compare-store --largest-packages 5 ../web`](../audit.md#store-matches-by-package) | 找出最大的五個套件各有多少位元組與套件庫內容相同，卻使用不同的檔案 ID。從 alpha.12 起提供。 |
 | `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | 確認執行目錄內沒有安裝 TypeScript，包含間接相依套件。從 alpha.11 起提供。 |
 | [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | 從 alpha.11 起，完整版可使用本機已快取的套件，在全新目錄離線安裝正式環境相依套件。需要獨立專案與 pnpm 10 鎖定檔。自行加入建置檔案再測試。 |
 | `n27 demo` | 離線比較獨立副本與硬式連結，無需指定專案。從 alpha.10 起提供。 |

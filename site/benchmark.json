@@ -84,23 +84,28 @@
       {
         "files": 396,
         "uniqueFileBytes": "70875198",
-        "storeSharedBytes": "0"
+        "storeSharedBytes": "0",
+        "storeCopyBytes": "70875198"
       },
       {
         "files": 24,
         "uniqueFileBytes": "55725",
-        "storeSharedBytes": "0"
+        "storeSharedBytes": "0",
+        "storeCopyBytes": "55725"
       },
       {
         "files": 12,
         "uniqueFileBytes": "19530",
-        "storeSharedBytes": "0"
+        "storeSharedBytes": "0",
+        "storeCopyBytes": "19530"
       }
     ],
     "otherPackageUniqueFileBytes": "0",
     "unattributedUniqueFileBytes": "32325",
     "otherPackageStoreSharedBytes": "0",
     "unattributedStoreSharedBytes": "0",
+    "otherPackageStoreCopyBytes": "0",
+    "unattributedStoreCopyBytes": "0",
     "topDuplicates": [
       {
         "fileBytes": "9112572",
@@ -198,23 +203,28 @@
       {
         "files": 132,
         "uniqueFileBytes": "23625066",
-        "storeSharedBytes": "23625066"
+        "storeSharedBytes": "23625066",
+        "storeCopyBytes": "0"
       },
       {
         "files": 8,
         "uniqueFileBytes": "18575",
-        "storeSharedBytes": "18575"
+        "storeSharedBytes": "18575",
+        "storeCopyBytes": "0"
       },
       {
         "files": 4,
         "uniqueFileBytes": "6510",
-        "storeSharedBytes": "6510"
+        "storeSharedBytes": "6510",
+        "storeCopyBytes": "0"
       }
     ],
     "otherPackageUniqueFileBytes": "0",
     "unattributedUniqueFileBytes": "32769",
     "otherPackageStoreSharedBytes": "0",
     "unattributedStoreSharedBytes": "0",
+    "otherPackageStoreCopyBytes": "0",
+    "unattributedStoreCopyBytes": "0",
     "topDuplicates": [
       {
         "fileBytes": "1190",

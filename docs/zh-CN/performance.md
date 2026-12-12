@@ -79,6 +79,8 @@ node bin/n27.mjs audit --include-store ../store --compare-store --package typesc
 | 与仓库已共用文件 ID 的字节数 | 0 | 23,650,151 |
 | 其余项目文件的字节数 | 32,325 | 32,769 |
 
+从 alpha.12 起，运行 `n27 audit --include-store ../store --compare-store --largest-packages 5 ../web ../api ../tools`，可以看到这些独立副本分别属于哪些包。复制组里，TypeScript 占了 **70,950,453 字节中的 70,875,198 字节**，其余两个包分别为 55,725 和 19,530 字节。硬链接组三项都是零。[示例报告](https://9527si.github.io/n27/zh-CN/copy.html#largest-packages) 已隐藏包名，第一行的数据由单独扫描 TypeScript 确认。
+
 为什么内容匹配量比两组合计大小的差值多了 444 字节？硬链接组其余项目文件多了 444 字节，实测合计大小时也要计入这部分。统计值都无法直接预测可释放的磁盘空间。
 
 单独检查一个 TypeScript 项目时，`clone-or-copy` 安装有 132 个文件与仓库内容一致，共 23,625,066 字节。`hardlink` 安装里的 132 个文件已经和仓库共用文件 ID，所以独立副本数为零。JSON 中的 `store.separateCopies` 可能和项目自己的重复量重叠，请勿相加。

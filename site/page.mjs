@@ -59,6 +59,7 @@ function results(t, data, combined) {
     [t.overlap, a.store.sharedBytes, b.store.sharedBytes],
     [t.combined, copyTotal, linkedTotal, true],
     [t.matching, a.store.separateCopies.bytes, b.store.separateCopies.bytes],
+    [t.compilerCopies, a.largestPackages[0].storeCopyBytes, b.largestPackages[0].storeCopyBytes],
   ] : [
     [t.pathsLabel, a.files, b.files],
     [t.logical, a.logicalBytes, b.logicalBytes],

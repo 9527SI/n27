@@ -64,6 +64,12 @@ try {
       if (includeStore) {
         assert.equal(largest.storeSharedBytes, method === 'copy' ? '0' : typescript.uniqueFileBytes);
       }
+      if (compareStore) {
+        assert.equal(largest.storeCopyBytes, method === 'copy' ? typescript.uniqueFileBytes : '0');
+        const rest = BigInt(report.otherPackageStoreCopyBytes) + BigInt(report.unattributedStoreCopyBytes);
+        assert.equal(report.largestPackages.reduce((sum, row) => sum + BigInt(row.storeCopyBytes), rest),
+          BigInt(report.store.separateCopies.bytes));
+      }
     }
     result[method] = {
       ...(detail && { projects }), ...report, files: projects.reduce((total, p) => total + p.files, 0),

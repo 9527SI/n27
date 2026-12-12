@@ -143,14 +143,17 @@ export function printAudit(report) {
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
   }
   if (report.largestPackages) {
-    const shared = n => n === undefined ? '' : '  also in store: ' + bytes(n);
+    const storeSizes = (shared, copies) => shared === undefined ? '' :
+      '  also in store: ' + bytes(shared) + (copies === undefined ? '' : '  separate store copies: ' + bytes(copies));
     lines.push('', 'Largest packages by unique file ID');
     for (const [index, row] of report.largestPackages.entries()) {
       lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +
-        '  files: ' + row.files + shared(row.storeSharedBytes));
+        '  files: ' + row.files + storeSizes(row.storeSharedBytes, row.storeCopyBytes));
     }
-    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes) + shared(report.otherPackageStoreSharedBytes));
-    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes) + shared(report.unattributedStoreSharedBytes));
+    lines.push('  Other packages: ' + bytes(report.otherPackageUniqueFileBytes) +
+      storeSizes(report.otherPackageStoreSharedBytes, report.otherPackageStoreCopyBytes));
+    lines.push('  Mixed or unknown names: ' + bytes(report.unattributedUniqueFileBytes) +
+      storeSizes(report.unattributedStoreSharedBytes, report.unattributedStoreCopyBytes));
   }
   if (report.topPackages) {
     lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');

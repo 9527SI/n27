@@ -60,6 +60,8 @@ export interface PackageFootprint {
   uniqueFileBytes: ByteCount;
   /** Subset also present in the explicit store. Absent without includeStore. */
   storeSharedBytes?: ByteCount;
+  /** Distinct project IDs matching verified store contents. Only with compareStore. */
+  storeCopyBytes?: ByteCount;
 }
 
 export interface LinkCounts {
@@ -134,6 +136,10 @@ export interface AuditReport {
   otherPackageStoreSharedBytes?: ByteCount;
   /** With includeStore and largestPackages, shared bytes with mixed or unknown names. */
   unattributedStoreSharedBytes?: ByteCount;
+  /** With compareStore and largestPackages, separate matches below the cutoff. */
+  otherPackageStoreCopyBytes?: ByteCount;
+  /** With compareStore and largestPackages, separate matches with mixed or unknown names. */
+  unattributedStoreCopyBytes?: ByteCount;
 }
 
 export interface DoctorOptions {

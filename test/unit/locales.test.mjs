@@ -36,7 +36,7 @@ test('one root README and eight reachable languages with local assets', () => {
     for (const example of ['N27 Inspect', 'audit --package', 'audit --top-packages', '--largest-packages', 'audit --html', 'backups --measure', '--import-method',
       'doctor --redact', 'doctor --installed', 'doctor --prod', 'install --prod', 'audit --top', '--children', '--links-only', '--link-scope', '--project-sharing',
       '--include-store', '--max-combined-bytes', '--no-optional', '--redact', '--max-unique-file-bytes', 'refs --package', 'refs --why', '--offline --frozen-lockfile',
-      'backups --compare', 'n27 lock', 'n27 demo', 'n27 runtime ../runtime', '--compare-store', '--progress', '--expect-folder absent']) {
+      'backups --compare', 'n27 lock', 'n27 demo', 'n27 runtime ../runtime', '--compare-store --largest-packages 5', '--compare-store', '--progress', '--expect-folder absent']) {
       assert(text.includes(example), file + ': missing ' + example);
     }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');

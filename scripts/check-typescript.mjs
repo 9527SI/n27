@@ -148,7 +148,9 @@ try {
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
     "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
-    "const verified = await audit(roots, { includeStore: '../pnpm-store', compareStore: true })",
+    "const verified = await audit(roots, { includeStore: '../pnpm-store', compareStore: true, largestPackages: 3 })",
+    "const copied: bigint = BigInt(verified.largestPackages?.[0]?.storeCopyBytes ?? 0)",
+    "const rest: bigint = BigInt(verified.otherPackageStoreCopyBytes ?? 0) + BigInt(verified.unattributedStoreCopyBytes ?? 0)",
     "const copies: bigint = BigInt(verified.store?.separateCopies?.bytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
     "const name: string | undefined = byPackage.topPackages?.[0]?.name",
@@ -248,11 +250,16 @@ try {
   const alone = JSON.parse(run(isolated, sizes));
   assert.equal(alone.largestPackages[0].name, 'typescript');
   assert.equal(alone.largestPackages[0].storeSharedBytes, '0');
-  const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--largest-packages', '1', '--json', original, isolated]));
+  const ranked = JSON.parse(run(second, [
+    cli, 'audit', '--top-packages', '5', '--largest-packages', '1', '--json',
+    '--include-store', join(work, 'pnpm-store'), '--compare-store', original, isolated,
+  ]));
+  assert.equal(ranked.largestPackages[0].storeSharedBytes, combined.sharedBytes);
+  assert.equal(ranked.largestPackages[0].storeCopyBytes, independentCopies.bytes);
   assert.equal(ranked.largestPackages[0].name, 'typescript');
   assert.equal(ranked.largestPackages[0].uniqueFileBytes, separate.uniqueFileBytes);
-  console.log('TypeScript ranked first by file ID bytes: ' + big.largestPackages[0].uniqueFileBytes +
-    ' shared and ' + ranked.largestPackages[0].uniqueFileBytes + ' in separate copies.');
+  console.log('Mixed TypeScript installs ranked first with ' + ranked.largestPackages[0].storeSharedBytes +
+    ' bytes shared with the store and ' + ranked.largestPackages[0].storeCopyBytes + ' in separate copies.');
   assert.equal(ranked.topPackages[0].name, 'typescript');
   assert.equal(ranked.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);
   const accounted = ranked.topPackages.reduce((sum, p) => sum + BigInt(p.duplicateBytes),

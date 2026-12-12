@@ -83,6 +83,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
 | `n27 audit --include-store ../store --compare-store --progress ../web` | Dateikopien mit gleichem Inhalt im Store auf demselben Volume finden und den Fortschritt anzeigen. Ab alpha.11. |
+| [`n27 audit --include-store ../store --compare-store --largest-packages 5 ../web`](../audit.md#store-matches-by-package) | Bei den fünf größten Paketen prüfen, wie viele Bytes als separate Kopien im Store vorliegen. Ab alpha.12. |
 | `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | Prüfen, ob TypeScript auch als indirekte Abhängigkeit im Zielverzeichnis fehlt. Ab alpha.11. |
 | [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | Ab alpha.11 installiert die vollständige CLI die Laufzeitpakete offline in einem neuen Ordner. Voraussetzung sind ein Einzelprojekt mit pnpm-10-Lockdatei und Registry-Pakete im lokalen Store. Build-Dateien ergänzen und testen. |
 | `n27 demo` | Kopien und Hardlinks offline in temporären Apps vergleichen. Ab alpha.10 verfügbar. |

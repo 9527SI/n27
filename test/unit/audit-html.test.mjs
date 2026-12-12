@@ -121,7 +121,16 @@ test('HTML handles counters beyond Number precision and localizes every string',
     assert(combined.includes(copy.within) && combined.includes(copy.combinedLimit));
     assert(!html.includes(copy.combinedLimit));
     const separateCopies = { files: 1, bytes: '1024', path: poison, name: poison };
-    const compared = auditHtml({ ...shared, store: { ...store, separateCopies } }, { language });
+    const comparison = { ...shared, store: { ...store, separateCopies },
+      largestPackages: [{ ...shared.largestPackages[0], storeCopyBytes: '1024' }],
+      otherPackageStoreCopyBytes: '0', unattributedStoreCopyBytes: '0',
+    };
+    const compared = auditHtml(comparison, { language });
+    assert(compared.slice(compared.indexOf('id="largest-packages"')).includes(copy.storeCopies));
+    assert(!combined.slice(combined.indexOf('id="largest-packages"')).includes(copy.storeCopies));
+    assert.throws(() => auditHtml({ ...comparison, largestPackages: [
+      { ...comparison.largestPackages[0], storeCopyBytes: poison },
+    ] }));
     assert(compared.includes(copy.separateCopies) && compared.includes(copy.separateNote));
     assert(!combined.includes(copy.separateCopies));
     const over = auditHtml({ ...shared, store: { ...store, separateCopies } }, { language, storeCopyLimit: 1023n });

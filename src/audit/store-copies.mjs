@@ -44,7 +44,15 @@ export class StoreCopies {
       throw new Error('Inconsistent project file hashes.');
     }
     // A later alias can mark this ID shared while its read is pending.
-    if (!file.inStore) group.count++;
+    if (!file.inStore) {
+      group.count++;
+      // Retain only package counters, never paths or entire snapshots.
+      // Equal contents can belong to separate IDs with different owners.
+      if (file.attribution) {
+        file.attribution.next = group.members;
+        group.members = file.attribution;
+      }
+    }
     file.storeGroup = group;
     return hash;
   }
@@ -54,6 +62,7 @@ export class StoreCopies {
   shared(file) {
     if (!file) return;
     file.inStore = true;
+    if (file.attribution) file.attribution.row = null;
     if (file.storeGroup) file.storeGroup.count--;
     else this.#singletons.delete(file.dev + ':' + file.size);
   }
@@ -88,6 +97,9 @@ export class StoreCopies {
           if (await digest(file, buffer, stop, { progress }) !== group.hash) continue;
           files += group.count;
           bytes += BigInt(group.count) * group.size;
+          for (let item = group.members; item; item = item.next) {
+            if (item.row) item.row.separate += group.size;
+          }
           break;
         }
       }

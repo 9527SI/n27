@@ -83,6 +83,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
 | `n27 store path` | Afficher le magasin utilisé par le projet. |
 | `n27 audit --include-store ../store --compare-store --progress ../web` | Repérer les copies identiques aux fichiers du magasin sur le même volume et suivre la progression. Dès alpha.11. |
+| [`n27 audit --include-store ../store --compare-store --largest-packages 5 ../web`](../audit.md#store-matches-by-package) | Mesurer les copies distinctes des fichiers du magasin dans chacun des cinq paquets les plus lourds. Dès alpha.12. |
 | `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | Vérifier que le dossier de déploiement ne contient pas TypeScript, même comme dépendance indirecte. Dès alpha.11. |
 | [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | Dès alpha.11, la CLI complète installe les dépendances de production hors ligne dans un nouveau dossier. Il faut un projet autonome avec un fichier de verrouillage pnpm 10 et les paquets du registre en cache. Ajoutez les fichiers compilés et testez l’application. |
 | `n27 demo` | Comparer des copies et des liens physiques hors ligne dans des applications temporaires. Dès alpha.10. |

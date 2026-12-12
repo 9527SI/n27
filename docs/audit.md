@@ -224,6 +224,22 @@ On Windows, a [single TypeScript install](performance.md#separate-copies-in-the-
 
 This optional check leaves project totals and the file-ID measurement unchanged. The JSON field `store.separateCopies` is omitted unless requested. No hashes or store paths appear in the result.
 
+### Store matches by package
+
+From alpha.12, ask which large dependencies account for the separate copies found in the store comparison.
+
+~~~sh
+node bin/n27.mjs audit --include-store ../store --compare-store --largest-packages 5 ../web ../api
+~~~
+
+The list stays ordered by project file size, counting each ID once. For each package, `storeSharedBytes` counts IDs shared with the store. The new `storeCopyBytes` counts **different** IDs whose contents match the store. Both columns are subsets of `uniqueFileBytes`. Extra metadata, other volumes and content with no verified match can leave a remainder.
+
+- Add `storeCopyBytes` from all rows, `otherPackageStoreCopyBytes` and `unattributedStoreCopyBytes` to recover `store.separateCopies.bytes`.
+- If one ID appears under different package names, it belongs to the unattributed total. Two distinct IDs with identical contents can each count under their own package.
+- Use `--redact` to hide package names. The HTML report always uses numbered rows. The breakdown reuses the comparison hashes.
+
+In the [three-project benchmark](performance.md#separate-copies-in-the-store), TypeScript accounted for 70,875,198 of 70,950,453 matching bytes. Check the package's role before changing how it is installed.
+
 ### Set a limit on separate copies
 
 When a project should hard-link its TypeScript files to the store, use a zero limit to catch a switch to copies. [Try the limit on three measured projects](https://9527si.github.io/n27/#matches). The slider uses local sample data and converts MiB to a byte limit for the command.

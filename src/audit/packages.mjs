@@ -26,7 +26,7 @@ export class PackageFootprints {
     if (!owner) return null;
     let row = this.#packages.get(owner);
     if (!row) {
-      row = { name: owner, files: 0, bytes: 0n, shared: 0n };
+      row = { name: owner, files: 0, bytes: 0n, shared: 0n, separate: 0n };
       this.#packages.set(owner, row);
     }
     row.files++;
@@ -40,6 +40,7 @@ export class PackageFootprints {
       row.files--;
       row.bytes -= entry.size;
       entry.package = null;
+      if (entry.file?.attribution) entry.file.attribution = null;
     }
   }
 
@@ -47,17 +48,21 @@ export class PackageFootprints {
     const rows = [...this.#packages.values()].filter(row => row.files).sort(rank);
     const largestPackages = [];
     let attributed = 0n, sharedTotal = 0n, other = 0n, otherShared = 0n;
-    for (const { name, files, bytes, shared } of rows) {
+    let separateTotal = 0n, otherSeparate = 0n;
+    for (const { name, files, bytes, shared, separate } of rows) {
       attributed += bytes;
       sharedTotal += shared;
+      separateTotal += separate;
       if (largestPackages.length < limit) {
         largestPackages.push({
           ...(!redact && { name }), files, uniqueFileBytes: String(bytes),
           ...(store && { storeSharedBytes: String(shared) }),
+          ...(store?.separateCopies && { storeCopyBytes: String(separate) }),
         });
       } else {
         other += bytes;
         otherShared += shared;
+        otherSeparate += separate;
       }
     }
     return {
@@ -67,6 +72,10 @@ export class PackageFootprints {
       ...(store && {
         otherPackageStoreSharedBytes: String(otherShared),
         unattributedStoreSharedBytes: String(BigInt(store.sharedBytes) - sharedTotal),
+      }),
+      ...(store?.separateCopies && {
+        otherPackageStoreCopyBytes: String(otherSeparate),
+        unattributedStoreCopyBytes: String(BigInt(store.separateCopies.bytes) - separateTotal),
       }),
     };
   }

@@ -129,6 +129,16 @@ export function verifyInspect(parent, file, version) {
       const compare = ['audit', '--include-store', store, '--compare-store'];
       const report = JSON.parse(run([...compare, '--json', '--redact']));
       assert.deepEqual(report.store.separateCopies, { files: 1, bytes: '4' });
+      if (revision >= 12) {
+        const rank = [...compare, '--largest-packages', '1'];
+        const result = JSON.parse(run([...rank, '--json', '--redact']));
+        assert.deepEqual(result.largestPackages, [
+          { files: 2, uniqueFileBytes: '8', storeSharedBytes: '4', storeCopyBytes: '4' },
+        ]);
+        assert.equal(result.otherPackageStoreCopyBytes, '0');
+        assert.equal(result.unattributedStoreCopyBytes, '0');
+        assert.match(run([...rank, '--html']), /Store copies/);
+      }
       assert.match(run([...compare, '--html']), /Separate project copies/);
       const strict = [...compare, '--max-store-copy-bytes', '0'];
       assert.deepEqual(JSON.parse(run([...strict, '--json', '--redact'], 2)), report);

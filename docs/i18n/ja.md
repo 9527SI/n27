@@ -83,6 +83,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |
 | `n27 store path` | 現在のプロジェクトが使用するストアを表示。 |
 | `n27 audit --include-store ../store --compare-store --progress ../web` | 同じボリューム上のストアと内容が等しい別ファイルを検出し、進捗を表示します。alpha.11 以降。 |
+| [`n27 audit --include-store ../store --compare-store --largest-packages 5 ../web`](../audit.md#store-matches-by-package) | 容量の大きい上位 5 パッケージについて、ストアと内容が同じ別ファイルのサイズをパッケージ別に表示します。alpha.12 以降。 |
 | `n27 audit --links-only --package typescript --expect-folder absent ../runtime` | 実行用ディレクトリに間接依存も含めて TypeScript が入っていないことを確認します。alpha.11 以降。 |
 | [`n27 runtime ../runtime`](../migration.md#prepare-an-offline-runtime) | alpha.11 以降のフル版 CLI では、新しいディレクトリに本番用の依存関係をオフラインでインストールできます。pnpm 10 のロックファイルを持つ単独のプロジェクトと、ストアに保存済みのレジストリパッケージが必要です。ビルド成果物を追加して動作を確認してください。 |
 | `n27 demo` | 手元のプロジェクトを使わず、コピーとハードリンクをオフラインで比較。alpha.10 以降で利用できます。 |

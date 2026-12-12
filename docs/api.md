@@ -105,6 +105,17 @@ const copies = scan.store.separateCopies
 console.log(copies.files, BigInt(copies.bytes))
 ~~~
 
+From alpha.12, combine `largestPackages` with `compareStore` to [account for separate matches by package](audit.md#store-matches-by-package). Each row includes `storeCopyBytes`. Add the totals below the cutoff and with no single owner to check the result.
+
+~~~js
+const ranked = await audit(['./web'], {
+  largestPackages: 5, includeStore: '../store', compareStore: true, redact: true
+})
+const remaining = BigInt(ranked.otherPackageStoreCopyBytes) + BigInt(ranked.unattributedStoreCopyBytes)
+const total = ranked.largestPackages.reduce((sum, row) => sum + BigInt(row.storeCopyBytes), remaining)
+console.log(total === BigInt(ranked.store.separateCopies.bytes))
+~~~
+
 Cancellation stops scheduling work, lets pending filesystem calls finish and closes open files before rejecting. The caller receives the signal's reason unless `redact` is enabled, in which case a generic `AbortError` keeps any private text in the reason out of the error. A cancelled scan never returns partial totals.
 
 ### `doctor(paths, options?)`
