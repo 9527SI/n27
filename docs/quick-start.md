@@ -1,6 +1,6 @@
 # Quick start · 快速开始
 
-[中文项目首页](../i18n/zh-CN.md)提供最快方式：在 N27 目录执行 `npm ci --ignore-scripts` 和 `npm run demo`。下面是同一流程的手动版，可以一步一步看，也方便把命令用到自己的测试项目。
+[中文项目首页](i18n/zh-CN.md)提供最快方式：在 N27 目录执行 `npm ci --ignore-scripts` 和 `npm run demo`。下面是同一流程的手动版，可以一步一步看，也方便把命令用到自己的测试项目。
 
 ## Install one package · 在第一个项目里试
 

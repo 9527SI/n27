@@ -6,8 +6,13 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
+只需 Node.js 22 以上即可從原始碼掃描既有專案。安裝功能另需執行下方的設定步驟。 [安裝總覽](../../README.md#installation)
 
-優先使用 npm 全域安裝，也可手動安裝 Windows 版。 [安裝總覽](../../README.md#installation)
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
 
 ## 快速開始
 
@@ -35,6 +40,11 @@ npm run demo
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit [project ...]` | 唯讀檢查一或多個專案。 |
+| `n27 audit --top 5 ../web ../api` | 依重複位元組列出前五組檔案。 |
+| `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
+| `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
+| `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
+| `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
 | `n27 import` | 匯入 npm 鎖定檔並保留原檔。 |
 

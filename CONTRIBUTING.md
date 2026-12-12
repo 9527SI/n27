@@ -2,11 +2,11 @@
 
 ## Reporting and requests
 
-Use the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) or [feature request](.github/ISSUE_TEMPLATE/feature_request.yml) form in GitHub Issues after the repository is public. Report your OS, Node and N27 versions, a minimal project and the exact output. Redact credentials, private registry URLs and paths that identify you or your team.
+Use the [issue forms](https://github.com/9527SI/n27/issues/new/choose) for bugs or feature requests. Include your OS, filesystem, Node and N27 versions, a minimal project and the expected result. For disk measurements, use `n27 audit --redact --json`. Remove credentials, private registry URLs and paths that identify you or your team from all output.
 
 ## Development
 
-Requires Node.js 22+. Run the checks from the root:
+Run the checks from a fresh checkout with Node.js 22+.
 
 ~~~sh
 npm ci --ignore-scripts
@@ -14,6 +14,8 @@ npm test
 npm run smoke
 ~~~
 
-Make changes in a disposable project, not a production checkout. Keep installation and migration behavior reproducible. If a command changes, update the root README and the seven translations in [docs/i18n](docs/i18n). For benchmark changes, record the OS, storage setup and whether the store was populated.
+Use disposable projects for installation and migration tests. The smoke test downloads public packages into a temporary store. On Windows, run `npm run test:windows` to exercise a temporary portable installation without changing PATH. On a volume with hard links, use `npm run bench:sharing` to compare separate copies with linked files.
+
+If a command changes, update the root README and the seven translations in [docs/i18n](docs/i18n). For benchmark changes, record the OS, storage setup and whether the store was populated.
 
 维护者：[9527SI](https://github.com/9527SI)。缺陷和建议请通过对应模板提交，避免贴出密钥与私有目录。

@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -31,6 +31,9 @@ test('one root README and eight reachable languages with local assets', () => {
     const full = resolve(root,file);
     const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
+    for (const example of ['audit --top', '--links-only', '--redact', 'refs --package', '--offline --frozen-lockfile']) {
+      assert(text.includes(example), file + ': missing ' + example);
+    }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');
     for (const other of paths.filter(p => p !== file)) assert(text.includes('](' + link(other) + ')'), file + ': ' + other);
     assert(text.includes('src="' + link('docs/assets/n27-wordmark.svg') + '"'));
@@ -49,4 +52,17 @@ test('one root README and eight reachable languages with local assets', () => {
   const p = JSON.parse(readFileSync(resolve(root,'package.json'),'utf8'));
   const badge = readFileSync(resolve(root,'docs/assets/badge-version.svg'),'utf8');
   assert(badge.includes(p.version), 'version badge disagrees with package version');
+});
+
+test('local documentation links and image sources point to checkout files', () => {
+  const docs = resolve(root, 'docs');
+  const files = readdirSync(docs, {recursive:true}).filter(p => p.endsWith('.md')).map(p => resolve(docs, p));
+  for (const file of [...files, resolve(root, 'README.md'), resolve(root, 'CONTRIBUTING.md')]) {
+    const text = decoder.decode(readFileSync(file));
+    for (const [,url] of text.matchAll(/(?:\]\(|src=")([^\s)"]+)/g)) {
+      if (url.includes('://') || url.startsWith('#')) continue;
+      const target = resolve(dirname(file), url.split('#')[0]);
+      assert(!relative(root, target).startsWith('..') && existsSync(target), file + ': ' + url);
+    }
+  }
 });

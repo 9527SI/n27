@@ -1,104 +1,94 @@
-<p align="center"><img src="docs/assets/n27-wordmark.svg" alt="N27" width="300"></p>
+<p align="center"><img src="docs/assets/n27-wordmark.svg" alt="N27" width="220"></p>
+<h1 align="center">How many copies of TypeScript are on your disk?</h1>
+<p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
+  <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
   <a href="CHANGELOG.md"><img alt="Version 0.1.0-alpha.2" src="docs/assets/badge-version.svg"></a>
-  <a href="LICENSE"><img alt="MIT License" src="docs/assets/badge-license.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[Install](#installation) · [Quick demo](#quick-demo) · [Commands](#commands) · [Contributing and feedback](#contributing-and-feedback)
+[Audit your projects](#audit-your-projects) · [Run the demo](#installation) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
-# N27
+N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
-**Share dependency files. Keep each project's versions.** N27 uses a same-volume store to avoid duplicate package files. Each project still has its own dependency tree, lockfile and `node_modules`.
+## Audit your projects
+
+The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
+
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
+
+- **Already hard-linked** counts bytes shared across the paths you selected.
+- **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
+- **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths before sharing a report.
+
+The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
+
+## Three projects, one lockfile
+
+**45.11 MiB fewer unique file bytes** in three small TypeScript projects on Windows. The same frozen lockfile was installed offline in each project, with only the file import method changed.
+
+| File import method | Files across three projects | Logical size | Size by unique file ID |
+| --- | ---: | ---: | ---: |
+| Copy | 459 | 67.69 MiB | 67.69 MiB |
+| Hard link | 459 | 67.69 MiB | **22.59 MiB** |
+
+[Reproduce with `npm run bench:sharing`](docs/performance.md#file-sharing). These results cover the three `node_modules` directories on one NTFS volume. The external store, filesystem metadata, compression and copy-on-write sharing are outside the measurement. Results vary with project overlap and filesystem support.
 
 ## Installation
 
-Requires Node.js 22+.
-
-**Local preview (available now):** From the folder with the prebuilt npm archive, run:
+From the N27 checkout, install the pinned engine and try it in two temporary apps. No global pnpm installation is required. The first app downloads a dependency. The second installs from the store offline. Both run the same code.
 
 ~~~sh
-npm install -g ./n27-0.1.0-alpha.2.tgz
-n27 --version
+npm ci --ignore-scripts
+npm run demo
 ~~~
 
-**After publishing to the npm registry:** `npm install -g n27`. N27 is not published yet. The local archive includes the pinned pnpm engine; you do not need to install pnpm globally.
+![The second demo app installs two packages offline and downloads zero](docs/assets/n27-terminal-demo.svg)
 
-**Manual Windows install:** Unzip the Windows bundle and run `node .\\setup.mjs`. [Windows installation guide](docs/install-windows.zh-CN.md).
-
-Enter the project folder and run **`n27 install`**. Eligible npm projects get a one-time migration prompt. No is the default; on approval, N27 retains the npm lockfile and backs up existing dependencies before attempting a frozen install.
-
-## Quick demo
-
-From the **source checkout**, run `npm ci --ignore-scripts` once and `npm run demo`. The demo installs the same dependency in two temporary projects and checks that the second project can install offline.
-
-![Windows output from two temporary projects: the second reuses both packages and downloads zero](docs/assets/n27-terminal-demo.svg)
-
-[Step-by-step guide](docs/quick-start.md) · [New and existing projects](docs/adoption.zh-CN.md)
+Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` command, optionally run `npm link --ignore-scripts` in the N27 checkout if that command name is free. This alpha is distributed from source. [Windows portable build](docs/install-windows.zh-CN.md) · [PowerShell walkthrough](docs/quick-start.md)
 
 ## Commands
 
-| Command | Action |
+| Goal | Command |
 | --- | --- |
-| `n27 install` | Install dependencies; offer migration if this is an eligible npm project. |
-| `n27 add is-odd@3.0.1 -E` | Add a package and pin its version. |
+| Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
+| Export a path-free summary | `n27 audit ./web ./api --json --redact` |
+| Check hard links without hashing | `n27 audit --links-only ./web ./api` |
+| Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
+| Install a standalone project | `n27 install` |
+| Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
+| Find direct and transitive users of a package | `n27 refs --package is-number ./web ./api` |
+| Locate the project's store | `n27 store path` |
+| Import an npm lockfile for review | `n27 import` |
+| Read CLI help in another language | `n27 help zh-CN` |
 
-<details>
-<summary>Advanced: audit, package references and lockfiles</summary>
+## What gets shared?
 
-- `n27 audit [project ...]`: inspect file reuse without changing projects.
-- `n27 refs --package is-number [project ...]`: show project references to each installed version.
-- `n27 store path`: show the active store.
-- `n27 install --offline --frozen-lockfile`: use a populated store and the existing lockfile.
-- `n27 import`: import an npm lockfile manually. See the [migration guide](docs/quick-start.md#migrate-an-npm-project).
+One app can require `is-number@7` while another requires `is-number@6`. If both also need version 6 through a dependency, eligible files can be shared. Moving one app away leaves the other app's ordinary registry dependencies intact.
 
-</details>
+![Two projects keep separate lockfiles and share files for is-number version 6](docs/assets/n27-shared-versions.svg)
 
-## How it works
+pnpm handles resolution and storage. N27 adds cross-project disk measurements, package references, guarded npm migration and a consistent install policy. If you already use pnpm, start with `audit` and `refs`. You can keep your install workflow.
 
-N27 uses pnpm for installation. Matching files can share disk space on one volume, without forcing two projects to use the same versions. The read-only audit does not delete or reclaim anything.
+For hard links, keep the store and projects on the same volume. Set `N27_STORE_DIR` to an absolute path if you need to choose a store. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
 
-![Design diagram](docs/assets/n27-shared-versions.svg)
+## Migrate from npm
 
-## Before trying an existing project
+1. Use a clean copy of a trusted standalone project. Keep the original npm lockfile and a tested way back.
+2. Run `n27 install` and review the prompt. The default is **No**. Approval backs up the manifest, npm lockfile and existing dependency directory before importing and installing frozen.
+3. Run your build and tests. Review `package.json` and `pnpm-lock.yaml`. Keep the backup private and out of Git. The backup can temporarily increase disk use.
 
-Start with a clean copy and read the migration guide. Cross-volume installs may copy files; lifecycle scripts are disabled in this alpha. [Migration guide](docs/quick-start.md#migrate-an-npm-project)
+Noninteractive migration needs explicit `n27 install --migrate`. A frozen installation requires an existing pnpm lockfile. N27 disables lifecycle scripts and pnpmfile hooks. Projects that need build scripts, workspace installs or custom layouts need separate review. [Migration and recovery](docs/migration.md)
 
-## Contributing and feedback
+## Help improve N27
 
-Maintainer: [9527SI](https://github.com/9527SI). See the [contribution guide](CONTRIBUTING.md), [bug report template](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml).
+Try the same scan on two of your projects. A [redacted example](docs/audit.md), your filesystem and the OS are useful when [reporting a problem](https://github.com/9527SI/n27/issues/new/choose). Please keep credentials, private URLs and personal paths out of issues.
 
-## Release and license
-
-[Changelog](CHANGELOG.md) · [MIT](LICENSE). This is a local alpha; npm downloads and GitHub stars will be shown after publication, when real data is available.
-
-<!--
-After the repository and package are public, verify these URLs before surfacing them:
-[![npm version](https://img.shields.io/npm/v/n27)](https://www.npmjs.com/package/n27)
-[![npm downloads](https://img.shields.io/npm/dm/n27)](https://www.npmjs.com/package/n27)
-[![GitHub stars](https://img.shields.io/github/stars/9527SI/n27)](https://github.com/9527SI/n27/stargazers)
-[![Star history](https://api.star-history.com/svg?repos=9527SI/n27&type=Date)](https://www.star-history.com/#9527SI/n27&Date)
-[Releases](https://github.com/9527SI/n27/releases) · [Issues](https://github.com/9527SI/n27/issues) · [Contributors](https://github.com/9527SI/n27/graphs/contributors)
--->
-
-<details>
-<summary>Repository layout</summary>
-
-```text
-README.md           Start here
-docs/
-  i18n/             7 localized READMEs, plus English at the root
-  assets/           Logo and diagrams
-  quick-start.md    Usage and migration walkthrough
-bin/                Public CLI entry point
-src/                CLI, engine, migration, audit and reference tools
-test/               Regression tests
-scripts/            Demo, smoke tests and package builder
-packaging/          Manual Windows installer source
-bench/              Reproducible performance tests
-.github/            CI and feedback templates
-```
-
-</details>
+[Contributing](CONTRIBUTING.md) · [CI matrix](https://github.com/9527SI/n27/actions/workflows/ci.yml) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [9527SI](https://github.com/9527SI)

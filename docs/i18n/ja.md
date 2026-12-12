@@ -6,8 +6,13 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
+既存のプロジェクトの監査には Node.js 22 以降だけで十分です。パッケージのインストールには以下の手順でエンジンを準備してください。 [インストール](../../README.md#installation)
 
-npm でのグローバルインストールと Windows の手動インストールがあります。 [インストール](../../README.md#installation)
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
 
 ## クイックスタート
 
@@ -35,6 +40,11 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 install` | 現在のプロジェクトの依存をインストール。 |
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
 | `n27 audit [project ...]` | 一つ以上のフォルダーを読み取り専用で監査。 |
+| `n27 audit --top 5 ../web ../api` | 重複バイト数が多い順に上位 5 グループを表示。 |
+| `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
+| `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
+| `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
+| `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |
 | `n27 store path` | 現在のプロジェクトが使用するストアを表示。 |
 | `n27 import` | 元ファイルを残して npm ロックファイルを取り込み。 |
 

@@ -6,8 +6,13 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
+Die Prüfung bestehender Projekte benötigt nur Node.js 22 oder neuer. Für Installationen richtest du die Engine wie unten beschrieben ein. [Installation](../../README.md#installation)
 
-Die globale npm-Installation wird empfohlen; eine manuelle Windows-Installation bleibt verfügbar. [Installation](../../README.md#installation)
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
 
 ## Schnellstart
 
@@ -35,6 +40,11 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit [project ...]` | Ein oder mehrere Projekte schreibgeschützt analysieren. |
+| `n27 audit --top 5 ../web ../api` | Die fünf größten Gruppen nach mehrfach belegten Bytes anzeigen. |
+| `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
+| `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
+| `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
+| `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
 | `n27 import` | Eine npm-Lockdatei importieren und das Original behalten. |
 

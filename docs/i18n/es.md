@@ -6,8 +6,13 @@
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
+Solo necesitas Node.js 22 o posterior para analizar proyectos desde el código fuente. Para instalar paquetes, configura el motor como se indica abajo. [Instalación](../../README.md#installation)
 
-Se recomienda la instalación global con npm. También está disponible el paquete manual de Windows. [Instalación](../../README.md#installation)
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
 
 ## Inicio rápido
 
@@ -35,6 +40,11 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit [project ...]` | Inspecciona uno o más proyectos sin modificar archivos. |
+| `n27 audit --top 5 ../web ../api` | Muestra los cinco grupos con más bytes duplicados. |
+| `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
+| `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
+| `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |
+| `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |
 | `n27 store path` | Muestra el almacén activo del proyecto. |
 | `n27 import` | Importa un archivo de bloqueo de npm y conserva el original. |
 

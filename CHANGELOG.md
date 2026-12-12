@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Rank duplicate file groups with `audit --top`, hide paths with `--redact` and skip content reads with `--links-only`.
+- Add a reproducible three-project TypeScript benchmark for hard links and copies.
+- Coordinate N27 writers, protect existing dependency directories and preserve unexpected edits during npm migration.
+- Pin pnpm 10.34.10 and disable pnpmfile hooks across engine commands.
+- Test Node.js 22, 24 and 26 on Windows, macOS and Linux, including a Windows portable installer check.
+
+## 0.1.0-alpha.2
+
 - Move localized READMEs to docs/i18n and give the root one project entry point.
 - Ship a local npm install archive with the pinned engine bundled; retain manual Windows setup.
 - Add real version and license metadata and issue forms.

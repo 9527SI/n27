@@ -6,8 +6,13 @@
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
+Node.js 22 ou une version ultérieure suffit pour analyser les projets depuis les sources. Pour installer des paquets, configurez le moteur comme indiqué ci-dessous. [Installation](../../README.md#installation)
 
-L’installation globale avec npm est recommandée. Le paquet manuel pour Windows reste disponible. [Installation](../../README.md#installation)
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
+~~~
 
 ## Démarrage rapide
 
@@ -35,6 +40,11 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit [project ...]` | Inspecter un ou plusieurs projets en lecture seule. |
+| `n27 audit --top 5 ../web ../api` | Afficher les cinq groupes qui comptent le plus d’octets dupliqués. |
+| `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
+| `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
+| `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
+| `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
 | `n27 store path` | Afficher le magasin utilisé par le projet. |
 | `n27 import` | Importer un fichier de verrouillage npm sans supprimer l’original. |
 

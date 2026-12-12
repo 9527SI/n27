@@ -1,67 +1,83 @@
-﻿<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
+<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
+<h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
+<p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.2"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-# N27 是什么？
+N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
-N27 让同盘的多个 Node 项目共用相同的依赖文件，少存几份。各项目仍有自己的锁文件和依赖版本。
+## 先查两个项目，不用安装依赖
 
-## 安装
+只需要 Node.js 22 或以上版本。将最后一行的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
 
-需要 Node.js 22+。已生成本地 npm 安装包，在放置 `.tgz` 的目录执行：
-
-~~~powershell
-npm install -g .\n27-0.1.0-alpha.2.tgz
-n27 --version
+~~~sh
+git clone https://github.com/9527SI/n27.git
+cd n27
+node bin/n27.mjs audit --top 5 ../web ../api
 ~~~
 
-发布到 npm 后可直接运行 `npm install -g n27`，现在尚未发布。也可按 [Windows 手动安装](../install-windows.zh-CN.md)解压 ZIP，运行 `node .\setup.mjs`。两种方式都自带底层引擎，不必单独安装 pnpm。
+- `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
+- `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
+- 只想快速查看硬链接时，把 `--top 5` 换成 `--links-only`，即可跳过文件内容读取。分享报告前加 `--redact` 可以隐藏项目路径和文件名。
 
-进入项目后运行 **`n27 install`**。符合条件的旧 npm 项目首次会询问是否迁移，默认不改动。
+扫描只读，不会修改、移动或清理文件。重复内容也可能需要独立写入，不能据此删除。[审计字段与示例](../audit.md)
 
-## 从源码运行演示
+## 三个项目，同一份锁文件
 
-需要 Node.js 22+。在 N27 源码目录打开终端。演示会在临时目录创建两个测试项目：第一个联网装包，第二个用同一份仓库离线装包。它不修改已有项目。
+我们在 Windows NTFS 上做了两组对照。每组有三个 TypeScript 项目，使用同一份锁文件，从同一仓库离线安装。只改变文件导入方式。
+
+| 导入方式 | 文件路径总数 | 按路径统计 | 按文件 ID 去重 |
+| --- | ---: | ---: | ---: |
+| 复制 | 459 | 67.69 MiB | 67.69 MiB |
+| 硬链接 | 459 | 67.69 MiB | **22.59 MiB** |
+
+按文件 ID 去重后，两组相差 **45.11 MiB**。测试只统计三个 `node_modules` 目录，不包含外部共享仓库，也无法衡量压缩、写时复制和磁盘分配开销。实际结果取决于文件系统与依赖重合度。[复现实测](../performance.md#file-sharing)
+
+## 安装与演示
+
+在 N27 源码目录运行以下命令。演示会临时创建两个项目，第一个联网安装，第二个离线复用。两个项目都实际加载依赖并输出 `true`。
 
 ~~~sh
 npm ci --ignore-scripts
 npm run demo
 ~~~
 
-两个项目各输出一个 `true`，随后 `Already hard-linked` 会显示这次已经共用的字节。第一次安装项目依赖需要联网。
+![Windows 上的两个临时项目，第二个项目离线安装时下载了零个包](../assets/n27-terminal-demo.svg)
 
-![Windows 实测终端](../assets/n27-terminal-demo.svg)
+日常使用时可以在目标项目里执行 `node "<N27 源码路径>/bin/n27.mjs"`。如果全局命令名空闲，也可在源码目录执行 `npm link --ignore-scripts`，之后就能用短命令 `n27`。当前 alpha 从源码安装，无需另装全局 pnpm。
 
-### 想逐条试用？
-
-想亲眼看到两个项目共享了多少？跟着双项目演示走，里面有审计数字的读法。 [双项目演示](../quick-start.md)
+[PowerShell 分步演示](../quick-start.md) · [Windows 便携安装](../install-windows.zh-CN.md)
 
 ## 常用命令
 
-这些命令在**你的项目根目录**执行，不是在 N27 源码目录。表中是简写；在 N27 目录执行 `npm link --ignore-scripts` 后可以直接用 `n27`，不想全局链接就用[手动指南](../quick-start.md)里的 Node 入口。
-
-| 命令 | 用途 |
+| 需求 | 命令 |
 | --- | --- |
-| `n27 install` | 安装当前项目的依赖。 |
-| `n27 add is-odd@3.0.1 -E` | 添加依赖并固定直接依赖版本。 |
-| `n27 audit [project ...]` | 只读检查一个或多个项目。 |
-| `n27 store path` | 查看当前项目实际使用的共享仓库路径。 |
-| `n27 import` | 导入 npm 锁文件，保留原件。 |
+| 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
+| 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
+| 快速查硬链接 | `n27 audit --links-only ./web ./api` |
+| 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
+| 安装当前独立项目的依赖 | `n27 install` |
+| 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
+| 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
+| 查看共享仓库路径 | `n27 store path` |
+| 只导入 npm 锁文件供审阅 | `n27 import` |
+| 查看中文帮助 | `n27 help zh-CN` |
 
-## 设计理念
+## 版本不同也能共用文件
 
-只共享文件，不共享依赖树。N27 目前用 pnpm 安装；在同一卷上，相同文件可以共用存储，不同版本仍能并存。审计只统计，不搬文件、不删文件。
+A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一个依赖也需要版本 6，A 和 B 就有机会共用版本 6 中相同的文件。A 的直接依赖仍是版本 7。
 
-![设计示意图](../assets/n27-shared-versions.svg)
+![每个项目保留自己的解析结果，只共享相同文件](../assets/n27-shared-versions.svg)
 
-## 在已有项目上试之前
+硬链接要求项目和共享仓库在同一卷。必要时可通过 `N27_STORE_DIR` 指定仓库的绝对路径。默认设置下，引擎也可能采用写时复制或普通复制。避免就地修改 `node_modules` 中的文件，硬链接可能让多个项目同时受到影响。
 
-先用干净副本，阅读迁移说明。跨卷可能退回复制；当前 alpha 默认禁用安装生命周期脚本。 [迁移说明](../quick-start.md#migrate-an-npm-project)
+## 试用已有 npm 项目
 
-## 反馈与贡献
+1. 选一个可信的独立项目，保留原项目，用干净副本测试。确保磁盘能暂时容纳新旧两份依赖。
+2. 运行 `n27 install`。首次迁移默认选“否”。确认后会备份清单、npm 锁文件和已有依赖目录，导入锁文件并冻结安装。
+3. 检查生成的锁文件和 `package.json`，运行原项目的构建与测试。保管好备份，不要上传到 GitHub。
 
-维护者: [9527SI](https://github.com/9527SI). 使用 GitHub Issues 的缺陷或功能建议模板。发布前可先按模板记录。 [Bug](../../.github/ISSUE_TEMPLATE/bug_report.yml) · [Feature](../../.github/ISSUE_TEMPLATE/feature_request.yml) · [CONTRIBUTING](../../CONTRIBUTING.md)
+非交互式迁移需要显式使用 `--migrate`。当前版本禁用生命周期脚本和 pnpmfile 钩子。依赖原生构建、工作区或自定义布局的项目，应单独验证适用性。
 
-## 版本与许可
-
-`0.1.0-alpha.2` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 本地 alpha，尚未发布到 npm。
+[迁移与恢复](../adoption.zh-CN.md) · [共享仓库与引用](../shared-store.zh-CN.md) · [报告问题](https://github.com/9527SI/n27/issues/new/choose) · [参与贡献](../../CONTRIBUTING.md) · [更新记录](../../CHANGELOG.md) · [MIT](../../LICENSE)

@@ -1,0 +1,36 @@
+# Adopt N27 in one project
+
+Start with a trusted, standalone JavaScript project. Keep a clean copy with its original npm workflow, including its lockfile. Ensure you have room for both old and new dependencies. Stop other installers and watchers before continuing.
+
+## Preview, then decide
+
+1. Run `n27 audit --redact` if the project already has `node_modules`. This command leaves the project unchanged.
+2. Run `n27 install` in a separate working copy. A single `package-lock.json` or `npm-shrinkwrap.json` without a pnpm lockfile prompts for migration. Enter declines by default. In a noninteractive shell the command stops unless `--migrate` is explicit.
+3. If you agree, N27 saves the original manifest and npm lockfile in a new `.n27-migration-*` folder. An existing physical dependency directory moves there on the same volume. N27 sets `packageManager` to the pinned pnpm version, imports the lockfile and installs with `--frozen-lockfile`. The original npm lockfile stays in the project.
+4. Review the generated lockfile, check resolved versions and run your build, tests and application. A converted lockfile can differ from npm's resolution. Keep the npm fallback available until validation is complete.
+
+For manual review, run `n27 import` in a clean copy without existing dependencies. It creates a pnpm lockfile without installing. Review the manifest and update `packageManager` to `pnpm@10.34.10` if your team approves. Then run `n27 install --frozen-lockfile`.
+
+## Preserve the fallback
+
+Add the following entries to a local Git exclude file or to the project's `.gitignore` before migration. Review staged paths individually. Backups can contain private code and registry details.
+
+~~~gitignore
+.n27-migration-*/
+.n27-migration.lock
+node_modules/
+~~~
+
+An ordinary failed migration attempts to move partial output into the backup and restore original files. N27 stops if a file was edited unexpectedly or a target path cannot be restored safely.
+
+If the process stops unexpectedly or reports incomplete recovery, keep the marker and all backups. Verify that no installer is running. Compare the project manifest and lockfiles with `package.json` and `npm-lock.original` in the backup. Recover into a **new directory** from your trusted source copy. Restore the npm lockfile under its original name there and use your original npm workflow. Validate the recovered copy before deciding what to retain. N27 never automatically prunes migration backups.
+
+## Limits
+
+- Use a standalone project. Automatic migration excludes conflicting lockfiles, workspaces and linked dependency directories.
+- A marker coordinates N27 commands. Other package managers and editors do not honor it.
+- N27 disables install scripts and pnpmfile hooks. Packages with native builds or generated files may need a different installation workflow.
+- Install only from trusted sources and configurations. N27 is not an isolation sandbox. Never run the installer as administrator just to work around a permission error.
+- An offline install needs a populated store. Imports may need network access. Test `n27 install --offline --frozen-lockfile` in a second clean copy before relying on offline builds.
+
+[中文迁移与恢复](adoption.zh-CN.md) · [Disk audit](audit.md) · [Back to N27](../README.md)
