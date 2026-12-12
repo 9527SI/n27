@@ -31,7 +31,7 @@ test('one root README and eight reachable languages with local assets', () => {
     const full = resolve(root,file);
     const text = decoder.decode(readFileSync(full)).replace(/<!--[\s\S]*?-->/g,'');
     assert(!text.includes('\ufffd'), file + ': contains replacement characters');
-    for (const example of ['audit --top', '--links-only', '--redact', 'refs --package', '--offline --frozen-lockfile']) {
+    for (const example of ['doctor --redact', 'audit --top', '--links-only', '--redact', 'refs --package', '--offline --frozen-lockfile']) {
       assert(text.includes(example), file + ': missing ' + example);
     }
     const link = url => relative(dirname(full), resolve(root,url)).replaceAll('\\','/');

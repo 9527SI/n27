@@ -1,10 +1,12 @@
 import { auditUsage } from './audit.mjs';
+import { doctorUsage } from './doctor.mjs';
 
 const usage = [
   'n27 install [--frozen-lockfile] [--offline] [--migrate]',
   'n27 add <package[@version]|./local-dir|./local.tgz> [-E|-D|-O]',
   'n27 import',
   auditUsage,
+  doctorUsage,
   'n27 refs [--json] [--package NAME] [project ...]',
   'n27 store path',
   'n27 help [locale]',

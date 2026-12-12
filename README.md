@@ -58,6 +58,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 
 | Goal | Command |
 | --- | --- |
+| Check the project layout and store volume before installing | `n27 doctor --redact ./web ./api` |
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
@@ -80,6 +81,8 @@ pnpm handles resolution and storage. N27 adds cross-project disk measurements, p
 For hard links, keep the store and projects on the same volume. Set `N27_STORE_DIR` to an absolute path if you need to choose a store. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
 
 ## Migrate from npm
+
+Run `n27 doctor` first. It flags conflicting lockfiles, existing dependency directories, workspaces, install scripts and unfinished operations. With `N27_STORE_DIR` set, it also checks whether the store and project are on the same volume. It runs without an installed engine. [Preflight results](docs/migration.md#check-before-installing)
 
 1. Use a clean copy of a trusted standalone project. Keep the original npm lockfile and a tested way back.
 2. Run `n27 install` and review the prompt. The default is **No**. Approval backs up the manifest, npm lockfile and existing dependency directory before importing and installing frozen.

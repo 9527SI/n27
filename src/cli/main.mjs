@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { runAudit } from './audit.mjs';
+import { runDoctor } from './doctor.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { printRefs, parseRefsArgs, refs } from '../refs/index.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkModules, checkStandalone, info, lockfiles, regular, withProjectLock } from '../project.mjs';
+import { storeLocation } from '../store.mjs';
 import { helpText } from './help.mjs';
 const metadata = createRequire(import.meta.url)('../../package.json');
 
@@ -20,6 +22,7 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   if (command === 'audit') return runAudit(args);
+  if (command === 'doctor') return runDoctor(args);
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
   const root = process.cwd();
   const manifest = join(root, 'package.json');
@@ -32,6 +35,7 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   checkStandalone(root, pkg);
+  if (process.env.N27_STORE_DIR) storeLocation(root);
   if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate'].includes(x))) {
     throw new Error('Use n27 add <package> to add a dependency.');
   }

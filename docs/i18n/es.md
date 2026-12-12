@@ -39,6 +39,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
+| `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |
 | `n27 audit [project ...]` | Inspecciona uno o más proyectos sin modificar archivos. |
 | `n27 audit --top 5 ../web ../api` | Muestra los cinco grupos con más bytes duplicados. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |

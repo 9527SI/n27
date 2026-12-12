@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { storeLocation } from '../store.mjs';
 
 const require = createRequire(import.meta.url);
 const pinned = require('../../package.json').dependencies.pnpm;
@@ -19,6 +20,10 @@ const policy = [
   '--config.virtual-store-dir=node_modules/.pnpm',
   '--config.enable-global-virtual-store=false',
   '--config.recursive-install=false',
+  '--config.git-branch-lockfile=false',
+  '--config.lockfile=true',
+  '--config.update-notifier=false',
+  '--config.force=false',
 ];
 
 function engine() {
@@ -34,8 +39,8 @@ function engine() {
 export function runPnpm(input, root, options = {}) {
   const env = { ...process.env, ...options.env };
   const store = env.N27_STORE_DIR;
-  if (store && !isAbsolute(store)) throw new Error('N27_STORE_DIR must be an absolute path.');
-  const args = [engine(), ...input, ...policy];
+  if (store) storeLocation(root, store);
+  const args = [engine(), ...input, ...policy, '--config.lockfile-dir=' + resolve(root)];
   if (store) args.push('--config.store-dir=' + resolve(store));
   // npm projects can still declare npm when importing a lockfile.
   if (input[0] === 'import') args.push('--config.package-manager-strict=false');

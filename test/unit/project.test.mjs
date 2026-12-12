@@ -78,6 +78,25 @@ test('no implicit replacement of unmanaged modules or linked directories', t => 
   assert.equal(x.read('package.json'), x.pkg);
 });
 
+test('custom lockfile and module directories cannot redirect an install outside the project', t => {
+  const x = fixture(t);
+  const neighbor = join(x.dir, 'neighbor');
+  mkdirSync(neighbor);
+  writeFileSync(join(neighbor, 'marker'), 'untouched');
+  x.write('.npmrc', [
+    'lockfile-dir=../neighbor',
+    'modules-dir=../neighbor/modules',
+    'virtual-store-dir=../neighbor/virtual',
+    'git-branch-lockfile=true',
+    'lockfile=false',
+  ].join('\n'));
+  const result = x.run('install', '--offline');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert(existsSync(x.path('pnpm-lock.yaml')));
+  assert(existsSync(x.path('node_modules')));
+  assert.deepEqual(readdirSync(neighbor), ['marker']);
+});
+
 test('frozen, conflicting, and workspace projects never enter automatic migration', t => {
   const x = fixture(t);
   x.write('package-lock.json', x.lock);

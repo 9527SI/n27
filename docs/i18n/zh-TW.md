@@ -39,6 +39,7 @@ npm run demo
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
+| `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |
 | `n27 audit [project ...]` | 唯讀檢查一或多個專案。 |
 | `n27 audit --top 5 ../web ../api` | 依重複位元組列出前五組檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |

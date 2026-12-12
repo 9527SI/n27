@@ -39,6 +39,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | --- | --- |
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
+| `n27 doctor --redact ../web ../api` | Vérifier la structure, les besoins de migration et le volume du magasin avant installation. |
 | `n27 audit [project ...]` | Inspecter un ou plusieurs projets en lecture seule. |
 | `n27 audit --top 5 ../web ../api` | Afficher les cinq groupes qui comptent le plus d’octets dupliqués. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |

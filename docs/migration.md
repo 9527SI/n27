@@ -2,6 +2,23 @@
 
 Start with a trusted, standalone JavaScript project. Keep a clean copy with its original npm workflow, including its lockfile. Ensure you have room for both old and new dependencies. Stop other installers and watchers before continuing.
 
+## Check before installing
+
+~~~sh
+node bin/n27.mjs doctor --redact ../web ../api
+node bin/n27.mjs doctor --json --redact ../web ../api
+~~~
+
+From a source checkout, this preflight needs only Node.js. It checks the selected directories without creating a store, invoking pnpm or running project code. The report groups projects by volume. With `N27_STORE_DIR` set, the nearest existing ancestor determines the store volume. A matching volume is necessary for hard links. Filesystem support and permissions are still required. With no explicit store the result is `unknown`. After installing the engine, run `n27 store path` in the project to inspect the engine's choice.
+
+| Status | What to do |
+| --- | --- |
+| `ready` | No known layout blockers were detected. Try an install in a disposable copy. |
+| `review` | Review migration, lifecycle script requirements or cross-volume storage before continuing. |
+| `blocked` | Resolve the reported issue first. The command returns exit code 1 if any project is blocked. |
+
+The check does not test registry connectivity, disk capacity, package compatibility or lockfile consistency. Use `--redact` to replace local paths with numbered labels.
+
 ## Preview, then decide
 
 1. Run `n27 audit --redact` if the project already has `node_modules`. This command leaves the project unchanged.
