@@ -37,11 +37,11 @@ N27 checks the layout recorded by the bundled pnpm before an install or add. Run
 | `invalid-store` | Use a dedicated absolute path outside dependency trees, Git internals and migration backups. Check the versioned directory and its data directories for unexpected links. |
 | `migration-backup` | Keep this copy intact. Run the installer from the project or a separate clean checkout. |
 
-On Windows, prefer the same long directory names for the project and store on every run. The source build expands 8.3 short names when it checks selected projects, store locations and migration backups. Earlier previews can miss those relationships. Keep backups separate and avoid short names in store settings.
+On Windows, prefer the same long directory names for the project and store on every run. From alpha.9, N27 expands 8.3 short names when it checks selected projects, store locations and migration backups. Earlier previews can miss those relationships. Keep backups separate and avoid short names in store settings.
 
 The preflight compares path strings in the JSON metadata written by the pinned engine. It never follows recorded paths. A different spelling through a directory link may count as a change. Without an explicit store, N27 leaves store selection and its compatibility check to the engine.
 
-For an existing `node_modules/.modules.yaml`, the source build checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
+For an existing `node_modules/.modules.yaml`, N27 alpha.9 checks for the numeric layout version `5` written by pnpm 10.34.10. This number describes the dependency layout. It is independent of the pnpm package version and the `v10` store directory. Preserve this file if the check fails. Editing it to pass a check can hide an incompatible installation.
 
 ## Production installs
 

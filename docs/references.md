@@ -27,7 +27,7 @@ The example shows shortened project paths. Check each project's declared range a
 | Option | Scope |
 | --- | --- |
 | `--package NAME` | Select one exact installed package name or dependency alias, including scoped names. The report uses the resolved name. |
-| `--why NAME` | Select one name or alias and show [example routes](#trace-a-package) from direct dependencies. Use this in place of `--package` in the source build. |
+| `--why NAME` | Select one name or alias and show [example routes](#trace-a-package) from direct dependencies. Use this in place of `--package` with alpha.9 or newer. |
 | `--multiple-versions` | Keep names with at least two different confirmed versions across the selection. Warnings and unverified references may still be present. |
 | `--children DIR` | Inspect immediate physical project directories with a package manifest and a pnpm installation marker. Hidden directories, linked directories and other package managers are skipped. |
 | `--redact` | Replace paths, names and versions with numbered labels. Omit underlying failure details. Labels are local to this run. |
@@ -35,11 +35,11 @@ The example shows shortened project paths. Check each project's declared range a
 
 A reference is verified when its package manifest is inside the selected dependency tree and confirms the resolved name and any plain listed version. Aliases of the same package and version are grouped together. If one occurrence fails verification in a project, that project's group is unverified. This check does not authenticate package contents.
 
-In the source build, N27 checks regular UTF-8 JSON files up to 8 MiB, including an optional BOM. A hard-linked file is valid here. A symlink in place of `package.json`, a directory link outside the tree, a missing file or a mismatch leaves the reference unverified. The size limit applies to N27's verification step. The earlier `pnpm list` call can read manifests independently and may itself fail on a broken installation.
+From alpha.9, N27 checks regular UTF-8 JSON files up to 8 MiB, including an optional BOM. A hard-linked file is valid here. A symlink in place of `package.json`, a directory link outside the tree, a missing file or a mismatch leaves the reference unverified. The size limit applies to N27's verification step. The earlier `pnpm list` call can read manifests independently and may itself fail on a broken installation.
 
-On Windows, pnpm can list an installation using 8.3 short directory names. The source build checks each short name against the physical project path before accepting the alias. External junctions still fail the tree check.
+On Windows, pnpm can list an installation using 8.3 short directory names. N27 checks each short name against the physical project path before accepting the alias. External junctions still fail the tree check.
 
-When `verified` is false, the source build includes an `issues` array on the project reference. These codes remain visible under `--redact`.
+When `verified` is false, N27 includes an `issues` array on the project reference. These codes remain visible under `--redact`.
 
 | Codes | What to check |
 | --- | --- |

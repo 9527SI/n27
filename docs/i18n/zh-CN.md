@@ -11,10 +11,11 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs)（93.7 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs)（107.3 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
@@ -28,9 +29,9 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --links-only --project-sharing --package typescript ../web ../api
 ~~~
 
-**没有重复，为什么依赖还是很大？** 一份编译器就可能占去几十 MiB。源码版用 [`--links-only --largest-packages 5`](../audit.md#find-the-largest-packages) 按文件 ID 去重后给包排序，无需读取文件内容。想找相同内容的多份副本，用 [`--top-packages 5`](../audit.md#rank-packages)，alpha.8 下载版也支持。加上 `--redact` 可隐藏包名。
+**没有重复，为什么依赖还是很大？** 一份编译器就可能占去几十 MiB。用 [`--links-only --largest-packages 5`](../audit.md#find-the-largest-packages) 按文件 ID 去重后给包排序，无需读取文件内容。想找相同内容的多份副本，用 [`--top-packages 5`](../audit.md#rank-packages)。加上 `--redact` 可隐藏包名。
 
-- **哪些项目在共用 TypeScript？** 源码版加 [`--project-sharing`](../audit.md#compare-sharing-across-projects) 就能逐个项目查看。三个项目通过硬链接共用一份 4 KiB 文件时，共享部分为 4 KiB，少了两份额外副本。
+- **哪些项目在共用 TypeScript？** 加上 [`--project-sharing`](../audit.md#compare-sharing-across-projects) 就能逐个项目查看。三个项目通过硬链接共用一份 4 KiB 文件时，共享部分为 4 KiB，少了两份额外副本。
 - [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
 - 可以生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。
@@ -64,16 +65,16 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **迁移前请先检查配置**。在 `lockfile-only=true`、`enable-modules-dir=false` 或 `symlink=false` 下，alpha.6 和更早的版本可能显示成功，但依赖无法加载。请升级至 alpha.7 或更高版本。alpha.5 及更早的版本还可能在配置切换后移除开发依赖，alpha.3 更换仓库时可能重建整个 `node_modules`。请保留已有安装，在新副本中验证。
+> **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.9 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-0.1.0-alpha.8.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-0.1.0-alpha.9.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.8.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.9.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-windows-0.1.0-alpha.8.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.8)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-windows-0.1.0-alpha.9.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
@@ -125,7 +126,7 @@ npm run demo
 | 使用[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
-| 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用)（源码版） | `n27 refs --why is-number ./web` |
+| 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用) | `n27 refs --why is-number ./web` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
@@ -160,7 +161,7 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
 
-预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。源码版也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。
+预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。alpha.9 也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。
 
 请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
 

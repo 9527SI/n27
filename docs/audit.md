@@ -35,7 +35,7 @@ Open the result locally. Switch between readable sizes and exact bytes with the 
 
 ## Find the largest packages
 
-One copy of a build tool can take more space than all your runtime dependencies combined. To spot it in a deployment copy, run this metadata-only scan from the source checkout.
+One copy of a build tool can take more space than all your runtime dependencies combined. To spot it in a deployment copy, use this metadata-only scan in alpha.9 or newer. The command below runs from the source checkout.
 
 ~~~sh
 node bin/n27.mjs audit --links-only --largest-packages 5 ../runtime
@@ -105,7 +105,7 @@ This measures directories, without reading manifests for identity. Three folders
 
 ## Compare sharing across projects
 
-Use the source build to check which projects already share files. Give N27 two or more projects, or use [`--children`](#compare-a-folder-of-projects). Narrow the comparison to a single package when checking a migration.
+Use alpha.9 or newer to check which projects already share files. Give N27 two or more projects, or use [`--children`](#compare-a-folder-of-projects). Narrow the comparison to a single package when checking a migration.
 
 ~~~sh
 node bin/n27.mjs audit --links-only --project-sharing ../web ../api ../worker

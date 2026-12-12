@@ -8,10 +8,11 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
@@ -26,7 +27,7 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-Im [Quellcode](../audit.md#rank-packages) zeigt `--top-packages 5` die Pakete mit den meisten doppelten Bytes. Kopien ohne eindeutige Zuordnung stehen separat. `--redact` blendet Paketnamen aus.
+Mit [`--top-packages 5`](../audit.md#rank-packages) findest du die Pakete mit den meisten doppelten Bytes. Kopien ohne eindeutige Zuordnung stehen separat. `--redact` blendet die Paketnamen aus.
 
 In [drei Testprojekten unter Windows](../performance.md#file-sharing) sank die nach Datei-ID gezählte Datenmenge mit Hardlinks von 67,69 auf 22,59 MiB. Der externe Speicher ist ausgenommen. Wie viel Platz tatsächlich frei wird, hängt vom Dateisystem ab.
 
@@ -67,13 +68,13 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
-| `n27 audit --links-only --largest-packages 5 ../web ../api` | Im Quellcode die größten Pakete ermitteln. Jede Datei-ID zählt einmal. |
-| `n27 audit --links-only --project-sharing ../web ../api` | Im Quellcode [gemeinsame Dateien](../audit.md#compare-sharing-across-projects) und die nur in einem Projekt erfassten Bytes vergleichen. |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | Die größten Pakete ermitteln. Jede Datei-ID zählt einmal. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Gemeinsame Dateien](../audit.md#compare-sharing-across-projects) und die nur in einem Projekt erfassten Bytes vergleichen. |
 | `n27 audit --links-only --link-scope ../web` | Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
 | `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
-| `n27 refs --why is-number ../web` | Im Quellcode Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |
+| `n27 refs --why is-number ../web` | Beispielpfade von direkten Abhängigkeiten zum Paket anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
 | `n27 store path` | Den für dieses Projekt aktiven Speicher anzeigen. |
 | `n27 import` | Eine npm-Lockdatei importieren und das Original behalten. |
@@ -86,7 +87,7 @@ N27 verwendet pnpm zur Installation. Gleiche Dateien können auf demselben Volum
 
 ## Vor der Migration
 
-> Für die Migration von npm empfiehlt sich mindestens alpha.7. Bei älteren Versionen können die Verknüpfungen fehlen, obwohl die Installation erfolgreich erscheint. [Hinweise zur Migration](../migration.md#preview-then-decide)
+> Verwende für die [Migration von npm](../migration.md#preview-then-decide) alpha.9 oder neuer und unter Windows lange Verzeichnisnamen. Bewahre die ursprüngliche Installation als Sicherung auf.
 
 Zuerst in einer sauberen Kopie testen und den Migrationsleitfaden lesen. Zwischen Volumes können Dateien kopiert werden. Installationsskripte sind in der Alpha deaktiviert. [Migration](../quick-start.md#migrate-an-npm-project)
 

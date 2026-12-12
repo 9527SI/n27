@@ -8,10 +8,11 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
@@ -26,7 +27,7 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-[ソース版](../audit.md#rank-packages)では `--top-packages 5` で重複分の大きいパッケージを確認できます。複数の名前にまたがる重複は別に集計します。`--redact` でパッケージ名を隠せます。
+[`--top-packages 5`](../audit.md#rank-packages) で重複分の大きいパッケージを確認できます。複数の名前にまたがる重複は別に集計します。`--redact` でパッケージ名を隠せます。
 
 [Windows 上の 3 つのテストプロジェクト](../performance.md#file-sharing)では、ハードリンクによりファイル ID ごとの合計が 67.69 MiB から 22.59 MiB に減りました。外部ストアは集計対象外です。実際の空き容量はファイルシステムにより異なります。
 
@@ -67,13 +68,13 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 backups --measure --redact` | npm のバックアップを検証し、元の依存関係の容量を測ります。 |
 | `n27 install --import-method clone-or-copy` | 新しい作業コピーで独立したファイルを使います。 |
 | `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
-| `n27 audit --links-only --largest-packages 5 ../web ../api` | ソース版で容量の大きなパッケージを表示。各ファイル ID は 1 回だけ集計。 |
-| `n27 audit --links-only --project-sharing ../web ../api` | ソース版では[プロジェクト間の共有](../audit.md#compare-sharing-across-projects)と各プロジェクトだけにあるファイルのサイズを確認できます。 |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | 容量の大きなパッケージを表示。各ファイル ID は 1 回だけ集計。 |
+| `n27 audit --links-only --project-sharing ../web ../api` | [プロジェクト間の共有](../audit.md#compare-sharing-across-projects)と各プロジェクトだけにあるファイルのサイズを確認できます。 |
 | `n27 audit --links-only --link-scope ../web` | [対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
 | `n27 audit --links-only --include-store ../store ../web` | [プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
 | `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
-| `n27 refs --why is-number ../web` | ソース版で直接依存から対象パッケージまでの経路例を確認。 |
+| `n27 refs --why is-number ../web` | 直接依存から対象パッケージまでの経路例を確認。 |
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |
 | `n27 store path` | 現在のプロジェクトが使用するストアを表示。 |
 | `n27 import` | 元ファイルを残して npm ロックファイルを取り込み。 |
@@ -86,7 +87,7 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## 既存プロジェクトを移行する前に
 
-> npm からの移行には alpha.7 以降をお使いください。以前のバージョンでは、パッケージへのリンクがなくてもインストールが成功と表示されることがあります。[移行時の注意点](../migration.md#preview-then-decide)
+> [npm からの移行](../migration.md#preview-then-decide)には alpha.9 以降を使い、Windows では長いディレクトリ名を指定してください。元の環境はバックアップとして残してください。
 
 先に移行ガイドを確認し、クリーンなコピーで試します。別ボリュームではコピーになる場合があります。アルファ版ではインストール時のスクリプトは無効です。 [移行ガイド](../quick-start.md#migrate-an-npm-project)
 

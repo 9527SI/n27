@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.9
 
 - Compare the files each project shares with the others using `audit --project-sharing` or the API's `projectSharing` option. See the totals in text, JSON and offline HTML, even without reading file contents.
 - Check the physical Windows path when protecting migration backups, validating a store and deduplicating `doctor` inputs. Use long paths with older previews.

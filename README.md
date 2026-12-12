@@ -10,16 +10,17 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.8**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.8) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.9**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) (93.7 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) (107.3 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
@@ -33,9 +34,9 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --links-only --project-sharing --package typescript ../web ../api
 ~~~
 
-**Where did the space go?** A single large compiler can pass a zero-duplicate check. In the source build, [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies and also works with the alpha.8 download. Add `--redact` to hide names.
+**Where did the space go?** A single large compiler can pass a zero-duplicate check. [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies. Add `--redact` to hide names.
 
-- **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects) in the source build, check how many bytes each project shares with the others. Three projects linking the same 4 KiB file share 4 KiB and avoid two extra copies.
+- **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects), check how many bytes each project shares with the others. Three projects linking the same 4 KiB file share 4 KiB and avoid two extra copies.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
 - **One package at a time** — [Count](docs/audit.md#measure-one-package) matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
 - **[Preview an offline report](https://9527si.github.io/n27/hardlink.html)** — use [`--html`](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
@@ -70,16 +71,16 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Before migrating** read the [installation notice](docs/migration.md#preview-then-decide). With `lockfile-only=true`, `enable-modules-dir=false` or `symlink=false`, alpha.6 and earlier can report success with missing dependencies. Use alpha.7 or later. Alpha.5 and earlier can prune development packages when settings change. Alpha.3 can also replace `node_modules` when switching stores. Keep existing installations intact and try a new layout in a fresh copy.
+> **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.9 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-0.1.0-alpha.8.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-0.1.0-alpha.9.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.8.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.9.tgz
 n27 --version
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-windows-0.1.0-alpha.8.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.8)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-windows-0.1.0-alpha.9.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
@@ -120,7 +121,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
 | Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |
-| See [which direct dependencies brought it in](docs/references.md#trace-a-package) (source build) | `n27 refs --why is-number ./web` |
+| See [which direct dependencies brought it in](docs/references.md#trace-a-package) | `n27 refs --why is-number ./web` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
 | Import an npm lockfile for review | `n27 import` |

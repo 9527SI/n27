@@ -8,10 +8,11 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
@@ -26,7 +27,7 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-[原始碼版](../audit.md#rank-packages)可用 `--top-packages 5` 找出重複副本占用最多的套件。無法歸給單一套件的檔案會另行統計。加上 `--redact` 可隱藏套件名稱。
+用 [`--top-packages 5`](../audit.md#rank-packages) 找出重複副本占用最多的套件。無法歸給單一套件的檔案會另行統計。加上 `--redact` 可隱藏套件名稱。
 
 在 [Windows 的三個測試專案](../performance.md#file-sharing)中，使用硬連結後，依檔案 ID 去重的大小從 67.69 MiB 降到 22.59 MiB。統計不含外部儲存區，實際可用空間會受到檔案系統影響。
 
@@ -67,13 +68,13 @@ npm run demo
 | `n27 backups --measure --redact` | 檢查 npm 備份並統計保留的相依套件大小。 |
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
-| `n27 audit --links-only --largest-packages 5 ../web ../api` | 原始碼版可依大小列出前五個套件，每個檔案 ID 只計一次。 |
-| `n27 audit --links-only --project-sharing ../web ../api` | 原始碼版可[比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | 依大小列出前五個套件，每個檔案 ID 只計一次。 |
+| `n27 audit --links-only --project-sharing ../web ../api` | [比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 |
 | `n27 audit --links-only --link-scope ../web` | [檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
 | `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
-| `n27 refs --why is-number ../web` | 原始碼版可查看從頂層相依套件到目標套件的路徑範例。 |
+| `n27 refs --why is-number ../web` | 查看從頂層相依套件到目標套件的路徑範例。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
 | `n27 store path` | 顯示目前專案使用的共用儲存區。 |
 | `n27 import` | 匯入 npm 鎖定檔並保留原檔。 |
@@ -86,7 +87,7 @@ npm run demo
 
 ## 遷移既有專案前
 
-> 從 npm 遷移時，請使用 alpha.7 以上版本。舊版可能顯示安裝成功，但缺少套件連結。請保留原始備份，並閱讀[遷移注意事項](../migration.md#preview-then-decide)。
+> [從 npm 遷移](../migration.md#preview-then-decide)時，請使用 alpha.9 或更新版本。Windows 上請用完整的長目錄名稱，並保留原始安裝的備份。
 
 先用乾淨的副本，並閱讀遷移說明。跨磁碟區可能改用複製；目前不執行安裝的生命週期指令碼。 [遷移說明](../quick-start.md#migrate-an-npm-project)
 

@@ -8,10 +8,11 @@
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
-Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
+Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Comandos de Inspect](../inspect.md) · [Instalar la CLI completa](../../README.md#installation)
@@ -26,7 +27,7 @@ node bin/n27.mjs audit --top-packages 5 ../web ../api
 node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
-En la [versión del repositorio](../audit.md#rank-packages), `--top-packages 5` muestra los paquetes con más bytes duplicados. Las copias sin un nombre de paquete inequívoco se cuentan aparte. Usa `--redact` para ocultar los nombres.
+[`--top-packages 5`](../audit.md#rank-packages) muestra los paquetes con más bytes duplicados. Las copias sin un nombre de paquete inequívoco se cuentan aparte. Usa `--redact` para ocultar los nombres.
 
 En [tres proyectos de prueba en Windows](../performance.md#file-sharing), los enlaces físicos redujeron el tamaño por ID de archivo de 67,69 a 22,59 MiB. La medición excluye el almacén externo. El espacio libre real depende del sistema de archivos.
 
@@ -67,13 +68,13 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 backups --measure --redact` | Verificar las copias de npm y medir las dependencias antiguas. |
 | `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
-| `n27 audit --links-only --largest-packages 5 ../web ../api` | En la versión de código fuente, muestra los paquetes más grandes contando cada ID de archivo una vez. |
-| `n27 audit --links-only --project-sharing ../web ../api` | En la versión fuente, [comparar los archivos compartidos](../audit.md#compare-sharing-across-projects) y los bytes exclusivos de cada proyecto. |
+| `n27 audit --links-only --largest-packages 5 ../web ../api` | Muestra los paquetes más grandes contando cada ID de archivo una vez. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Compara los archivos compartidos](../audit.md#compare-sharing-across-projects) y los bytes exclusivos de cada proyecto. |
 | `n27 audit --links-only --link-scope ../web` | Detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
 | `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |
-| `n27 refs --why is-number ../web` | En la versión de código fuente, muestra rutas desde las dependencias directas hasta el paquete. |
+| `n27 refs --why is-number ../web` | Muestra rutas desde las dependencias directas hasta el paquete. |
 | `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |
 | `n27 store path` | Muestra el almacén activo del proyecto. |
 | `n27 import` | Importa un archivo de bloqueo de npm y conserva el original. |
@@ -86,7 +87,7 @@ N27 usa pnpm para instalar. Los archivos idénticos pueden compartir espacio en 
 
 ## Antes de migrar
 
-> Para migrar desde npm, usa alpha.7 o posterior. En versiones anteriores, la instalación podía indicar que había terminado correctamente aunque faltaran enlaces a los paquetes. [Guía de migración](../migration.md#preview-then-decide)
+> Para [migrar desde npm](../migration.md#preview-then-decide), usa alpha.9 o una versión posterior y nombres de directorio largos en Windows. Conserva una copia de la instalación original.
 
 Prueba primero en una copia limpia y lee la guía. Entre volúmenes puede haber copias. La versión alfa no ejecuta los scripts de instalación. [Guía de migración](../quick-start.md#migrate-an-npm-project)
 
