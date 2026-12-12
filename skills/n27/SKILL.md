@@ -5,7 +5,7 @@ description: Use N27 to share dependency files when creating a new Node.js, Java
 
 # N27
 
-In examples, `n27` means `node "<this skill's directory>/scripts/n27.mjs"` from the managed installation. Use the absolute path and keep the working directory at the intended project. If there is no launcher, use a trusted N27 installation or a reviewed N27 checkout's `bin/n27.mjs` with Node.js 22+. These instructions target alpha.17 or later. Verify `n27 --version` and the needed command's help before use. Do not resolve a package or command from the project under inspection. If the CLI is missing, explain the prerequisite before installing anything.
+In examples, `n27` means `node "<this skill's directory>/scripts/n27.mjs"` from the managed installation. Use the absolute path and keep the working directory at the intended project. If there is no launcher, use a trusted N27 installation or a reviewed N27 checkout's `bin/n27.mjs` with Node.js 22+. These instructions target alpha.18 or later. Verify `n27 --version` and the needed command's help before use. Do not resolve a package or command from the project under inspection. If the CLI is missing, explain the prerequisite before installing anything.
 
 ## Create a project
 
@@ -20,6 +20,7 @@ For a new, trusted standalone Node project with no chosen manager, use N27 for i
 
 Use only the user's selected locations. For a missing scope ask for a folder. A request to create a project alone does not imply a storage scan.
 
+- Apply all requested exclusions to **every** scan, including the first inventory, rankings and follow-ups. For example, to skip two existing folders under the chosen root, append `--exclude archive --exclude team/drafts`. Use the user's actual relative folders. If a path is missing, unsupported, linked or ambiguous, stop and clarify the scope. Never silently drop an exclusion or retry on a broader root.
 - Start with `n27 scan "<folder>" --summary --json`. Check `summary.discovered`, `summary.review`, `installed`, `skipped` and `partial`. Summary results intentionally omit project rows. Add `--measure` for file-ID sizes. For a request to compare file contents use `--duplicates` instead. Use `--volume` only for an explicitly requested whole drive, with its literal root. Never expand a folder request to other drives. Avoid elevated access.
 - For a specific package, add `--package typescript` or the exact name to a measurement. Report matching projects and physical folder counts separately. A workspace can resolve a dependency from another location.
 - For a large folder, add `--largest-packages 5` to a measurement or `--top-packages 5` to a content comparison. To prioritize projects, drop `--summary` and add `--top 5` for internal file bytes or `--top-copies 5` with `--duplicates` for independent copies. These rankings overlap. Never add their byte counts.

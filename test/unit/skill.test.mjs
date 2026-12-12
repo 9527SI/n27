@@ -150,9 +150,11 @@ const legacy = readFileSync(new URL('../fixtures/skill-alpha13.md', import.meta.
 
 test('only an explicit update moves a recognized original out of skill discovery', t => {
   const prior = readFileSync(new URL('../fixtures/skill-alpha16.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const last = readFileSync(new URL('../fixtures/skill-alpha17.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   for (const [agent, scope, text] of [
     ['codex', '.agents', legacy], ['claude', '.claude', legacy.replaceAll('\n', '\r\n')],
     ['claude', '.claude', prior], ['codex', '.agents', prior.replaceAll('\n', '\r\n')],
+    ['codex', '.agents', last], ['claude', '.claude', last.replaceAll('\n', '\r\n')],
   ]) {
     const { home } = fixture(t);
     const args = ['--agent', agent];

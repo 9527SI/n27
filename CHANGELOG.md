@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Carry requested folder exclusions through every agent scan. The skill updater recognizes unmodified alpha.17 instructions.
+- Reduce the Inspect download by compressing static report styles and help examples. Executable code stays directly inspectable.
+- Skip specific project folders with `scan --exclude archive --exclude team/drafts` or `scan(root, { exclude: ['archive', 'team/drafts'] })`. Missing, overlapping, linked or replaced exclusions stop the scan. Names stay out of reports.
+
 ## 0.1.0-alpha.17
 
 - Guide Codex and Claude Code through folder reports and explicitly selected store comparisons. The skill updater also recognizes unchanged alpha.16 instructions.

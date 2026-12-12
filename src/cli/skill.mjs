@@ -112,21 +112,27 @@ function inspectSkill({ agent, scope }, home) {
   }
 }
 
-// Published alpha.13–16 instructions, with LF or CRLF. Never infer from
+// Published alpha.13–17 instructions, with LF or CRLF. Never infer from
 // the heading, a version field or the contents of the private launcher.
-const previous = new Map([
+const previous = [
   [4440n, 'b712c73dc978c1f2d115853f8d5042a8c6a5fa1a1b22f736e4e785f05690b7be'],
   [4467n, '991aad1c553be73cf3be8e3dd02c4be2be5ee20751e326466c4cb14aa4e32924'],
   [5415n, '4978035f48edaaf2848cb6cb4b8b6b3fcacb481e03d102bcec3b88afba610c56'],
   [5444n, '48e155d6e756e062cff81569bd5474b66477cf73ad54cde0f8261d899ebd4f3f'],
-]);
+  [6002n, 'd38154a148287ad59c8de22b0081b2ba752b3c3db99ed211b11f813a3d32673a'],
+  [6033n, 'fd7fc93f778af049852d705e3c6b79b636e7b5225423f6c094f017a0024873a2'],
+];
 
 function knownInstructions(path) {
   const file = join(path, 'SKILL.md');
   const stat = info(file);
-  if (!stat || !stat.ino || !previous.has(stat.size)) return;
+  if (!stat?.ino) return;
+  // Versions with the same byte length must remain independently recognizable.
+  const candidates = previous.filter(([size]) => size === stat.size);
+  if (!candidates.length) return;
   const bytes = readSmall(file, stat.size);
-  if (createHash('sha256').update(bytes).digest('hex') === previous.get(stat.size)) return { file, stat, bytes };
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  if (candidates.some(([, hash]) => hash === digest)) return { file, stat, bytes };
 }
 
 export function skillStatus(args, home = homedir()) {

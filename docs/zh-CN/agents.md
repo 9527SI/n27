@@ -60,6 +60,8 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
+**从第一次检查就排除指定目录。** 使用 alpha.18 或更新版本时，可以说“只检查 ./work，始终跳过 ./work/archive 和 ./work/team/drafts。汇总依赖用量，不显示路径。”助手需要在初次扫描和每次复查时都加上 [`--exclude archive --exclude team/drafts`](../audit.md#exclude-project-folders)。如果无法核实要跳过的目录，扫描会停止。
+
 总数只覆盖选中的依赖目录。默认用编号代替路径，编号只对当次结果有效。需要在本机识别项目时加 `--paths`，避免把输出发到公开渠道。只在明确需要整盘检查时使用盘根和 `--volume`，例如 Windows 上的 `n27 scan D:\ --volume --progress`。遇到访问限制或扫描上限会报告部分结果并返回退出码 2。[了解跳过规则和扫描上限](../audit.md#find-projects-under-a-folder)
 
 从 alpha.15 起，依赖目录内遇到挂载到其他设备的目录、重复目录编号，或因权限和占用无法打开的条目时，扫描会保留已验证的结果，并标记受影响的项目。退出码 2 表示这批结果不完整。某个文件的长度可能已知，但无法读取它的内容。此时不能根据重复量为零就判断没有副本。请检查 `skipped` 和 `partial`，改用范围更小、可以正常访问的目录。

@@ -60,6 +60,8 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
+**Exclude subfolders from the start.** With alpha.18+, try “Check only ./work. Leave out ./work/archive and ./work/team/drafts in every scan. Summarize installed dependencies without paths.” The agent should add [`--exclude archive --exclude team/drafts`](audit.md#exclude-project-folders) to the first inventory and every follow-up. If a folder cannot be verified, the scan stops.
+
 The report measures installed dependencies. Other files in the parent folder are outside its totals. Use [scan options](audit.md#find-projects-under-a-folder) for limits, partial results, an explicitly selected drive or local path display. Project numbers are specific to a scan. For large pnpm stores, [look up one package](audit.md#look-up-a-package-in-a-large-store) without walking the store.
 
 With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migration.md#verify-reuse-after-installing) to `n27 install` or `n27 add`. You can see how many bytes are hard-linked to the selected store and how many match separate store files. The check reads dependency contents, so leave it off when you need a fast install.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 // Use a fresh home and verify the child sees exactly that home before
 // invoking any setup code. Never touch the caller's skill directories.
@@ -42,6 +42,9 @@ export function checkSkill(scratch, cli, version) {
         assert(instructions.includes(flag), 'Missing agent guidance for ' + flag);
       }
     }
+    if (!alpha || Number(alpha[1]) >= 18) {
+      assert(instructions.includes('--exclude archive --exclude team/drafts'));
+    }
     assert.match(run(cli, 'skill', 'update'), /already current/);
     assert.deepEqual(readdirSync(join(home, '.agents')), ['skills']);
   }
@@ -57,6 +60,13 @@ export function checkSkill(scratch, cli, version) {
     const html = run(launcher, 'scan', home, '--measure', '--summary', '--html');
     assert.match(html, /^<!doctype html>[^]+<\/html>$/);
     assert.doesNotMatch(html, /skills 示例|n27\.mjs|<script|file:|project-\d|undefined/);
+  }
+  if (!alpha || Number(alpha[1]) >= 18) {
+    assert.match(run(launcher, 'help', 'scan'), /--exclude FOLDER/);
+    const privateFolder = basename(mkdtempSync(join(home, 'private-')));
+    const output = run(launcher, 'scan', home, '--exclude', privateFolder, '--summary', '--json');
+    assert.equal(JSON.parse(output).directories, 1);
+    assert(!output.includes(privateFolder));
   }
   assert.equal(readdirSync(dest, { recursive: true }).length, 5);
   console.log('Skill preview, isolated installation, repeat setup and read-only launch passed.');
