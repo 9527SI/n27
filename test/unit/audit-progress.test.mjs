@@ -70,14 +70,18 @@ test('large file samples and verified content reads are accounted separately', a
   tail[tail.length - 1]++;
   const middle = Buffer.from(data);
   middle[data.length / 2]++;
-  for (const [name, bytes] of [['one', data], ['two', data], ['third', other], ['fourth', tail], ['fifth', middle]]) {
+  const between = Buffer.from(data);
+  between[data.length / 4]++;
+  for (const [name, bytes] of [
+    ['one', data], ['two', data], ['third', other], ['fourth', tail], ['fifth', middle], ['sixth', between],
+  ]) {
     await writeFile(join(dir, name), bytes);
   }
   let last;
   const result = await audit([project], { onProgress(event) { last = event; } });
-  // First and last bytes distinguish two files. The altered middle
-  // requires a complete hash alongside the two genuine copies.
-  assert.equal(last.contentBytesRead, String(6 + 5 * 16384 + 3 * data.length));
+  // The samples distinguish three files. A change between windows
+  // requires a full hash alongside the two genuine copies.
+  assert.equal(last.contentBytesRead, String(6 + 6 * 20480 + 3 * data.length));
   assert.equal(result.sameVolumeDuplicateBytes, String(3 + data.length));
 });
 

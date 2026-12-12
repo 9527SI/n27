@@ -20,7 +20,7 @@ N27 prints a line at each phase change and at most once per second during that p
 
 N27 rechecks the selected dependency and store directories after callbacks, before scanning the store and before accepting the final counts. A replacement, redirection or a change to their recorded timestamps can stop the scan. Pause concurrent installs. These checks cannot freeze an entire directory tree during traversal.
 
-**Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need a 16 KiB sample and a full comparison. Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
+**Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need a [20 KiB sample](performance.md#large-files-of-equal-size) and a full comparison (16 KiB through alpha.18). Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
 
 ### Limit content reads
 

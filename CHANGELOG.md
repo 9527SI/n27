@@ -2,9 +2,9 @@
 
 ## Unreleased
 
+- Check a 4 KiB middle sample along with both 8 KiB ends of large files. Full digests still decide every duplicate match.
 - Reduce repeated markup in offline reports while keeping the compact and exact byte views. The public examples now show overlapping copy counts for both installation methods.
 - Compress help and report translations together in the Inspect download. The builder verifies both tables in all eight languages.
-
 - Bound hashing across all projects and a selected store with `--max-read-bytes` or `maxReadBytes`. Stop without emitting an incomplete duplicate report if the next read would exceed the limit.
 - Keep user-specified read limits in the agent skill. The updater recognizes original alpha.18 instructions and preserves edited copies.
 

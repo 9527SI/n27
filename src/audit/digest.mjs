@@ -27,11 +27,13 @@ export function digest(file, buffer, signal, { address, progress } = {}) {
 // above may be used for backup verification or counting duplicate bytes.
 export function digestSample(file, buffer, signal, progress) {
   // Keep a sequential prefix for offsets outside JS safe integers.
-  const tail = file.size <= BigInt(Number.MAX_SAFE_INTEGER) ? 8192n : 0n;
-  return hashBytes(file, buffer, 16384n, signal, undefined, progress, tail);
+  const windows = file.size <= BigInt(Number.MAX_SAFE_INTEGER) ? [
+    [0, 8192n], [Number(file.size / 2n) - 2048, 4096n], [Number(file.size) - 8192, 8192n],
+  ] : null;
+  return hashBytes(file, buffer, 20480n, signal, undefined, progress, windows);
 }
 
-async function hashBytes(file, buffer, length, signal, address, progress, tail = 0n) {
+async function hashBytes(file, buffer, length, signal, address, progress, windows) {
   signal?.throwIfAborted();
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   // Only folder scans may skip an unavailable open. Once the file is
@@ -44,20 +46,22 @@ async function hashBytes(file, buffer, length, signal, address, progress, tail =
     progress?.reserve(length);
     const hash = createHash('sha256');
     const capacity = BigInt(buffer.length);
-    let left = length;
+    // Keep all sample ranges on the same verified handle. A short read
+    // advances within its own range. Full digests stay sequential.
+    let left = length, span = windows ? 0n : length;
+    let index = 0, position = null;
     while (left > 0n) {
       signal?.throwIfAborted();
-      // Read both ends on one verified handle. A short read must stay
-      // in its own region, including when the buffer is unusually small.
-      const atEnd = left <= tail;
-      const span = atEnd ? left : left - tail;
-      const position = atEnd ? Number(file.size - left) : null;
+      if (!span) [position, span] = windows[index++];
       const { bytesRead } = await handle.read(buffer, 0, span < capacity ? Number(span) : buffer.length, position);
       if (!bytesRead) break;
       const chunk = buffer.subarray(0, bytesRead);
       hash.update(chunk);
       address?.update(chunk);
-      left -= BigInt(bytesRead);
+      const read = BigInt(bytesRead);
+      left -= read;
+      span -= read;
+      if (position !== null) position += bytesRead;
       const tick = progress?.read(bytesRead);
       if (tick) await tick;
     }

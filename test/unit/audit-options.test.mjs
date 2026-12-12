@@ -291,10 +291,10 @@ test('large-file screening preserves full SHA-256 proof, stable rankings and exa
   assert.equal(reversed.sameVolumeDuplicateBytes, report.sameVolumeDuplicateBytes);
 });
 
-test('screening skips unique ends, retains original snapshots and closes files before cancellation', async t => {
+test('screening checks three windows, retains original snapshots and closes files before cancellation', async t => {
   const { a, b } = await setup(t);
   const data = Buffer.alloc(1048576, 7);
-  const buffers = [Buffer.alloc(32768), Buffer.alloc(7777)];
+  const buffers = [Buffer.alloc(32768), Buffer.alloc(7777), Buffer.alloc(1301)];
   async function snapshot(path) {
     await writeFile(path, data);
     return { path, ...await lstat(path, { bigint: true }) };
@@ -306,15 +306,29 @@ test('screening skips unique ends, retains original snapshots and closes files b
   data[8191]++;
   const differentStart = await snapshot(join(b, 'first-block'));
   data[8191]--;
+  data[data.length / 2 - 2048]++;
+  const differentMiddle = await snapshot(join(b, 'center-block'));
+  data[data.length / 2 - 2048]--;
   data[data.length - 8192]++;
   const different = await snapshot(join(b, 'last-block'));
   const small = [{ size: 1048575n }, { size: 1048575n }];
-  const groups = [[first, different, differentStart, sameHeader], small];
+  const groups = [[first, different, differentStart, differentMiddle, sameHeader], small];
   await screenLargeFiles(groups, buffers);
   assert.equal(groups.length, 2);
   assert.equal(groups[0], small);
   assert.deepEqual(new Set(groups[1]), new Set([first, sameHeader]));
-  const expected = createHash('sha256').update(data.subarray(0, 8192)).update(data.subarray(-8192)).digest('hex');
+  const sampleHash = bytes => {
+    const middle = Math.floor(bytes.length / 2);
+    return createHash('sha256').update(bytes.subarray(0, 8192))
+      .update(bytes.subarray(middle - 2048, middle + 2048)).update(bytes.subarray(-8192)).digest('hex');
+  };
+  const expected = sampleHash(data);
+  const odd = Buffer.alloc(data.length + 1);
+  for (let i = 0; i < odd.length; i++) odd[i] = i % 251;
+  const path = join(a, 'odd-length');
+  await writeFile(path, odd);
+  const oddFile = { path, ...await lstat(path, { bigint: true }) };
+  for (const buffer of buffers) assert.equal(await digestSample(oddFile, buffer), sampleHash(odd));
   for (const buffer of buffers) assert.equal(await digestSample(different, buffer), expected);
   assert.notEqual(await digest(first, buffers[0]), await digest(sameHeader, buffers[0]));
   const controller = new AbortController();

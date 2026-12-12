@@ -7,7 +7,7 @@ import { createScratch } from '../src/scratch.mjs';
 
 const { path: work, cleanup } = createScratch('n27-large-');
 const count = 8, size = 2 * 1024 * 1024;
-const modes = ['distinct', 'copies', 'mixed', 'same-header', 'same-ends'];
+const modes = ['distinct', 'copies', 'mixed', 'same-header', 'same-ends', 'same-windows', 'near-start'];
 const contentBytesRead = {};
 const times = Object.fromEntries(modes.map(mode => [mode, []]));
 
@@ -20,8 +20,10 @@ function fixture(mode) {
     // but differs at the very end. Other headers are all distinct.
     data[0] = mode === 'distinct' || (mode === 'mixed' && i >= 3) ? i : 0;
     data[size - 1] = mode === 'same-header' ? i : mode === 'mixed' && i === 2 ? 1 : 0;
-    // These files agree at both ends. Only a full digest can distinguish them.
+    // Keep the earlier 8 KiB ends and verify unsampled differences by full digest.
     data[size / 2] = mode === 'same-ends' ? i : 0;
+    data[size / 4] = mode === 'same-windows' ? i : 0;
+    data[6144] = mode === 'near-start' ? i : 0;
     writeFileSync(join(directory, i + '.bin'), data, { flag: 'wx' });
   }
 }
@@ -45,8 +47,10 @@ try {
       if (event.phase === 'complete') contentBytesRead[mode] = Number(event.contentBytesRead);
     } });
   }
-  assert.equal(contentBytesRead['same-header'], count * 16384);
-  assert.equal(contentBytesRead['same-ends'], count * (size + 16384));
+  assert.equal(contentBytesRead['same-header'], count * 20480);
+  assert.equal(contentBytesRead['same-ends'], count * 20480);
+  assert.equal(contentBytesRead['same-windows'], count * (size + 20480));
+  assert.equal(contentBytesRead['near-start'], count * 20480);
   for (let i = 0; i < 9; i++) {
     for (const mode of modes) await measure(mode);
     modes.push(modes.shift());

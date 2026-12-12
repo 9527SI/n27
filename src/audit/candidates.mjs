@@ -59,7 +59,7 @@ export class Candidates {
   }
 }
 
-// Sample the ends only for files of at least 1 MiB. A unique
+// Sample the start, middle and end of files of at least 1 MiB. A unique
 // sample rules out all peers of that length on that device. Re-open every
 // remaining candidate against its original snapshot for a full digest.
 export async function screenLargeFiles(groups, buffers, signal, progress) {

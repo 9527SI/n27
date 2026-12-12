@@ -108,8 +108,9 @@ test('sampling and full reads spend the same budget without accepting a sample a
   const data = Buffer.alloc(1024 * 1024, 7);
   for (const name of ['left', 'right']) writeFileSync(join(pkg, name), data);
   const reads = countReads(t);
-  const required = 2 * (16384 + data.length);
-  for (const maxReadBytes of [32767, 32768, required - 1]) {
+  const samples = 2 * 20480;
+  const required = samples + 2 * data.length;
+  for (const maxReadBytes of [samples - 1, samples, required - 1]) {
     const before = reads();
     await assert.rejects(scan(project, { mode: 'duplicates', maxReadBytes }), exceeded);
     assert(reads() - before <= maxReadBytes);

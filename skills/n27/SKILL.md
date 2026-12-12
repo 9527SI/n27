@@ -5,7 +5,7 @@ description: Use N27 to share dependency files when creating a new Node.js, Java
 
 # N27
 
-In examples, `n27` means `node "<this skill's directory>/scripts/n27.mjs"` from the managed installation. Use the absolute path and keep the working directory at the intended project. If there is no launcher, use a trusted N27 installation or a reviewed N27 checkout's `bin/n27.mjs` with Node.js 22+. These instructions target alpha.18 or later. Verify `n27 --version` and the needed command's help before use. Do not resolve a package or command from the project under inspection. If the CLI is missing, explain the prerequisite before installing anything.
+In examples, `n27` means `node "<this skill's directory>/scripts/n27.mjs"` from the managed installation. Use the absolute path and keep the working directory at the intended project. If there is no launcher, use a trusted N27 installation or a reviewed N27 checkout's `bin/n27.mjs` with Node.js 22+. These instructions target alpha.19 or later. Verify `n27 --version` and the needed command's help before use. Do not resolve a package or command from the project under inspection. If the CLI is missing, explain the prerequisite before installing anything.
 
 ## Create a project
 

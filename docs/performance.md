@@ -30,19 +30,21 @@ Measured on Windows with Node.js 26.13.0 using two-space JSON indentation and th
 npm run bench:large
 ~~~
 
-This offline benchmark creates five fixtures of eight 2 MiB files. It records `contentBytesRead` during a separate warm-up, then rotates all five workloads over nine timed rounds. Every timed scan checks duplicate totals and both rankings. Fixture writes and cleanup are outside the timer.
+This offline benchmark creates seven groups of eight 2 MiB files each. It records `contentBytesRead` during a separate warm-up, then rotates all seven workloads over nine timed rounds. Every timed scan checks duplicate totals and both rankings. Fixture writes and cleanup are outside the timer.
 
-From alpha.15, N27 samples the first and last 8 KiB of a file when it has a peer of the same length on the same volume and is at least 1 MiB long. A unique sample rules out a match. When samples match, N27 reopens each candidate, checks its identity, size and timestamps and computes a full SHA-256 digest. Store content comparisons still use complete file digests.
+For a file of at least 1 MiB with a same-length peer on its volume, alpha.19 reads the first and last 8 KiB and 4 KiB around the midpoint. A difference in any window rules out a match. When samples agree, N27 reopens each file, checks identity, size and timestamps, then computes a whole-file SHA-256 digest. Store content comparisons still use complete file digests.
 
-| File contents | Read with a 16 KiB prefix | Read with two 8 KiB samples | Extra copies found |
+| File contents | Alpha.15–18, two ends | Alpha.19, ends and middle | Extra copies found |
 | --- | ---: | ---: | ---: |
-| Eight different first bytes | 128 KiB | 128 KiB | 0 |
-| Only the last byte differs | 16 MiB + 128 KiB | 128 KiB | 0 |
-| Three equal headers, two complete matches | 6 MiB + 128 KiB | 4 MiB + 128 KiB | 2 MiB |
-| Only the middle byte differs | 16 MiB + 128 KiB | 16 MiB + 128 KiB | 0 |
-| Eight identical files | 16 MiB + 128 KiB | 16 MiB + 128 KiB | 14 MiB |
+| Eight different first bytes | 128 KiB | 160 KiB | 0 |
+| Only the last byte differs | 128 KiB | 160 KiB | 0 |
+| Only byte at offset 6 KiB differs | 128 KiB | 160 KiB | 0 |
+| Three equal headers, two complete matches | 4 MiB + 128 KiB | 4 MiB + 160 KiB | 2 MiB |
+| Only the middle byte differs | 16 MiB + 128 KiB | 160 KiB | 0 |
+| Only the byte one quarter of the way in differs | 16 MiB + 128 KiB | 16 MiB + 160 KiB | 0 |
+| Eight identical files | 16 MiB + 128 KiB | 16 MiB + 160 KiB | 14 MiB |
 
-These are content bytes read by N27 on Windows x64 with Node.js 26.13.0. In two runs of the last-byte case, median time fell from 11.08–11.58 ms to 2.16–2.66 ms. The extra seek can cost time on spinning disks. Files that differ only between 8 and 16 KiB from the start can now require full reads. Disk traffic depends on caching and the filesystem. Timings vary with system load.
+On Windows x64 with Node.js 26.13.0 the median time for the middle-byte case was 11.25–11.30 ms with two samples and 1.88–2.00 ms with three across two runs each. In the seven-group comparison, a difference at offset 6 KiB took 2.06 ms with two samples and 2.41–2.56 ms with three. This synthetic case illustrates when the extra seek helps. Each file costs another 4 KiB when the middle adds no information, and seeks can cost more on spinning disks. Changes between sample windows still require full reads. The table counts file content supplied to N27. Physical I/O depends on caching and the filesystem.
 
 ### Targeted store lookup
 
