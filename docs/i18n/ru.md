@@ -8,10 +8,10 @@
 
 N27 уменьшает число дубликатов файлов зависимостей между проектами Node на одном томе. У каждого проекта свои версии и собственный файл блокировки.
 
-Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
+Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Команды Inspect](../inspect.md) · [Установка полной версии CLI](../../README.md#installation)
@@ -55,7 +55,7 @@ Node выведет `true`, затем появится результат ан�
 | --- | --- |
 | `n27 install` | Установить зависимости текущего проекта. |
 | `n27 doctor --prod` → `n27 install --prod` | Проверить новую копию для развёртывания и пропустить зависимости разработки без изменения файла блокировки pnpm. |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | Версия из репозитория позволяет [пропустить необязательные зависимости](../migration.md#optional-dependencies). Проверьте приложение в чистой копии. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | [Пропустить необязательные зависимости](../migration.md#optional-dependencies). Проверьте приложение в чистой копии. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Начиная с alpha.7, [лимит размера по ID файлов](../audit.md#limit-total-file-size) позволяет обнаружить даже одну копию компилятора в каталоге развёртывания. |
 | `n27 add is-odd@3.0.1 -E` | Добавить зависимость и закрепить её версию. |
 | `n27 audit --children ../projects` | Проверить установленные проекты в непосредственных подкаталогах. |
@@ -67,8 +67,8 @@ Node выведет `true`, затем появится результат ан�
 | `n27 backups --measure --redact` | Проверить резервные копии npm и измерить объём исходных зависимостей. |
 | `n27 install --import-method clone-or-copy` | Использовать независимые файлы в чистой копии проекта. |
 | `n27 audit --links-only ../web ../api` | Подсчитать жёсткие ссылки без чтения содержимого файлов. |
-| `n27 audit --links-only --link-scope ../web` | Версия из репозитория показывает файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
-| `n27 audit --links-only --include-store ../store ../web` | Версия из репозитория [подсчитывает размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
+| `n27 audit --links-only --link-scope ../web` | Показать файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
+| `n27 audit --links-only --include-store ../store ../web` | [Подсчитать размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
 | `n27 audit --redact --json ../web ../api` | Экспортировать отчёт без путей к проектам и файлам. |
 | `n27 refs --package is-number ../web ../api` | Найти прямые и транзитивные зависимости. |
 | `n27 install --offline --frozen-lockfile` | Установить без сети с готовым хранилищем и существующим файлом блокировки. |

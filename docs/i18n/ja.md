@@ -8,10 +8,10 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
@@ -55,7 +55,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | --- | --- |
 | `n27 install` | 現在のプロジェクトの依存をインストール。 |
 | `n27 doctor --prod` → `n27 install --prod` | 新しいデプロイ用コピーを確認し、pnpm ロックファイルを固定して開発用依存を省く。 |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | ソース版で[任意の依存関係を省く](../migration.md#optional-dependencies)。新しいデプロイ用コピーで動作を確認。 |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | [任意の依存関係を省く](../migration.md#optional-dependencies)。新しいデプロイ用コピーで動作を確認。 |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 以降では[ファイル ID ごとのサイズ制限](../audit.md#limit-total-file-size)でデプロイ先に残ったコンパイラを検出できます。 |
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
 | `n27 audit --children ../projects` | 直下にあるインストール済みプロジェクトだけを監査。 |
@@ -67,8 +67,8 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 backups --measure --redact` | npm のバックアップを検証し、元の依存関係の容量を測ります。 |
 | `n27 install --import-method clone-or-copy` | 新しい作業コピーで独立したファイルを使います。 |
 | `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
-| `n27 audit --links-only --link-scope ../web` | ソース版で[対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
-| `n27 audit --links-only --include-store ../store ../web` | ソース版で[プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
+| `n27 audit --links-only --link-scope ../web` | [対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
+| `n27 audit --links-only --include-store ../store ../web` | [プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
 | `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |

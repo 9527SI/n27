@@ -8,10 +8,10 @@
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
-Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
+Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Comandos de Inspect](../inspect.md) · [Instalar la CLI completa](../../README.md#installation)
@@ -55,7 +55,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 doctor --prod` → `n27 install --prod` | Comprobar una copia limpia para el despliegue y omitir las dependencias de desarrollo sin cambiar el archivo de bloqueo de pnpm. |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | La versión del repositorio permite [omitir paquetes opcionales](../migration.md#optional-dependencies). Prueba la aplicación en una copia limpia. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | [Omitir paquetes opcionales](../migration.md#optional-dependencies). Prueba la aplicación en una copia limpia. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Desde alpha.7 puedes detectar una sola copia del compilador en el despliegue con un [límite por ID de archivo](../audit.md#limit-total-file-size). |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
@@ -67,8 +67,8 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 backups --measure --redact` | Verificar las copias de npm y medir las dependencias antiguas. |
 | `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
-| `n27 audit --links-only --link-scope ../web` | La versión del repositorio detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
-| `n27 audit --links-only --include-store ../store ../web` | La versión del repositorio [suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
+| `n27 audit --links-only --link-scope ../web` | Detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
+| `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
 | `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |
 | `n27 install --offline --frozen-lockfile` | Instala sin conexión con el archivo de bloqueo y el almacén ya preparado. |

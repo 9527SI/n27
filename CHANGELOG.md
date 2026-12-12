@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.8
 
 - Check for hard links beyond the selected paths with `audit --link-scope`. Break down bytes by unique file ID without searching other directories. Use the same option in the API, JSON and offline HTML reports.
 - Measure the overlap between projects and an explicit pnpm 10 store with `audit --include-store PATH` or the API's `includeStore` option. Count shared files once in the combined total. Project budgets, package rankings and default scan boundaries stay unchanged.

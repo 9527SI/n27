@@ -73,7 +73,7 @@ This measures directories, without reading manifests for identity. Three folders
 
 ## Check for links outside a scan
 
-The source build supports `--link-scope`. Use it when you have one checkout and want to know whether any of its files have other hard links. These examples read file metadata only.
+From alpha.8, N27 supports `--link-scope`. Use it when you have one checkout and want to know whether any of its files have other hard links. These examples read file metadata only.
 
 ~~~sh
 node bin/n27.mjs audit --links-only --link-scope --redact ../web
@@ -96,7 +96,7 @@ Combine the flag with a full audit for content comparison or use `--html` for a 
 
 ## Include a shared store
 
-To check **which bytes are also in a particular pnpm store**, give the source build a directory you control. Pass the store root or its `v10` directory. Relative paths start at the working directory.
+To check **which bytes are also in a particular pnpm store**, give N27 alpha.8 or newer a directory you control. Pass the store root or its `v10` directory. Relative paths start at the working directory.
 
 ~~~sh
 node bin/n27.mjs audit --links-only --include-store ../store --redact ../web ../api

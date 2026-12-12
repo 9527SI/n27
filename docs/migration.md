@@ -23,7 +23,7 @@ Starting with alpha.7, N27 reads an unlinked `package.json` containing a UTF-8 J
 
 ### Changing a store or layout
 
-The source build checks the layout recorded by the bundled pnpm before an install or add. Run `n27 doctor --redact` to see the same findings without starting the package manager. To inspect a path that starts with a dash, put it after `--`.
+N27 checks the layout recorded by the bundled pnpm before an install or add. Run `n27 doctor --redact` to see the same findings without starting the package manager. To inspect a path that starts with a dash, put it after `--`.
 
 | Finding | What to check |
 | --- | --- |
@@ -48,13 +48,13 @@ n27 doctor --prod --redact
 n27 install --prod
 ~~~
 
-The source build passes a frozen lockfile to [pnpm](https://pnpm.io/10.x/cli/install#--prod--p) and omits development dependencies. A dependency also required at runtime can still be installed transitively. Optional packages follow the project's configuration. Use `--offline` with a populated store. Test the deployed program, including any native modules that might require installation scripts.
+N27 passes a frozen lockfile to [pnpm](https://pnpm.io/10.x/cli/install#--prod--p) and omits development dependencies. A dependency also required at runtime can still be installed transitively. Optional packages follow the project's configuration. Use `--offline` with a populated store. Test the deployed program, including any native modules that might require installation scripts.
 
 In the [TypeScript integration check](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs), the build uses TypeScript 5.9.3 as its only development dependency. The compiled JavaScript runs in a fresh production directory without the compiler. The build checkout and shared store still contain TypeScript.
 
 ### Optional dependencies
 
-The source build supports [pnpm's `--no-optional` selection](https://pnpm.io/10.x/cli/install#--no-optional). Try it only if your application can run without those packages. Some packages distribute platform-specific binaries as optional dependencies. Test startup and the features that use them on each target platform.
+From alpha.8, N27 supports [pnpm's `--no-optional` selection](https://pnpm.io/10.x/cli/install#--no-optional). Try it only if your application can run without those packages. Some packages distribute platform-specific binaries as optional dependencies. Test startup and the features that use them on each target platform.
 
 Use a fresh deployment copy with the same manifest, lockfile and application files as above. These commands skip development and optional dependencies.
 
@@ -82,7 +82,7 @@ Normal package updates can still change individual files in `node_modules`. Keep
 
 ## Choose how dependencies are shared
 
-The source CLI accepts `--import-method` on `install` and `add`, including the frozen install after an approved npm migration. It selects [pnpm’s package import method](https://pnpm.io/10.x/settings#packageimportmethod) for this command. Omit it to keep the project and engine settings.
+The CLI accepts `--import-method` on `install` and `add`, including the frozen install after an approved npm migration. It selects [pnpm’s package import method](https://pnpm.io/10.x/settings#packageimportmethod) for this command. Omit it to keep the project and engine settings.
 
 | Method | When to use it |
 | --- | --- |
@@ -120,7 +120,7 @@ For manual review, run `n27 import` in a clean copy without existing dependencie
 
 ## Preserve the fallback
 
-Add the following entries to a local Git exclude file or to the project's `.gitignore` before migration. The source build also creates local `.gitignore` and `.npmignore` files inside each new backup. Forced adds, custom packaging rules and other archive tools can still include private files. Review staged paths and release contents individually. Backups can contain private code and registry details.
+Add the following entries to a local Git exclude file or to the project's `.gitignore` before migration. N27 also creates local `.gitignore` and `.npmignore` files inside each new backup. Forced adds, custom packaging rules and other archive tools can still include private files. Review staged paths and release contents individually. Backups can contain private code and registry details.
 
 ~~~gitignore
 .n27-migration-*/

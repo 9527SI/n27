@@ -11,10 +11,10 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs)（87.4 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs)（93.7 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top 5 ../web ../api
 ~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
@@ -65,14 +65,14 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 > [!WARNING]
 > **迁移前请先检查配置**。在 `lockfile-only=true`、`enable-modules-dir=false` 或 `symlink=false` 下，alpha.6 和更早的版本可能显示成功，但依赖无法加载。请升级至 alpha.7 或更高版本。alpha.5 及更早的版本还可能在配置切换后移除开发依赖，alpha.3 更换仓库时可能重建整个 `node_modules`。请保留已有安装，在新副本中验证。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-0.1.0-alpha.7.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-0.1.0-alpha.8.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.7.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.8.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-windows-0.1.0-alpha.7.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.7)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-windows-0.1.0-alpha.8.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.8)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
@@ -112,15 +112,15 @@ npm run demo
 | 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
 | 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |
-| 用源码版[检查范围外是否还有硬链接](../audit.md#check-for-links-outside-a-scan)，只需指定一个项目 | `n27 audit --links-only --link-scope ./web` |
-| 用源码版[合计项目与 pnpm 仓库的大小](../audit.md#include-a-shared-store)，共享文件只算一次 | `n27 audit --links-only --include-store ./store ./web` |
+| [检查范围外是否还有硬链接](../audit.md#check-for-links-outside-a-scan)，只需指定一个项目 | `n27 audit --links-only --link-scope ./web` |
+| [合计项目与 pnpm 仓库的大小](../audit.md#include-a-shared-store)，共享文件只算一次 | `n27 audit --links-only --include-store ./store ./web` |
 | 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
 | 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
-| 用源码版在全新部署副本中[跳过可选依赖](../migration.md#optional-dependencies)。上线前请测试应用。 | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
+| 在全新部署副本中[跳过可选依赖](../migration.md#optional-dependencies)。上线前请测试应用。 | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
 | 使用[按文件 ID 计量的上限](../audit.md#limit-total-file-size)，部署副本里即使只多出一份编译器也能发现。 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
@@ -140,7 +140,7 @@ n27 install --prod
 
 安装会冻结锁文件，跳过开发依赖。如果共享仓库已包含所需内容，还能追加 `--offline`。遇到完整开发目录，命令会停止，不会原地裁剪。在[真实的 TypeScript 示例](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs)里，构建目录保留了 23,625,066 字节的编译器文件，部署副本中为 0，运行结果相同。共享仓库里的文件仍然保留。
 
-源码版可在上述预检和安装命令中同时添加 `--no-optional`，跳过可选依赖。遇到已启用可选依赖的目录，N27 会停止。部分包通过可选依赖分发平台专用的二进制文件。请先在全新副本上测试应用启动和关键功能，确认目标平台不需要这些文件。
+可在上述预检和安装命令中同时添加 `--no-optional`，跳过可选依赖。遇到已启用可选依赖的目录，N27 会停止。部分包通过可选依赖分发平台专用的二进制文件。请先在全新副本上测试应用启动和关键功能，确认目标平台不需要这些文件。
 
 重新安装或添加依赖时，N27 沿用已有安装记录的依赖类别。可用 `n27 doctor` 查看。需要切换类别时请使用独立副本。[生产安装说明](../migration.md#production-installs)
 

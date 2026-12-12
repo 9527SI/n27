@@ -8,10 +8,10 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
@@ -55,7 +55,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 doctor --prod` → `n27 install --prod` | Eine neue Bereitstellungskopie prüfen und mit fester pnpm-Lockdatei ohne Entwicklungsabhängigkeiten installieren. |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | Mit dem Quellcode [optionale Pakete auslassen](../migration.md#optional-dependencies). Teste die Anwendung in einer neuen Bereitstellungskopie. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | [Optionale Pakete auslassen](../migration.md#optional-dependencies). Teste die Anwendung in einer neuen Bereitstellungskopie. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Ab alpha.7 erkennt das [Größenlimit nach Datei-ID](../audit.md#limit-total-file-size) bereits eine installierte Compilerkopie im Zielordner. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
@@ -67,8 +67,8 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
-| `n27 audit --links-only --link-scope ../web` | Im Quellcode Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
-| `n27 audit --links-only --include-store ../store ../web` | Im Quellcode [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
+| `n27 audit --links-only --link-scope ../web` | Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
+| `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |

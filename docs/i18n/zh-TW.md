@@ -8,10 +8,10 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
@@ -55,7 +55,7 @@ npm run demo
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 doctor --prod` → `n27 install --prod` | 檢查全新部署副本，依照現有 pnpm 鎖定檔略過開發相依套件。 |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | 用原始碼版在全新部署副本中[略過選用相依套件](../migration.md#optional-dependencies)。上線前請測試應用程式。 |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | 在全新部署副本中[略過選用相依套件](../migration.md#optional-dependencies)。上線前請測試應用程式。 |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 起支援[依檔案 ID 設定上限](../audit.md#limit-total-file-size)，可發現部署副本中多出的單份編譯器。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |
@@ -67,8 +67,8 @@ npm run demo
 | `n27 backups --measure --redact` | 檢查 npm 備份並統計保留的相依套件大小。 |
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
-| `n27 audit --links-only --link-scope ../web` | 用原始碼版[檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
-| `n27 audit --links-only --include-store ../store ../web` | 用原始碼版[合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
+| `n27 audit --links-only --link-scope ../web` | [檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
+| `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |

@@ -8,10 +8,10 @@
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
-Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.7/n27-inspect-0.1.0-alpha.7.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
+Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.8/n27-inspect-0.1.0-alpha.8.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.7.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.8.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Commandes d’Inspect](../inspect.md) · [Installer la CLI complète](../../README.md#installation)
@@ -55,7 +55,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | --- | --- |
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 doctor --prod` → `n27 install --prod` | Vérifier une copie de déploiement vierge et omettre les dépendances de développement en conservant le fichier de verrouillage pnpm. |
-| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | La version du dépôt permet d’[omettre les paquets facultatifs](../migration.md#optional-dependencies). Testez l’application dans une copie vierge. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | [Omettre les paquets facultatifs](../migration.md#optional-dependencies). Testez l’application dans une copie vierge. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | À partir de la version alpha.7, une [limite par identifiant de fichier](../audit.md#limit-total-file-size) permet de détecter une seule copie du compilateur lors du déploiement. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit --children ../projects` | Analyser les projets installés dans les sous-dossiers directs. |
@@ -67,8 +67,8 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 backups --measure --redact` | Vérifier les sauvegardes npm et mesurer les anciennes dépendances. |
 | `n27 install --import-method clone-or-copy` | Demander des fichiers indépendants dans une copie propre du projet. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
-| `n27 audit --links-only --link-scope ../web` | La version du dépôt détecte les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
-| `n27 audit --links-only --include-store ../store ../web` | La version du dépôt [mesure le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
+| `n27 audit --links-only --link-scope ../web` | Détecter les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
+| `n27 audit --links-only --include-store ../store ../web` | [Mesurer le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
 | `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
 | `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
