@@ -167,7 +167,7 @@ export function validateStoreComparison({ compareStore, includeStore, lookupStor
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
   projectSharing = false, projectCopies = false, scanEntry = physicalEntries(), scanError, redact = false, signal, onProgress,
-  includeStore, lookupStore, compareStore = false, package: packageName } = {}) {
+  includeStore, lookupStore, compareStore = false, maxReadBytes, package: packageName } = {}) {
   if (projectCopies && (top || linksOnly || !linkScope || !projectSharing)) {
     throw new Error('Project copy ranking requires a full scan with project sharing and link scope.');
   }
@@ -182,11 +182,12 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const compare = compareStore || lookup;
   const folders = lookup || includeStore !== undefined
     ? storeFolders(roots, lookup ? lookupStore : includeStore, directories, lookup) : null;
-  const progress = onProgress ? new AuditProgress(async event => {
+  const observe = onProgress && (async event => {
     await onProgress(event);
     signal?.throwIfAborted();
     verifyRoots(directories);
-  }, signal) : null;
+  });
+  const progress = observe || maxReadBytes !== undefined ? new AuditProgress(observe, signal, { maxReadBytes }) : null;
   if (progress) await progress.stage('projects');
   const copyTotals = projectCopies ? Array(roots.length).fill(0n) : null;
   const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope) : null;
@@ -255,7 +256,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const compareProjects = () => compareContents(candidates.takeGroups(copies, lookupDevice), roots, { top, signal, packages, copies, progress, copyTotals });
   const comparison = copies ? await compareProjects() : null;
   if (folders) {
-    if (progress) await progress.stage('store');
+    if (observe) await progress.stage('store');
     else verifyRoots(directories);
   }
   const store = folders ? await measureStore(folders, nodes, unique, {

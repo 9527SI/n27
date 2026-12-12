@@ -187,7 +187,12 @@ try {
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
     "const show = async (event: AuditProgress) => { const read: bigint = BigInt(event.contentBytesRead) }",
-    "await audit(roots, { onProgress: show })",
+    "await audit(roots, { onProgress: show, maxReadBytes: 1048576n })",
+    "await scan('..', { mode: 'duplicates', maxReadBytes: 1234 })",
+    "// @ts-expect-error read limits require a content comparison",
+    "await scan('..', { mode: 'measure', maxReadBytes: 0 })",
+    "// @ts-expect-error the API requires a number or bigint",
+    "await audit(roots, { maxReadBytes: '1048576' })",
     "// @ts-expect-error progress snapshots never contain paths",
     "await audit(roots, { onProgress(event) { console.log(event.path) } })",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
@@ -349,18 +354,20 @@ try {
   assert.equal(independentCopies.bytes, independent.uniqueFileBytes);
   assert.equal(independentCopies.files, independent.projects[0].files);
   assert.deepEqual(compare(original, isolated, second).separateCopies, independentCopies);
+  const distinctBytes = BigInt(three.uniqueFileBytes);
+  const readLimit = ['--max-read-bytes', String(distinctBytes)];
   const hashReads = [];
   const recordBytes = bytes => hashReads.push(bytes);
   const mixed = JSON.parse(run(original, [
     cli, 'audit', '--package', 'typescript', '--project-sharing', '--compare-store', '--include-store',
-    join(work, 'pnpm-store'), '--redact', '--json', '--progress', original, isolated, second,
+    join(work, 'pnpm-store'), '--redact', '--json', '--progress', ...readLimit, original, isolated, second,
   ], recordBytes));
   assert.equal(mixed.sharedAcrossProjects.storeSharedBytes, shared.uniqueFileBytes);
   assert.equal(mixed.sharedAcrossProjects.storeCopyBytes, '0');
   assert.deepEqual(mixed.projects.map(p => p.sharing.onlyHereStoreCopyBytes), ['0', independentCopies.bytes, '0']);
   const selective = JSON.parse(run(original, [
     cli, 'audit', '--package', 'typescript', '--project-sharing', '--lookup-store',
-    join(work, 'pnpm-store'), '--redact', '--json', '--progress', original, isolated, second,
+    join(work, 'pnpm-store'), '--redact', '--json', '--progress', ...readLimit, original, isolated, second,
   ], recordBytes));
   assert.equal(selective.store, undefined);
   assert.deepEqual(selective.storeLookup.separateCopies, independentCopies);
@@ -375,14 +382,22 @@ try {
   assert(selective.storeLookup.files < mixed.store.files);
   // Two distinct installations by ID. The third project and every store
   // file are aliases of an ID already hashed in the project pass.
-  const distinctBytes = BigInt(three.uniqueFileBytes);
   assert.deepEqual(hashReads, [distinctBytes, distinctBytes]);
   console.log('TypeScript bytes hashed for shared and independent installs: full ' +
     hashReads[0] + ', lookup ' + hashReads[1] + '.');
-  const inventory = JSON.parse(run(original, [
+  const scanArgs = [
     cli, 'scan', work, '--package', 'typescript', '--duplicates', '--lookup-store', join(work, 'pnpm-store'),
     '--top-store-copies', '1', '--paths', '--json',
-  ]));
+  ];
+  const inventory = JSON.parse(run(original, [...scanArgs, ...readLimit]));
+  const limited = spawnSync(process.execPath, [...scanArgs, '--max-read-bytes', String(distinctBytes - 1n)], {
+    cwd: original, env, encoding: 'utf8', windowsHide: true, timeout: 120000,
+  });
+  if (limited.error) throw limited.error;
+  assert.equal(limited.status, 1);
+  assert.equal(limited.stdout, '');
+  assert.match(limited.stderr, /--max-read-bytes/);
+  console.log('TypeScript scan completed at ' + distinctBytes + ' bytes and stopped with one byte less.');
   assert.equal(inventory.partial, false);
   assert.equal(inventory.matchedProjects, 3);
   assert.deepEqual(inventory.totals.storeLookup, selective.storeLookup);

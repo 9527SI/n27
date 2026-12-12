@@ -1,3 +1,4 @@
+import { readLimit, rethrowReadLimit } from './audit/progress.mjs';
 import { audit as measure, validateRankings, validateStoreComparison } from './audit/index.mjs';
 import { resolveScan, scanBounds, scanProjects } from './scan.mjs';
 import { doctor as check } from './doctor.mjs';
@@ -13,7 +14,7 @@ function selectedProjects(paths) {
 }
 
 const limitNames = { depth: 'maxDepth', projects: 'maxProjects', directories: 'maxDirs' };
-const scanKeys = new Set(['mode', 'package', 'packageNames', 'exclude', 'lookupStore', 'volume', 'paths', 'summary', 'signal', 'onProgress',
+const scanKeys = new Set(['mode', 'package', 'packageNames', 'exclude', 'maxReadBytes', 'lookupStore', 'volume', 'paths', 'summary', 'signal', 'onProgress',
   ...Array.from(scanBounds.values(), ([key]) => limitNames[key] ?? key)]);
 
 function checkProgress(signal, onProgress) {
@@ -46,7 +47,7 @@ export async function scan(directory, options = {}) {
   }
   if (name !== undefined && !isPackageName(name)) throw new TypeError('Pass one exact package name.');
   checkProgress(signal, onProgress);
-  const settings = { volume, paths, summary, packageNames, lookupStore, exclude: input.exclude,
+  const settings = { volume, paths, summary, packageNames, lookupStore, exclude: input.exclude, maxReadBytes: input.maxReadBytes,
     measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
   const limits = {};
   for (const [key, fallback, max] of scanBounds.values()) {
@@ -62,8 +63,9 @@ export async function scan(directory, options = {}) {
   }
   const config = resolveScan(directory, settings, limits);
   try { return await scanProjects(config, { signal, progress: onProgress }); }
-  catch {
+  catch (error) {
     if (signal?.aborted) throw new DOMException('Scan cancelled.', 'AbortError');
+    rethrowReadLimit(error);
     const hint = config.exclude?.length ? ' Check that exclusions are distinct, existing physical subfolders.' : '';
     throw new Error('Scan failed.' + hint + ' Check physical folders, access, progress handlers and concurrent changes.');
   }
@@ -87,7 +89,9 @@ export async function audit(paths, options = {}) {
   if (typeof projectSharing !== 'boolean') throw new TypeError('projectSharing must be a boolean.');
   checkProgress(signal, onProgress);
   // Keep invalid option errors actionable even when filesystem errors are redacted.
-  const settings = { top, topPackages, largestPackages, linksOnly, linkScope,
+  const maxReadBytes = readLimit(options.maxReadBytes);
+  if (maxReadBytes !== undefined && linksOnly) throw new TypeError('Use maxReadBytes without linksOnly.');
+  const settings = { top, topPackages, largestPackages, linksOnly, linkScope, maxReadBytes,
     projectSharing, includeStore, lookupStore, compareStore, redact, signal, onProgress, package: packageName };
   validateStoreComparison(settings);
   validateRankings(settings);
@@ -95,6 +99,7 @@ export async function audit(paths, options = {}) {
   catch (error) {
     if (!redact) throw error;
     if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');
+    rethrowReadLimit(error);
     throw new Error('Audit failed. Check paths, access and concurrent changes.');
   }
 }

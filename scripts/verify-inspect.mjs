@@ -297,6 +297,14 @@ export function verifyInspect(parent, file, version, reference) {
           const found = JSON.parse(raw);
           assert.equal(found.partial, false);
           assert.deepEqual(found.totals.storeLookup, report.storeLookup);
+          if (revision >= 19) {
+            // Two independent 4-byte IDs and one real store read.
+            for (const command of [args, ['audit', '--lookup-store', store, '--redact']]) {
+              assert.equal(run([...command, '--max-read-bytes', '11', '--json'], 1), '');
+              const exact = JSON.parse(run([...command, '--max-read-bytes', '12', '--json']));
+              assert.equal((exact.totals ?? exact).copyBreakdown.totalBytes, '8');
+            }
+          }
           if (revision >= 18) {
             assert.deepEqual(found.totals.copyBreakdown, report.copyBreakdown);
             assert.match(run([...args, '--html'], 0, 'zh-CN'), /额外副本去重合计/);

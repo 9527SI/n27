@@ -1,8 +1,10 @@
+import { parseBudget } from '../audit/budget.mjs';
+import { rethrowReadLimit } from '../audit/progress.mjs';
 import { appendPackageRanks, appendStoreComparison, bytes, linkSummary, storeSizes } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--max-read-bytes N] [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
 
 const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
 
@@ -12,7 +14,10 @@ export function parseScanArgs(args) {
   let path;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--exclude') {
+    if (arg === '--max-read-bytes') {
+      if (options.maxReadBytes !== undefined) throw new Error('Pass --max-read-bytes only once.');
+      options.maxReadBytes = parseBudget(args[++i]);
+    } else if (arg === '--exclude') {
       (options.exclude ??= []).push(args[++i]);
     } else if (arg === '--lookup-store' && options.lookupStore === undefined) {
       const value = args[++i];
@@ -100,7 +105,8 @@ export async function runScan(args) {
     : 'N27 [' + event.phase + '] project files ' + event.projectFiles + ' · bytes read for hashing ' + event.contentBytesRead) : undefined;
   let report;
   try { report = await scanProjects(options, { progress }); }
-  catch {
+  catch (error) {
+    rethrowReadLimit(error);
     const store = options.lookupStore ? ' Use an existing pnpm 10 store on the same volume.' : '';
     const excluded = options.exclude ? ' Check for distinct, existing --exclude folders under the scan root.' : '';
     throw new Error('Scan failed.' + store + excluded + ' Check physical folders and access. Pause installers and retry.');

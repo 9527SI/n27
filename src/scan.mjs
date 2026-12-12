@@ -1,6 +1,7 @@
 import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { audit } from './audit/index.mjs';
+import { readLimit } from './audit/progress.mjs';
 import { contains, storeFolders } from './audit/store.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from './project.mjs';
 
@@ -98,6 +99,10 @@ function pinExclusions(root, base, exclude, store) {
 }
 
 export function resolveScan(path, options, limits) {
+  if (options.maxReadBytes !== undefined) {
+    if (!options.duplicates) throw new TypeError('--max-read-bytes requires --duplicates.');
+    options = { ...options, maxReadBytes: readLimit(options.maxReadBytes) };
+  }
   if (options.lookupStore !== undefined) {
     const store = options.lookupStore;
     if (!options.duplicates || typeof store !== 'string' || !store.trim() || /[\x00-\x1f]/.test(store)) {
@@ -341,7 +346,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
     };
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
-      lookupStore: options.lookupStore,
+      lookupStore: options.lookupStore, maxReadBytes: options.maxReadBytes,
       package: options.package, topPackages: options.topPackages, largestPackages: options.largestPackages,
       redact: !options.packageNames, signal, onProgress: progress,
       scanEntry(stat, index) {

@@ -17,6 +17,8 @@ export interface AuditOptions {
   redact?: boolean;
   /** Skip reading file contents. Compatible with largestPackages but excludes top and topPackages. */
   linksOnly?: boolean;
+  /** Limit content bytes read for hashing. Requires a content audit. */
+  maxReadBytes?: number | bigint;
   /** Group file IDs by whether more hard links exist outside the selected paths. */
   linkScope?: boolean;
   /** Measure files common to multiple selected projects, independently of any store. */
@@ -331,6 +333,9 @@ type ScanPackages =
 
 /** Discovery is the default. Comparing file contents requires mode 'duplicates'. */
 export type ScanOptions = ScanSettings & ScanStore & (
+  | { maxReadBytes?: never }
+  | { mode: 'duplicates'; maxReadBytes: number | bigint }
+) & (
   | (ScanDisplay & { mode?: 'discover'; package?: never; top?: never; topCopies?: never;
       topPackages?: never; largestPackages?: never; packageNames?: false })
   | (ScanDisplay & ScanPackages & { mode: 'measure' | 'duplicates'; topCopies?: never })

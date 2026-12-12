@@ -41,6 +41,7 @@ async function hashBytes(file, buffer, length, signal, address, progress, tail =
   if (!handle) return null;
   try {
     checkSnapshot(file, await handle.stat(stats));
+    progress?.reserve(length);
     const hash = createHash('sha256');
     const capacity = BigInt(buffer.length);
     let left = length;

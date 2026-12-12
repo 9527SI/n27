@@ -22,6 +22,21 @@ N27 rechecks the selected dependency and store directories after callbacks, befo
 
 **Why can the read count be smaller or larger than the files?** Hard links and unmatched file lengths can avoid reads. A large file may need a 16 KiB sample and a full comparison. Hashing the same buffer twice counts as one read. Store comparisons can read both sides. The counter excludes directory listings and metadata. It measures bytes requested and received by N27, even if the operating system served them from cache. With `--links-only` it stays at zero.
 
+### Limit content reads
+
+From alpha.19, use `--max-read-bytes` to put a ceiling on hashing during one content comparison. For example, to allow up to 64 MiB, choose **one** of these commands.
+
+~~~sh
+n27 scan ./projects --duplicates --max-read-bytes 67108864 --progress --summary --json
+n27 audit --package typescript --lookup-store ./store --max-read-bytes 67108864 --progress --redact ./web ./api
+~~~
+
+All workers share the limit. N27 reserves enough bytes for the next sample or complete file before reading it. It charges each read of a sample, project file or store candidate, including repeated reads. Reusing an already verified hash costs no extra bytes. Directory listings, metadata, filesystem caching and read-ahead are outside this counter.
+
+If the next operation would exceed the allowance, N27 stops with **exit code 1**, a path-free diagnostic on stderr and empty stdout. There is no partial report to interpret as zero duplicates. Narrow the selection for a future run. Each new command starts its own allowance, so do not automatically retry when a limit covers the whole task.
+
+The value is a decimal byte count of up to 30 digits. Zero allows comparisons that require no content reads. For a metadata-only inventory, use `scan --measure` or `audit --links-only` without the flag. The `--max-duplicate-bytes` option checks a result after hashing and cannot cap the work needed to compute it.
+
 ## Offline HTML report
 
 The `--html` option prints a self-contained report to stdout. Use a new filename. Both examples refuse to overwrite an existing file.

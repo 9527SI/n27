@@ -8,6 +8,7 @@ export const examples = {
     'n27 scan ./projects --measure --progress',
     'n27 scan ./projects --measure --top 10',
     'n27 scan ./projects --duplicates --max-depth 4',
+    'n27 scan ./projects --duplicates --max-read-bytes 67108864 --progress',
     'n27 scan ./projects --duplicates --top-copies 10',
     'n27 scan ./projects --measure --package typescript',
     'n27 scan ./projects --measure --largest-packages 5 --summary',
@@ -16,6 +17,7 @@ export const examples = {
   ],
   audit: [
     'n27 audit --top 5 ./web ./api',
+    'n27 audit --max-read-bytes 67108864 --progress --redact ./web ./api',
     'n27 audit --max-package-bytes 33554432 --max-package-duplicate-bytes 4194304 --redact',
     'n27 audit --links-only --largest-packages 10 ./web ./api',
     'n27 audit --top-packages 10 ./web ./api',

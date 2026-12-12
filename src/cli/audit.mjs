@@ -1,9 +1,10 @@
+import { rethrowReadLimit } from '../audit/progress.mjs';
 import { audit } from '../audit/index.mjs';
 import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-read-bytes N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
@@ -51,6 +52,10 @@ export function parseAuditArgs(args) {
       if (packageName || !isPackageName(args[i + 1])) throw new Error('Pass one exact package name to --package.');
       packageName = args[++i];
     }
+    else if (arg === '--max-read-bytes') {
+      if (limits.maxReadBytes !== undefined) throw new Error('Pass --max-read-bytes only once.');
+      limits.maxReadBytes = parseBudget(args[++i]);
+    }
     else if (Object.hasOwn(budgetFlags, arg)) {
       const name = budgetFlags[arg];
       if (limits[name] !== undefined) throw new Error('Pass ' + arg + ' only once.');
@@ -72,6 +77,7 @@ export function parseAuditArgs(args) {
   if (packageName && (packageLimit !== undefined || packageDuplicateLimit !== undefined)) {
     throw new Error('For --package, use --max-unique-file-bytes or --max-duplicate-bytes.');
   }
+  if (linksOnly && limits.maxReadBytes !== undefined) throw new Error('Use --max-read-bytes without --links-only.');
   if (linksOnly && packageDuplicateLimit !== undefined) {
     throw new Error('--max-package-duplicate-bytes requires a full audit. Omit --links-only.');
   }
@@ -244,6 +250,7 @@ export async function runAudit(args) {
   }
   catch (err) {
     if (!options.redact) throw err;
+    rethrowReadLimit(err);
     throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact and --html locally for details.');
   }
   if (options.html) {

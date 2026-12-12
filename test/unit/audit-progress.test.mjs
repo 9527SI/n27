@@ -88,7 +88,7 @@ test('slow callbacks do not overlap, totals keep accumulating and stages bypass 
   const progress = new AuditProgress(async event => {
     events.push(event);
     if (events.length === 2) await release.promise;
-  }, undefined, () => now);
+  }, undefined, { now: () => now });
   await progress.stage('projects');
   now = 999;
   assert.equal(progress.files(3), undefined);

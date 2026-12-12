@@ -62,9 +62,10 @@ Use one explicit directory. Paths stay hidden unless you request `paths: true`. 
 | `maxDepth`, `maxProjects`, `maxDirs` | Bound discovery. Defaults are 32 levels, 500 projects and 100,000 directories. |
 | `volume: true` | Required only when passing an explicit, literal drive root. |
 | `signal` | Cancel via an AbortSignal. Cancellation rejects with an `AbortError`. |
+| `maxReadBytes` | In `duplicates` mode, [limit hashing reads](audit.md#limit-content-reads) across projects and the store. Accepts a nonnegative safe integer or a `bigint` up to 30 decimal digits (alpha.19+). |
 | `onProgress` | Receive frozen, anonymous counts. The `discovery` phase reports `directories` and `projects`. Measurement phases use `AuditProgress`. N27 awaits each callback. |
 
-Check `partial` and `skipped` before comparing results. A limit or recoverable access issue can produce a partial report. `totals` is absent if no project was measured. Errors from the filesystem and progress handlers reject with a generic message to keep paths and private callback data out of logs. Unknown option names are rejected.
+Check `partial` and `skipped` before comparing results. A discovery limit or recoverable access issue can produce a partial report. Exceeding `maxReadBytes` rejects with a `RangeError` whose `code` is `N27_READ_LIMIT`, without returning a report. `totals` is absent if no project was measured. Errors from the filesystem and progress handlers reject with a generic message to keep paths and private callback data out of logs. Unknown option names are rejected.
 
 With alpha.18+, see [how project duplicates and store matches overlap](audit.md#count-overlapping-copies-once) in `report.copyBreakdown` for audits or `report.totals?.copyBreakdown` for folder scans. Check `partial` before comparing folder reports.
 
@@ -86,6 +87,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `compareStore: true` | From alpha.11, [verify separate copies](audit.md#find-separate-copies-of-store-files) against the specified store. Requires `includeStore` and a full scan. |
 | `largestPackages: 5` | From alpha.9, [Rank packages by file ID bytes](audit.md#find-the-largest-packages). Use 1–100 without `package`. Works with `linksOnly`. |
 | `topPackages: 5` | From alpha.6, [rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
+| `maxReadBytes` | From alpha.19, [limit hashing reads](audit.md#limit-content-reads) across all phases. Pass a nonnegative safe integer or `bigint` up to 30 decimal digits. Omit with `linksOnly`. Exceeding the allowance rejects with `RangeError` and `code` equal to `N27_READ_LIMIT`. |
 | `onProgress(event)` | From alpha.11, receive [anonymous scan progress](audit.md#follow-a-long-scan) without changing the returned report. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
 | `package: 'typescript'` | Limit project files to an exact [package folder name](audit.md#measure-one-package) and include `matchedFolders` per project and in the totals. |
