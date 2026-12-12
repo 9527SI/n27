@@ -13,7 +13,6 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   package:
-    needs: verify
     strategy:
       fail-fast: false
       matrix:
@@ -56,7 +55,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: package
+    needs: [verify, package]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
