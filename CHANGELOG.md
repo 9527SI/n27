@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Help agents start with compact disk reports, verify install reuse and preview instruction updates. `n27 skill update --apply` preserves a recognized original outside discovery and declines edited skills.
+
 - Rank dependency packages across a folder by size or duplicate bytes. Combine package and project rankings in one content pass. Keep package names hidden unless explicitly requested with `--package-names`.
 
 - Check all release filenames before exporting files, reject linked destinations and verify the exported bytes.

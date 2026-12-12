@@ -39,7 +39,7 @@ n27 skill status --agent claude --json
 | --- | --- | --- |
 | `ready` | 0 | Start a new session. The files match this CLI. Check agent discovery separately. |
 | `missing` | 2 | Preview `skill install` for the same agent. |
-| `different` | 2 | Review `issues`. Preserve local edits before a fresh installation. |
+| `different` | 2 | Review `issues`. If `updateAvailable` is true, [preview an update](#update-the-instructions). Preserve local edits. |
 | `blocked` | 2 | Check access, physical directories and the N27 installation. Avoid running an unverified launcher. |
 
 The JSON report includes `agent` and `status`. Differences can include `launcher` (for example after moving the CLI), `instructions`, `metadata` or `layout` for missing or unexpected entries. Links and unreadable files can prevent verification. Invalid arguments exit 1. A match checks local files only. It cannot tell whether an agent has loaded the skill or whether a project shares dependencies.
@@ -88,4 +88,16 @@ A duplicate is a lead for review. Equal contents can already share storage throu
 
 The installer copies the skill instructions and `agents/openai.yaml`. It generates a private `scripts/n27.mjs` launcher that loads the current CLI by absolute file URL. It reuses the same pnpm installation. Keep the launcher local because the URL can reveal your username or folder names. N27 processes files locally. Your agent may send prompts and command output to its provider, so use redacted reports and trusted projects.
 
-Repeating setup with identical files leaves them intact. A conflicting or linked directory stops setup. If you move the CLI or want to upgrade the skill, close active sessions, inspect the skill folder and move it to a private backup outside skill discovery before installing again. To disable the skill, move that one folder out of the agent's skills directory. Projects and shared stores are independent of the skill.
+## Update the instructions
+
+With alpha.16 or later, run `n27 skill status --json` after upgrading the CLI in place. If it reports `"updateAvailable": true`, preview the change. Close active agent sessions before applying it.
+
+~~~sh
+n27 skill update
+n27 skill update --apply
+n27 skill status
+~~~
+
+Add `--agent claude` to each command for Claude Code. The update accepts the original alpha.13–15 instructions only when the launcher, metadata and directory layout still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
+
+Repeating setup with identical files leaves them intact. If you moved the CLI, customized the skill or found a conflict, review the files and preserve a private copy outside skill discovery before setting up again. Do not write through links. To disable the skill, move just its folder out of the agent’s skills directory. Your projects and stores stay in place.

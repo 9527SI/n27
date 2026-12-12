@@ -32,6 +32,14 @@ export function checkSkill(scratch, cli, version) {
     const status = JSON.parse(run(permission, '--allow-fs-read=*', cli, 'skill', 'status', '--json'));
     assert.deepEqual(status, { agent: 'codex', status: 'ready' });
   }
+  if (!alpha || Number(alpha[1]) >= 16) {
+    const instructions = readFileSync(join(dest, 'SKILL.md'), 'utf8');
+    for (const flag of ['--summary', '--top-packages', '--report-reuse', '--report-size']) {
+      assert(instructions.includes(flag), 'Missing agent guidance for ' + flag);
+    }
+    assert.match(run(cli, 'skill', 'update'), /already current/);
+    assert.deepEqual(readdirSync(join(home, '.agents')), ['skills']);
+  }
   assert.equal(existsSync(join(home, '.claude')), false);
   assert.match(readFileSync(join(dest, 'SKILL.md'), 'utf8'), /^---\r?\nname: n27\r?\n/);
   assert.match(readFileSync(join(dest, 'agents', 'openai.yaml'), 'utf8'), /\$n27/);

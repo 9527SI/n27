@@ -39,7 +39,7 @@ n27 skill status --agent claude --json
 | --- | --- | --- |
 | `ready` | 0 | 文件与当前 CLI 匹配。打开新会话，确认助手能找到技能。 |
 | `missing` | 2 | 对同一助手运行 `skill install` 预览。 |
-| `different` | 2 | 查看 `issues`，重新安装前先备份自己的修改。 |
+| `different` | 2 | 查看 `issues`，若 `updateAvailable` 为真，可[预览更新](#更新技能指令)。请保留个人修改。 |
 | `blocked` | 2 | 检查权限、目录链接和 N27 安装情况。暂时不要运行未经验证的启动脚本。 |
 
 JSON 包含 `agent` 和 `status`。差异可能出在启动脚本（`launcher`，常见于移动 CLI 后）、技能说明（`instructions`）、元数据（`metadata`）或缺失及多余的条目（`layout`）。链接或读取权限问题可能导致检查无法完成。参数错误返回 1。此检查仅验证本机文件是否匹配，助手是否加载了技能、项目是否真正复用依赖还需分别验证。
@@ -90,4 +90,16 @@ n27 scan ./work --duplicates --progress --json
 
 安装器复制技能说明和 `agents/openai.yaml`，另外在本机生成 `scripts/n27.mjs`，直接调用当前 CLI，复用同一份 pnpm。启动脚本包含本机绝对路径，请勿公开。N27 在本机分析文件，编程助手可能把提示词和命令输出发送给其服务提供方。建议使用脱敏报告和可信项目。
 
-相同内容重复安装不会写入文件。遇到冲突目录或链接会停止。如果移动了 CLI 或需要升级技能，先结束使用它的会话，检查旧技能目录，将其移到助手扫描范围外的私有备份位置，再安装新版。只想停用时，移走这个技能目录即可，无需改动项目或仓库。
+## 更新技能指令
+
+从 alpha.16 起，在原位置升级 CLI 后，先运行 `n27 skill status --json`。如果看到 `"updateAvailable": true`，可以预览更新。执行带 `--apply` 的命令前，请先结束正在使用该技能的会话。
+
+~~~sh
+n27 skill update
+n27 skill update --apply
+n27 skill status
+~~~
+
+使用 Claude Code 时，给每条命令加上 `--agent claude`。更新器只接受 alpha.13 至 alpha.15 的原版指令，并核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
+
+相同内容重复安装不会写入文件。如果移动过 CLI、定制过技能或遇到冲突，请先核对文件，将原技能单独备份到助手扫描范围外的私有目录，再重新安装。不要通过链接写入。只想停用时，移走这个技能目录即可，无需改动项目或仓库。
