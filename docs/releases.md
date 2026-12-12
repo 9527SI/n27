@@ -177,9 +177,17 @@ node ./tools/node_modules/@9527si/n27/bin/n27.mjs audit --redact ../web ../api
 
 From alpha.19, the npm package name is `@9527si/n27`. The command is still `n27`. With earlier GitHub packages use `./tools/node_modules/n27/bin/n27.mjs` instead. Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.19.tgz`.
 
+## Publish a stable release to npm
+
+The [npm workflow](https://github.com/9527SI/n27/actions/workflows/npm.yml) listens for published GitHub releases. Commits, tags alone, drafts and prereleases do not publish to npm. Use a stable version such as `1.2.3`, with `publishConfig.tag` set to `latest` and a matching Git tag such as `v1.2.3`. Run the platform checks before publishing. Attach the tested `n27-1.2.3.tgz` and `SHA256SUMS` to the draft, then publish it from GitHub. A release created by the repository's default `GITHUB_TOKEN` [cannot trigger a second release workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+
+The workflow verifies the hashes from the release event and the checksum file, then checks the scoped name, version, size, bundled pnpm and SHA-512 in an offline npm dry run. Only the publish job can request an OIDC token. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `@9527si/n27`, repository `9527SI/n27` and workflow `npm.yml`, with permission to publish. No persistent npm token is needed.
+
+After uploading the same archive, the job checks the public registry integrity and distribution tag. If this last check fails, verify the public package before retrying. npm versions cannot be overwritten.
+
 ## Maintainer checks
 
-- `npm run test:package` runs a local `npm publish --dry-run --offline` against the same archive used for the installation test. It checks the public package name, the alpha channel, the file list and SHA-512 integrity. The CLI and the [Marketplace Action](https://github.com/marketplace/actions/n27-dependency-disk-audit) have independent version numbers.
+- `npm run test:package` runs a local `npm publish --dry-run --offline` against the same archive used for the installation test. It checks the public package name, the distribution channel, the file list and SHA-512 integrity. The CLI and the [Marketplace Action](https://github.com/marketplace/actions/n27-dependency-disk-audit) have independent version numbers.
 - Keep the source version in the package, lockfile, issue form and badge in sync. Leave public downloads on the last verified version while developing.
 - Run `npm test`, `npm run test:inspect`, `npm run test:package` and `npm run smoke`. On Windows, `npm run test:windows -- --archive` verifies a temporary ZIP. Only the explicit `--export` option writes verified packages to `dist`.
 - Run **Preview release** manually on the intended commit for a rehearsal. It runs the CI matrix and the three packaging checks in parallel. The Inspect, npm and Windows artifacts are available for one day. Check both groups before tagging. A manual run cannot publish a release.
@@ -187,7 +195,7 @@ From alpha.19, the npm package name is `@9527si/n27`. The command is still `n27`
 - Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. Inspect must match the pinned size and digest. The publish job requires all platform tests and packaging checks to pass before it checks the four downloadable files and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It does not upload packages to npm.
 - After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
 - Confirm the release page shows the expected digests. Complete the table and update the fallback version and digest in the download workflow before pushing the docs to the default branch. The site tests recompute the SHA-256 of each checksum file from its rows. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
-- For an npm release, use the verified GitHub CLI archive directly. Check `npm whoami` against the package maintainer and verify the downloaded archive against the published SHA-256 digest. Run `npm publish ./n27-VERSION.tgz --dry-run --ignore-scripts --tag alpha --access public` with the actual version. Check the name, version and bundled pnpm. Repeat without `--dry-run` to publish. Compare the registry's `dist.integrity` to the archive SHA-512 digest and test the exact version in a new directory. Keep credentials outside the repository.
+- Keep release credentials outside the repository. After publishing, compare the registry integrity to the archive SHA-512 digest and install the exact version in a fresh directory.
 - Check the published files before announcing a preview. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)

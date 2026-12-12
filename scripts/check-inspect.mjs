@@ -17,7 +17,7 @@ import { createScratch } from '../src/scratch.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const { version } = JSON.parse(readFileSync(join(root, 'package.json')));
-assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/);
+assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?$/);
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run with npm run test:inspect.');
 const { path: scratch, cleanup } = createScratch('n27-inspect-');

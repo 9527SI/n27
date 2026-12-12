@@ -38,10 +38,11 @@ try {
   assert.equal(pkg.name, metadata.name);
   assert.deepEqual(metadata.bin, { n27: './bin/n27.mjs' });
   assert.equal(metadata.private, undefined);
+  const channel = metadata.version.includes('-alpha.') ? 'alpha' : 'latest';
   assert.deepEqual(metadata.publishConfig, {
-    access: 'public', tag: 'alpha', registry: 'https://registry.npmjs.org/',
+    access: 'public', tag: channel, registry: 'https://registry.npmjs.org/',
   });
-  assert.match(metadata.version, /^\d+\.\d+\.\d+-alpha\.\d+$/);
+  assert.match(metadata.version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
   const tarball = join(scratch, pkg.filename);
   const checksum = () => 'sha512-' + createHash('sha512').update(readFileSync(tarball)).digest('base64');
   assert.equal(pkg.integrity, checksum());
@@ -49,7 +50,7 @@ try {
   // npm 11 may wrap its JSON response in a package-name key.
   const preview = JSON.parse(run(scratch, [
     npm, 'publish', tarball, '--dry-run', '--offline', '--ignore-scripts', '--json',
-    '--access=public', '--tag=alpha', '--registry=https://registry.npmjs.org/',
+    '--access=public', '--tag=' + channel, '--registry=https://registry.npmjs.org/',
   ]));
   const details = preview[metadata.name] ?? preview;
   for (const key of ['name', 'version', 'integrity', 'size', 'entryCount', 'shasum']) {

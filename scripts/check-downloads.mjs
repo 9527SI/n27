@@ -11,7 +11,7 @@ import { verifyInspect } from './verify-inspect.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const [version = process.env.N27_RELEASE_VERSION, expected = process.env.N27_RELEASE_CHECKSUM] = process.argv.slice(2);
-if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) || !/^[a-f0-9]{64}$/.test(expected)) {
+if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?$/.test(version) || !/^[a-f0-9]{64}$/.test(expected)) {
   throw new Error('Usage: npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS');
 }
 const npm = process.env.npm_execpath;
@@ -68,7 +68,7 @@ try {
   }
   const cli = join(installed, 'bin', 'n27.mjs');
   assert.equal(run(process.execPath, [cli, '--version']), version);
-  const hasSkill = Number(version.split('-alpha.')[1]) >= 13;
+  const hasSkill = !legacyPackage || Number(legacyPackage[1]) >= 13;
   if (hasSkill) checkSkill(scratch, cli, version);
   if (version !== '0.1.0-alpha.3') checkReinstall(scratch, process.execPath, [cli], version);
   run(process.execPath, [cli, 'install', '--offline']);
