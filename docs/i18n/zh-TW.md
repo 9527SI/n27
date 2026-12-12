@@ -66,6 +66,7 @@ npm run demo
 | `n27 backups --measure --redact` | 檢查 npm 備份並統計保留的相依套件大小。 |
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
+| `n27 audit --links-only --link-scope ../web` | 用原始碼版[檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |
@@ -90,4 +91,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.7` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。
+原始碼版 `0.1.0-alpha.8` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 尚未發佈至 npm 套件庫。

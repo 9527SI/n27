@@ -58,6 +58,16 @@ const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
+function scopeTable(scope, t, total) {
+  if (!scope) return '';
+  const rows = ['withinScan', 'alsoOutside', 'unknown'].map(key => {
+    const { files, bytes: count } = scope[key];
+    return `<tr>${meter(t[key], count, total)}<td>${integer(files)}</td><td>${bytes(count)}</td></tr>`;
+  });
+  return `<section class="groups"><div class="row caption"><h2 id="link-scope">${t.scope}</h2></div>
+    <p>${t.scopeDetail}</p>${table('link-scope', [t.scope, t.copies, t.size], rows)}</section>`;
+}
+
 function packageTable(report, t, extra) {
   if (!report.topPackages) return '';
   const rows = report.topPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.duplicateBytes, extra)}
@@ -137,6 +147,7 @@ ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
+${scopeTable(report.linkScope, t, unique)}
 ${quick ? '' : packageTable(report, t, extra)}
 ${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
 <footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${t.warning}</p></footer>

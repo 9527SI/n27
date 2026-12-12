@@ -66,6 +66,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
+| `n27 audit --links-only --link-scope ../web` | Im Quellcode Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |
 | `n27 install --offline --frozen-lockfile` | Mit vorhandener Lockdatei und gefülltem Speicher offline installieren. |
@@ -90,4 +91,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.7` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.8` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.

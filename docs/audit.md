@@ -71,6 +71,29 @@ The JSON result includes `matchedFolders` for each project and for the full scan
 
 This measures directories, without reading manifests for identity. Three folders can hold three versions, three copies of one version or three views sharing hard-linked files. Aliases can appear under a different physical name. Use [refs](references.md) for installed pnpm version and dependency information.
 
+## Check for links outside a scan
+
+The source build supports `--link-scope`. Use it when you have one checkout and want to know whether any of its files have other hard links. These examples read file metadata only.
+
+~~~sh
+node bin/n27.mjs audit --links-only --link-scope --redact ../web
+node bin/n27.mjs audit --links-only --link-scope --package typescript --json ../web
+~~~
+
+Suppose a compiler file has three hard links. One is in the project, one is in a second project and one is in a store. A scan of the first project counts no hard-link reuse *within* the scan, because it sees just one path. The file's link count still tells N27 that another path exists. Its size appears once in `alsoOutside`. If you include both projects, it still appears there once, and now one extra path contributes to `hardlinkReuseBytes`.
+
+Each row has a file count (`files`) and a decimal byte string (`bytes`). Together the three rows divide `uniqueFileBytes`. Do not add them to that total.
+
+| Field | Interpretation |
+| --- | --- |
+| `linkScope.withinScan` | The observed paths account for every hard link reported by the filesystem, including ordinary files with a single name. |
+| `linkScope.alsoOutside` | More hard links exist than paths observed. The other names may be in a store, an unselected project or a package excluded by your filter. |
+| `linkScope.unknown` | No usable file ID or link count. Each affected path is counted individually. |
+
+N27 never searches for the other names. The result cannot identify a particular store, certify a file is safe to change or predict free space. Even a single-link file can share blocks through copy-on-write. Pause installs before measuring. If two observations of a linked file disagree on size or link count, the check fails.
+
+Combine the flag with a full audit for content comparison or use `--html` for a name-free report. The limits and package rankings still cover the original selection.
+
 ## Compare a folder of projects
 
 ~~~sh

@@ -3,12 +3,12 @@ import { checkBudgets, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--link-scope] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   let limit, uniqueLimit, packageName, topPackages = 0;
-  let json = false, html = false, linksOnly = false, redact = false, children = false, top = 0;
+  let json = false, html = false, linksOnly = false, linkScope = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') json = true;
@@ -16,6 +16,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--link-scope') {
+      if (linkScope) throw new Error('Pass --link-scope only once.');
+      linkScope = true;
+    }
     else if (arg === '--package') {
       if (packageName || !isPackageName(args[i + 1])) throw new Error('Pass one exact package name to --package.');
       packageName = args[++i];
@@ -45,7 +49,7 @@ export function parseAuditArgs(args) {
   if (packageName && topPackages) throw new Error('Choose --package or --top-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly,
+  return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope,
     redact: redact || html, top, topPackages, limit, uniqueLimit, package: packageName };
 }
 
@@ -74,6 +78,15 @@ export function printAudit(report) {
   lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
   if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');
   else lines.push('Identical content in separate files on the same volume: ' + bytes(report.sameVolumeDuplicateBytes));
+  if (report.linkScope) {
+    const { withinScan, alsoOutside, unknown } = report.linkScope;
+    lines.push('', 'Hard-link scope by unique file ID');
+    for (const [title, row] of [['All names in this scan', withinScan],
+      ['Also linked outside the scan', alsoOutside], ['Unknown', unknown]]) {
+      lines.push('  ' + title + ': ' + row.files + ' files  ' + bytes(row.bytes));
+    }
+    lines.push('  Based on link counts. No outside paths were searched.');
+  }
   if (report.topPackages) {
     lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');
     for (const [index, row] of report.topPackages.entries()) {

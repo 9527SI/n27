@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check for hard links beyond the selected paths with `audit --link-scope`. Break down bytes by unique file ID without searching other directories. Use the same option in the API, JSON and offline HTML reports.
+
 ## 0.1.0-alpha.7
 
 - Preserve the original formatting, escaping and numeric literals of `package.json` when pinning the package manager. Reject ambiguous manager fields before migration.

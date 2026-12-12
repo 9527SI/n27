@@ -2,6 +2,7 @@ import { lstat, opendir, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
 import { Candidates } from './candidates.mjs';
+import { LinkScope } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { packageAt, PackageTotals } from './packages.mjs';
 
@@ -158,8 +159,10 @@ export function validateRankings(top, topPackages, linksOnly, packageName) {
   }
 }
 
-export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false, redact = false, signal, package: packageName } = {}) {
+export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
+  redact = false, signal, package: packageName } = {}) {
   validateRankings(top, topPackages, linksOnly, packageName);
+  const scope = linkScope ? new LinkScope() : null;
   const packages = topPackages ? new PackageTotals() : null;
   const roots = await projectRoots(paths, signal);
   const projects = [], nodes = new Map(), candidates = new Candidates();
@@ -169,10 +172,11 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
     const matchedFolders = await walk(join(root, 'node_modules'), (path, s, owner) => {
       projectBytes += s.size;
       files++;
-      const key = s.nlink > 1n ? identity(s, path) : null;
-      if (key && nodes.has(key)) {
+      const key = s.nlink > 1n && s.ino !== 0n ? identity(s, path) : null;
+      const entry = key ? nodes.get(key) : undefined;
+      if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
-        const prior = nodes.get(key);
+        const prior = scope ? scope.again(entry, s) : entry;
         if (prior) {
           if (prior.project === project && path < prior.path) prior.path = path;
           if (packages && prior.owner !== owner) prior.owner = undefined;
@@ -180,15 +184,16 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
         return;
       }
       unique += s.size;
-      if (linksOnly || !s.size) {
-        if (key) nodes.set(key, null);
-        return;
+      let reference = null;
+      if (!linksOnly && s.size) {
+        const { dev, ino, size, mtimeNs, ctimeNs } = s;
+        const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
+        if (packages) file.owner = owner;
+        candidates.add(file);
+        if (top || packages) reference = file;
       }
-      const { dev, ino, size, mtimeNs, ctimeNs } = s;
-      const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
-      if (packages) file.owner = owner;
-      if (key) nodes.set(key, top || packages ? file : null);
-      candidates.add(file);
+      if (scope) reference = scope.first(s, reference);
+      if (key) nodes.set(key, reference);
     }, signal, packageName, topPackages);
     logical += projectBytes;
     projects.push({
@@ -207,6 +212,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
     hardlinkReuseBytes: String(logical - unique),
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
+  if (scope) report.linkScope = scope.report();
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({

@@ -56,6 +56,12 @@ export function verifyInspect(parent, file, version) {
     assert.equal(fast.uniqueFileBytes, '8');
     assert.equal(fast.sameVolumeDuplicateBytes, null);
   }
+  if (!['0.1.0-alpha.5', '0.1.0-alpha.6', '0.1.0-alpha.7'].includes(version)) {
+    const scoped = JSON.parse(run(['audit', '--redact', '--links-only', '--link-scope', '--json']));
+    assert.deepEqual(scoped.linkScope.withinScan, { files: 2, bytes: '8' });
+    assert.deepEqual(scoped.linkScope.alsoOutside, { files: 0, bytes: '0' });
+    assert.match(run(['audit', '--link-scope', '--html']), /id="link-scope"/);
+  }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);
   const saved = JSON.parse(run(['backups', '--redact', '--measure', '--json']));

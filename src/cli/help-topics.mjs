@@ -5,6 +5,7 @@ export const examples = {
     'n27 audit --top-packages 10 ./web ./api',
     'n27 audit --html --top 10 ./web ./api',
     'n27 audit --children --links-only ../projects',
+    'n27 audit --links-only --link-scope ./web',
     'n27 audit --package typescript --redact --json ./web',
     'n27 audit --max-duplicate-bytes 104857600 --redact ./web ./api',
     'n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime',
@@ -20,7 +21,7 @@ export const examples = {
 
 export const topics = {
   en: {
-    audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate or unique file size limit was exceeded.',
+    audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate or unique file size limit was exceeded. --link-scope counts files with hard links outside the scan.',
     backups: 'Check saved npm manifests and locks without restoring files. --measure counts retained original dependencies. Keep backups private.',
     doctor: 'Check the project layout and store volume before installing. A blocked project sets exit code 1.',
     refs: 'Find direct and transitive users in installed pnpm projects. --redact hides paths, package names and versions. Keep store files intact.',
@@ -30,7 +31,7 @@ export const topics = {
     store: 'Show the store selected for the current project. Use a store on the same volume to enable hard links.',
   },
   'zh-CN': {
-    audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复副本或按文件 ID 去重后的大小超过上限时退出码为 2。',
+    audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复副本或按文件 ID 去重后的大小超过上限时退出码为 2。 --link-scope 统计在扫描范围外还有硬链接的文件。',
     backups: '只读核对备份中的 npm 清单和锁文件。--measure 统计保留的原依赖大小。请勿公开备份。',
     doctor: '安装前检查项目布局和仓库所在卷。若存在阻塞项，退出码为 1。',
     refs: '查询已安装的 pnpm 项目中哪些包被直接或间接使用。--redact 隐藏路径、包名和版本。请勿据此删除仓库文件。',
@@ -40,7 +41,7 @@ export const topics = {
     store: '显示当前项目选择的共享仓库。使用硬链接时，仓库和项目必须位于同一个卷。',
   },
   'zh-TW': {
-    audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複副本或依檔案 ID 去重後的大小超過上限時結束代碼為 2。',
+    audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複副本或依檔案 ID 去重後的大小超過上限時結束代碼為 2。 --link-scope 統計在掃描範圍外還有硬連結的檔案。',
     backups: '唯讀檢查備份中的 npm 清單與鎖定檔。--measure 統計保留的原始相依套件大小。請勿公開備份。',
     doctor: '安裝前檢查專案結構和儲存區所在的磁碟區。若有阻擋項目，結束代碼為 1。',
     refs: '查詢 pnpm 專案中直接或間接使用的套件。--redact 隱藏路徑、套件名稱和版本。請勿據此刪除儲存區檔案。',
@@ -50,7 +51,7 @@ export const topics = {
     store: '顯示目前專案的共用儲存區。使用硬連結時，儲存區和專案必須位於同一磁碟區。',
   },
   ja: {
-    audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複分またはファイル ID ごとの合計が上限を超えると終了コードは 2 です。',
+    audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複分またはファイル ID ごとの合計が上限を超えると終了コードは 2 です。 --link-scope で対象外にもハードリンクがあるファイルを集計します。',
     backups: '保存した npm のマニフェストとロックファイルを読み取り専用で確認します。--measure は元の依存関係の容量を測ります。バックアップは非公開にしてください。',
     doctor: 'インストール前にプロジェクト構成とストアのボリュームを確認します。実行を妨げる問題があれば終了コードは 1 です。',
     refs: 'pnpm プロジェクトの直接依存と間接依存を調べます。--redact はパス、パッケージ名、バージョンを隠します。この結果だけでストアのファイルを削除しないでください。',
@@ -60,7 +61,7 @@ export const topics = {
     store: '現在のプロジェクトのストアを表示します。ハードリンクには同じボリュームが必要です。',
   },
   de: {
-    audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Limit für Duplikate oder eindeutige Dateien überschritten wurde.',
+    audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Limit für Duplikate oder eindeutige Dateien überschritten wurde. --link-scope zählt Dateien mit weiteren Hardlinks außerhalb der Auswahl.',
     backups: 'Prüft gesicherte npm-Manifeste und Lockdateien ohne Änderungen. --measure misst die alten Abhängigkeiten. Halte Sicherungen privat.',
     doctor: 'Prüft vor der Installation die Projektstruktur und das Laufwerk des Speichers. Ein blockiertes Projekt führt zu Exitcode 1.',
     refs: 'Zeigt direkte und indirekte Abhängigkeiten in pnpm-Projekten. --redact verbirgt Pfade, Namen und Versionen. Lösche aufgrund dieses Berichts keine Dateien.',
@@ -70,7 +71,7 @@ export const topics = {
     store: 'Zeigt den Speicher des aktuellen Projekts. Für Hardlinks müssen beide auf demselben Volume liegen.',
   },
   es: {
-    audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados o de archivos únicos.',
+    audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados o de archivos únicos. --link-scope cuenta los archivos con enlaces físicos fuera del análisis.',
     backups: 'Verifica los manifiestos y archivos de bloqueo guardados de npm. --measure mide las dependencias originales. Mantén las copias en privado.',
     doctor: 'Comprueba la estructura del proyecto y el volumen del almacén. Devuelve el código 1 si hay proyectos bloqueados.',
     refs: 'Busca dependencias directas e indirectas en proyectos pnpm. --redact oculta rutas, nombres y versiones. Evita eliminar archivos basándote en este informe.',
@@ -80,7 +81,7 @@ export const topics = {
     store: 'Muestra el almacén del proyecto. Para usar enlaces duros, el proyecto y el almacén deben estar en el mismo volumen.',
   },
   fr: {
-    audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement du seuil de doublons ou de taille des fichiers uniques.',
+    audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement du seuil de doublons ou de taille des fichiers uniques. --link-scope compte les fichiers ayant des liens physiques hors sélection.',
     backups: 'Vérifie les manifestes et les fichiers de verrouillage npm sauvegardés. --measure mesure les dépendances d’origine. Gardez les sauvegardes privées.',
     doctor: 'Vérifie la structure du projet et le volume du magasin. Le code de sortie vaut 1 si un projet est bloqué.',
     refs: 'Repère les dépendances directes et indirectes des projets pnpm. --redact masque les chemins, noms et versions. Ne supprimez aucun fichier en vous fiant à ce rapport.',
@@ -90,7 +91,7 @@ export const topics = {
     store: 'Affiche le magasin du projet. Les liens physiques nécessitent que le projet et le magasin partagent le même volume.',
   },
   ru: {
-    audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов или размера уникальных файлов.',
+    audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов или размера уникальных файлов. --link-scope считает файлы с жёсткими ссылками за пределами выборки.',
     backups: 'Проверяет сохранённые манифесты и файлы блокировки npm без изменений. --measure измеряет исходные зависимости. Не публикуйте резервные копии.',
     doctor: 'Проверяет структуру проекта и том хранилища до установки. Если установка заблокирована, код выхода равен 1.',
     refs: 'Показывает прямые и транзитивные зависимости проектов pnpm. --redact скрывает пути, имена и версии. Не удаляйте файлы на основании этого отчёта.',

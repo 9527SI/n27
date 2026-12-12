@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.7" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.8" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -105,6 +105,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
+| Check for [other hard links outside a single project](docs/audit.md#check-for-links-outside-a-scan) with the source build | `n27 audit --links-only --link-scope ./web` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |

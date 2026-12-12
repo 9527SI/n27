@@ -13,19 +13,20 @@ function selectedProjects(paths) {
 /** Measure existing dependency directories without running project code. */
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
-  const { top = 0, topPackages = 0, linksOnly = false, redact = false, signal, package: packageName } = options;
+  const { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
+    redact = false, signal, package: packageName } = options;
   if (packageName !== undefined && !isPackageName(packageName)) {
     throw new TypeError('Pass one exact package name.');
   }
-  if (typeof linksOnly !== 'boolean' || typeof redact !== 'boolean') {
-    throw new TypeError('linksOnly and redact must be booleans.');
+  if (typeof linksOnly !== 'boolean' || typeof linkScope !== 'boolean' || typeof redact !== 'boolean') {
+    throw new TypeError('linksOnly, linkScope and redact must be booleans.');
   }
   if (signal !== undefined && !(signal instanceof AbortSignal)) {
     throw new TypeError('signal must be an AbortSignal.');
   }
   // Keep invalid option errors actionable even when filesystem errors are redacted.
   validateRankings(top, topPackages, linksOnly, packageName);
-  try { return await scan(roots, { top, topPackages, linksOnly, redact, signal, package: packageName }); }
+  try { return await scan(roots, { top, topPackages, linksOnly, linkScope, redact, signal, package: packageName }); }
   catch (error) {
     if (!redact) throw error;
     if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');

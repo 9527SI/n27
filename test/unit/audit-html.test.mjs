@@ -21,6 +21,11 @@ const sample = {
   topDuplicates: [{ fileBytes: '1024', copies: 2, duplicateBytes: '1024', example: poison }],
   topPackages: [{ name: poison, duplicateBytes: '900', duplicateGroups: 3, extraFiles: 4 }],
   otherPackageDuplicateBytes: '100', unattributedDuplicateBytes: '24',
+  linkScope: {
+    withinScan: { files: 2, bytes: '2048' },
+    alsoOutside: { files: 1, bytes: '1024', example: poison },
+    unknown: { files: 0, bytes: '0' },
+  },
 };
 
 test('standalone HTML uses only counters, sorts by size and hides paths, examples and external resources', () => {
@@ -37,6 +42,7 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.match(html, /Other packages[^]+100 B/);
   assert.match(html, /Mixed or unknown names[^]+24 B/);
   assert.throws(() => auditHtml({ ...sample, unattributedDuplicateBytes: poison }));
+  assert.throws(() => auditHtml({ ...sample, linkScope: { ...sample.linkScope, unknown: { files: poison, bytes: '0' } } }));
   assert.match(html, /class="base" style="width:50%"/);
   assert.match(html, /class="extra" style="width:25%"/);
   assert.match(html, /class="reuse" style="width:25%"/);
@@ -71,6 +77,10 @@ test('HTML handles counters beyond Number precision and localizes every string',
     assert.ok(html.includes('<html lang="' + language + '">'));
     assert.ok(html.includes(copy.title) && html.includes(copy.over));
     assert.ok(html.includes(copy.within) && html.includes(copy.uniqueLimit));
+    for (const key of ['scope', 'alsoOutside', 'withinScan', 'unknown', 'scopeDetail']) {
+      assert(html.includes(copy[key]), language + ' ' + key);
+    }
+    assert(topics[language].audit.includes('--link-scope'));
     assert.equal(html.match(/class="status over"/g).length, 1);
     assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
   }

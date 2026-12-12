@@ -8,6 +8,8 @@ export interface AuditOptions {
   redact?: boolean;
   /** Skip reading file contents. Cannot be combined with either ranking. */
   linksOnly?: boolean;
+  /** Group file IDs by whether more hard links exist outside the selected paths. */
+  linkScope?: boolean;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
   /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
@@ -31,6 +33,20 @@ export interface DuplicatePackage {
   extraFiles: number;
 }
 
+export interface LinkCounts {
+  files: number;
+  bytes: ByteCount;
+}
+
+export interface LinkScope {
+  /** All hard links were observed in the scan, including single-link files. */
+  withinScan: LinkCounts;
+  /** The filesystem reported more hard links than paths observed. */
+  alsoOutside: LinkCounts;
+  /** File ID or link count unavailable. Each path is counted individually. */
+  unknown: LinkCounts;
+}
+
 export interface AuditReport {
   projects: Array<{ root: string; files: number; logicalBytes: ByteCount; matchedFolders?: number }>;
   /** Physical package directories in the scan. Only present for a package filter. */
@@ -38,6 +54,8 @@ export interface AuditReport {
   logicalBytes: ByteCount;
   uniqueFileBytes: ByteCount;
   hardlinkReuseBytes: ByteCount;
+  /** When requested, the three byte counts sum to uniqueFileBytes. */
+  linkScope?: LinkScope;
   /** null when linksOnly was requested. */
   sameVolumeDuplicateBytes: ByteCount | null;
   topDuplicates?: DuplicateGroup[];

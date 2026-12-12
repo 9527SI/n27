@@ -89,12 +89,14 @@ try {
     copyFileSync(join(dirname(cli), '..', file), join(installed, file));
   }
   writeFileSync(join(consumer, 'example.mts'), [
-    "import { audit, doctor, type AuditReport, type DoctorReport } from 'n27'",
+    "import { audit, doctor, type AuditReport, type DoctorReport, type LinkScope } from 'n27'",
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
     "const mode: true | undefined = status.production",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
+    "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
+    "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
     "const name: string | undefined = byPackage.topPackages?.[0]?.name",
     "const extra: bigint = BigInt(byPackage.unattributedDuplicateBytes ?? 0)",
@@ -123,6 +125,23 @@ try {
   assert.equal(separate.logicalBytes, measured.logicalBytes);
   assert.equal(separate.hardlinkReuseBytes, '0');
   assert.equal(separate.sameVolumeDuplicateBytes, measured.hardlinkReuseBytes);
+  // Check each project in isolation. No store or peer paths are passed.
+  const linkScope = root => JSON.parse(run(root, [
+    cli, 'audit', '--package', 'typescript', '--links-only', '--link-scope', '--redact', '--json',
+  ]));
+  const shared = linkScope(original), independent = linkScope(isolated);
+  for (const only of [shared, independent]) {
+    assert.equal(only.projects.length, 1);
+    assert.equal(only.hardlinkReuseBytes, '0');
+    assert.equal(only.linkScope.unknown.files, 0);
+    assert.equal(only.sameVolumeDuplicateBytes, null);
+    assert.equal(only.uniqueFileBytes, measured.hardlinkReuseBytes);
+  }
+  assert.equal(shared.linkScope.alsoOutside.bytes, shared.uniqueFileBytes);
+  assert.equal(independent.linkScope.alsoOutside.bytes, '0');
+  assert.equal(independent.linkScope.withinScan.bytes, independent.uniqueFileBytes);
+  console.log('TypeScript files also hard-linked outside each single-project scan: ' +
+    shared.linkScope.alsoOutside.files + ' with hardlink, ' + independent.linkScope.alsoOutside.files + ' with clone-or-copy.');
   const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--json', original, isolated]));
   assert.equal(ranked.topPackages[0].name, 'typescript');
   assert.equal(ranked.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);

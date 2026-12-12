@@ -49,6 +49,17 @@ The source benchmark also measures [only the TypeScript directories](audit.md#me
 
 These rows describe a subset of the full result. Do not add the two tables together.
 
+### One checkout at a time
+
+Run `npm run test:typescript` from the source checkout. It builds with TypeScript 5.9.3 and scans each installed project separately using [hard-link counts](audit.md#check-for-links-outside-a-scan). The Windows sample showed zero hard-link reuse **within** each individual package scan. Checking the filesystem's total link count made the difference visible.
+
+| One TypeScript installation | Hard link | Clone or copy |
+| --- | ---: | ---: |
+| File IDs with links outside the selection | 132 | 0 |
+| Bytes in those files | 23,625,066 | 0 |
+
+Each scan selected only one project. A second hard-linked checkout existed during this test. The result cannot identify the other names or detect blocks shared through cloning.
+
 ## Install timing
 
 ~~~sh

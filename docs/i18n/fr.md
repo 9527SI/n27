@@ -66,6 +66,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 backups --measure --redact` | Vérifier les sauvegardes npm et mesurer les anciennes dépendances. |
 | `n27 install --import-method clone-or-copy` | Demander des fichiers indépendants dans une copie propre du projet. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
+| `n27 audit --links-only --link-scope ../web` | La version du dépôt détecte les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
 | `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |
@@ -90,4 +91,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.7` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.8` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
