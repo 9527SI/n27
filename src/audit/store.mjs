@@ -63,9 +63,10 @@ export async function measureStore(folders, nodes, projectBytes, signal, copies)
   // records contribute to the size measurement but are never opened here.
   for (const folder of folders) {
     if (copies && folder === folders[0]) {
-      await walk(folder, (path, stat) => {
-        copies.candidate(folder, path, stat);
+      await walk(folder, (path, stat, _, stop) => {
+        // Mark file IDs shared before considering a same-size match.
         visit(path, stat);
+        return copies.candidate(folder, path, stat, stop);
       }, signal);
     } else await walk(folder, visit, signal);
   }

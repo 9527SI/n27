@@ -8,6 +8,23 @@ import { concurrency, runQueue } from './queue.mjs';
 // counting it. Keep sizes grouped by device, like the project audit.
 export class StoreCopies {
   #groups = new Map();
+  #singletons = new Map();
+  #buffers = [];
+
+  defer(file) {
+    if (file.ino) this.#singletons.set(file.dev + ':' + file.size, file);
+  }
+
+  // Directory workers may encounter two same-size store entries at once.
+  // Share one pending read, with at most one buffer per active worker.
+  async #read(file, signal) {
+    const buffer = this.#buffers.pop() ?? Buffer.allocUnsafe(128 * 1024);
+    try { await this.project(file, buffer, signal); }
+    finally {
+      this.#buffers.push(buffer);
+      this.#singletons.delete(file.dev + ':' + file.size);
+    }
+  }
 
   async project(file, buffer, signal) {
     if (!file.ino) return digest(file, buffer, signal);
@@ -21,7 +38,8 @@ export class StoreCopies {
     } else if (group.hash !== hash || group.size !== file.size) {
       throw new Error('Inconsistent project file hashes.');
     }
-    group.count++;
+    // A later alias can mark this ID shared while its read is pending.
+    if (!file.inStore) group.count++;
     file.storeGroup = group;
     return hash;
   }
@@ -29,19 +47,31 @@ export class StoreCopies {
   // Called once for an ID observed on both sides, even if the other path
   // is in the index or has a nonstandard filename.
   shared(file) {
-    if (file?.storeGroup) file.storeGroup.count--;
+    if (!file) return;
+    file.inStore = true;
+    if (file.storeGroup) file.storeGroup.count--;
+    else this.#singletons.delete(file.dev + ':' + file.size);
   }
 
-  candidate(root, path, stat) {
-    if (!stat.size || !stat.ino || !this.#groups.size) return;
+  candidate(root, path, stat, signal) {
+    if (!stat.size || !stat.ino || !(this.#groups.size || this.#singletons.size)) return;
     const parts = relative(root, path).split(sep);
     if (parts.length !== 2 || !/^[a-f0-9]{2}$/.test(parts[0]) || !/^[a-f0-9]{126}(?:-exec)?$/.test(parts[1])) return;
     const { dev, ino, size, mtimeNs, ctimeNs } = stat;
-    const group = this.#groups.get(dev + ':' + parts[0] + parts[1].slice(0, 126));
-    if (group?.size === size) group.candidates.push({ path, dev, ino, size, mtimeNs, ctimeNs });
+    const key = dev + ':' + parts[0] + parts[1].slice(0, 126);
+    const single = this.#singletons.get(dev + ':' + size);
+    const match = () => {
+      const group = this.#groups.get(key);
+      if (group?.size === size) group.candidates.push({ path, dev, ino, size, mtimeNs, ctimeNs });
+    };
+    if (!single) return match();
+    if (single.inStore) return;
+    single.pending ??= this.#read(single, signal);
+    return single.pending.then(match);
   }
 
   async report(signal) {
+    this.#singletons.clear();
     let files = 0, bytes = 0n;
     const groups = this.#groups.values();
     async function worker(buffer, stop) {
@@ -56,8 +86,11 @@ export class StoreCopies {
         }
       }
     }
-    const buffers = Array.from({ length: concurrency }, () => Buffer.allocUnsafe(128 * 1024));
-    await runQueue(buffers, worker, signal);
+    signal?.throwIfAborted();
+    if (this.#groups.size) {
+      while (this.#buffers.length < concurrency) this.#buffers.push(Buffer.allocUnsafe(128 * 1024));
+      await runQueue(this.#buffers, worker, signal);
+    }
     this.#groups.clear();
     return { files, bytes: String(bytes) };
   }

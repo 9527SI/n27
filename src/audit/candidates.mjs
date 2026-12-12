@@ -27,12 +27,12 @@ export class Candidates {
     collect(sizes, file.size, file, this.#groups);
   }
 
-  // A singleton can still match a store blob. Keep it only for that
-  // explicit comparison, and release the lookup tables before hashing.
-  takeGroups(includeSingletons = false) {
-    if (includeSingletons) {
+  // A file without a same-size peer only needs a digest if a separate
+  // store blob on its device could match. Let the store walk decide.
+  takeGroups(copies) {
+    if (copies) {
       for (const sizes of this.#devices.values()) {
-        for (const file of sizes.values()) if (!Array.isArray(file)) this.#groups.push([file]);
+        for (const file of sizes.values()) if (!Array.isArray(file)) copies.defer(file);
       }
     }
     this.#devices.clear();

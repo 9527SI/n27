@@ -33,6 +33,62 @@ async function setup(t) {
   return { store, projects, a, b, blob, options };
 }
 
+test('a unique size skips project reads if already shared or absent from eligible store blobs', async t => {
+  const { projects, a, blob, options } = await setup(t);
+  const shared = await blob(Buffer.alloc(2 * 1024 * 1024, 37));
+  await link(shared, join(a, 'already-in-store'));
+  await writeFile(join(a, 'size-only-in-project'), 'project-only');
+  await blob('project-only', { base: 'index' });
+  await blob('project-only', { suffix: '-extra' });
+  const reads = t.mock.method(StoreCopies.prototype, 'project');
+  const report = await audit(projects, options);
+  assert.equal(reads.mock.callCount(), 0);
+  assert.equal(report.store.sharedBytes, '2097152');
+  assert.deepEqual(report.store.separateCopies, { files: 0, bytes: '0' });
+
+  await blob('project-only');
+  const matched = await audit(projects, options);
+  assert.equal(reads.mock.callCount(), 1);
+  assert.deepEqual(matched.store.separateCopies, { files: 1, bytes: '12' });
+});
+
+test('concurrent store variants use one deferred project read and honor a later shared ID', async t => {
+  const { store, a, blob } = await setup(t);
+  const name = join(a, 'script');
+  await writeFile(name, 'payload');
+  const files = await Promise.all([blob('payload'), blob('payload', { suffix: '-exec' })]);
+  const snapshots = await Promise.all(files.map(path => lstat(path, { bigint: true })));
+  for (const shared of [false, true]) {
+    const check = new StoreCopies();
+    const file = { path: name, ...await lstat(name, { bigint: true }) };
+    check.defer(file);
+    const reads = t.mock.method(check, 'project');
+    const jobs = files.map((path, i) => check.candidate(join(store, 'files'), path, snapshots[i]));
+    if (shared) check.shared(file);
+    await Promise.all(jobs);
+    assert.equal(reads.mock.callCount(), 1);
+    assert.deepEqual(await check.report(), shared ? { files: 0, bytes: '0' } : { files: 1, bytes: '7' });
+  }
+});
+
+test('a deferred read rejects a changed project, respects abort and ignores another volume', async t => {
+  const { store, a, blob } = await setup(t);
+  const path = join(a, 'file');
+  const entry = await blob('before');
+  const snapshot = await lstat(entry, { bigint: true });
+  const folder = join(store, 'files');
+  await writeFile(path, 'before');
+  const file = { path, ...await lstat(path, { bigint: true }) };
+  const check = new StoreCopies();
+  check.defer(file);
+  assert.equal(check.candidate(folder, entry, { ...snapshot, dev: snapshot.dev + 1n }), undefined);
+  const cancelled = new StoreCopies();
+  cancelled.defer({ ...file });
+  await assert.rejects(cancelled.candidate(folder, entry, snapshot, AbortSignal.abort()), { name: 'AbortError' });
+  await writeFile(path, 'after change');
+  await assert.rejects(check.candidate(folder, entry, snapshot), /changed during audit/);
+});
+
 test('one project can have no internal duplicates and still have separate copies in the store', async t => {
   const { projects, a, blob, options } = await setup(t);
   const sample = Buffer.alloc(1024 * 1024 + 19, 21);

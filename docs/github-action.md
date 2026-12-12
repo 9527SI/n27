@@ -167,7 +167,7 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
-- Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 also reads every selected nonempty project file with a known ID to look up SHA-512 addresses. It never uploads those contents or hashes.
+- Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 may also read files with no same-size peer in the project to look up SHA-512 addresses in the store. It never uploads those contents or hashes.
 - For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

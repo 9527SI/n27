@@ -184,10 +184,10 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       files, logicalBytes: String(projectBytes), ...(packageName && { matchedFolders }),
     });
   }
-  // Comparing contents against the store needs the project hashes before
-  // the store walk. Ordinary scans can release the link index before hashing.
+  // Reuse duplicate group hashes for the store comparison. The store
+  // walk handles files that have no same-size peer in the projects.
   const copies = compareStore ? new StoreCopies() : null;
-  const comparison = copies ? await compareContents(candidates.takeGroups(true), roots, top, signal, packages, copies) : null;
+  const comparison = copies ? await compareContents(candidates.takeGroups(copies), roots, top, signal, packages, copies) : null;
   const store = folders ? await measureStore(folders, nodes, unique, signal, copies) : null;
   nodes.clear();
   if (copies) store.separateCopies = await copies.report(signal);

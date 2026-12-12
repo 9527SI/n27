@@ -33,7 +33,10 @@ export async function walk(root, visit, signal, packageName, rankPackages) {
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
         if (s.isDirectory()) enqueue(batch[i]);
-        else if (s.isFile()) visit(batch[i], s, owner?.name);
+        else if (s.isFile()) {
+          const work = visit(batch[i], s, owner?.name, stop);
+          if (work) await work;
+        }
       }
       batch.length = 0;
     }
