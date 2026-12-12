@@ -93,4 +93,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.8` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.
+Code source `0.1.0-alpha.9` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Le paquet n’est pas encore publié sur le registre npm.

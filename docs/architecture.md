@@ -6,7 +6,7 @@ N27 has no background service. Each invocation either inspects selected director
 
 - **Audit** walks regular files in physical `node_modules` directories. It skips symlinks and junctions. The metadata pass visits up to four directories concurrently, counts file lengths and detects hard links by device and file ID. A full comparison groups same-sized files on each device and hashes only candidates with SHA-256. Four workers share the work and each uses one fixed read buffer. Each worker checks file identity and timestamps before and after reading. See [counter definitions](audit.md) and the [offline benchmark](performance.md#scanner-throughput).
 - **Doctor** checks project metadata, directory layout and an explicitly configured store. It compares the filesystem device of the project and the closest existing ancestor of the store. It never creates a directory to probe link support. Both doctor and audit can run before installing the engine.
-- **References** runs pnpm list in a selected installed project. N27 verifies versions against local manifests inside the project's dependency tree. A missing, external or mismatched manifest is unverified. References are incomplete outside the selected projects and cannot justify store cleanup.
+- **References** runs pnpm list in a selected installed project. N27 verifies local manifests in batches of four, reusing pending reads of the same resolved path within a project. It checks file identity and timestamps around a bounded read and applies results in graph order. A missing, external, invalid or mismatched manifest is unverified. References are incomplete outside the selected projects and cannot justify store cleanup.
 
 ## Installation and storage
 

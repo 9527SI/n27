@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check up to four installed manifests at a time in `refs`. Resolve local aliases once per project. Accept UTF-8 BOMs and mark invalid UTF-8, changed files and manifests over 8 MiB as unverified.
+
 ## 0.1.0-alpha.8
 
 - Check for hard links beyond the selected paths with `audit --link-scope`. Break down bytes by unique file ID without searching other directories. Use the same option in the API, JSON and offline HTML reports.

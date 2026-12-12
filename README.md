@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.8" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.9" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -164,6 +164,6 @@ Noninteractive migration needs explicit `n27 install --migrate`. A frozen instal
 
 ## Help improve N27
 
-Try the same scan on two of your projects. A [redacted example](docs/audit.md), your filesystem and the OS are useful when [reporting a problem](https://github.com/9527SI/n27/issues/new/choose). Please keep credentials, private URLs and personal paths out of issues.
+Does a single project show zero reuse? [Try the comparison and share what you found](https://github.com/9527SI/n27/discussions/1). Rounded totals and your filesystem are enough. For a reproducible problem, [file an issue](https://github.com/9527SI/n27/issues/new/choose). Keep private names, paths, configuration and raw logs out of public posts.
 
 [Contributing](CONTRIBUTING.md) · [CI matrix](https://github.com/9527SI/n27/actions/workflows/ci.yml) · [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE) · [9527SI](https://github.com/9527SI)

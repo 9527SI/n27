@@ -1,16 +1,12 @@
-import { lstat, readFile, realpath } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { lstat, realpath } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
+import { manifestReader, plainVersion } from './manifest.mjs';
 import { checkModules } from '../project.mjs';
 import { isPackageName } from '../package-name.mjs';
 
 export const refsUsage = 'n27 refs [--json] [--redact] [--package NAME] [--multiple-versions] [--children] [project ...]';
-const safeVersion = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,149}$/;
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'unsavedDependencies'];
-const within = (parent, child) => {
-  const r = relative(parent, child);
-  return r === '' || (!isAbsolute(r) && r !== '..' && !r.startsWith('..' + sep));
-};
 
 export function parseRefsArgs(argv) {
   const roots = [];
@@ -38,6 +34,24 @@ export function parseRefsArgs(argv) {
 
 function deps(node) {
   return sections.flatMap(section => Object.entries(node?.[section] ?? {}));
+}
+
+function* groupedEntries(tree, filter) {
+  const stack = deps(tree).map(([key, node]) => ({ key, node, kind: 'direct' }));
+  let batch = [];
+  while (stack.length) {
+    const { key, node, kind } = stack.pop();
+    for (const [name, child] of deps(node)) stack.push({ key: name, node: child, kind: 'transitive' });
+    const name = node?.from ?? key;
+    const supported = isPackageName(name);
+    if (supported && filter && filter !== name && filter !== key) continue;
+    batch.push({ name: supported ? name : null, node, kind });
+    if (batch.length === 4) {
+      yield batch;
+      batch = [];
+    }
+  }
+  if (batch.length) yield batch;
 }
 
 export async function refs(inputs, filter = null, probe = listInstalled, { redact = false, multipleVersions = false } = {}) {
@@ -72,51 +86,29 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
     }
     const project = redact ? 'project-' + (projects.length + 1) : root;
     projects.push(project);
-    const stack = deps(result[0]).map(([key, node]) => ({ key, node, kind:'direct' }));
-    const manifestCache = new Map();
-    while (stack.length) {
-      const { key, node, kind } = stack.pop();
-      for (const [name, child] of deps(node)) stack.push({ key:name, node:child, kind:'transitive' });
-      const name = node?.from ?? key;
-      if (!isPackageName(name)) {
-        warnings.add(project + ': unsupported dependency entry was omitted.');
-        continue;
-      }
-      if (filter && filter !== name && filter !== key) continue;
-      const p = node?.path;
-      let actual = null;
-      if (typeof p === 'string' && isAbsolute(p) && within(modules, p)) {
-        if (!manifestCache.has(p)) {
-          let info = null;
-          try {
-            const resolved = await realpath(p);
-            if (within(modules, resolved)) {
-              const manifest = join(resolved, 'package.json');
-              const manifestInfo = await lstat(manifest);
-              if (manifestInfo.isFile() && !manifestInfo.isSymbolicLink()) {
-                const installed = JSON.parse(await readFile(manifest, 'utf8'));
-                if (typeof installed?.version === 'string' && safeVersion.test(installed.version)) {
-                  info = { name: installed.name, version: installed.version };
-                }
-              }
-            }
-          } catch(e) {
-            if (!['ENOENT','EACCES','EPERM','ENOTDIR'].includes(e.code) && !(e instanceof SyntaxError)) throw e;
-          }
-          manifestCache.set(p, info);
+    const read = manifestReader(modules);
+    for (const batch of groupedEntries(result[0], filter)) {
+      // Drain all reads on failure. Apply results in input order so aliases,
+      // redacted labels and warnings are independent of filesystem timing.
+      const results = await Promise.allSettled(batch.map(({ name, node }) => name && read(node?.path)));
+      for (const [i, { name, node, kind }] of batch.entries()) {
+        if (!name) {
+          warnings.add(project + ': unsupported dependency entry was omitted.');
+          continue;
         }
-        actual = manifestCache.get(p);
+        if (results[i].status === 'rejected') throw results[i].reason;
+        const actual = results[i].value;
+        const listed = plainVersion(node?.version);
+        const verified = actual?.name === name && (!listed || actual.version === listed);
+        if (!verified) warnings.add(project + ': ' + label(name) + ' has an external, invalid, missing, or mismatched package manifest.');
+        const version = actual?.name === name ? actual.version : listed;
+        const id = JSON.stringify([name, version]);
+        if (!packages.has(id)) packages.set(id, { name, version, projects: new Map() });
+        const use = packages.get(id).projects;
+        if (!use.has(project)) use.set(project, { path: project, kinds: new Set(), verified: true });
+        use.get(project).kinds.add(kind);
+        use.get(project).verified &&= verified;
       }
-      const listed = typeof node?.version === 'string' && safeVersion.test(node.version) ? node.version : null;
-      const verified = actual?.name === name && (!listed || actual.version === listed);
-      if (!verified) warnings.add(project + ': ' + label(name) + ' has an external, missing, or mismatched package manifest.');
-      const version = actual?.name === name ? actual.version : listed;
-      const id = JSON.stringify([name, version]);
-      if (!packages.has(id)) packages.set(id, { name, version, projects:new Map() });
-      const use = packages.get(id).projects;
-      if (!use.has(project)) use.set(project, { path: project, kinds: new Set(), verified: true });
-      use.get(project).kinds.add(kind);
-      use.get(project).verified &&= verified;
     }
   }
   const ordered = [...packages.values()].sort((a, b) =>

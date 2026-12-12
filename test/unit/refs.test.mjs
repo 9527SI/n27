@@ -1,11 +1,84 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, isAbsolute, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseRefsArgs, printRefs, refs } from '../../src/refs/index.mjs';
+import { manifestLimit } from '../../src/project.mjs';
+
+async function installation(t) {
+  const tmp = await realpath(tmpdir());
+  const root = await mkdtemp(join(tmp, 'n27-refs-fixture-'));
+  t.after(async () => {
+    assert.match(relative(tmp, await realpath(root)), /^n27-refs-fixture-[a-z0-9]+$/i);
+    await rm(root, { recursive: true, maxRetries: 3 });
+  });
+  const modules = join(root, 'node_modules');
+  await mkdir(modules);
+  await writeFile(join(modules, '.modules.yaml'), 'layoutVersion: 5\n');
+  return { root, modules };
+}
+
+test('refs accepts BOM and the manifest size boundary, rejecting invalid UTF-8 or extra bytes', async t => {
+  const { root, modules } = await installation(t);
+  const dependencies = {};
+  const limit = Number(manifestLimit);
+  const json = (version = '1.0.0') => JSON.stringify({ name: 'lib', version, extra: '!' });
+  const invalid = Buffer.from(json('4.0.0'));
+  invalid[invalid.indexOf('!')] = 0xff;
+  for (const [alias, version, body] of [
+    ['bom', '1.0.0', '\ufeff' + json()],
+    ['boundary', '1.0.0', json().padEnd(limit)],
+    ['oversize', '2.0.0', json('2.0.0').padEnd(limit + 1)],
+    ['broken', '3.0.0', '{'],
+    ['invalid', '4.0.0', invalid],
+    ['empty', '5.0.0', ''],
+  ]) {
+    const path = join(modules, alias);
+    await mkdir(path);
+    await writeFile(join(path, 'package.json'), body);
+    dependencies[alias] = { path, version, from: 'lib' };
+  }
+  const list = path => [{ path, dependencies }];
+  const report = await refs([root], null, list);
+  assert.deepEqual(report.packages.map(p => p.projects[0].verified), [true, false, false, false, false]);
+  assert.equal(report.warnings.length, 1);
+  assert.equal((await refs([root], null, list, { multipleVersions: true })).packages.length, 0);
+});
+
+test('refs verifies internal aliases and hard-linked manifests without following external directories', async t => {
+  const { root, modules } = await installation(t);
+  const physical = join(modules, '.pnpm', 'lib', 'node_modules', 'lib');
+  const outside = join(root, 'outside');
+  const alias = join(modules, 'alias'), external = join(modules, 'external');
+  await mkdir(physical, { recursive: true });
+  await mkdir(outside);
+  const content = '{"name":"lib","version":"2.0.0"}';
+  await writeFile(join(outside, 'package.json'), content);
+  await link(join(outside, 'package.json'), join(physical, 'package.json'));
+  const type = process.platform === 'win32' ? 'junction' : 'dir';
+  await symlink(physical, alias, type);
+  await symlink(outside, external, type);
+  const row = path => ({ from: 'lib', version: '2.0.0', path });
+  const list = path => [{ path, dependencies: {
+    alias: { ...row(alias), dependencies: { lib: row(physical) } },
+    external: row(external), bad: { ...row(alias), from: 'bad' },
+    missing: null, malformed: { path: join(modules, 'a\0b') }, 'not a name': null,
+  } }];
+  const internal = await refs([root], 'alias', list);
+  assert(internal.packages[0].projects[0].verified);
+  assert(!(await refs([root], 'external', list)).packages[0].projects[0].verified);
+  const report = await refs([root], null, list);
+  const [use] = report.packages.find(p => p.name === 'lib').projects;
+  assert.deepEqual(use.kinds, ['direct', 'transitive']);
+  assert.equal(use.verified, false);
+  assert.equal(report.warnings.length, 5);
+  const hidden = await refs([root], null, list, { redact: true });
+  assert.deepEqual(await refs([root], null, list, { redact: true }), hidden);
+  assert.doesNotMatch(JSON.stringify(hidden), /n27-refs-fixture|alias|lib|2\.0\.0|external"/);
+});
 
 test('refs options select explicit roots and a single scoped package', () => {
   assert.deepEqual(parseRefsArgs(['project-a','--package','@example/test','--json']),

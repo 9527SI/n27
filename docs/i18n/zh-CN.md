@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.8"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.9"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -167,5 +167,7 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 **旧依赖占了多少空间？** 在项目目录运行 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups)。命令会校验保存的清单和锁文件，单独统计备份中原有依赖的大小。它只读，不会恢复、清理或覆盖文件。旧备份没有校验记录时会显示 `unverified`。
 
 非交互式迁移需要显式使用 `--migrate`。当前版本禁用生命周期脚本和 pnpmfile 钩子。依赖原生构建、工作区或自定义布局的项目，应单独验证适用性。
+
+**只扫一个项目，复用量显示为零？** [看看实测对照，也欢迎分享你的结果](https://github.com/9527SI/n27/discussions/1)。说说文件系统和大致用量就够了，请勿公开私有包名、路径、配置和原始日志。
 
 [迁移与恢复](../adoption.zh-CN.md) · [共享仓库与引用](../shared-store.zh-CN.md) · [报告问题](https://github.com/9527SI/n27/issues/new/choose) · [参与贡献](../../CONTRIBUTING.md) · [更新记录](../../CHANGELOG.md) · [MIT](../../LICENSE)

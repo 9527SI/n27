@@ -32,7 +32,9 @@ The example shows shortened project paths. Check each project's declared range a
 | `--redact` | Replace paths, names and versions with numbered labels. Omit underlying failure details. Labels are local to this run. |
 | `--json` | Print a machine-readable report. The `cleanupSafe` field is always `false`. |
 
-A reference is verified when its package manifest is inside the selected dependency tree and confirms the resolved name and any plain listed version. An external link, missing manifest or mismatch is marked unverified. This check does not authenticate package contents. Aliases of the same package and version are grouped together.
+A reference is verified when its package manifest is inside the selected dependency tree and confirms the resolved name and any plain listed version. Aliases of the same package and version are grouped together. If one occurrence fails verification in a project, that project's group is unverified. This check does not authenticate package contents.
+
+In the source build, N27 checks regular UTF-8 JSON files up to 8 MiB, including an optional BOM. A hard-linked file is valid here. A symlink in place of `package.json`, a directory link outside the tree, a missing file or a mismatch leaves the reference unverified. The size limit applies to N27's verification step. The earlier `pnpm list` call can read manifests independently and may itself fail on a broken installation.
 
 N27 cannot see consumers outside the selection, other branches, offline requirements or missing projects. Never delete store entries based on these results. Redaction still reveals graph structure and counts. Review the report and any command lines you share.
 
