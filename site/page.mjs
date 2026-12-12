@@ -105,9 +105,10 @@ const commandOptions = {
   package: 'audit --package typescript --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
   budget: 'audit --links-only --include-store ../store --max-combined-bytes ' + initialLimit * 1048576 + ' --redact ../web ../api',
-  matches: 'audit --include-store ../store --compare-store --progress --max-store-copy-bytes 0 --redact ../web ../api',
+  matches: 'audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --progress --max-store-copy-bytes 0 --redact ../web ../api',
   deployment: 'audit --links-only --package typescript --expect-folder absent --redact ../runtime',
   preflight: 'doctor --redact ../web ../api',
+  installed: 'doctor --installed --redact ../web ../api',
   backups: 'backups --compare --redact ../web',
 };
 

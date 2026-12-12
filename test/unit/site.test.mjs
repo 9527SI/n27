@@ -231,7 +231,7 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 10);
+    assert.equal(suggestions.length, 11);
     const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
     assert.equal(options.length, suggestions.length);
     for (const [, id, value] of options) {
@@ -239,6 +239,7 @@ test('every suggested command is read-only and initially hides local names', () 
       assert(page.includes('id="cmd-' + id + '"'));
       assert(page.includes('id="hint-' + id + '"'));
     }
+    assert(page.includes('id="cmd-installed" hidden>node n27-inspect-' + release.version + '.mjs doctor --installed --redact ../web ../api</code>'));
     assert(page.includes('backups --compare --redact ../web'));
     assert(page.includes('<code>n27 demo</code>'));
     assert(page.includes('<code>n27 runtime ../runtime</code>'));
@@ -312,6 +313,8 @@ test('the copy limit uses verified content matches independently of total size',
     const args = parseAuditArgs(command.split(' ').slice(3));
     assert(args.compareStore && args.progress && args.redact && !args.linksOnly);
     assert.equal(args.includeStore, '../store');
+    assert(args.projectSharing);
+    assert.equal(args.largestPackages, 5);
     assert.equal(args.storeCopyLimit, 0n);
     assert.equal(args.combinedLimit, undefined);
     const limit = page.split('data-budget="matches"')[1].split('<div class="terminal">')[0];
