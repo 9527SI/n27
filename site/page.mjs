@@ -99,8 +99,9 @@ function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
 
 const initialLimit = 32;
 const commandOptions = {
-  discover: 'scan ../projects --measure --progress --top 10',
-  duplicates: 'scan ../projects --duplicates --progress --top-copies 10',
+  discover: 'scan ../projects --measure --progress --top 10 --largest-packages 5',
+  duplicates: 'scan ../projects --duplicates --progress --top-copies 10 --top-packages 5',
+  summary: 'scan ../projects --measure --progress --summary --largest-packages 5 --json',
   package: 'scan ../projects --measure --package typescript --progress',
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
   sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',
@@ -114,6 +115,16 @@ const commandOptions = {
   installed: 'doctor --installed --redact ../web ../api',
   backups: 'backups --compare --redact ../web',
 };
+
+// Keep private scan switches out of the copyable examples until requested.
+// Summary reports have no per-project paths to reveal.
+function localFlags(args) {
+  if (!args.startsWith('scan ')) return '';
+  const flags = [];
+  if (!args.includes(' --summary')) flags.push('--paths');
+  if (/ --(?:largest|top)-packages /.test(args)) flags.push('--package-names');
+  return ' data-local="' + flags.join(' ') + '"';
+}
 
 export function page(t, locale, release, data) {
   const zh = locale !== 'en';
@@ -193,6 +204,7 @@ export function page(t, locale, release, data) {
       <div class="actions"><a class="button" href="${download+name}">${t.download} ${down}</a>
         <a class="simple" href="${docs}/blob/main/docs/releases.md#verify-a-download">${t.verify} ${arrow}</a></div>
       <details><summary>${t.hashLabel}</summary><code>${release.inspect}</code></details>
+      <p class="fine"><a href="${docs}/blob/main/docs/inspect.md#use-the-single-file-as-a-library">${t.library} ${arrow}</a></p>
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
@@ -203,7 +215,7 @@ export function page(t, locale, release, data) {
       <div class="terminal">
         <div><span class="term-icon" aria-hidden="true">&gt;_</span> <span>${t.command}</span>
           <button type="button" id="copy" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copy}</span></button></div>
-        ${commandEntries.map(([id,args],i)=>`<code id="cmd-${id}"${i?' hidden':''}>node ${name} ${args}</code>`).join('')}
+        ${commandEntries.map(([id,args],i)=>`<code id="cmd-${id}"${localFlags(args)}${i?' hidden':''}>node ${name} ${args}</code>`).join('')}
       </div>
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
@@ -235,6 +247,8 @@ export function page(t, locale, release, data) {
           <code><span class="codex">n27 skill install --apply</span><span class="claude">n27 skill install --agent claude --apply</span></code></details>
         <details><summary>3 · ${t.statusSkill}</summary>
           <code><span class="codex">n27 skill status</span><span class="claude">n27 skill status --agent claude</span></code></details>
+        <details><summary>${t.updatePreview}</summary>
+          <code><span class="codex">n27 skill update</span><span class="claude">n27 skill update --agent claude</span></code></details>
       </div>
       <strong>${t.tryPrompt}</strong>
       <blockquote>${t.prompt}</blockquote>

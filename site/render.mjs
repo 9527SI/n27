@@ -18,7 +18,9 @@ export function render() {
     ['ui.js', read('ui.js')],
   ]);
   for (const [key, locale, prefix] of [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']]) {
-    files.set(prefix + 'index.html', page(text[key], locale, release, sample));
+    // Strip template indentation before tags, preserving code and YAML spacing.
+    const home = page(text[key], locale, release, sample).replace(/^ +(?=<)/gm, '');
+    files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
       files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }));
     }

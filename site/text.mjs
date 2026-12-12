@@ -11,12 +11,12 @@ export const text = {
     "tryPrompt": "Try in a new session",
     "prompt": "Create a TypeScript app in a new folder. Use N27 to share dependencies. Add --report-reuse when installing, run a test and tell me how much is shared.",
     "checkPrompt": "Or check a folder",
-    "agentScope": "Scan ./projects for Node apps. Rank the ten largest by dependency bytes linked only within each app. Hide the paths and leave all files in place.",
+    "agentScope": "Measure dependencies under ./projects. Summarize shared files and the five largest packages. Hide names and paths. Tell me if any projects were skipped. Leave all files in place.",
     "agentNote": "Keep the CLI in place. The local launcher uses that installation.",
     "discover": "Find projects",
-    "discoverHint": "Show up to ten projects, ranked by file bytes with all links inside one project. Totals include every measured project. Omit --top 10 for the full list. No file contents are read or deleted. Exit code 2 means the scan is incomplete.",
+    "discoverHint": "Rank up to ten projects by dependency bytes linked only inside each project. See the five largest packages across the folder. Totals include all measured projects. No file contents are read or deleted. Exit code 2 means the scan is incomplete.",
     "duplicates": "Check copies",
-    "duplicatesHint": "Read matching-size files and rank up to ten projects by independent extra copies. Each group keeps one baseline. Shared IDs stay out of the ranking. Copies can still share disk blocks.",
+    "duplicatesHint": "Scan matching-size files to rank up to ten projects and five packages by extra copies. The rankings overlap. Keep them separate. Copies can still share disk blocks.",
     "lookup": "Find in store",
     "lookupHint": "Verify matching TypeScript files at their pnpm 10 content addresses. Check both shared IDs and separate copies without scanning the entire store.",
     "language": "简体中文",
@@ -121,7 +121,11 @@ export const text = {
     "matchesHint": "Use a pnpm 10 store on the same volume. This reads file contents and shows matches by project and for the five largest packages. Set the limit to zero to flag any nonempty copy.",
     "deploymentHint": "Check that the runtime has no TypeScript package folders, including transitive ones. Exit code 2 means at least one was found.",
     "runtime": "With a pnpm 10 lockfile and cached registry packages, use {cmd} in your standalone app to compare build and runtime dependency sizes. Add your compiled files and test in the new folder.",
-    "runtimeGuide": "Offline runtime guide"
+    "runtimeGuide": "Offline runtime guide",
+    "summary": "Agent summary",
+    "summaryHint": "Get JSON totals and five package sizes without a row for every project. Names stay hidden unless you turn off redaction. Check partial before using the results.",
+    "library": "Use Inspect from JavaScript or TypeScript",
+    "updatePreview": "Preview an instruction update"
   },
   "zh": {
     "agents": "AI 助手",
@@ -135,12 +139,12 @@ export const text = {
     "tryPrompt": "打开新会话，试试这样说",
     "prompt": "在新目录里创建一个 TypeScript 小应用。用 N27 安装依赖，带上 --report-reuse，跑一次测试，再告诉我复用了多少。",
     "checkPrompt": "也可以先检查一个目录",
-    "agentScope": "扫描 ./projects 下的 Node 项目。按仅在各项目内有硬链接的依赖文件大小列出前十名，隐藏路径，保留所有文件。",
+    "agentScope": "统计 ./projects 下的依赖，汇总文件共享情况和最大的五个包。隐藏包名和路径，告诉我有没有跳过项目。保留所有文件。",
     "agentNote": "启动器会调用这份 CLI，请保留安装位置。",
     "discover": "查找项目",
-    "discoverHint": "按所有硬链接都在单个项目内的依赖文件大小列出前十名。汇总覆盖全部已测量项目。去掉 --top 10 查看完整列表。扫描不读取文件内容，也不删除文件。退出码 2 表示结果不完整。",
+    "discoverHint": "按只在单个项目内有硬链接的依赖文件大小列出前十个项目，同时查看整个目录里最大的五个包。总量覆盖全部已测项目。扫描不读取文件内容，也不删除文件。退出码 2 表示结果不完整。",
     "duplicates": "查重复副本",
-    "duplicatesHint": "读取同样大小的候选文件，按独立重复副本的大小列出前十名。每组相同内容保留一份作为统计基准。跨项目共享的文件不计入排名。独立副本也可能已共享磁盘块。",
+    "duplicatesHint": "读取候选文件，一次列出独立重复副本较多的十个项目和五个包。两份排名有重叠，不能相加。独立副本也可能已经共享磁盘块。",
     "lookup": "定向查仓库",
     "lookupHint": "通过 pnpm 10 的内容地址定位 TypeScript，核对共用文件和独立副本，无需遍历整个仓库。",
     "language": "English",
@@ -245,6 +249,10 @@ export const text = {
     "matchesHint": "把 ../store 换成同卷的 pnpm 10 仓库路径。扫描会读取文件内容，按项目和体积最大的五个包列出匹配情况。设为 0 可发现任何非空副本。",
     "deploymentHint": "检查运行目录是否还安装了 TypeScript，包括间接依赖。发现匹配的包目录时返回退出码 2。",
     "runtime": "在有 pnpm 10 锁文件、注册表依赖已缓存的独立项目里执行 {cmd}，对比构建目录和运行目录的依赖大小，再把构建产物放进新目录并运行测试。",
-    "runtimeGuide": "离线生成运行目录的条件"
+    "runtimeGuide": "离线生成运行目录的条件",
+    "summary": "助手摘要",
+    "summaryHint": "只输出 JSON 总量和最大的五个包，省去各项目明细。默认隐藏包名，使用结果前请检查 partial 字段。",
+    "library": "在 JavaScript 或 TypeScript 中使用 Inspect",
+    "updatePreview": "预览技能指令更新"
   }
 };

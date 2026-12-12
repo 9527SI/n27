@@ -244,7 +244,7 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 14);
+    assert.equal(suggestions.length, 15);
     const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
     assert.equal(options.length, suggestions.length);
     for (const [, id, value] of options) {
@@ -261,7 +261,7 @@ test('every suggested command is read-only and initially hides local names', () 
     assert(page.includes('data-command="sizes"'));
     assert(page.includes('id="hint-sizes"'));
     assert(page.includes('audit --links-only --include-store ../store --redact'));
-    for (const [, command] of suggestions) {
+    for (const [element, command] of suggestions) {
       const parts = command.split(' ');
       assert.equal(parts[0], 'node');
       assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
@@ -271,7 +271,12 @@ test('every suggested command is read-only and initially hides local names', () 
         assert.equal(args[0], '../projects');
         assert(!parsed.volume && !parsed.paths && parsed.progress);
         assert(parsed.duplicates || parsed.measure);
-        assert(parseScanArgs([...args, '--paths']).paths);
+        assert(!parsed.packageNames);
+        const flags = element.match(/data-local="([^"]+)"/)[1].split(' ');
+        const local = parseScanArgs([...args, ...flags]);
+        assert.equal(Boolean(local.paths), !parsed.summary);
+        assert.equal(Boolean(local.packageNames), Boolean(parsed.largestPackages || parsed.topPackages));
+        if (parsed.summary) assert(parsed.json && parsed.largestPackages === 5);
         continue;
       }
       assert(['audit', 'doctor', 'backups'].includes(parts[2]));
@@ -305,9 +310,11 @@ test('every suggested command is read-only and initially hides local names', () 
         }
       }
     }
-    assert(page.includes('scan ../projects --measure --progress --top 10'));
+    assert(page.includes('scan ../projects --measure --progress --top 10 --largest-packages 5'));
+    assert(page.includes('scan ../projects --measure --progress --summary --largest-packages 5 --json'));
+    assert(page.includes('docs/inspect.md#use-the-single-file-as-a-library'));
     assert(page.includes('--report-reuse'));
-    assert(page.includes('scan ../projects --duplicates --progress --top-copies 10'));
+    assert(page.includes('scan ../projects --duplicates --progress --top-copies 10 --top-packages 5'));
     assert(page.includes('scan ../projects --measure --package typescript --progress'));
     assert(page.includes('audit --lookup-store ../store --package typescript'));
     assert(page.includes('audit --top-packages 5 --redact'));
@@ -368,12 +375,14 @@ test('both agent setup guides separate the preview and explicit installation fro
     assert(!inspector.includes('skill install'));
     const panel = page.split('id="agents"')[1].split('</section>')[0];
     assert(panel.includes('/blob/main/docs/' + prefix + 'agents.md'));
-    const [preview, apply, status] = panel.split('<details>');
+    const [preview, apply, status, update] = panel.split('<details>');
     assert(!preview.includes('--apply'));
     for (const variant of ['', ' --agent claude']) {
       assert(preview.includes('>n27 skill install' + variant + '</span>'));
       assert(apply.includes('>n27 skill install' + variant + ' --apply</span>'));
       assert(status.includes('>n27 skill status' + variant + '</span>'));
+      assert(update.includes('>n27 skill update' + variant + '</span>'));
+      assert(!update.includes('--apply'));
       assert(!status.includes('--apply'));
     }
   }
