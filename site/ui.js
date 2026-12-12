@@ -46,7 +46,9 @@ function updateCommands() {
   for (const [code, example] of examples) {
     const command = limits.has(code.id) ?
       example.replace(/(--max-(?:combined|store-copy)-bytes) [0-9]+/, '$1 ' + limits.get(code.id)) : example;
-    code.textContent = redact.checked ? command : command.replace(' --redact ', ' ');
+    // Folder discovery already hides paths. Only the local view opts in.
+    const local = command.includes(' scan ') ? command + ' --paths' : command.replace(' --redact ', ' ');
+    code.textContent = redact.checked ? command : local;
   }
   scope.textContent = redact.checked ? scope.dataset.hidden : scope.dataset.visible;
 }

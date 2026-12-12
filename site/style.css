@@ -124,6 +124,24 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .redaction:has(input:not(:checked)) span { color: #914118; }
 .hints p, .fine { color: var(--grey); font-size: .98rem; margin: 14px 0; }
 .try small { font-size: .85rem; }
+.setup { min-width: 0; }
+.setup .range { min-width: 0; }
+.instructions {
+  color: #d3e1f5;
+  background: var(--ink);
+  border-radius: 16px;
+  padding: 19px clamp(15px,2vw,24px);
+  margin-bottom: 22px;
+  font-size: .94rem;
+}
+.instructions code { display: block; margin-top: 6px; color: #a1ffdc; overflow-wrap: anywhere; font-size: 1rem; }
+.instructions code span, .setup blockquote { user-select: all; }
+.instructions .claude, .setup:has([value=claude]:checked) .codex { display: none; }
+.setup:has([value=claude]:checked) .claude { display: inline; }
+.instructions details { color: #d3e1f5; border-top: 1px solid #3a4d65; padding-top: 13px; margin-top: 13px; }
+.instructions summary { color: inherit; }
+.setup>details { margin-top: 12px; color: var(--green); }
+.setup blockquote { color: var(--ink); margin: 10px 0 0; padding-left: 14px; border-left: 3px solid #0eae80; }
 .numbers { min-width: 0; }
 .range { margin: 0 0 18px; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .range legend { font-size: .88rem; font-weight: 650; margin-bottom: 8px; padding: 0; color: var(--grey); }

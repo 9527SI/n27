@@ -5,6 +5,7 @@ import { render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
 import { checkDownloads } from '../../site/downloads.mjs';
 import { checkBudgets } from '../../src/audit/budget.mjs';
+import { parseScanArgs } from '../../src/cli/scan.mjs';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
@@ -231,7 +232,7 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 11);
+    assert.equal(suggestions.length, 14);
     const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
     assert.equal(options.length, suggestions.length);
     for (const [, id, value] of options) {
@@ -252,6 +253,15 @@ test('every suggested command is read-only and initially hides local names', () 
       const parts = command.split(' ');
       assert.equal(parts[0], 'node');
       assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
+      if (parts[2] === 'scan') {
+        const args = parts.slice(3);
+        const parsed = parseScanArgs(args);
+        assert.equal(args[0], '../projects');
+        assert(!parsed.volume && !parsed.paths && parsed.progress);
+        assert(parsed.duplicates || parsed.measure);
+        assert(parseScanArgs([...args, '--paths']).paths);
+        continue;
+      }
       assert(['audit', 'doctor', 'backups'].includes(parts[2]));
       assert.equal(parts.filter(v => v === '--redact').length, 1);
       if (parts[2] === 'backups') {
@@ -271,6 +281,11 @@ test('every suggested command is read-only and initially hides local names', () 
         const parsed = parseAuditArgs(parts.slice(3));
         assert.deepEqual(parsed.paths, ['../web', '../api']);
         assert(parsed.redact);
+        if (parsed.lookupStore) {
+          assert.equal(parsed.lookupStore, '../store');
+          assert.equal(parsed.package, 'typescript');
+          assert(parsed.projectSharing && !parsed.linksOnly);
+        }
         if (parsed.includeStore) {
           assert.equal(parsed.includeStore, '../store');
           assert.equal(parsed.linksOnly, !parsed.compareStore);
@@ -278,6 +293,9 @@ test('every suggested command is read-only and initially hides local names', () 
         }
       }
     }
+    assert(page.includes('scan ../projects --measure --progress'));
+    assert(page.includes('scan ../projects --duplicates --progress'));
+    assert(page.includes('audit --lookup-store ../store --package typescript'));
     assert(page.includes('audit --top-packages 5 --redact'));
     assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
   }
@@ -325,6 +343,22 @@ test('the copy limit uses verified content matches independently of total size',
     for (const [value, expected] of [[0, [true, false]], [128, [false, false]]]) {
       const storeCopyLimit = BigInt(value) * 1048576n;
       assert.deepEqual(groups.map(group => checkBudgets(group, { storeCopyLimit }).over), expected);
+    }
+  }
+});
+
+test('both agent setup guides separate the preview and explicit installation from Inspect', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const inspector = page.split('id="inspect"')[1].split('</section>')[0];
+    assert(!inspector.includes('skill install'));
+    const panel = page.split('id="agents"')[1].split('</section>')[0];
+    assert(panel.includes('/blob/main/docs/' + prefix + 'agents.md'));
+    const [preview, apply] = panel.split('<details>');
+    assert(!preview.includes('--apply'));
+    for (const variant of ['', ' --agent claude']) {
+      assert(preview.includes('>n27 skill install' + variant + '</span>'));
+      assert(apply.includes('>n27 skill install' + variant + ' --apply</span>'));
     }
   }
 });

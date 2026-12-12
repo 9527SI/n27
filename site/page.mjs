@@ -99,10 +99,13 @@ function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
 
 const initialLimit = 32;
 const commandOptions = {
+  discover: 'scan ../projects --measure --progress',
+  duplicates: 'scan ../projects --duplicates --progress',
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
   sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',
   scan: 'audit --top-packages 5 --redact ../web ../api',
   package: 'audit --package typescript --redact ../web ../api',
+  lookup: 'audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
   budget: 'audit --links-only --include-store ../store --max-combined-bytes ' + initialLimit * 1048576 + ' --redact ../web ../api',
   matches: 'audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --progress --max-store-copy-bytes 0 --redact ../web ../api',
@@ -148,7 +151,7 @@ export function page(t, locale, release, data) {
 </head>
 <body>
 <header class="shell"><nav>${brand}
-  <div class="menu"><a href="#benchmark">${t.demo}</a><a href="#inspect">${t.start}</a><a href="${guide}">${t.docs}</a></div>
+  <div class="menu"><a href="#agents">${t.agents}</a><a href="#benchmark">${t.demo}</a><a href="#inspect">${t.start}</a><a href="${guide}">${t.docs}</a></div>
   <div class="links"><a href="${t.other}" lang="${zh?'en':'zh-CN'}">${t.language}</a><a class="github" href="${docs}">GitHub ${arrow}</a></div>
 </nav></header>
 <main class="shell">
@@ -158,7 +161,7 @@ export function page(t, locale, release, data) {
       <h1>${t.heading1}<br><em>${t.heading2}</em></h1>
       <p>${t.body.replace('node_modules','<code>node_modules</code>')}</p>
       <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
-        <a class="simple" href="hardlink.html">${t.secondary} ${arrow}</a></div>
+        <a class="simple" href="#agents">${t.agents} ${arrow}</a></div>
       <small>${t.note}</small>
     </div>
     <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
@@ -208,6 +211,32 @@ export function page(t, locale, release, data) {
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>
       <small>${t.privacy}</small>
+    </div>
+  </section>
+  <section class="band" id="agents">
+    <div class="text">
+      <div class="kicker">Codex / Claude Code</div>
+      <h2>${t.agentTitle}</h2>
+      <p>${t.agentLead}</p>
+      <div class="actions"><a class="button" href="${guide}">${t.agentInstall} ${arrow}</a>
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}agents.md">${t.agentGuide} ${arrow}</a></div>
+      <p class="fine">${t.agentNote}</p>
+    </div>
+    <div class="setup">
+      <fieldset class="range">
+        <legend>${t.agents}</legend>
+        <label><input type="radio" name="agent" value="codex" autocomplete="off" checked>Codex</label>
+        <label><input type="radio" name="agent" value="claude" autocomplete="off">Claude Code</label>
+      </fieldset>
+      <div class="instructions">
+        <span>1 · ${t.previewSkill}</span>
+        <code><span class="codex">n27 skill install</span><span class="claude">n27 skill install --agent claude</span></code>
+        <details><summary>2 · ${t.applySkill}</summary>
+          <code><span class="codex">n27 skill install --apply</span><span class="claude">n27 skill install --agent claude --apply</span></code></details>
+      </div>
+      <strong>${t.tryPrompt}</strong>
+      <blockquote>${t.prompt}</blockquote>
+      <details><summary>${t.checkPrompt}</summary><blockquote>${t.agentScope}</blockquote></details>
     </div>
   </section>
   <section class="band" id="benchmark">
