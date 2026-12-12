@@ -8,11 +8,11 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-inspect-0.1.0-alpha.19.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.18.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Welches Paket ist das größte? Mit [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) prüfst du einen ganzen Ordner. Paketnamen bleiben verborgen, bis du `--package-names` hinzufügst.
@@ -20,6 +20,8 @@ Welches Paket ist das größte? Mit [`scan ../projects --measure --largest-packa
 Mit [`scan ../projects --measure --top 10 --html`](../audit.md#save-a-folder-report) bekommst du einen Offlinebericht ohne Pfade oder Paketnamen. Speichere die Ausgabe in einer neuen HTML-Datei. Bei Exitcode 2 ist die Analyse unvollständig.
 
 Mit [`--exclude archive`](../audit.md#exclude-project-folders) lässt du den Unterordner `archive` aus. Er muss im Scanordner vorhanden sein. Für weitere Ordner kannst du die Option wiederholen.
+
+Mit [`--max-read-bytes 67108864`](../audit.md#limit-content-reads) liest N27 beim Inhaltsvergleich höchstens 64 MiB für die Hashberechnung über alle Projekte und den Paketspeicher hinweg. Würde der nächste Lesevorgang das Limit überschreiten, stoppt N27 ohne Bericht.
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
@@ -118,4 +120,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.18` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Das Paket ist noch nicht in der npm-Registry verfügbar.
+Quellcode `0.1.0-alpha.19` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

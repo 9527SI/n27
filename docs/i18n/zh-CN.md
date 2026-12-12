@@ -1,11 +1,11 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.18"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.19"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.18](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
@@ -26,14 +26,16 @@ n27 skill install --apply
 
 想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。如果想跳过已有的 `./projects/archive` 目录，给命令加上 [`--exclude archive`](../audit.md#exclude-project-folders)。两种扫描都不会删除文件。
 
+想先限制读取量？在比对内容时加上 [`--max-read-bytes 67108864`](../audit.md#limit-content-reads)，项目和仓库共用 64 MiB 的哈希读取上限。下一次读取会超限时，命令会停止，不输出报告。
+
 ## 查找重复依赖，无需安装
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs)（125.8 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-inspect-0.1.0-alpha.19.mjs)（126.0 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0-alpha.19.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 第一条检查目录里有多少项目在用 TypeScript，第二条一次列出[哪些依赖和项目的重复量最大](../audit.md#rank-packages-across-a-folder)。默认隐藏包名，本机查看时可给第二条加上 `--package-names`。写脚本时还能[直接导入这个文件](../inspect.md#use-the-single-file-as-a-library)，只取汇总数据。
@@ -103,15 +105,15 @@ n27 scan ..\projects --measure --top 10 --html |
 > [!WARNING]
 > **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-0.1.0-alpha.18.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-0.1.0-alpha.19.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.18.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.19.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-windows-0.1.0-alpha.18.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-windows-0.1.0-alpha.19.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
@@ -138,7 +140,7 @@ npm run demo
 
 ## 常用命令
 
-**想集成到自己的工具里？** [Node.js 接口](../api.md) 提供 `audit()`、`doctor()`、`backups()` 和 TypeScript 类型声明。自 alpha.16 起，[用 `scan()` 查找指定目录下的项目](../api.md#find-projects-from-nodejs)，也可以[从 Inspect 单文件直接导入四个函数](../inspect.md#use-the-single-file-as-a-library)，无需安装 pnpm。
+**想集成到自己的工具里？** 从 alpha.19 起，完整版的模块导入名为 `@9527si/n27`，命令仍是 `n27`。[Node.js 接口](../api.md) 提供 `audit()`、`doctor()`、`backups()` 和 TypeScript 类型声明。自 alpha.16 起，[用 `scan()` 查找指定目录下的项目](../api.md#find-projects-from-nodejs)，也可以[从 Inspect 单文件直接导入四个函数](../inspect.md#use-the-single-file-as-a-library)，无需安装 pnpm。
 
 可使用 `n27 help audit zh-CN` 或 `n27 install --help zh-CN` 查看单个命令的说明与示例。在项目外也可运行帮助命令。将 `N27_LANG` 设为 `zh-CN` 可以默认显示简体中文帮助。
 
@@ -201,6 +203,8 @@ npm run demo
 n27 runtime ../runtime
 n27 audit --links-only --package typescript --expect-folder absent ../runtime
 ~~~
+
+**想在安装前检查？** 先运行 [`n27 runtime ../runtime --check --json`](../migration.md#check-a-runtime-before-installing) 只读检查输入，不创建目录。实际离线安装时才会核实依赖是否齐备。
 
 **运行目录增加了多少依赖？** 从 alpha.15 起，可给第一条命令加上 [`--report-size`](../migration.md#compare-runtime-and-build-sizes)。安装后直接查看构建目录和运行目录共享多少字节、各自独有多少字节。合计时每个共享文件只算一次。
 

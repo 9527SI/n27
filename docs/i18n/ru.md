@@ -8,11 +8,11 @@
 
 N27 уменьшает число дубликатов файлов зависимостей между проектами Node на одном томе. У каждого проекта свои версии и собственный файл блокировки.
 
-Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
+Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-inspect-0.1.0-alpha.19.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.18.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Какой пакет занимает больше всего места? Проверьте всю папку с помощью [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder). Добавьте `--package-names`, чтобы увидеть имена пакетов на своём компьютере.
@@ -20,6 +20,8 @@ node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../ap
 Команда [`scan ../projects --measure --top 10 --html`](../audit.md#save-a-folder-report) создаёт автономный отчёт без путей и имён пакетов. Сохраните вывод в новом HTML-файле. Код завершения 2 означает, что сканирование было неполным.
 
 Добавьте [`--exclude archive`](../audit.md#exclude-project-folders), чтобы пропустить подпапку `archive`. Она должна существовать в выбранной папке. Для каждой следующей подпапки укажите параметр ещё раз.
+
+При сравнении содержимого добавьте [`--max-read-bytes 67108864`](../audit.md#limit-content-reads), чтобы прочитать для расчёта хешей не более 64 МиБ суммарно по всем проектам и хранилищу. Если следующее чтение превысит лимит, N27 остановится без отчёта.
 
 [Команды Inspect](../inspect.md) · [Установка полной версии CLI](../../README.md#installation)
 
@@ -118,4 +120,4 @@ N27 использует pnpm для установки. На одном том�
 
 ## Версия и лицензия
 
-Исходный код `0.1.0-alpha.18` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Пакет ещё не опубликован в реестре npm.
+Исходный код `0.1.0-alpha.19` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

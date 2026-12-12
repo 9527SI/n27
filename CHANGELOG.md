@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.19
 
+- Import the full package as `@9527si/n27`. The `n27` command, the single-file Inspect module and GitHub asset names are unchanged.
 - Preview an offline production install with `runtime --check` without creating a destination or invoking pnpm. Add `--json` to this check or to a requested `runtime --report-size` install for anonymous counts. Check the store files volume before requesting hard links.
 
 - Check a 4 KiB middle sample along with both 8 KiB ends of large files. Full digests still decide every duplicate match.

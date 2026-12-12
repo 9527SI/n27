@@ -3,14 +3,14 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.18" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.19" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.18**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Download alpha.19**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
@@ -31,14 +31,16 @@ For Claude Code, add `--agent claude` to both commands. After an upgrade, [check
 
 Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 
+To limit hashing to 64 MiB across the projects and store, add [`--max-read-bytes 67108864`](docs/audit.md#limit-content-reads) to a content comparison. If the next read would exceed the limit, N27 stops without printing a report.
+
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-inspect-0.1.0-alpha.18.mjs) (125.8 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-inspect-0.1.0-alpha.19.mjs) (126.0 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.18.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.18.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.19.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0-alpha.19.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0-alpha.19.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Want a report you can open offline? Add `--html` to either scan and [save the output to a new file](docs/audit.md#save-a-folder-report). Check coverage at the top of the page. Names and paths stay hidden.
@@ -104,15 +106,15 @@ Start with the report, then set `max-duplicate-bytes` based on a typical run. Gi
 > [!WARNING]
 > **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-0.1.0-alpha.18.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-0.1.0-alpha.19.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.18.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.19.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.18/n27-windows-0.1.0-alpha.18.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.18)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.19/n27-windows-0.1.0-alpha.19.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
@@ -137,7 +139,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 
 ## Commands
 
-**Building a tool?** Use the [typed Node.js API](docs/api.md) for `audit()`, `doctor()` and `backups()`. With alpha.16 or newer, [`scan()`](docs/api.md#find-projects-from-nodejs) discovers projects in a selected folder. You can also [import all four functions from one Inspect file](docs/inspect.md#use-the-single-file-as-a-library) without installing pnpm.
+**Building a tool?** Import from `@9527si/n27` in alpha.19 and later. Use the [typed Node.js API](docs/api.md) for `audit()`, `doctor()` and `backups()`. With alpha.16 or newer, [`scan()`](docs/api.md#find-projects-from-nodejs) discovers projects in a selected folder. You can also [import all four functions from one Inspect file](docs/inspect.md#use-the-single-file-as-a-library) without installing pnpm.
 
 | Goal | Command |
 | --- | --- |
@@ -191,6 +193,8 @@ n27 audit --links-only --package typescript --expect-folder absent ../runtime
 ~~~
 
 N27 creates a new folder, copies just the manifest and lockfile from your project, then installs production dependencies offline. Your build keeps its tools. The second command checks for an unexpected compiler anywhere in the new tree. Add your compiled files and test the app there. [Measure the extra bytes](docs/performance.md#add-a-runtime-to-a-warm-build) · [Requirements and recovery](docs/migration.md#prepare-an-offline-runtime)
+
+**Want to check first?** Run [`n27 runtime ../runtime --check --json`](docs/migration.md#check-a-runtime-before-installing) before either command above. It checks the inputs without creating the directory. The actual offline install verifies package availability.
 
 **How much does the runtime add?** In alpha.15+, add [`--report-size`](docs/migration.md#compare-runtime-and-build-sizes) to the first command. The report shows how many dependency bytes the two trees share and counts each shared file once in the combined size.
 
