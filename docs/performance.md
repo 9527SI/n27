@@ -173,4 +173,12 @@ Each round uses the public CLI with a fresh metadata cache. `n27 lock` resolves 
 
 Starting in alpha.10 the benchmark checks the separation between lock generation and installation. Earlier measurements may include package installation in the resolution phase. Compare timings from the same benchmark version.
 
+## Windows setup
+
+Run `npm run test:windows -- --archive` on Windows after `npm ci --ignore-scripts`. The test builds an isolated bundle, runs optional setup and checks both the launcher and engine. It repeats setup, changes a byte in the test application's license file, and runs setup again. This forces a second app folder while leaving the pinned engine unchanged.
+
+For pnpm 10.34.10 on Windows x64, the second app reused **20,020,974 bytes (19.09 MiB)** in the managed `node_modules`. The test checks that the engine file ID stays unchanged, both applications resolve the same pnpm and the engine entry still has a single hard link. Changing one byte of the managed pnpm license forces a new engine directory and preserves the edit in the original.
+
+These are file lengths under the managed release directory. The ZIP, the extracted bundle, the launcher and filesystem metadata are outside that count. [Engine reuse](install-windows.zh-CN.md#engine-reuse) applies to optional setup from alpha.12 onwards. Running the extracted CLI directly creates no second installation.
+
 [Windows timing samples](../bench/windows-baseline.md) · [Audit fields](audit.md)

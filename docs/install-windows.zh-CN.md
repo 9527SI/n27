@@ -33,6 +33,17 @@ node $N27 --version
 
 从 alpha.3 升级时，请直接解压到新位置或选择空的 `--dir`，确认 `node $N27 --version` 返回新版本。已有的 `n27.exe` 仍会启动旧版本。不要在旧版中切换已有项目的仓库。
 
+### 升级时复用引擎
+
+从 alpha.12 起，可选安装器会把 N27 程序和 pnpm 引擎分开放置。解压并校验新版本后，再次运行上面的安装命令，指定同一个目标目录。安装器只检查当前入口指向的版本和它使用的引擎。
+
+- **全部一致**时，保留原入口和版本目录。若只有 N27 程序变化，会创建新的程序目录，继续使用逐文件核对通过的 pnpm。
+- **引擎有差异**时，即使版本号相同，也会创建独立的引擎目录。安装器不会修补或删除旧版本。
+- **首次从早期版本升级**时，旧版内置的引擎会保留在原处。新布局从这次安装开始复用。要试用早期安装器，请另选空目录。
+- 每个引擎目录中的 `node_modules` 可能供多份程序使用。不要拆分、直接编辑或清理该目录。请使用安装目标下的 `bin\n27.mjs` 启动当前版本。
+
+Windows 测试中，第二份程序复用了 20,020,974 字节的 pnpm 文件。此计数按普通文件长度计算，不包含 ZIP、解压目录或文件系统开销。直接在解压目录中运行仍是只使用一个版本时最简单的选择。
+
 ## 迁移和故障排查
 
 - 先运行 `doctor` 并检查[迁移说明](adoption.zh-CN.md)。自动迁移需要明确同意。保留 npm 锁文件和备份。依赖安装脚本与 pnpmfile 钩子默认禁用。
@@ -59,5 +70,11 @@ node ".\dist\n27-windows-$version\n27.mjs" --version
 With Node.js 22 or newer, verify the ZIP and extract it into a fresh folder. Run `node .\n27.mjs --version` there. Keep the entire folder together. From your project, run `node "D:\Tools\N27\n27.mjs" doctor --redact` with your actual path. This portable mode needs no setup, npm, global pnpm or PATH changes.
 
 For a separate installation, run `node .\setup.mjs --dir "D:\Tools\N27-Portable" --no-path` and use `node "D:\Tools\N27-Portable\bin\n27.mjs" --version`. Setup reuses an identical installation and preserves old versions. Starting with alpha.4, use the Node.js entry point. If you have the old alpha.3 executable, install in a different folder and verify the new version before using it.
+
+### Engine reuse
+
+From alpha.12, run optional setup again with the same destination to keep the active pnpm engine when every file matches. Node resolves it from a physical parent directory shared by the applications in that group. An identical app needs no new directory. A changed app gets an independent folder. A changed engine gets a new group even if its version string is identical.
+
+Keep the entire installation together. Leave the managed `node_modules` intact because several applications may use it. The first upgrade from an older, self-contained version preserves that installation and creates the new layout. Use a separate empty destination for older installers. The [Windows checks](performance.md#windows-setup) explain how to measure the difference.
 
 [Releases](releases.md) · [N27](../README.md)

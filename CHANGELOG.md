@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let the optional Windows installer reuse a verified pnpm engine across application versions. Preserve previous installations, check file contents and avoid copying the engine when only the app changes.
+
 - Identify which projects have separate copies of store files. Combine `--project-sharing` with `--include-store` for file ID matches and add `--compare-store` for content matches. Count files shared across projects in a single row.
 
 - Reduce the standalone Inspect download by shortening local names. Check the emitted module imports and compare its JSON, HTML and help output with the unminified build.

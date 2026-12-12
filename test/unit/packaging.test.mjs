@@ -12,6 +12,14 @@ test('Windows setup accepts only its own complete unedited entry point', () => {
   const id = '0.1.0-alpha.4-A3x0b4';
   const command = renderCommand(id);
   assert.equal(parseCommand(command), id);
+  const group = 'pnpm-10.34.10-a6Xk5c';
+  const nested = group + '/' + id;
+  assert.equal(parseCommand(renderCommand(nested)), nested);
+  for (const invalid of ['../' + id, group + '/..', group + '//' + id, group + '/' + nested,
+    'other-123456/' + id, group + '\\\\' + id, group + '/.' + id, group + '/' + id + '?x']) {
+    assert.throws(() => renderCommand(invalid), /Invalid/);
+    assert.throws(() => parseCommand(command.replace(id, invalid)), /edited/);
+  }
   assert.throws(() => parseCommand(command + '// changed'), /edited/);
   assert.throws(() => parseCommand(command.replace('import', '//')), /edited/);
   assert.throws(() => renderCommand('../escape'), /Invalid/);
@@ -64,4 +72,25 @@ test('bundle reuse compares every byte and requires a complete independent tree'
   const alias = join(base, 'alias');
   symlinkSync(source, alias, process.platform === 'win32' ? 'junction' : 'dir');
   assert.equal(sameTree(source, alias), false);
+});
+
+test('an app can inherit a verified engine only without local overrides', t => {
+  const { path: root, cleanup } = createScratch('n27-inherit-');
+  t.after(cleanup);
+  const source = join(root, 'app'), installed = join(root, 'release');
+  const options = { separateEngine: true };
+  mkdirSync(join(source, 'node_modules'), { recursive: true });
+  mkdirSync(installed);
+  for (const parent of [source, installed]) {
+    mkdirSync(join(parent, 'src'));
+    writeFileSync(join(parent, 'src', 'engine.mjs'), 'original');
+  }
+  assert(!sameTree(source, installed));
+  assert(sameTree(source, installed, options));
+  mkdirSync(join(installed, 'src', 'node_modules'));
+  assert(!sameTree(source, installed, options));
+  mkdirSync(join(source, 'src', 'node_modules'));
+  assert(sameTree(source, installed, options));
+  mkdirSync(join(installed, 'node_modules'));
+  assert(!sameTree(source, installed, options));
 });

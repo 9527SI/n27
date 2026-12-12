@@ -91,6 +91,8 @@ n27 demo
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
+**Keeping several Windows versions?** From alpha.12, [optional setup](docs/install-windows.zh-CN.md#engine-reuse) can reuse the current installation’s verified pnpm files. A second application in our Windows test reused 19.09 MiB of engine files.
+
 ### Try it without a project
 
 With the full CLI, run [`n27 demo`](docs/quick-start.md) offline. N27 creates one local package, then runs it in pairs of temporary apps. Every app must return `42`. Compare **By file ID** to see what changed when the apps shared files. The demo uses a separate store and cleans up afterward.
