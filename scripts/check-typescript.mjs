@@ -116,8 +116,9 @@ try {
   assert.equal(report.projects.length, 2);
   const measured = auditTypeScript(original, second);
   const why = JSON.parse(run(original, [cli, 'refs', '--why', 'typescript', '--json']));
-  assert.equal(why.packages[0].projects[0].verified, true);
-  assert.deepEqual(why.packages[0].projects[0].via, [
+  const reference = why.packages[0].projects[0];
+  assert.equal(reference.verified, true, 'TypeScript reference failed: ' + reference.issues?.join(', '));
+  assert.deepEqual(reference.via, [
     { section: 'devDependencies', names: ['typescript'], omitted: 0 },
   ]);
   assert.equal(measured.matchedFolders, 2);

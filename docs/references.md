@@ -37,6 +37,15 @@ A reference is verified when its package manifest is inside the selected depende
 
 In the source build, N27 checks regular UTF-8 JSON files up to 8 MiB, including an optional BOM. A hard-linked file is valid here. A symlink in place of `package.json`, a directory link outside the tree, a missing file or a mismatch leaves the reference unverified. The size limit applies to N27's verification step. The earlier `pnpm list` call can read manifests independently and may itself fail on a broken installation.
 
+When `verified` is false, the source build includes an `issues` array on the project reference. These codes remain visible under `--redact`.
+
+| Codes | What to check |
+| --- | --- |
+| `invalid-path`, `outside-tree`, `missing`, `access-denied` | Check the installation and permissions. Keep external links separate from the selected tree. |
+| `manifest-type`, `manifest-size`, `invalid-json`, `invalid-identity` | The manifest must be a nonempty regular file containing valid UTF-8 JSON and a supported package name and version. |
+| `changed-before-read`, `changed-during-read`, `changed-path`, `short-read` | The file or its metadata was inconsistent. Pause installers and retry. |
+| `name-mismatch`, `version-mismatch` | Compare the local package identity with the installed dependency list. |
+
 N27 cannot see consumers outside the selection, other branches, offline requirements or missing projects. Never delete store entries based on these results. Redaction still reveals graph structure and counts. Review the report and any command lines you share.
 
 ## Trace a package

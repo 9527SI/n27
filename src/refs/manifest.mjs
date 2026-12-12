@@ -27,23 +27,26 @@ function matches(before, current) {
 async function identity(directory) {
   const path = join(directory, 'package.json');
   const before = await lstat(path, stats);
-  if (!before.isFile() || before.size > manifestLimit || !before.size) return null;
+  if (!before.isFile()) return { issue: 'manifest-type' };
+  if (before.size > manifestLimit || !before.size) return { issue: 'manifest-size' };
   const handle = await open(path, flags);
   try {
-    if (!matches(before, await handle.stat(stats))) return null;
+    if (!matches(before, await handle.stat(stats))) return { issue: 'changed-before-read' };
     const data = Buffer.allocUnsafe(Number(before.size));
     let offset = 0;
     while (offset < data.length) {
       const { bytesRead } = await handle.read(data, offset, data.length - offset, null);
-      if (!bytesRead) return null;
+      if (!bytesRead) return { issue: 'short-read' };
       offset += bytesRead;
     }
-    if (!matches(before, await handle.stat(stats)) || !matches(before, await lstat(path, stats))) return null;
+    if (!matches(before, await handle.stat(stats))) return { issue: 'changed-during-read' };
+    if (!matches(before, await lstat(path, stats))) return { issue: 'changed-path' };
     let installed;
     try { installed = JSON.parse(decoder.decode(data)); }
-    catch { return null; }
+    catch { return { issue: 'invalid-json' }; }
     const version = plainVersion(installed?.version);
-    return version && isPackageName(installed.name) ? { name: installed.name, version } : null;
+    return version && isPackageName(installed.name)
+      ? { name: installed.name, version } : { issue: 'invalid-identity' };
   } finally { await handle.close(); }
 }
 
@@ -54,16 +57,19 @@ export function manifestReader(modules) {
   async function lookup(path) {
     try {
       const directory = await realpath(path);
-      if (!within(modules, directory)) return null;
+      if (!within(modules, directory)) return { issue: 'outside-tree' };
       if (!resolved.has(directory)) resolved.set(directory, identity(directory));
       return await resolved.get(directory);
     } catch (error) {
-      if (['ENOENT', 'EACCES', 'EPERM', 'ENOTDIR', 'ELOOP', 'ENAMETOOLONG'].includes(error.code)) return null;
+      if (['ENOENT', 'ENOTDIR'].includes(error.code)) return { issue: 'missing' };
+      if (['EACCES', 'EPERM'].includes(error.code)) return { issue: 'access-denied' };
+      if (['ELOOP', 'ENAMETOOLONG'].includes(error.code)) return { issue: 'invalid-path' };
       throw error;
     }
   }
   return path => {
-    if (typeof path !== 'string' || path.includes('\0') || !isAbsolute(path) || !within(modules, path)) return null;
+    if (typeof path !== 'string' || path.includes('\0') || !isAbsolute(path)) return { issue: 'invalid-path' };
+    if (!within(modules, path)) return { issue: 'outside-tree' };
     if (!paths.has(path)) paths.set(path, lookup(path));
     return paths.get(path);
   };

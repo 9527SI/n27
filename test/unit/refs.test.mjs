@@ -44,6 +44,8 @@ test('refs accepts BOM and the manifest size boundary, rejecting invalid UTF-8 o
   const list = path => [{ path, dependencies }];
   const report = await refs([root], null, list);
   assert.deepEqual(report.packages.map(p => p.projects[0].verified), [true, false, false, false, false]);
+  assert.deepEqual(report.packages.map(p => p.projects[0].issues),
+    [undefined, ['manifest-size'], ['invalid-json'], ['invalid-json'], ['manifest-size']]);
   assert.equal(report.warnings.length, 1);
   assert.equal((await refs([root], null, list, { multipleVersions: true })).packages.length, 0);
 });
@@ -72,6 +74,9 @@ test('refs verifies internal aliases and hard-linked manifests without following
   assert(!(await refs([root], 'external', list)).packages[0].projects[0].verified);
   const report = await refs([root], null, list);
   const [use] = report.packages.find(p => p.name === 'lib').projects;
+  assert.deepEqual(use.issues, ['outside-tree']);
+  assert.deepEqual(report.packages.find(p => p.name === 'bad').projects[0].issues, ['name-mismatch']);
+  assert.deepEqual(report.packages.find(p => p.name === 'malformed').projects[0].issues, ['invalid-path']);
   assert.deepEqual(use.kinds, ['direct', 'transitive']);
   assert.equal(use.verified, false);
   assert.equal(report.warnings.length, 5);
@@ -204,6 +209,8 @@ test('refs rechecks cached manifest names and versions for aliases and redacts p
   assert.equal((await refs([root], null, mismatched, { multipleVersions: true })).packages.length, 0);
   const unverified = await refs([root], 'second', mismatched);
   assert.equal(unverified.packages[0].projects[0].verified, false);
+  assert.deepEqual(unverified.packages[0].projects[0].issues, ['version-mismatch']);
+  assert.match(printRefs(unverified), /unverified \(version-mismatch\)/);
   const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
   const failure = spawnSync(process.execPath, [cli, 'refs', '--redact', join(root, 'private-missing')], { encoding: 'utf8' });
   assert.equal(failure.status, 1);

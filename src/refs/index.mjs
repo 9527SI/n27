@@ -112,18 +112,22 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
         if (results[i].status === 'rejected') throw results[i].reason;
         const actual = results[i].value;
         const listed = plainVersion(node?.version);
-        const verified = actual?.name === name && (!listed || actual.version === listed);
-        if (!verified) warnings.add(project + ': ' + label(name) + ' has an external, invalid, missing, or mismatched package manifest.');
-        const version = actual?.name === name ? actual.version : listed;
+        const issue = actual.issue ?? (actual.name !== name ? 'name-mismatch' :
+          listed && actual.version !== listed ? 'version-mismatch' : null);
+        const version = actual.name === name ? actual.version : listed;
         const id = JSON.stringify([name, version]);
         if (!packages.has(id)) packages.set(id, { name, version, projects: new Map() });
         const use = packages.get(id).projects;
         if (!use.has(project)) use.set(project, {
-          path: project, kinds: new Set(), verified: true, routes: why ? new Routes() : null,
+          path: project, kinds: new Set(), routes: why ? new Routes() : null,
         });
         const current = use.get(project);
         current.kinds.add(kind);
-        current.verified &&= verified;
+        if (issue) {
+          warnings.add(project + ': ' + label(name) + ' has an external, invalid, missing, or mismatched package manifest.');
+          current.issues ??= new Set();
+          current.issues.add(issue);
+        }
         current.routes?.add(trail);
       }
     }
@@ -134,7 +138,7 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
   const confirmed = new Map(), versionLabels = new Map();
   if (multipleVersions) {
     for (const pkg of ordered) {
-      if (pkg.version && [...pkg.projects.values()].some(p => p.verified)) {
+      if (pkg.version && [...pkg.projects.values()].some(p => !p.issues)) {
         confirmed.set(pkg.name, (confirmed.get(pkg.name) ?? 0) + 1);
       }
     }
@@ -151,7 +155,8 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
     selected.push({
       name: label(pkg.name), version,
       projects: [...pkg.projects.values()].map(u => ({
-        path: u.path, kinds: [...u.kinds].sort(), verified: u.verified, ...u.routes?.report(label),
+        path: u.path, kinds: [...u.kinds].sort(), verified: !u.issues,
+        ...(u.issues && { issues: [...u.issues].sort() }), ...u.routes?.report(label),
       })),
     });
   }
@@ -169,7 +174,8 @@ export function printRefs(result) {
   for (const p of result.packages) {
     rows.push(p.name + '@' + (p.version ?? '?'));
     for (const u of p.projects) {
-      rows.push('  ' + u.path + ' [' + u.kinds.join(', ') + (u.verified ? '' : '; unverified') + ']');
+      const suffix = u.verified ? '' : ' · unverified' + (u.issues ? ' (' + u.issues.join(', ') + ')' : '');
+      rows.push('  ' + u.path + ' [' + u.kinds.join(', ') + suffix + ']');
       if (u.via) rows.push(...describeRoutes(u));
     }
   }
