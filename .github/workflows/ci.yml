@@ -69,11 +69,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
           package: pnpm
           expect-folder: present
@@ -114,7 +114,7 @@ jobs:
       - name: Compare project sharing with the published action
         id: published-reuse
         if: matrix.node == 24
-        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -138,7 +138,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib
@@ -160,7 +160,7 @@ jobs:
       - name: Compare separate project copies with the published action
         id: published-copies
         if: matrix.node == 24
-        uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+        uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib

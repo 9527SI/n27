@@ -179,6 +179,7 @@ try {
   }
   run(isolated, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method', 'clone-or-copy']);
   assert.deepEqual(compile(isolated), before);
+  assert.equal(auditTypeScript(isolated).sameVolumeDuplicateBytes, '0');
   const separate = auditTypeScript(original, isolated);
   assert.equal(separate.logicalBytes, measured.logicalBytes);
   assert.equal(separate.hardlinkReuseBytes, '0');
@@ -231,6 +232,7 @@ try {
   assert.deepEqual(compare(original).separateCopies, { files: 0, bytes: '0' });
   const independentCopies = compare(isolated).separateCopies;
   assert.equal(independentCopies.bytes, independent.uniqueFileBytes);
+  assert.equal(independentCopies.files, independent.projects[0].files);
   assert.deepEqual(compare(original, isolated, second).separateCopies, independentCopies);
   console.log('Separate TypeScript files matching the store by content: ' + independentCopies.files +
     ' files, ' + independentCopies.bytes + ' bytes.');

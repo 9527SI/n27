@@ -51,7 +51,7 @@ Run the [N27 GitHub Action](docs/github-action.md) after your existing install. 
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27@ed9fb5fd8badd2ec9dd6a986566ca357b194d9ca
+  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
 ~~~
 
 Start with the report, then set `max-duplicate-bytes` based on a typical run.

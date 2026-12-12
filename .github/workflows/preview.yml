@@ -90,31 +90,26 @@ jobs:
           sha256sum "$inspector" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **Try file sharing offline**
+          **How much of your project already lives in the pnpm store?**
 
-          Run \`n27 demo\` with the full CLI below. N27 builds one local package, installs it into two pairs of temporary apps and checks that every app returns \`42\`. Compare independent copies and hard links on your own volume. The demo needs no project or registry. If the temporary volume cannot create hard links, it shows just the copy group.
+          A standalone scan of TypeScript 5.9.3 found zero duplicate bytes. Comparing the same folder with the pnpm store found 132 files that matched by content but had separate file IDs. That is 22.53 MiB by file ID. [Reproduce the measurements](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#separate-copies-in-the-store) on your own filesystem.
 
-          **Measure an existing project**
-
-          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the sample paths with installed projects you trust.
+          Download \`$inspector\` and \`SHA256SUMS\` below. [Verify the checksum](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace the example paths with a trusted project and its pnpm 10 store on the same volume.
 
           ~~~sh
-          node $inspector audit --links-only --project-sharing --redact ./web ./api
-          node $inspector audit --links-only --largest-packages 5 ./web ./api
-          node $inspector backups --compare --redact ./web
+          node $inspector audit --include-store ./store --compare-store --progress --redact ./app
+          node $inspector audit --links-only --package typescript --expect-folder absent ./runtime
           ~~~
 
-          - **Keep build tools out of deployment.** In a fresh project, the full CLI can [create a first lockfile](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#create-the-first-lockfile) with \`n27 lock\`. Review it before \`n27 install --prod\`. A [Windows test](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#runtime-only-installation) with TypeScript as a development dependency measured 22.56 MiB fewer bytes by file ID across the project and its new store. Metadata caches are separate. Disk allocation varies.
-          - **Check the whole store.** Add \`--include-store ./store --max-combined-bytes 262144000\` to the first command for a 250 MiB limit. Shared files count once. The entire selected pnpm store counts, including unrelated packages.
-          - **Inspect a migration.** The last command compares the active installation with retained npm backups. It never deletes them. Before writing, the full CLI now checks the store chosen by pnpm even when \`N27_STORE_DIR\` is unset.
+          - **Compare copies.** The first command reads eligible files to check their contents. [Set a limit](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#find-separate-copies-of-store-files) with \`--max-store-copy-bytes\`. File lengths cannot predict how many disk blocks you can free.
+          - **Check deployments.** The second command fails if it finds a physical TypeScript folder, including transitive installations. Use \`--expect-folder present\` to [require a package in every project](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#check-each-project-for-a-package-folder).
+          - **Keep the build intact.** Use the full CLI to run [\`n27 runtime ../runtime\`](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#prepare-an-offline-runtime) in a trusted standalone build with a pnpm 10 lockfile and cached registry dependencies. It creates a new production directory offline. Add your compiled files and test the app there.
 
-          **在自己的磁盘上试一次**
+          **项目里没有重复文件，还能省空间吗？**
 
-          完整版运行 \`n27 demo\` 即可离线对比独立副本与硬链接。两组临时应用使用同一份锁文件和本地包，运行结果都应为 \`42\`。临时卷不支持硬链接时只测量副本组。
+          单独检查 TypeScript 5.9.3 的安装目录时没有发现重复。和同卷的 pnpm 仓库比对后，找到了 132 个内容相同、文件 ID 不同的文件。核对单文件 Inspect 的 SHA-256 后，替换上面的示例路径即可试用。第一条命令对比仓库并显示进度，第二条检查部署目录里是否意外装入了 TypeScript。
 
-          只想看现有项目，可以校验单文件 Inspect 后使用上面的命令。第一条查跨项目共享量，第二条列出体积最大的五个包，第三条合计迁移后的依赖与旧备份。共享文件按 ID 只计一次。统计值无法预测实际能释放多少磁盘空间。
-
-          新项目可先用 \`n27 lock\` 生成锁文件，审阅后执行 \`n27 install --prod\` 安装运行依赖。已有项目请先保留原件，在独立副本里运行 \`n27 doctor --redact\` 并阅读[迁移说明](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md)。
+          完整版新增 \`n27 runtime ../runtime\`。在已有 pnpm 10 锁文件、所需注册表依赖已缓存的独立项目中运行，离线生成新的生产依赖目录。请自行放入构建产物并测试。没有现成项目也可以运行 \`n27 demo\`，离线试用复制与硬链接。[中文指南](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md)
 
           **Get the full CLI**
 
