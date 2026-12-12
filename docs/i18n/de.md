@@ -2,9 +2,9 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · **Deutsch** · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub-Vorschau 0.1.0-alpha.4**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4) · [SHA-256](../releases.md#verify-a-download)
+[**GitHub-Vorschau**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
 
-# Was ist N27?
+# Wie viele Kopien von TypeScript liegen auf deiner Festplatte?
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
@@ -14,7 +14,12 @@ Die Prüfung bestehender Projekte benötigt nur Node.js 22 oder neuer. Für Inst
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+In [drei Testprojekten unter Windows](../performance.md#file-sharing) sank die nach Datei-ID gezählte Datenmenge mit Hardlinks von 67,69 auf 22,59 MiB. Der externe Speicher ist ausgenommen. Wie viel Platz tatsächlich frei wird, hängt vom Dateisystem ab.
+
+Für eine erste Messung genügt [N27 Inspect](../inspect.md). Die einzelne JavaScript-Datei läuft mit Node.js 22 oder neuer offline. Sie enthält nur die Befehle `audit`, `doctor` und `backups`.
 
 ## Schnellstart
 
@@ -25,7 +30,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-Node gibt `true` aus; danach folgt die Speicheranalyse. Der erste Durchlauf braucht Internet. Diese Alpha wird aus dem Quellcode installiert.
+Node gibt `true` aus. Danach folgt die Speicheranalyse. Nur der erste Durchlauf braucht Internet.
 
 ![Windows-Ausgabe](../assets/n27-terminal-demo.svg)
 
@@ -37,14 +42,18 @@ Das Beispiel zeigt, welche Dateien beide Projekte teilen und was die Messwerte b
 
 Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-Quellordner mit `npm link --ignore-scripts` aktivieren.
 
-| CLI | Action |
+| CLI | Zweck |
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
-| `n27 audit --children ../projects` | (Quellcode) Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
+| `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |
 | `n27 doctor --redact ../web ../api` | Projektlayout, mögliche Migration und Speicherlaufwerk vor der Installation prüfen. |
 | `n27 audit [project ...]` | Ein oder mehrere Projekte schreibgeschützt analysieren. |
 | `n27 audit --top 5 ../web ../api` | Die fünf größten Gruppen nach mehrfach belegten Bytes anzeigen. |
+| `n27 audit --package typescript ../web ../api` | Nur die installierten TypeScript-Dateien vergleichen. |
+| `n27 audit --html --top 5 ../web ../api` | Offline-Bericht ohne Paketnamen und Pfade ausgeben. |
+| `n27 backups --measure --redact` | Gesicherte npm-Dateien prüfen und alte Abhängigkeiten messen. |
+| `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
 | `n27 audit --redact --json ../web ../api` | Einen Bericht ohne Projekt- und Dateipfade exportieren. |
 | `n27 refs --package is-number ../web ../api` | Direkte und transitive Abhängigkeiten anzeigen. |

@@ -10,15 +10,15 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.4**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**GitHub Releases**](https://github.com/9527SI/n27/releases) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
 ## Audit your projects
 
-Only need a report? [N27 Inspect](docs/inspect.md) packages the three read-only commands in one JavaScript file. The source checkout also runs them directly.
+**Just checking disk usage?** [N27 Inspect](docs/inspect.md) runs from one JavaScript file. In the [alpha.5 preview](https://github.com/9527SI/n27/releases), choose `n27-inspect-0.1.0-alpha.5.mjs` and [verify the digest](docs/releases.md#verify-a-download). Run `node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api`. No global installation needed.
 
-The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
+Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
 
 ~~~sh
 git clone https://github.com/9527SI/n27.git
@@ -29,8 +29,8 @@ node bin/n27.mjs audit --package typescript ../web ../api
 
 - **Already hard-linked** counts bytes shared across the paths you selected.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
-- **One package at a time** — the [source build](docs/audit.md#measure-one-package) can count matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
-- **An offline report** — use [`--html` from source](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
+- **One package at a time** — [alpha.5](docs/audit.md#measure-one-package) can count matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
+- **An offline report** — use [`--html`](docs/audit.md#offline-html-report) to see a storage breakdown and ranked duplicate groups. It omits names and paths, runs without scripts and lets you switch to exact bytes.
 - **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths in text or JSON.
 
 The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)
@@ -60,16 +60,16 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Upgrading from alpha.3?** Use alpha.4 before changing stores or layouts. The new version stops when pnpm requests a full rebuild of `node_modules`. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
+> **Upgrading from alpha.3?** Use alpha.4 or newer before changing stores or layouts. The new version stops when pnpm requests a full rebuild of `node_modules`. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
 
-Download the [CLI for Windows, macOS and Linux](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-0.1.0-alpha.4.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/SHA256SUMS). [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder. The package includes pnpm.
+Choose `n27-0.1.0-alpha.5.tgz` and `SHA256SUMS` from [GitHub Releases](https://github.com/9527SI/n27/releases) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.5.tgz
 n27 --version
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-windows-0.1.0-alpha.4.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP and release notes](https://github.com/9527SI/n27/releases)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
@@ -98,6 +98,9 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Find the largest duplicate groups | `n27 audit --top 10 ./web ./api` |
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
+| Compare one installed package | `n27 audit --package typescript ./web ./api` |
+| Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
+| Measure the retained npm dependencies | `n27 backups --measure --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
@@ -120,7 +123,7 @@ pnpm handles resolution and storage. N27 adds cross-project disk measurements, p
 
 For hard links, keep the store and projects on the same volume. Set `N27_STORE_DIR` to an absolute path if you need to choose a store. The default import method may clone or copy files. Avoid editing files inside `node_modules` because a hard-linked file can have other users.
 
-In a **fresh checkout**, the [source CLI](docs/migration.md#choose-how-dependencies-are-shared) lets you try `n27 install --import-method hardlink` for read-only dependencies. If your tools patch installed files, use `--import-method clone-or-copy`. The choice applies to one command and leaves your configuration intact.
+In a **fresh checkout**, the [CLI](docs/migration.md#choose-how-dependencies-are-shared) lets you try `n27 install --import-method hardlink` for read-only dependencies. If your tools patch installed files, use `--import-method clone-or-copy`. The choice applies to one command and leaves your configuration intact.
 
 ## Migrate from npm
 
@@ -130,7 +133,7 @@ Run `n27 doctor` first. It flags conflicting lockfiles, existing dependency dire
 2. Run `n27 install` and review the prompt. The default is **No**. Approval backs up the manifest, npm lockfile and existing dependency directory before importing and installing frozen.
 3. Run your build and tests. Review `package.json` and `pnpm-lock.yaml`. Keep the backup private and out of Git. The backup can temporarily increase disk use.
 
-**Where did the old files go?** In the source build, run [`n27 backups --measure --redact`](docs/migration.md#inspect-migration-backups) from the project. Check the saved npm files and measure retained dependency directories without modifying them.
+**Where did the old files go?** Run [`n27 backups --measure --redact`](docs/migration.md#inspect-migration-backups) from the project. Check the saved npm files and measure retained dependency directories without modifying them.
 
 Noninteractive migration needs explicit `n27 install --migrate`. A frozen installation requires an existing pnpm lockfile. N27 disables lifecycle scripts and pnpmfile hooks. Projects that need build scripts, workspace installs or custom layouts need separate review. [Migration and recovery](docs/migration.md)
 

@@ -2,9 +2,9 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · **Español** · [Français](fr.md) · [Русский](ru.md)
 
-[**Vista previa en GitHub 0.1.0-alpha.4**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4) · [SHA-256](../releases.md#verify-a-download)
+[**Vista previa en GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
 
-# ¿Qué es N27?
+# ¿Cuántas copias de TypeScript hay en tu disco?
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
@@ -14,7 +14,12 @@ Solo necesitas Node.js 22 o posterior para analizar proyectos desde el código f
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+En [tres proyectos de prueba en Windows](../performance.md#file-sharing), los enlaces físicos redujeron el tamaño por ID de archivo de 67,69 a 22,59 MiB. La medición excluye el almacén externo. El espacio libre real depende del sistema de archivos.
+
+Para medir el espacio basta con [N27 Inspect](../inspect.md). Es un único archivo JavaScript que funciona sin conexión con Node.js 22 o posterior. Incluye solo `audit`, `doctor` y `backups`.
 
 ## Inicio rápido
 
@@ -25,7 +30,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-Node devuelve `true` y después se muestra la auditoría. La primera ejecución requiere internet. Esta versión alfa se instala desde el código fuente.
+Node devuelve `true` y después se muestra la auditoría. La primera ejecución requiere internet.
 
 ![Salida real en Windows](../assets/n27-terminal-demo.svg)
 
@@ -37,14 +42,18 @@ El ejemplo muestra qué archivos comparten los dos proyectos y cómo interpretar
 
 Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto, puedes habilitarlo antes desde las fuentes de N27 con `npm link --ignore-scripts`.
 
-| CLI | Action |
+| CLI | Objetivo |
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
-| `n27 audit --children ../projects` | (Código fuente) Analiza los proyectos instalados en las subcarpetas inmediatas. |
+| `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
 | `n27 doctor --redact ../web ../api` | Comprueba la estructura, la migración y el volumen del almacén antes de instalar. |
 | `n27 audit [project ...]` | Inspecciona uno o más proyectos sin modificar archivos. |
 | `n27 audit --top 5 ../web ../api` | Muestra los cinco grupos con más bytes duplicados. |
+| `n27 audit --package typescript ../web ../api` | Comparar solo los archivos instalados de TypeScript. |
+| `n27 audit --html --top 5 ../web ../api` | Generar un informe sin conexión que omite nombres y rutas. |
+| `n27 backups --measure --redact` | Verificar las copias de npm y medir las dependencias antiguas. |
+| `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
 | `n27 audit --redact --json ../web ../api` | Exporta un informe sin rutas de proyectos ni archivos. |
 | `n27 refs --package is-number ../web ../api` | Consulta dependencias directas y transitivas. |

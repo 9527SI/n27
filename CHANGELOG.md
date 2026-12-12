@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.5
 
 - Run `audit`, `doctor` and `backups` offline from a single N27 Inspect file with Node.js 22 or newer.
 - Verify saved manifests and npm locks and measure original dependency directories with the read-only `n27 backups` command.

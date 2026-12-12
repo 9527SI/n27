@@ -8,9 +8,9 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.4.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.4.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.4.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.5.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0-alpha.5.tgz` |
+| Linux | `sha256sum n27-0.1.0-alpha.5.tgz` |
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
@@ -29,12 +29,12 @@ Keep the verified download and the checksum file from the same release together.
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.4.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.5.tgz
 node ./tools/node_modules/n27/bin/n27.mjs --version
 node ./tools/node_modules/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz`.
+Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.5.tgz`.
 
 ## Maintainer checks
 

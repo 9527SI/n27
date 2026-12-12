@@ -2,9 +2,9 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · **繁體中文** · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub 預覽版 0.1.0-alpha.4**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4) · [SHA-256](../releases.md#verify-a-download)
+[**GitHub 預覽版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download)
 
-# N27 是什麼？
+# 你的硬碟裡有幾份 TypeScript？
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
@@ -14,7 +14,12 @@ N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個�
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
+
+在 [Windows 的三個測試專案](../performance.md#file-sharing)中，使用硬連結後，依檔案 ID 去重的大小從 67.69 MiB 降到 22.59 MiB。統計不含外部儲存區，實際可用空間會受到檔案系統影響。
+
+只想檢查容量時，可以使用 [N27 Inspect](../inspect.md)。只需一個 JavaScript 檔案與 Node.js 22 以上版本，即可離線執行 `audit`、`doctor` 和 `backups`。
 
 ## 快速開始
 
@@ -25,7 +30,7 @@ npm ci --ignore-scripts
 npm run demo
 ~~~
 
-看到 `true` 就表示套件已安裝並可執行，接著會顯示磁碟稽核結果。第一次需要網路。此 Alpha 由原始碼安裝，尚未發佈到 npm。
+看到 `true` 代表套件已安裝且可執行，接著會顯示磁碟稽核結果。第一次執行需要網路。
 
 ![Windows 實測終端機](../assets/n27-terminal-demo.svg)
 
@@ -37,14 +42,18 @@ npm run demo
 
 下列指令在目標專案根目錄執行。可先在 N27 原始碼目錄執行 `npm link --ignore-scripts`，或依手動示範直接使用 Node 入口。
 
-| CLI | Action |
+| CLI | 用途 |
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
-| `n27 audit --children ../projects` | (原始碼版) 唯讀檢查指定目錄下一層已安裝的專案。 |
+| `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |
 | `n27 doctor --redact ../web ../api` | 安裝前檢查目錄、遷移需求與共用儲存區是否同卷。 |
 | `n27 audit [project ...]` | 唯讀檢查一或多個專案。 |
 | `n27 audit --top 5 ../web ../api` | 依重複位元組列出前五組檔案。 |
+| `n27 audit --package typescript ../web ../api` | 只比較已安裝的 TypeScript 檔案。 |
+| `n27 audit --html --top 5 ../web ../api` | 輸出省略名稱及路徑的離線報告。 |
+| `n27 backups --measure --redact` | 檢查 npm 備份並統計保留的相依套件大小。 |
+| `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |

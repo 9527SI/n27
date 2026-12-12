@@ -9,7 +9,7 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 
 ## 先查两个项目，不用安装依赖
 
-只想做检查时，[N27 Inspect](../inspect.md) 将审计、预检和备份检查放在一个 JavaScript 文件中，支持离线运行。也可以直接运行下面的源码版。
+**只查占用，下载一个文件就够了。** 在 [GitHub 预览版](https://github.com/9527SI/n27/releases)中选择 [N27 Inspect](../inspect.md) 的 `n27-inspect-0.1.0-alpha.5.mjs`，先[核对摘要](../releases.md#verify-a-download)，再运行 `node n27-inspect-0.1.0-alpha.5.mjs audit --top 5 ../web ../api`。无需全局安装。
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
 
@@ -21,9 +21,9 @@ node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
 - `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
-- 源码版的 [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
+- [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
-- 源码版可生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。
+- 可以生成[离线 HTML 报告](../audit.md#offline-html-report)。图表区分已复用和重复副本，能切换到精确字节。报告不包含路径、包名、脚本或外部资源。
 - 只想快速查看硬链接时，把 `--top 5` 换成 `--links-only`，即可跳过文件内容读取。分享文本或 JSON 前加 `--redact` 可以隐藏项目路径和文件名。
 
 在 PowerShell 中输出中文报告。以下命令会保留同名旧文件，已有报告时请换一个文件名。
@@ -52,16 +52,16 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **从 alpha.3 升级的用户**，请先升级到 alpha.4 再切换仓库或布局。若 pnpm 请求重建整个 `node_modules`，新版会中止操作并保留原有目录。
+> **从 alpha.3 升级的用户**，请先升级到 alpha.4 或更新版本再切换仓库或布局。若 pnpm 请求重建整个 `node_modules`，新版会中止操作并保留原有目录。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-0.1.0-alpha.4.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/SHA256SUMS)，[核对文件摘要](../releases.md#verify-a-download)后在下载目录执行以下命令。安装包已包含 pnpm。
+Windows、macOS 和 Linux 用户可以从 [GitHub Releases](https://github.com/9527SI/n27/releases) 下载 `n27-0.1.0-alpha.5.tgz` 和 `SHA256SUMS`。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.5.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-windows-0.1.0-alpha.4.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4)
+[Windows ZIP 与发布说明](https://github.com/9527SI/n27/releases) · [局部安装](../releases.md)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
@@ -101,6 +101,9 @@ npm run demo
 | 查出重复最多的文件 | `n27 audit --top 5 ./web ./api` |
 | 导出隐藏路径的报告 | `n27 audit --redact --json ./web ./api` |
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |
+| 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
+| 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
+| 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
@@ -118,19 +121,19 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 硬链接要求项目和共享仓库在同一卷。必要时可通过 `N27_STORE_DIR` 指定仓库的绝对路径。默认设置下，引擎也可能采用写时复制或普通复制。避免就地修改 `node_modules` 中的文件，硬链接可能让多个项目同时受到影响。
 
-在**全新的项目副本**里，可以用源码版的 `n27 install --import-method hardlink` 复用只读依赖。如果构建工具会改写依赖，建议用 `--import-method clone-or-copy` 优先尝试写时复制，不支持时使用独立副本。`install` 和 `add` 都可以单次选择[安装方式](../migration.md#choose-how-dependencies-are-shared)，不会改动配置或批量转换已有文件。
+在**全新的项目副本**里，可以用 `n27 install --import-method hardlink` 复用只读依赖。如果构建工具会改写依赖，建议用 `--import-method clone-or-copy` 优先尝试写时复制，不支持时使用独立副本。`install` 和 `add` 都可以单次选择[安装方式](../migration.md#choose-how-dependencies-are-shared)，不会改动配置或批量转换已有文件。
 
 ## 试用已有 npm 项目
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
 
-源码版还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。出现 `layout-unverified` 时，旧版或过大的元数据需要人工核对。请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
+预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。出现 `layout-unverified` 时，旧版或过大的元数据需要人工核对。请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
 
 1. 选一个可信的独立项目，保留原项目，用干净副本测试。确保磁盘能暂时容纳新旧两份依赖。
 2. 运行 `n27 install`。首次迁移默认选“否”。确认后会备份清单、npm 锁文件和已有依赖目录，导入锁文件并冻结安装。
 3. 检查生成的锁文件和 `package.json`，运行原项目的构建与测试。保管好备份，不要上传到 GitHub。
 
-**旧依赖占了多少空间？** 在项目目录运行源码版的 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups)。命令会校验保存的清单和锁文件，单独统计备份中原有依赖的大小。它只读，不会恢复、清理或覆盖文件。旧备份没有校验记录时会显示 `unverified`。
+**旧依赖占了多少空间？** 在项目目录运行 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups)。命令会校验保存的清单和锁文件，单独统计备份中原有依赖的大小。它只读，不会恢复、清理或覆盖文件。旧备份没有校验记录时会显示 `unverified`。
 
 非交互式迁移需要显式使用 `--migrate`。当前版本禁用生命周期脚本和 pnpmfile 钩子。依赖原生构建、工作区或自定义布局的项目，应单独验证适用性。
 
