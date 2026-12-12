@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check all release filenames before exporting files, reject linked destinations and verify the exported bytes.
+
 - Offer a matching TypeScript declaration for the standalone module. Check it against the full package and include it in the release checksums.
 
 - Import `scan`, `audit`, `doctor` and `backups` directly from the verified Inspect download without a package installation. Compress only static translations and check decoded messages against all eight source languages.

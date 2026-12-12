@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exportAssets } from './export-assets.mjs';
 import { checkSkill } from './check-skill.mjs';
 import { checkReinstall } from './check-reinstall.mjs';
 import { createScratch } from '../src/scratch.mjs';
@@ -124,9 +125,7 @@ try {
   const api = JSON.parse(run(consumer, ['--input-type=module', '-e', consumerCheck]));
   assert.deepEqual(api, report);
   if (process.argv[2] === '--export') {
-    const output = join(source, 'dist');
-    mkdirSync(output, { recursive: true });
-    copyFileSync(join(scratch, pkg.filename), join(output, pkg.filename), constants.COPYFILE_EXCL);
+    exportAssets(source, metadata.version, [[pkg.filename, join(scratch, pkg.filename)]]);
   }
   console.log(pkg.filename + ' installed and ran offline with bundled pnpm ' + bundled.version + '.');
 } finally {

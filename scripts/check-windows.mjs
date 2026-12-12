@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync,
+  existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exportAssets } from './export-assets.mjs';
 import { checkSkill } from './check-skill.mjs';
 import { checkReinstall } from './check-reinstall.mjs';
 import { parseCommand, renderCommand } from '../packaging/windows-command.mjs';
@@ -148,7 +149,6 @@ try {
   assert.equal(run(process.execPath, [command, '--version']), version);
   assert.equal(readFileSync(join(legacy, 'keep'), 'utf8'), 'prior release');
   if (['--archive', '--export'].includes(process.argv[2])) {
-    const output = join(root, 'dist');
     const name = 'n27-windows-' + version;
     const zip = join(scratch, name + '.zip');
     const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
@@ -169,8 +169,7 @@ try {
     checkReinstall(scratch, process.execPath, [direct]);
     run(process.execPath, [launcher, 'install', '--offline', '--frozen-lockfile']);
     if (process.argv[2] === '--export') {
-      mkdirSync(output, { recursive: true });
-      copyFileSync(zip, join(output, name + '.zip'), constants.COPYFILE_EXCL);
+      exportAssets(root, version, [[name + '.zip', zip]]);
     }
   }
   console.log('Portable Windows launcher, bundled engine and conflict protection passed.');

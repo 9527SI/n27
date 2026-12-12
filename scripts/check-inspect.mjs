@@ -7,6 +7,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlib } from 'node:zlib';
 import { topics, examples } from '../src/cli/inspect-topics.mjs';
+import { exportAssets } from './export-assets.mjs';
 import { releaseFiles } from './release-files.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
 import { text as labels } from '../src/audit/html-text.mjs';
@@ -179,10 +180,7 @@ try {
   writeFileSync(reference, original, { flag: 'wx' });
   verifyInspect(scratch, file, version, reference);
   if (process.argv[2] === '--export') {
-    const out = join(root, 'dist');
-    mkdirSync(out, { recursive: true });
-    copyFileSync(file, join(out, name), constants.COPYFILE_EXCL);
-    copyFileSync(join(root, 'src', 'index.d.mts'), join(out, types), constants.COPYFILE_EXCL);
+    exportAssets(root, version, [[name, file], [types, join(root, 'src', 'index.d.mts')]]);
   }
   console.log(name + ' ' + bytes.byteLength + ' bytes sha256:' + digest);
 } finally {
