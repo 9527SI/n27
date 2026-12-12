@@ -8,11 +8,11 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
@@ -32,6 +32,8 @@ Mit [`--top-packages 5`](../audit.md#rank-packages) findest du die Pakete mit de
 In [drei Testprojekten unter Windows](../performance.md#file-sharing) sank die nach Datei-ID gezählte Datenmenge mit Hardlinks von 67,69 auf 22,59 MiB. Der externe Speicher ist ausgenommen. Wie viel Platz tatsächlich frei wird, hängt vom Dateisystem ab.
 
 ## Schnellstart
+
+Du hast die vollständige CLI? Mit `n27 demo` vergleichst du Kopien und Hardlinks offline in temporären Projekten.
 
 Node.js 22 oder neuer ist erforderlich. Öffne ein Terminal im N27-Quellordner. Die Demo erstellt zwei temporäre Projekte und installiert zuerst online, danach offline.
 
@@ -91,7 +93,7 @@ N27 verwendet pnpm zur Installation. Gleiche Dateien können auf demselben Volum
 
 ## Vor der Migration
 
-> Verwende für die [Migration von npm](../migration.md#preview-then-decide) alpha.9 oder neuer und unter Windows lange Verzeichnisnamen. Bewahre die ursprüngliche Installation als Sicherung auf.
+> Verwende für die [Migration von npm](../migration.md#preview-then-decide) alpha.10 oder neuer und unter Windows lange Verzeichnisnamen. Bewahre die ursprüngliche Installation als Sicherung auf.
 
 Zuerst in einer sauberen Kopie testen und den Migrationsleitfaden lesen. Zwischen Volumes können Dateien kopiert werden. Installationsskripte sind in der Alpha deaktiviert. [Migration](../quick-start.md#migrate-an-npm-project)
 

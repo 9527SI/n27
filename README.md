@@ -10,17 +10,17 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.9**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.10**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10) · [Try it offline](#try-it-without-a-project) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) (107.3 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs) (120.1 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 Prefer the source? The scanner runs on **Node.js 22+** with zero installed dependencies. Replace the two paths below with projects that already have `node_modules`. Pause installs while you scan.
@@ -71,22 +71,23 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.9 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
+> **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-0.1.0-alpha.9.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-0.1.0-alpha.10.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.9.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.10.tgz
 n27 --version
+n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-windows-0.1.0-alpha.9.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-windows-0.1.0-alpha.10.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10)
 
-**Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
+**Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
 ### Try it without a project
 
-**Full CLI, alpha.10+** · Run [`n27 demo`](docs/quick-start.md) offline. N27 creates one local package, then runs it in pairs of temporary apps. Every app must return `42`. Compare **By file ID** to see what changed when the apps shared files. The demo uses a separate store and cleans up afterward.
+With the full CLI, run [`n27 demo`](docs/quick-start.md) offline. N27 creates one local package, then runs it in pairs of temporary apps. Every app must return `42`. Compare **By file ID** to see what changed when the apps shared files. The demo uses a separate store and cleans up afterward.
 
 ### Run from source
 
@@ -115,13 +116,13 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
 | Check for [other hard links outside a single project](docs/audit.md#check-for-links-outside-a-scan) | `n27 audit --links-only --link-scope ./web` |
 | Measure [projects and a pnpm store together](docs/audit.md#include-a-shared-store) | `n27 audit --links-only --include-store ./store ./web` |
-| Limit the [combined project and store size](docs/audit.md#limit-projects-and-store-together) to 250 MiB (alpha.10+) | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
+| Limit the [combined project and store size](docs/audit.md#limit-projects-and-store-together) to 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |
-| Count active and saved dependencies together, with shared files counted once (alpha.10+) | `n27 backups --compare --redact` |
+| Count active and saved dependencies together, with shared files counted once | `n27 backups --compare --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
-| Develop against a [local package](docs/migration.md#local-package-links) and reinstall offline (alpha.10+) | `n27 add ./lib --offline` |
+| Develop against a [local package](docs/migration.md#local-package-links) and reinstall offline | `n27 add ./lib --offline` |
 | Install a standalone project | `n27 install` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
 | [Skip optional packages](docs/migration.md#optional-dependencies) in a fresh deployment copy. Test the application before shipping. | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
@@ -131,8 +132,8 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | See [which direct dependencies brought it in](docs/references.md#trace-a-package) | `n27 refs --why is-number ./web` |
 | Find packages with multiple verified versions | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
-| Compare copies and hard links offline, without choosing a project (alpha.10+) | `n27 demo` |
-| Create a [first pnpm lockfile](docs/migration.md#create-the-first-lockfile) without installing dependencies (alpha.10+) | `n27 lock` |
+| Compare copies and hard links offline, without choosing a project | `n27 demo` |
+| Create a [first pnpm lockfile](docs/migration.md#create-the-first-lockfile) without installing dependencies | `n27 lock` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |
 | See examples for one command | `n27 help audit en` |

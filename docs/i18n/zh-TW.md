@@ -8,11 +8,11 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
@@ -32,6 +32,8 @@ node bin/n27.mjs audit --package typescript ../web ../api
 在 [Windows 的三個測試專案](../performance.md#file-sharing)中，使用硬連結後，依檔案 ID 去重的大小從 67.69 MiB 降到 22.59 MiB。統計不含外部儲存區，實際可用空間會受到檔案系統影響。
 
 ## 快速開始
+
+如果已安裝完整版 CLI，執行 `n27 demo` 就能在暫存專案中離線比較獨立副本與硬式連結。
 
 需要 Node.js 22 以上。在 N27 原始碼目錄開啟終端機。示範會建立兩個暫存專案；第一個連線安裝，第二個使用共用儲存區離線安裝。
 
@@ -91,7 +93,7 @@ npm run demo
 
 ## 遷移既有專案前
 
-> [從 npm 遷移](../migration.md#preview-then-decide)時，請使用 alpha.9 或更新版本。Windows 上請用完整的長目錄名稱，並保留原始安裝的備份。
+> [從 npm 遷移](../migration.md#preview-then-decide)時，請使用 alpha.10 或更新版本。Windows 上請用完整的長目錄名稱，並保留原始安裝的備份。
 
 先用乾淨的副本，並閱讀遷移說明。跨磁碟區可能改用複製；目前不執行安裝的生命週期指令碼。 [遷移說明](../quick-start.md#migrate-an-npm-project)
 

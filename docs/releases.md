@@ -3,7 +3,7 @@
 N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
 
 > [!WARNING]
-> Read the [installation notice](migration.md#preview-then-decide) before migration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
+> Read the [installation notice](migration.md#preview-then-decide) before migration. Use alpha.10 or later to check store locations set through pnpm configuration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
 
 ## Verify a download
 
@@ -11,13 +11,19 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.9.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.9.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.9.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.10.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0-alpha.10.tgz` |
+| Linux | `sha256sum n27-0.1.0-alpha.10.tgz` |
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
 The tag includes the Inspect digest. For archives, use the [complete checksum table on the default branch](https://github.com/9527SI/n27/blob/main/docs/releases.md#verify-a-download) once public downloads have passed verification.
+
+### [0.1.0-alpha.10](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs) | `f062a4816a8f1fe754b9f29cdf411558133c4d0b4766f98341f482ca450a13d4` |
 
 ### [0.1.0-alpha.9](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9)
 
@@ -79,12 +85,13 @@ Keep the verified download and the checksum file from the same release together.
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.9.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.10.tgz
 node ./tools/node_modules/n27/bin/n27.mjs --version
+node ./tools/node_modules/n27/bin/n27.mjs demo
 node ./tools/node_modules/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.9.tgz`.
+Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.10.tgz`.
 
 ## Maintainer checks
 

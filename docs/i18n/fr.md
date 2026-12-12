@@ -8,11 +8,11 @@
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
-Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
+Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 [Commandes d’Inspect](../inspect.md) · [Installer la CLI complète](../../README.md#installation)
@@ -32,6 +32,8 @@ node bin/n27.mjs audit --package typescript ../web ../api
 Sur [trois projets de test sous Windows](../performance.md#file-sharing), les liens physiques ont réduit le volume compté par identifiant de fichier de 67,69 à 22,59 Mio. Le magasin externe est exclu. L’espace réellement libéré dépend du système de fichiers.
 
 ## Démarrage rapide
+
+Avec la CLI complète, lancez `n27 demo` pour comparer des copies et des liens physiques hors ligne dans des projets temporaires.
 
 Node.js 22 ou plus récent est requis. Ouvrez un terminal dans le dossier des sources de N27. La démo crée deux projets temporaires et installe d’abord en ligne, puis hors connexion.
 
@@ -91,7 +93,7 @@ N27 utilise pnpm pour l’installation. Les mêmes fichiers peuvent partager l�
 
 ## Avant de migrer
 
-> Pour [migrer depuis npm](../migration.md#preview-then-decide), utilisez la version alpha.9 ou ultérieure et des noms de dossiers longs sous Windows. Conservez une copie de l’installation d’origine.
+> Pour [migrer depuis npm](../migration.md#preview-then-decide), utilisez la version alpha.10 ou ultérieure et des noms de dossiers longs sous Windows. Conservez une copie de l’installation d’origine.
 
 Consultez le guide et testez dans une copie propre. Entre volumes, des copies peuvent être créées. Les scripts d’installation sont désactivés dans cette version alpha. [Guide de migration](../quick-start.md#migrate-an-npm-project)
 

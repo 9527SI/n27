@@ -12,31 +12,32 @@ It needs Node.js 22 or newer and runs offline. It includes no package manager, i
 
 ## Run the file
 
-Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.9 filename.
+Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.10 filename.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs --version
-node n27-inspect-0.1.0-alpha.9.mjs doctor --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --largest-packages 5 ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --link-scope --redact ../web
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --include-store ../store --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --package typescript --json --redact ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --package typescript --max-unique-file-bytes 0 ../runtime
-node n27-inspect-0.1.0-alpha.9.mjs backups --measure --redact ../web
+node n27-inspect-0.1.0-alpha.10.mjs --version
+node n27-inspect-0.1.0-alpha.10.mjs doctor --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --largest-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --link-scope --redact ../web
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --include-store ../store --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --package typescript --json --redact ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --package typescript --max-unique-file-bytes 0 ../runtime
+node n27-inspect-0.1.0-alpha.10.mjs backups --compare --redact ../web
 ~~~
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
 - For a faster audit, use `--links-only`. It skips file contents and leaves duplicate bytes unknown.
+- From alpha.10, [compare the current installation with migration backups](migration.md#how-much-space-do-both-installations-use) and [set a combined limit for projects and the store](audit.md#limit-projects-and-store-together).
 - From alpha.9, [compare project sharing](audit.md#compare-sharing-across-projects) or [find large packages](audit.md#find-the-largest-packages) without hashing. Keep package names visible locally to identify them or add `--redact` before sharing.
 - From alpha.8, add [`--link-scope`](audit.md#check-for-links-outside-a-scan) to learn whether files have other hard links. It works with a single project and needs no store path.
 - Use [`--include-store PATH`](audit.md#include-a-shared-store) only when you want a specific pnpm 10 store measured. Replace `../store` with its actual location. The full CLI's `n27 store path` command can show the current engine selection. A store can include packages used by other projects.
 - To create an [offline report](audit.md#offline-html-report), select `--html` and save stdout as UTF-8 to a new file. Names and paths are omitted. Counts, sizes and budgets remain visible.
 - Keep installation tools and editors idle during measurement. Inspect reads project metadata, and a full audit reads selected file contents. Choose only directories you trust. See [scope and privacy](audit.md#scope-and-privacy).
-- A duplicate budget overrun returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
+- A budget overrun returns exit code 2 with the completed report. Invalid arguments, incomplete checks and blocked projects return 1. See [backup status](migration.md#inspect-migration-backups) for migration-specific findings.
 
 ## Reproduce the build
 

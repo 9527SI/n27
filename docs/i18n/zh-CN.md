@@ -5,17 +5,17 @@
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载预览版](https://github.com/9527SI/n27/releases) · [复现实测](../zh-CN/performance.md)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.10](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
 ## 先查两个项目，不用安装依赖
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-inspect-0.1.0-alpha.9.mjs)（107.3 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-inspect-0.1.0-alpha.10.mjs)（120.1 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.9.mjs audit --links-only --project-sharing ../web ../api
-node n27-inspect-0.1.0-alpha.9.mjs audit --top-packages 5 ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --links-only --project-sharing ../web ../api
+node n27-inspect-0.1.0-alpha.10.mjs audit --top-packages 5 ../web ../api
 ~~~
 
 只需要 Node.js 22 或以上版本。将示例中的路径换成两个已有 `node_modules` 的项目。扫描时请暂停安装任务。
@@ -65,18 +65,19 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.9 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
+> **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-0.1.0-alpha.9.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-0.1.0-alpha.10.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.9.tgz
+npm install -g --ignore-scripts ./n27-0.1.0-alpha.10.tgz
 n27 --version
+n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.9/n27-windows-0.1.0-alpha.9.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.9)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.10/n27-windows-0.1.0-alpha.10.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.10)
 
-**Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
+**Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
 ### 没有现成项目也能试
 
@@ -122,13 +123,13 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 快速查硬链接 | `n27 audit --links-only ./web ./api` |
 | [检查范围外是否还有硬链接](../audit.md#check-for-links-outside-a-scan)，只需指定一个项目 | `n27 audit --links-only --link-scope ./web` |
 | [合计项目与 pnpm 仓库的大小](../audit.md#include-a-shared-store)，共享文件只算一次 | `n27 audit --links-only --include-store ./store ./web` |
-| 限制[项目与仓库的合计大小](../audit.md#limit-projects-and-store-together)不超过 250 MiB（alpha.10 起） | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
+| 限制[项目与仓库的合计大小](../audit.md#limit-projects-and-store-together)不超过 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
 | 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
-| 合计当前依赖与原备份，共享文件只算一次（alpha.10 起） | `n27 backups --compare --redact` |
+| 合计当前依赖与原备份，共享文件只算一次 | `n27 backups --compare --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |
-| 链接带有 `package.json` 的[本地包](../migration.md#local-package-links)，可离线重装（alpha.10 起） | `n27 add ./lib --offline` |
+| 链接带有 `package.json` 的[本地包](../migration.md#local-package-links)，可离线重装 | `n27 add ./lib --offline` |
 | 安装当前独立项目的依赖 | `n27 install` |
 | 检查全新部署副本，按已有的 pnpm 锁文件跳过开发依赖。 | `n27 doctor --prod` → `n27 install --prod` |
 | 在全新部署副本中[跳过可选依赖](../migration.md#optional-dependencies)。上线前请测试应用。 | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
@@ -138,8 +139,8 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 查看[哪个顶层依赖引入了这个包](../shared-store.zh-CN.md#查引用) | `n27 refs --why is-number ./web` |
 | 查出确认装有多个版本的包 | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
-| 离线对比独立副本和硬链接，无需提供项目（alpha.10 起） | `n27 demo` |
-| [生成首份 pnpm 锁文件](../migration.md#create-the-first-lockfile)，先不安装依赖（alpha.10 起） | `n27 lock` |
+| 离线对比独立副本和硬链接，无需提供项目 | `n27 demo` |
+| [生成首份 pnpm 锁文件](../migration.md#create-the-first-lockfile)，先不安装依赖 | `n27 lock` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |
 
@@ -176,7 +177,7 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 
 先执行 `n27 doctor`。命令只读，不调用包管理器。`ready` 表示未发现已知的布局冲突，`review` 表示存在需要审阅的条件，`blocked` 表示应先解决阻塞问题。如果显式指定了 `N27_STORE_DIR`，还会检查它和项目是否同卷。未指定时显示未检查，不会猜测默认仓库的位置。
 
-预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。alpha.9 也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。
+预检还会核对已有依赖记录的仓库和目录布局。出现 `store-mismatch` 时，先恢复该项目原来的仓库设置。遇到 `layout-mismatch` 或 `layout-unverified`，请保留原安装，在干净副本中验证。alpha.10 也会核对安装记录的 UTF-8 编码和布局版本。请勿手改 `.modules.yaml` 绕过检查。
 
 请选择独立的仓库目录，避开所有项目的 `node_modules`、`.git` 和迁移备份。不要在备份目录里执行安装。
 
