@@ -5,7 +5,7 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
 ~~~
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
@@ -13,7 +13,7 @@ The default scans `./node_modules` in the checkout and reports the results witho
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
   with:
     projects: |
       apps/web
@@ -23,6 +23,25 @@ The default scans `./node_modules` in the checkout and reports the results witho
 
 Use this example when both projects have their own physical `node_modules` directories. For hoisted installations, select the directory containing the installed tree. Paths must stay within the checkout. Use forward slashes, one path per line. Links, junctions, parent traversal, absolute paths and overlapping scans through `node_modules` are rejected. N27 skips links inside each dependency tree.
 
+## Include a local pnpm store
+
+If your install already uses a store **inside the checkout**, pass its relative path to the action. This example assumes the store is in `.pnpm-store`. Change the example to match the installed layout. The action does not create the store or modify an installation.
+
+~~~yaml
+- name: Measure project and store together
+  id: shared
+  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+  with:
+    projects: apps/web
+    links-only: 'true'
+    link-scope: 'true'
+    include-store: .pnpm-store
+~~~
+
+- `link-scope` counts project file IDs with [additional hard links](audit.md#check-for-links-outside-a-scan) outside the selected project files. This works even when the store is outside the checkout. It never searches for other paths.
+- `include-store` measures [the selected pnpm 10 store](audit.md#include-a-shared-store) and subtracts files observed on both sides from the combined total. It accepts one physical subdirectory of the checkout. If your store lives elsewhere, omit this input. Never copy a store into the checkout for this test.
+- Both options work independently, with or without content hashing. A package filter or budget applies to project files only. The entire store can include other projects' packages, so consider whether the aggregate sizes can be public.
+
 ## Keep a build tool out of a deployment
 
 If you compile TypeScript during the build, your final deployment may need only the generated JavaScript and runtime dependencies. This step checks the installed `runtime/node_modules` tree for any nonempty TypeScript files. Even one compiler copy can trip the limit. No content hashing is required.
@@ -30,7 +49,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
   with:
     projects: runtime
     package: typescript
@@ -68,13 +87,19 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `unique-file-bytes` | File lengths counted once per device and file ID |
 | `hardlink-reuse-bytes` | Bytes shared by hard links in the scan |
 | `duplicate-bytes` | Same-volume duplicate bytes after hard-link accounting, empty in metadata-only mode |
+| `within-scan-bytes` | Bytes whose links are all accounted for in the project scan, with `link-scope` |
+| `also-outside-bytes` | Bytes also linked elsewhere, with `link-scope` |
+| `unknown-link-bytes` | Bytes without a usable link count or ID, with `link-scope` |
+| `store-unique-file-bytes` | Store size by file ID, with `include-store` |
+| `store-shared-bytes` | Bytes also observed in the project files, with `include-store` |
+| `combined-unique-file-bytes` | Project and store file lengths minus shared bytes, with `include-store` |
 | `over-budget` | `true` on an overrun, otherwise `false` |
 
 ## Scope and privacy
 
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
-- The action prints counts and generic errors. GitHub may display workflow inputs, including `projects` and `package`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
+- The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/8d1f28ebc51059aac7954d8f120a60629105fa21) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/6383aec8faebd779a3c6618231e42eb611e95efd) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

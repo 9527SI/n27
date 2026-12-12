@@ -48,7 +48,7 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+  uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
 ~~~
 
 ## Three projects, one lockfile

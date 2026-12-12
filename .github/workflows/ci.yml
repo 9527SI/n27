@@ -64,11 +64,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
         with:
           package: pnpm
           links-only: 'true'
@@ -98,6 +98,17 @@ jobs:
           links-only: 'true'
           include-store: ${{ steps.sample.outputs.dir }}/store
           max-unique-file-bytes: '11'
+      - name: Check the same store with the public action
+        id: published-shared
+        if: matrix.node == 24
+        uses: 9527SI/n27@6383aec8faebd779a3c6618231e42eb611e95efd
+        with:
+          projects: ${{ steps.sample.outputs.dir }}/project
+          package: lib
+          link-scope: 'true'
+          links-only: 'true'
+          include-store: ${{ steps.sample.outputs.dir }}/store
+          max-unique-file-bytes: '11'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
@@ -119,8 +130,12 @@ jobs:
           STORE_BYTES: ${{ steps.shared.outputs.store-unique-file-bytes }}
           SHARED_BYTES: ${{ steps.shared.outputs.store-shared-bytes }}
           COMBINED_BYTES: ${{ steps.shared.outputs.combined-unique-file-bytes }}
+          SHARED_RESULT: ${{ toJSON(steps.shared.outputs) }}
+          PUBLISHED_SHARED_RESULT: ${{ toJSON(steps.published-shared.outputs) }}
         run: >-
           node -e "const {execFileSync} = require('node:child_process');
+          require('node:assert/strict').deepEqual(JSON.parse(process.env.SHARED_RESULT),
+          JSON.parse(process.env.PUBLISHED_SHARED_RESULT));
           if (process.env.LINKED_OUTSIDE !== '6' || process.env.INTERNAL !== '5' ||
           process.env.UNKNOWN_LINKS !== '0' || process.env.STORE_BYTES !== '10' ||
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
