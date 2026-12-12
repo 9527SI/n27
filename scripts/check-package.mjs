@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const source = fileURLToPath(new URL('../', import.meta.url));
+const metadata = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
+const npm = process.env.npm_execpath;
+if (!npm) throw new Error('Run this check with npm run test:package.');
+const temp = realpathSync(tmpdir());
+const scratch = mkdtempSync(join(temp, 'n27-package-'));
+const consumer = join(scratch, 'consumer');
+const testApp = join(scratch, 'sample app');
+function run(cwd, args) {
+  const result = spawnSync(process.execPath, args, {
+    cwd, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
+    env: {
+      ...process.env, N27_STORE_DIR: join(scratch, 'store'), npm_config_cache: join(scratch, 'empty-cache'),
+      npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false',
+    },
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  return result.stdout.trim();
+}
+
+try {
+  const [pkg] = JSON.parse(run(source, [npm, 'pack', '--json', '--ignore-scripts', '--offline', '--pack-destination', scratch]));
+  assert.equal(pkg.filename, 'n27-' + metadata.version + '.tgz');
+  assert.deepEqual(pkg.bundled, ['pnpm']);
+  const files = new Set(pkg.files.map(f => f.path));
+  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+    assert(files.has(path), 'Missing ' + path);
+  }
+  for (const path of files) {
+    assert.doesNotMatch(path, /(^|\/)(?:\.git|\.env(?:\..*)?|\.npmrc|\.n27-migration[^/]*|\.test-tmp-[^/]*)(\/|$)/);
+    assert.doesNotMatch(path, /^(?:dist|test|coverage|\.github\/workflows)\//);
+  }
+  mkdirSync(consumer);
+  mkdirSync(testApp);
+  writeFileSync(join(consumer, 'package.json'), '{"name":"n27-consumer","private":true}');
+  writeFileSync(join(testApp, 'package.json'), '{"name":"n27-test-app","private":true}');
+  run(consumer, [npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', join(scratch, pkg.filename)]);
+  const installation = join(consumer, 'node_modules', 'n27');
+  const entry = join(installation, 'bin', 'n27.mjs');
+  const bundled = JSON.parse(readFileSync(join(installation, 'node_modules', 'pnpm', 'package.json'), 'utf8'));
+  assert.equal(bundled.version, metadata.dependencies.pnpm);
+  assert.equal(run(testApp, [entry, '--version']), metadata.version);
+  run(testApp, [entry, 'install', '--offline']);
+  run(testApp, [entry, 'install', '--offline', '--frozen-lockfile']);
+  const report = JSON.parse(run(testApp, [entry, 'audit', '--json', '--links-only', '--redact']));
+  assert.equal(report.projects[0].root, 'project-1');
+  assert.equal(report.sameVolumeDuplicateBytes, null);
+  console.log(pkg.filename + ' installed and ran offline with bundled pnpm ' + bundled.version + '.');
+} finally {
+  assert.match(relative(temp, realpathSync(scratch)), /^n27-package-[a-z0-9]+$/i);
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+}

@@ -11,6 +11,7 @@ Run the checks from a fresh checkout with Node.js 22+.
 ~~~sh
 npm ci --ignore-scripts
 npm test
+npm run test:package
 npm run smoke
 ~~~
 

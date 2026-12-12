@@ -30,8 +30,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - name: Check the standalone audit before installing dependencies
+        run: node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+      - name: Check package contents and offline installation with an empty npm cache
+        run: npm run test:package
       - run: npm run smoke
       - name: Check the two-project demo
         if: matrix.node == 24
