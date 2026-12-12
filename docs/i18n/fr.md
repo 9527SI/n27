@@ -65,4 +65,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-`0.1.0-alpha.2` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Version alpha locale, non publiée sur npm.
+`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). Version alpha locale, non publiée sur npm.

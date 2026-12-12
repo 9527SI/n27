@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,11 @@ try {
   const report = JSON.parse(run(testApp, [entry, 'audit', '--json', '--links-only', '--redact']));
   assert.equal(report.projects[0].root, 'project-1');
   assert.equal(report.sameVolumeDuplicateBytes, null);
+  if (process.argv[2] === '--export') {
+    const output = join(source, 'dist');
+    mkdirSync(output, { recursive: true });
+    copyFileSync(join(scratch, pkg.filename), join(output, pkg.filename), constants.COPYFILE_EXCL);
+  }
   console.log(pkg.filename + ' installed and ran offline with bundled pnpm ' + bundled.version + '.');
 } finally {
   assert.match(relative(temp, realpathSync(scratch)), /^n27-package-[a-z0-9]+$/i);

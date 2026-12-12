@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,25 @@ try {
   assert.match(run(exe, ['bad-command'], false), /Unknown command/);
   writeFileSync(join(scratch, 'package.json'), '{"name":"portable-test","private":true}');
   run(exe, ['install', '--offline']);
+  if (['--archive', '--export'].includes(process.argv[2])) {
+    const output = join(root, 'dist');
+    const name = 'n27-windows-' + version;
+    const zip = join(scratch, name + '.zip');
+    const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
+    const unpacked = join(scratch, 'unpacked');
+    mkdirSync(unpacked);
+    run(tar, ['-a', '-c', '-f', zip, '-C', buildRoot, name]);
+    run(tar, ['-x', '-f', zip, '-C', unpacked]);
+    const installed = join(scratch, 'from-zip');
+    run(process.execPath, [join(unpacked, name, 'setup.mjs'), '--dir', installed, '--no-path']);
+    const launcher = join(installed, 'bin', 'n27.exe');
+    assert.equal(run(launcher, ['--version']), version);
+    run(launcher, ['install', '--offline', '--frozen-lockfile']);
+    if (process.argv[2] === '--export') {
+      mkdirSync(output, { recursive: true });
+      copyFileSync(zip, join(output, name + '.zip'), constants.COPYFILE_EXCL);
+    }
+  }
   console.log('Portable Windows launcher, bundled engine and conflict protection passed.');
 } finally {
   assert.match(relative(tmp, realpathSync(scratch)), /^n27-windows-[a-z0-9]+$/i);

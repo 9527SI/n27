@@ -1,0 +1,98 @@
+name: Preview release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*-alpha.*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            script: test:package
+            extension: tgz
+          - os: windows-latest
+            script: test:windows
+            extension: zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the preview version
+        run: >-
+          node -e "const { version } = require('./package.json');
+          if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) ||
+          (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + version))
+          throw new Error('Invalid preview version or tag mismatch')"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run ${{ matrix.script }} -- --export
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: n27-${{ matrix.extension }}
+          path: dist/n27-*.${{ matrix.extension }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: n27-*
+          merge-multiple: true
+          path: packages
+      - name: Publish verified preview files and SHA-256 checksums
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
+          version="${tag#v}"
+          cli="n27-$version.tgz"
+          windows="n27-windows-$version.zip"
+          for file in "$cli" "$windows"; do
+            [[ -s "$file" && ! -L "$file" ]]
+          done
+          sha256sum "$cli" "$windows" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cat > notes.md <<EOF
+          Measure duplicate files across Node.js projects, check your store volume, and try shared installs in a clean copy.
+
+          **Node.js 22 or newer is required.** Both packages include the pinned pnpm engine. Check the downloaded file against \`SHA256SUMS\` before installing.
+
+          - **Windows, macOS and Linux** — Download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
+          - **Windows portable** — Extract \`$windows\` and follow \`INSTALL.zh-CN.md\`. Use \`--no-path\` for a portable install.
+          - **First run** — Try \`n27 doctor --redact\` and \`n27 audit --top 5\` in a project with installed dependencies.
+
+          This is an alpha for standalone projects. Install scripts and pnpmfile hooks are disabled. Review migration and keep a backup.
+
+          [Guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) · [简体中文](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md) · [Changes](https://github.com/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md)
+          EOF
+          gh release create "$tag" "$cli" "$windows" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+            --title "N27 $version" --notes-file notes.md

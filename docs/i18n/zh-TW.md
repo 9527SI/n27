@@ -65,4 +65,4 @@ npm run demo
 
 ## 版本與授權
 
-`0.1.0-alpha.2` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 本機 Alpha，尚未發佈到 npm。
+`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). 本機 Alpha，尚未發佈到 npm。

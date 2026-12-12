@@ -65,4 +65,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-`0.1.0-alpha.2` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). ローカルのアルファ版。npm には未公開です。
+`0.1.0-alpha.3` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE). ローカルのアルファ版。npm には未公開です。

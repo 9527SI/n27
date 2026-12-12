@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3
 
 - Rank duplicate file groups with `audit --top`, hide paths with `--redact` and skip content reads with `--links-only`.
+- Check installation blockers, npm migration and same-volume storage with `n27 doctor`.
 - Add a reproducible three-project TypeScript benchmark for hard links and copies.
 - Coordinate N27 writers, protect existing dependency directories and preserve unexpected edits during npm migration.
 - Pin pnpm 10.34.10 and disable pnpmfile hooks across engine commands.
+- Preserve Unicode paths in Windows builds and portable installations.
+- Verify the offline CLI package and Windows ZIP before publishing GitHub previews with SHA-256 checksums.
 - Test Node.js 22, 24 and 26 on Windows, macOS and Linux, including a Windows portable installer check.
 
 ## 0.1.0-alpha.2
