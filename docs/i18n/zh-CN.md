@@ -5,9 +5,22 @@
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.12](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [下载 alpha.12](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
+
+## 让 AI 创建项目时就复用依赖
+
+> 新建一个 TypeScript 小应用，用 N27 安装依赖。跑一下测试，再告诉我哪些文件已经共享。
+
+[为 Codex 或 Claude Code 安装技能](../zh-CN/agents.md)。使用 alpha.13 起的完整版 CLI，先预览，确认后安装一次，打开新会话即可。助手选用技能后，会在没有指定包管理器的新项目中优先复用依赖，保留旧项目的锁文件和工具选择。
+
+~~~sh
+n27 skill install
+n27 skill install --apply
+~~~
+
+使用 Claude Code 时，给两条命令都加上 `--agent claude`。想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。两种扫描都不会删除文件。
 
 ## 先查两个项目，不用安装依赖
 

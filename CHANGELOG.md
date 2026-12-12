@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Set up a dependency-sharing skill for Codex or Claude Code with `n27 skill install`. Preview by default. Use `--apply` to create a private launcher for the current full CLI. Preserve existing skills and the package manager chosen for each project.
+
 - Discover Node.js projects with `scan` in the CLI and Inspect. Hide paths by default, require explicit whole-volume selection and distinguish quick inventories from file measurements and content comparisons.
 
 - Look up pnpm 10 content addresses for selected dependencies with `audit --lookup-store`. Report shared file IDs and verified separate matches without traversing the entire store.

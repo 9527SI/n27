@@ -1,0 +1,59 @@
+# 让 AI 编程助手复用 Node.js 依赖
+
+[English](../agents.md) · [查看技能指令](../../skills/n27/SKILL.md) · [手动使用 N27](../i18n/zh-CN.md)
+
+**让助手创建下一个项目时，先用好已有的依赖。** 两个项目可以使用不同的 TypeScript 版本，也可以与同卷仓库共用内容相同的文件。每个项目都有自己的 `node_modules` 和锁文件。无需为 N27 运行后台服务。
+
+## 一次安装
+
+使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。请把 CLI 放在可信、打算长期保留的位置。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后把下方的 `n27` 换成 `node bin/n27.mjs`。
+
+选择一种助手。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
+
+**[Codex](https://developers.openai.com/codex/skills/) · `~/.agents/skills/n27`**
+
+~~~sh
+n27 skill install
+n27 skill install --apply
+~~~
+
+**[Claude Code](https://code.claude.com/docs/en/skills) · `~/.claude/skills/n27`**
+
+~~~sh
+n27 skill install --agent claude
+n27 skill install --agent claude --apply
+~~~
+
+打开新会话，在 Codex 里用 `$n27`，在 Claude Code 里用 `/n27`。助手也可以根据描述自动选择技能，实际触发取决于助手和设置。N27 不会拦截系统命令、改写 PATH 或自动迁移旧项目。
+
+## 可以直接这样问
+
+> 在新目录里创建一个 TypeScript 小应用，使用 N27 复用依赖。跑一次测试，告诉我你是怎么确认复用生效的。
+
+新建独立项目且没有指定包管理器时，助手可以先运行 `n27 doctor`，确认清单后安装，再用 `n27 doctor --installed --redact` 检查必需的直接依赖。只读依赖可在同一个卷上使用硬链接。如果构建过程会修改包文件，选择 `clone-or-copy`。安装时禁用生命周期脚本。[了解安装方式](../migration.md#choose-how-dependencies-are-shared)
+
+> 检查 ./work 下的 Node 项目，哪些项目的依赖体积最大，哪些文件已经共享？请隐藏名称，不改动任何文件。
+
+以下命令分别用于查找项目、统计依赖大小、读取文件内容比较重复副本。按需要选择。
+
+~~~sh
+n27 scan ./work --json
+n27 scan ./work --measure --progress --json
+n27 scan ./work --duplicates --progress --json
+~~~
+
+总数只覆盖选中的依赖目录。默认用编号代替路径，编号只对当次结果有效。需要在本机识别项目时加 `--paths`，避免把输出发到公开渠道。只在明确需要整盘检查时使用盘根和 `--volume`，例如 Windows 上的 `n27 scan D:\ --volume --progress`。遇到访问限制或扫描上限会报告部分结果并返回退出码 2。[了解跳过规则和扫描上限](../audit.md#find-projects-under-a-folder)
+
+## 哪些空间值得整理
+
+- **部署包里有构建工具。** 可在新的目录里[离线生成生产依赖](../migration.md#prepare-an-offline-runtime)，保留原有构建目录。
+- **多个项目有相同的独立副本。** 可在全新副本里[验证迁移](../migration.md#preview-then-decide)。先确保程序和测试都通过。已有 pnpm 项目也可以[只检查一个包](../audit.md#look-up-a-package-in-a-large-store)。
+- **准备整理一个旧项目。** 先核对实际路径、本地改动、锁文件、离线依赖和可恢复的备份。检查结果正常也无法证明可以安全删除。扫描器和技能安装器都不会移除依赖、备份或仓库。
+
+重复文件可能通过写时复制共享磁盘块，硬链接也可能指向扫描范围外的文件。不能把重复字节数当作清理后必然增加的可用空间。
+
+## 安装内容与隐私
+
+安装器复制技能说明和 `agents/openai.yaml`，另外在本机生成 `scripts/n27.mjs`，直接调用当前 CLI，复用同一份 pnpm。启动脚本包含本机绝对路径，请勿公开。N27 在本机分析文件，编程助手可能把提示词和命令输出发送给其服务提供方。建议使用脱敏报告和可信项目。
+
+相同内容重复安装不会写入文件。遇到冲突目录或链接会停止。如果移动了 CLI 或需要升级技能，先结束使用它的会话，检查旧技能目录，将其移到助手扫描范围外的私有备份位置，再安装新版。只想停用时，移走这个技能目录即可，无需改动项目或仓库。

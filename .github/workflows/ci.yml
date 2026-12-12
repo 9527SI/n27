@@ -31,12 +31,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - name: Check audit and doctor before installing dependencies
+      - name: Check audit, discovery, doctor and skill setup before installing dependencies
         run: >-
           node --test test/unit/audit.test.mjs test/unit/audit-options.test.mjs
           test/unit/audit-package.test.mjs test/unit/audit-html.test.mjs test/unit/audit-queue.test.mjs
           test/unit/audit-links.test.mjs test/unit/audit-store.test.mjs test/unit/store-copies.test.mjs
-          test/unit/audit-progress.test.mjs test/unit/scan.test.mjs
+          test/unit/audit-progress.test.mjs test/unit/scan.test.mjs test/unit/skill.test.mjs
           test/unit/doctor.test.mjs test/unit/installed.test.mjs test/unit/children.test.mjs test/unit/api.test.mjs
           test/unit/backups.test.mjs test/unit/inspect.test.mjs
       - name: Compare hard links, copies and distinct content without a package manager
@@ -257,7 +257,7 @@ jobs:
       - run: npm test
       - name: Verify offline installation, dependency selection and frozen production copies
         run: npm run test:package
-      - name: Verify shared files and zero offline requests with a loopback registry
+      - name: Verify the agent launcher, shared files and zero offline requests with a loopback registry
         run: npm run smoke
       - name: Check the two-project demo
         if: matrix.node == 24

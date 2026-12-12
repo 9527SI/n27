@@ -17,6 +17,8 @@ node n27-inspect-0.1.0-alpha.12.mjs audit --top-packages 5 ../web ../api
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
+**[N27 für Codex und Claude Code](../agents.md)** · Ab alpha.13 zeigt `n27 skill install` in der vollständigen CLI eine Vorschau. Mit `n27 skill install --apply` richtest du Codex für neue Projekte ein. Für Claude Code ergänze `--agent claude`. `n27 scan ./projects --measure` misst installierte Abhängigkeiten, ohne Dateien zu ändern. Pfade bleiben standardmäßig verborgen.
+
 ### Aus dem Quellcode ausführen
 
 ~~~sh

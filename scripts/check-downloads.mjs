@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fetchAsset } from './download-asset.mjs';
 import assert from 'node:assert/strict';
+import { checkSkill } from './check-skill.mjs';
 import { checkReinstall } from './check-reinstall.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
 import { createScratch } from '../src/scratch.mjs';
@@ -55,6 +56,8 @@ try {
     '--no-audit', '--no-fund', './' + tgz], scratch);
   const cli = join(scratch, 'tools', 'node_modules', 'n27', 'bin', 'n27.mjs');
   assert.equal(run(process.execPath, [cli, '--version']), version);
+  const hasSkill = Number(version.split('-alpha.')[1]) >= 13;
+  if (hasSkill) checkSkill(scratch, cli, version);
   if (version !== '0.1.0-alpha.3') checkReinstall(scratch, process.execPath, [cli], version);
   run(process.execPath, [cli, 'install', '--offline']);
   run(process.execPath, [cli, 'install', '--offline', '--frozen-lockfile']);
@@ -77,6 +80,7 @@ try {
     if (!legacy) {
       const direct = join(scratch, folder, 'n27.mjs');
       assert.equal(run(process.execPath, [direct, '--version']), version);
+      if (hasSkill) checkSkill(scratch, direct, version);
       checkReinstall(scratch, process.execPath, [direct], version);
       checkReinstall(scratch, bin, prefix, version);
     }

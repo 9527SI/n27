@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkSkill } from './check-skill.mjs';
 import { checkReinstall } from './check-reinstall.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
@@ -32,7 +33,7 @@ try {
   assert.deepEqual(pkg.bundled, ['pnpm']);
   const files = new Set(pkg.files.map(f => f.path));
   for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/cli/runtime.mjs',
-    'src/runtime-inputs.mjs', 'src/engine/isolated-environment.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+    'src/runtime-inputs.mjs', 'skills/n27/SKILL.md', 'skills/n27/agents/openai.yaml', 'src/cli/skill.mjs', 'src/engine/isolated-environment.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
   for (const path of files) {
@@ -60,6 +61,7 @@ try {
   const bundled = JSON.parse(readFileSync(join(installation, 'node_modules', 'pnpm', 'package.json'), 'utf8'));
   assert.equal(bundled.version, metadata.dependencies.pnpm);
   assert.equal(run(testApp, [entry, '--version']), metadata.version);
+  checkSkill(scratch, entry, metadata.version);
   checkReinstall(scratch, process.execPath, [entry]);
   run(testApp, [entry, 'install', '--offline']);
   run(testApp, [entry, 'install', '--offline', '--frozen-lockfile']);

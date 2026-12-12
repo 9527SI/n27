@@ -64,7 +64,7 @@ function projectAt(path, device) {
     managers.add(manager);
   }
   const lockfile = managers.size > 1 ? 'mixed' : managers.values().next().value ?? 'none';
-  if (lockfile === 'mixed' || info(join(path, 'pnpm-workspace.yaml')) || info(join(path, '.n27-migration.lock'))) review = true;
+  if (lockfile === 'none' || lockfile === 'mixed' || info(join(path, 'pnpm-workspace.yaml')) || info(join(path, '.n27-migration.lock'))) review = true;
   return { modules, lockfile, review, state: installed ? 'installed' : modules ? 'skipped' : 'missing' };
 }
 
@@ -171,7 +171,7 @@ function format(report) {
     lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + size);
   }
   if (totals) {
-    lines.push('Unique file bytes across projects: ' + totals.uniqueFileBytes);
+    lines.push('Unique node_modules file bytes across projects: ' + totals.uniqueFileBytes);
     lines.push('Shared across projects: ' + totals.sharedAcrossProjects.bytes + ' bytes');
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + totals.sameVolumeDuplicateBytes);
     lines.push('Only here is relative to this selection. These byte counts do not predict free space.');

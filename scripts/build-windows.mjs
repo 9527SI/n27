@@ -22,6 +22,11 @@ mkdirSync(join(app,'node_modules'),{recursive:true});
 for (const name of ['package.json','bin','src','LICENSE']) {
   copyTree(join(root,name),join(app,name));
 }
+const skill=join(app,'skills','n27');
+mkdirSync(join(skill,'agents'),{recursive:true});
+for (const name of ['SKILL.md','agents/openai.yaml']) {
+  copyTree(join(root,'skills','n27',name),join(skill,name));
+}
 copyTree(pnpmRoot,join(app,'node_modules','pnpm'));
 writeFileSync(join(out, 'n27.mjs'), "import './app/bin/n27.mjs';\n", { flag: 'wx' });
 copyTree(join(root,'packaging','setup-windows.mjs'),join(out,'setup.mjs'));

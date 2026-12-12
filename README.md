@@ -10,9 +10,22 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Download alpha.12**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12) · [Try it offline](#try-it-without-a-project) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.12**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.12) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
+
+## Build your next app with an agent
+
+> Create a TypeScript app in a new folder. Use N27 to share dependencies and show me which files are shared.
+
+[Set up Codex or Claude Code](docs/agents.md) with the full CLI (alpha.13+). Preview first. Apply once, then open a new session. The skill guides new projects toward shared installs and respects existing lockfiles and package manager choices.
+
+~~~sh
+n27 skill install
+n27 skill install --apply
+~~~
+
+For Claude Code, add `--agent claude` to both commands. Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. Both scans leave your files in place.
 
 ## Audit your projects
 

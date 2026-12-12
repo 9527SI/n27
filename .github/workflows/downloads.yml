@@ -17,6 +17,7 @@ on:
       - scripts/check-downloads.mjs
       - scripts/download-asset.mjs
       - scripts/check-reinstall.mjs
+      - scripts/check-skill.mjs
       - scripts/verify-inspect.mjs
       - src/scratch.mjs
 

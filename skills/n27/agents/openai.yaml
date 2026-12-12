@@ -1,0 +1,4 @@
+interface:
+  display_name: "N27"
+  short_description: "Share Node.js dependencies and plan safe disk cleanup"
+  default_prompt: "Use $n27 to create a Node.js project with shared dependencies, or check a folder I choose for ways to save disk space."

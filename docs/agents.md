@@ -1,0 +1,59 @@
+# Use N27 with a coding agent
+
+[简体中文](zh-CN/agents.md) · [Skill instructions](../skills/n27/SKILL.md) · [Manual CLI](../README.md#commands)
+
+**Ask for a new app. Keep its own lockfile. Share matching dependency files with your other apps.** The N27 skill gives an agent the same read-only checks and install choices you can use in a terminal. N27 needs no background service or separate agent account.
+
+## Set up once
+
+Use the [full CLI](releases.md) from alpha.13 or newer in a location you trust and intend to keep. Node.js 22+ is required. Inspect can scan but cannot install a skill. If working from reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and replace `n27` below with `node bin/n27.mjs`.
+
+Pick one target. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
+
+**[Codex](https://developers.openai.com/codex/skills/) · `~/.agents/skills/n27`**
+
+~~~sh
+n27 skill install
+n27 skill install --apply
+~~~
+
+**[Claude Code](https://code.claude.com/docs/en/skills) · `~/.claude/skills/n27`**
+
+~~~sh
+n27 skill install --agent claude
+n27 skill install --agent claude --apply
+~~~
+
+Start a new session. Try `$n27` in Codex or `/n27` in Claude Code. Agents can also select a skill from its description. Selection depends on the agent and its settings. The skill does not intercept shell commands, change PATH or force existing projects to migrate.
+
+## Two prompts to try
+
+> Create a small TypeScript app in a new folder. Use N27 for dependency sharing, run a test and tell me how you verified reuse.
+
+For a new standalone project with no selected package manager, the agent can run `n27 doctor`, install from the reviewed manifest and check required packages with `n27 doctor --installed --redact`. Each project has its own `node_modules`. Immutable files can share hard links with a same-volume store. Choose `clone-or-copy` if a build modifies dependencies. Install scripts are disabled. See [how import methods work](migration.md#choose-how-dependencies-are-shared).
+
+> Check the projects under ./work. Which installations are the largest, and which files are already shared? Keep names hidden and make no changes.
+
+The agent can run the following commands. The first discovers candidate directories. The second reads file metadata. The third also reads file contents to compare potential duplicates, so use it when you want that comparison.
+
+~~~sh
+n27 scan ./work --json
+n27 scan ./work --measure --progress --json
+n27 scan ./work --duplicates --progress --json
+~~~
+
+The report measures installed dependencies. Other files in the parent folder are outside its totals. Use [scan options](audit.md#find-projects-under-a-folder) for limits, partial results, an explicitly selected drive or local path display. Project numbers are specific to a scan. For large pnpm stores, [look up one package](audit.md#look-up-a-package-in-a-large-store) without walking the store.
+
+## Review before cleanup
+
+A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.
+
+- For a deployment, [stage only production dependencies](migration.md#prepare-an-offline-runtime) beside a tested build.
+- For an existing npm project, [test migration in a separate copy](migration.md#preview-then-decide). Keep the original and validate application behavior.
+- For an old checkout, verify the exact location, uncommitted changes, required local inputs and recovery plan before deciding what to retain. Neither the scanner nor the installer removes dependency trees, backups or stores.
+
+## What gets installed
+
+The installer copies the skill instructions and `agents/openai.yaml`. It generates a private `scripts/n27.mjs` launcher that loads the current CLI by absolute file URL. It reuses the same pnpm installation. Keep the launcher local because the URL can reveal your username or folder names. N27 processes files locally. Your agent may send prompts and command output to its provider, so use redacted reports and trusted projects.
+
+Repeating setup with identical files leaves them intact. A conflicting or linked directory stops setup. If you move the CLI or want to upgrade the skill, close active sessions, inspect the skill folder and move it to a private backup outside skill discovery before installing again. To disable the skill, move that one folder out of the agent's skills directory. Projects and shared stores are independent of the skill.

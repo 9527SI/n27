@@ -43,6 +43,8 @@
   "files": [
     "bin/",
     "src/",
+    "skills/n27/SKILL.md",
+    "skills/n27/agents/openai.yaml",
     "docs/",
     "scripts/quick-demo.mjs",
     "CONTRIBUTING.md",

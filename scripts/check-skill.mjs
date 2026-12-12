@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Use a fresh home and verify the child sees exactly that home before
+// invoking any setup code. Never touch the caller's skill directories.
+export function checkSkill(scratch, cli, version) {
+  const home = mkdtempSync(join(scratch, 'skills 示例 # '));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, args, {
+      env, cwd: scratch, windowsHide: true, encoding: 'utf8', timeout: 20000,
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  assert.equal(run('-p', 'require("node:os").homedir()'), home);
+  const install = [cli, 'skill', 'install'];
+  assert.match(run(...install), /Preview only/);
+  assert.deepEqual(readdirSync(home), []);
+  const dest = join(home, '.agents', 'skills', 'n27');
+  const apply = [...install, '--apply'];
+  assert.match(run(...apply), /Installed/);
+  assert.match(run(...apply), /already installed/);
+  assert.equal(existsSync(join(home, '.claude')), false);
+  assert.match(readFileSync(join(dest, 'SKILL.md'), 'utf8'), /^---\r?\nname: n27\r?\n/);
+  assert.match(readFileSync(join(dest, 'agents', 'openai.yaml'), 'utf8'), /\$n27/);
+  const launcher = join(dest, 'scripts', 'n27.mjs');
+  assert.equal(run(launcher, '--version'), version);
+  const empty = JSON.parse(run(launcher, 'scan', home, '--json'));
+  assert.equal(empty.directories, 1);
+  assert.equal(empty.projects.length, 0);
+  assert.equal(readdirSync(dest, { recursive: true }).length, 5);
+  console.log('Skill preview, isolated installation, repeat setup and read-only launch passed.');
+}

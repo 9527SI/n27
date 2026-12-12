@@ -76,6 +76,7 @@ test('metadata-only and duplicate scans distinguish shared file IDs from separat
   writeFileSync(join(b.modules, 'c'), 'same');
   const meta = JSON.parse(run(parent, '--measure', '--json').stdout);
   assert.equal(meta.installed, 2);
+  assert(meta.projects.every(p => p.review && p.lockfile === 'none'));
   assert.equal(meta.totals.uniqueFileBytes, '8');
   assert.equal(meta.totals.hardlinkReuseBytes, '4');
   assert.equal(meta.totals.sameVolumeDuplicateBytes, null);

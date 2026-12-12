@@ -6,6 +6,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkSkill } from './check-skill.mjs';
 import { checkReinstall } from './check-reinstall.mjs';
 import { parseCommand, renderCommand } from '../packaging/windows-command.mjs';
 import { shortPaths } from './fixture-windows.mjs';
@@ -161,6 +162,7 @@ try {
     run(process.execPath, [join(unpacked, name, 'setup.mjs'), '--dir', installed, '--no-path']);
     const launcher = join(installed, 'bin', 'n27.mjs');
     assert.equal(run(process.execPath, [launcher, '--version']), version);
+    checkSkill(scratch, launcher, version);
     checkReinstall(scratch, process.execPath, [launcher]);
     const direct = join(unpacked, name, 'n27.mjs');
     assert.equal(run(process.execPath, [direct, '--version']), version);

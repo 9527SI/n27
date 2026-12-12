@@ -160,6 +160,10 @@ try {
   // Only enable online resolution after the loopback registry is ready.
   env.npm_config_registry = source.registry;
   delete env.npm_config_offline;
+  // Exercise a new project and a frozen second install via a managed skill.
+  assert.equal(await run(scratch, ['-p', 'require("node:os").homedir()']), env.HOME);
+  await run(scratch, [cli, 'skill', 'install', '--apply']);
+  const agent = join(env.HOME, '.agents', 'skills', 'n27', 'scripts', 'n27.mjs');
   await checkFirstLock();
   for (const p of [a, b, c, local]) await mkdir(p, { recursive: true });
   const config = p => 'package-import-method=' + (p === b ? 'hardlink' : 'copy') + '\n';
@@ -179,7 +183,9 @@ try {
 
   // Check both explicit method precedence over project configuration and
   // the unchanged default when the caller omits the method.
-  await run(a, [cli, 'install', '--import-method', 'hardlink']);
+  await run(a, [agent, 'doctor', '--redact']);
+  await run(a, [agent, 'install', '--import-method', 'hardlink']);
+  await run(a, [agent, 'doctor', '--installed', '--redact']);
   source.verify();
   const lock = await readFile(join(a, 'pnpm-lock.yaml'), 'utf8');
   await writeFile(join(c, 'pnpm-lock.yaml'), lock);
@@ -195,7 +201,16 @@ try {
   assert.match(demo, /硬链接/);
   assert.equal(source.requests(), requests, 'The demo contacted the project registry');
   assert.equal(await readFile(join(a, 'pnpm-lock.yaml'), 'utf8'), lock);
-  await run(c, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink']);
+  await run(c, [agent, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink']);
+  await run(c, [agent, 'doctor', '--installed', '--redact']);
+  const agentReport = JSON.parse(await run(c, [
+    agent, 'audit', '--lookup-store', env.N27_STORE_DIR, '--package', 'n27-fixture-odd',
+    '--redact', '--json', '--project-sharing', a, c,
+  ]));
+  assert(BigInt(agentReport.sharedAcrossProjects.bytes) > 0n);
+  assert.equal(agentReport.sharedAcrossProjects.bytes, agentReport.storeLookup.sharedBytes);
+  assert.equal(agentReport.storeLookup.separateCopies.bytes, '0');
+  console.log('Agent launcher shared ' + agentReport.storeLookup.sharedBytes + ' package bytes without extra copies.');
   assert.equal(source.requests(), requests, 'An offline install contacted the registry');
   assert.equal(await readFile(join(c, 'pnpm-lock.yaml'), 'utf8'), lock);
   await run(b, [cli, 'install']);
