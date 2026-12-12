@@ -1,5 +1,6 @@
 import { selectLocale } from '../locale.mjs';
 import { methodUsage } from './import-method.mjs';
+import { scanUsage } from './scan.mjs';
 import { auditUsage } from './audit.mjs';
 import { backupsUsage } from './backups.mjs';
 import { doctorUsage } from './doctor.mjs';
@@ -15,6 +16,7 @@ const commands = {
   lock: lockUsage,
   runtime: runtimeUsage,
   demo: 'n27 demo [--json]',
+  scan: scanUsage,
   audit: auditUsage,
   backups: backupsUsage,
   doctor: doctorUsage,

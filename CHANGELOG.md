@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Discover Node.js projects with `scan` in the CLI and Inspect. Hide paths by default, require explicit whole-volume selection and distinguish quick inventories from file measurements and content comparisons.
+
 - Look up pnpm 10 content addresses for selected dependencies with `audit --lookup-store`. Report shared file IDs and verified separate matches without traversing the entire store.
 
 ## 0.1.0-alpha.12

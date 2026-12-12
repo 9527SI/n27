@@ -1,3 +1,4 @@
+import { runScan, scanUsage } from '../../src/cli/scan.mjs';
 import { auditUsage, runAudit } from '../../src/cli/audit.mjs';
 import { backupsUsage, runBackups } from '../../src/cli/backups.mjs';
 import { doctorUsage, runDoctor } from '../../src/cli/doctor.mjs';
@@ -5,6 +6,7 @@ import { examples, topics } from '../../src/cli/inspect-topics.mjs';
 import { selectLocale } from '../../src/locale.mjs';
 
 const commands = {
+  scan: { run: runScan, usage: scanUsage },
   audit: { run: runAudit, usage: auditUsage },
   backups: { run: runBackups, usage: backupsUsage },
   doctor: { run: runDoctor, usage: doctorUsage },
@@ -29,7 +31,7 @@ export async function main(version, [command = 'help', ...args]) {
     return void console.log(inspectHelp(version, topic, args[0] ?? process.env.N27_LANG));
   }
   if (!Object.hasOwn(commands, command)) {
-    throw new Error('N27 Inspect is read-only. Choose audit, doctor or backups.');
+    throw new Error('N27 Inspect is read-only. Choose scan, audit, doctor or backups.');
   }
   if (['-h', '--help'].includes(args[0])) {
     return void console.log(inspectHelp(version, command, args[1] ?? process.env.N27_LANG));

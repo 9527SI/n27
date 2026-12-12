@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, parse, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parseScanArgs, scanProjects } from '../../src/cli/scan.mjs';
+import { createScratch } from '../../src/scratch.mjs';
+
+const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+const kind = process.platform === 'win32' ? 'junction' : 'dir';
+
+function fixture(t) {
+  const { path: root, cleanup } = createScratch('n27-scan-test-');
+  t.after(cleanup);
+  const parent = join(root, 'private projects');
+  const add = (name, installed = true) => {
+    const dir = join(parent, name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'package.json'), '{invalid and private', { flag: 'wx' });
+    const modules = join(dir, 'node_modules');
+    if (installed) mkdirSync(modules);
+    return { dir, modules };
+  };
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [cli, 'scan', ...args], { cwd: root, encoding: 'utf8', timeout: 10000 });
+    if (r.error) throw r.error;
+    if (!args.includes('--paths')) assert.doesNotMatch(r.stdout + r.stderr, /private|n27-scan-test|package\.json/);
+    assert.doesNotMatch(r.stdout + r.stderr, /secret|hook/);
+    return r;
+  };
+  return { root, parent, add, run };
+}
+
+test('discovery is bounded, skips hidden and generated trees, and never reads the manifest as code', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('private web');
+  writeFileSync(join(a.dir, 'package-lock.json'), '{}');
+  writeFileSync(join(a.dir, '.pnpmfile.cjs'), 'throw Error("hook")');
+  writeFileSync(join(a.dir, '.env'), 'secret');
+  const b = add('other/apps/private api', false);
+  writeFileSync(join(b.dir, 'pnpm-lock.yaml'), 'not yaml');
+  for (const folder of ['.git', 'node_modules', 'vendor', '.n27-migration-backup', 'build', 'dist', '.hidden']) {
+    add(folder + '/ignored');
+  }
+  add('private web/node_modules/dont-visit');
+  const result = run(parent, '--json', '--progress');
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.mode, 'discover');
+  assert.equal(data.totals, undefined);
+  assert.equal(data.partial, false);
+  assert.deepEqual(data.projects, [
+    { id: 'project-1', state: 'installed', lockfile: 'npm', review: false },
+    { id: 'project-2', state: 'missing', lockfile: 'pnpm', review: false },
+  ]);
+  assert.match(result.stderr, /\[discovery\]/);
+  const local = JSON.parse(run(parent, '--paths', '--json').stdout);
+  assert.deepEqual(local.projects.map(p => p.path), ['private web', join('other', 'apps', 'private api')]);
+  assert.equal(readFileSync(join(a.dir, 'package.json'), 'utf8'), '{invalid and private');
+  for (const [limit, n] of [['--max-projects', 1], ['--max-depth', 1], ['--max-dirs', 2]]) {
+    const limited = run(parent, limit, String(n), '--json');
+    assert.equal(limited.status, 2, limited.stderr);
+    const report = JSON.parse(limited.stdout);
+    assert(report.partial);
+    assert(report.projects.length <= 1);
+  }
+});
+
+test('metadata-only and duplicate scans distinguish shared file IDs from separate copies', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('private app'), b = add('private nested/b');
+  const file = join(a.modules, 'a');
+  writeFileSync(file, 'same');
+  linkSync(file, join(b.modules, 'b'));
+  writeFileSync(join(b.modules, 'c'), 'same');
+  const meta = JSON.parse(run(parent, '--measure', '--json').stdout);
+  assert.equal(meta.installed, 2);
+  assert.equal(meta.totals.uniqueFileBytes, '8');
+  assert.equal(meta.totals.hardlinkReuseBytes, '4');
+  assert.equal(meta.totals.sameVolumeDuplicateBytes, null);
+  assert.deepEqual(meta.projects.map(p => p.onlyHereBytes), ['0', '4']);
+  assert.equal(meta.totals.sharedAcrossProjects.bytes, '4');
+  const full = run(parent, '--duplicates', '--json', '--progress');
+  assert.equal(full.status, 0, full.stderr);
+  assert.equal(JSON.parse(full.stdout).totals.sameVolumeDuplicateBytes, '4');
+  assert.match(full.stderr, /bytes read for hashing 8/);
+  assert.equal(readFileSync(file, 'utf8'), 'same');
+});
+
+test('discovery does not follow a linked root, project or dependency folder', async t => {
+  const { parent, add, run, root } = fixture(t);
+  const outside = join(root, 'private outside');
+  mkdirSync(join(outside, 'node_modules'), { recursive: true });
+  writeFileSync(join(outside, 'package.json'), '{}');
+  writeFileSync(join(outside, 'node_modules', 'secret'), 'secret');
+  const app = add('private linked', false);
+  symlinkSync(outside, join(parent, 'private alias'), kind);
+  symlinkSync(join(outside, 'node_modules'), app.modules, kind);
+  const result = run(parent, '--json', '--duplicates');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.projects.length, 1);
+  assert.equal(report.projects[0].state, 'skipped');
+  assert.equal(report.projects[0].review, true);
+  assert.equal(report.totals, undefined);
+  assert(report.skipped.links >= 2);
+  assert.equal(run(join(parent, 'private alias'), '--measure').status, 1);
+  assert.equal(run(join(parent, 'private missing')).status, 1);
+  assert.equal(readFileSync(join(outside, 'node_modules', 'secret'), 'utf8'), 'secret');
+});
+
+test('scanning requires an explicit root and whole volumes require separate opt-in', () => {
+  const root = parse(resolve('.')).root;
+  for (const args of [[], ['--volume'], [root], ['.', '--volume'], [root + '.', '--volume'],
+    ['node_modules'], ['a', 'b'], ['--measure', '--duplicates', '.'], ['--max-dirs', '0', '.'],
+    ['--max-depth', '-1', '.'], ['--max-projects', '1000000', '.'], ['--max-depth', '1', '--max-depth', '2', '.'],
+    ['--paths', '--paths', '.'], ['--delete', '.'], ['--apply', '.']]) {
+    assert.throws(() => parseScanArgs(args));
+  }
+  // Only exercise argument handling here. Never scan a real drive.
+  assert.equal(parseScanArgs([root, '--volume']).volume, true);
+  assert.equal(parseScanArgs(['.', '--max-depth', '0']).limits.depth, 0);
+});
+
+test('a partial or mixed installation stays visible without treating metadata as recovery proof', async t => {
+  const { parent, add } = fixture(t);
+  const a = add('one', false);
+  const b = add('two', false);
+  for (const f of ['yarn.lock', 'bun.lockb']) writeFileSync(join(a.dir, f), 'secret');
+  writeFileSync(join(b.dir, '.n27-migration.lock'), 'secret');
+  const options = parseScanArgs([parent]);
+  const r = await scanProjects(options);
+  assert.deepEqual(r.projects.map(p => [p.lockfile, p.review]), [['mixed', true], ['none', true]]);
+  const controller = new AbortController();
+  await assert.rejects(scanProjects(options, {
+    signal: controller.signal, progress: () => controller.abort(),
+  }), { name: 'AbortError' });
+});

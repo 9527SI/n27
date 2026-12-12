@@ -54,6 +54,14 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 13) {
+    const scan = JSON.parse(run(['scan', '.', '--json', '--measure']));
+    assert.equal(scan.installed, 1);
+    assert.equal(scan.totals.uniqueFileBytes, '8');
+    assert.equal(scan.totals.sameVolumeDuplicateBytes, null);
+    assert.equal(scan.projects[0].path, undefined);
+    assert.equal(JSON.parse(run(['scan', '.', '--duplicates', '--json'])).totals.sameVolumeDuplicateBytes, '4');
+  }
   if (revision >= 12) {
     const app = mkdtempSync(join(parent, 'private-inspect-deps-'));
     const tree = join(app, 'node_modules');

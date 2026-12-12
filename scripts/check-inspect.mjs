@@ -56,7 +56,7 @@ function bindings(ast) {
 
 function checkSource(code) {
   assert(!code.includes(root) && !code.includes(scratch));
-  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|store|install)\b/, 'Full CLI examples leaked into Inspect');
+  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|skill|store|install)\b/, 'Full CLI examples leaked into Inspect');
   assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
 }
 
@@ -103,7 +103,7 @@ try {
       assert.deepEqual(chunk.dynamicImports, []);
       for (const input of Object.keys(chunk.modules)) {
         const path = relative(root, input).replaceAll('\\', '/');
-        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics)|migration\/(?:backups|plan)|doctor|installed|installed-manifest|layout|locale|modules|package-name|project|required|store)\.mjs)$/, path);
+        assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics|scan)|migration\/(?:backups|plan)|doctor|installed|installed-manifest|layout|locale|modules|package-name|project|required|store)\.mjs)$/, path);
       }
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');

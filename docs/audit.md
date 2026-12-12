@@ -289,6 +289,27 @@ node bin/n27.mjs audit --package typescript --expect-folder present --include-st
 
 The check compares `store.separateCopies.bytes` with the limit. A match at the limit passes. Exceeding it returns code 2 with a complete report. N27 requires `--compare-store` explicitly, even when you supply a limit. Read `store.sharedBytes` as well. Selecting the wrong store or a different volume may yield zero matches and zero sharing. `--expect-folder present` can catch a missing package independently.
 
+## Find projects under a folder
+
+From alpha.13, `scan` looks for physical directories containing a regular `package.json`. Give it **one explicit directory**. Start with a folder you recognize. It prints project numbers, lockfile hints and installation status. This is a read-only inventory. It does not parse manifests, run package code or remove dependencies.
+
+~~~sh
+n27 scan ./projects --json
+n27 scan ./projects --measure --progress
+n27 scan ./projects --duplicates --max-depth 4 --json
+~~~
+
+- The default search does not enter dependency directories. Add `--measure` to count file IDs across the installed trees or `--duplicates` to also read and compare eligible file contents. The modes are exclusive. `totals` is absent when nothing was measured.
+- `onlyHereBytes` counts file lengths seen in just one selected project. Other links may exist outside the selection. Shared IDs count once in `totals.uniqueFileBytes`. Neither that number nor `sameVolumeDuplicateBytes` predicts how much deleting anything would free.
+- `review` flags issues visible from metadata, including mixed lockfiles, migration markers and linked dependency roots. A false value cannot prove that the project is standalone, safe to modify or reproducible. The scan finds package folders, including possible workspace members.
+- Paths are hidden unless you request `--paths` for a local review. This reveals paths relative to the chosen root. Project numbers describe the current result only. Recheck the path, lockfile, local changes and backup before taking any action. Keep names, paths and logs out of shared reports.
+- The search skips directory links, hidden folders starting with a dot, dependency and common output folders, system locations and other devices. For example, `node_modules`, `vendor`, `dist`, `build`, `coverage`, `out`, `target` and `AppData` are excluded during discovery. A volume scan also skips common system roots. Choose a specific project parent if its name would be skipped.
+- The starting directory has depth zero. The defaults for `--max-depth`, `--max-projects` and `--max-dirs` are 32, 500 and 100,000. The maximum values are 128, 5,000 and 1,000,000. Counts describe the selected scope only. When a limit cuts off discovery or a subdirectory is unavailable, `partial` is true and the exit status is 2. Check the skipped counts, narrow the scope and retry. Exit 1 means an error.
+
+Only scan a whole volume when you intend to include it. Use a literal root and the separate `--volume` flag, for example `n27 scan D:\ --volume --progress` on Windows or `n27 scan / --volume --progress` on macOS or Linux. This can take a long time. Select other mounted filesystems separately by their physical mount directory. Pause concurrent file changes. Do not elevate permissions to enter restricted locations.
+
+For a specific project, use [audit](#measure-one-package) to identify large dependencies and [doctor](migration.md#check-before-installing) to review install constraints. No scan result authorizes deletion. Keep development tools in the working tree and try an [offline runtime](migration.md#prepare-an-offline-runtime) in a new directory when you need a smaller deployment.
+
 ## Compare a folder of projects
 
 ~~~sh

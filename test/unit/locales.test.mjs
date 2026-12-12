@@ -60,7 +60,7 @@ test('one root README and eight reachable languages with local assets', () => {
 });
 
 test('all CLI topics have examples and translated explanations in every advertised language', () => {
-  const commands = ['add', 'audit', 'backups', 'demo', 'doctor', 'import', 'install', 'lock', 'refs', 'runtime', 'store'];
+  const commands = ['add', 'audit', 'backups', 'demo', 'doctor', 'import', 'install', 'lock', 'refs', 'runtime', 'scan', 'store'];
   assert.deepEqual(Object.keys(examples).sort(), commands);
   for (const locale of Object.keys(probes)) {
     assert.deepEqual(Object.keys(topics[locale]).sort(), commands);

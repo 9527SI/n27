@@ -4,6 +4,7 @@ Inspect is a single JavaScript file for answering three questions about a checko
 
 | Question | Command |
 | --- | --- |
+| Which projects have dependencies installed? | [`scan` from alpha.13](audit.md#find-projects-under-a-folder) |
 | Where are the duplicate files? | `audit` |
 | What might block an installation? | `doctor` |
 | How much old dependency data did migration retain? | `backups` |

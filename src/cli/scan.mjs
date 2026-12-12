@@ -1,0 +1,193 @@
+import { opendir } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { audit } from '../audit/index.mjs';
+import { info, localDirectory, sameEntry } from '../project.mjs';
+
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+
+const bounds = new Map([
+  ['--max-depth', ['depth', 32, 128]],
+  ['--max-projects', ['projects', 500, 5000]],
+  ['--max-dirs', ['directories', 100000, 1000000]],
+]);
+const switches = new Set(['--volume', '--measure', '--duplicates', '--paths', '--progress', '--json']);
+const ignore = new Set(['node_modules', 'vendor', 'coverage', 'dist', 'build', 'out', 'target',
+  'bower_components', 'appdata', '$recycle.bin', 'system volume information']);
+const system = new Set(['windows', 'windows.old', 'program files', 'program files (x86)', 'programdata',
+  'recovery', 'windowsapps', 'msocache', 'boot', 'proc', 'sys', 'dev', 'run', 'etc', 'var', 'private',
+  'system', 'library', 'applications', 'volumes', 'bin', 'sbin', 'lib', 'lib64', 'usr', 'tmp']);
+const locks = new Map([['pnpm-lock.yaml', 'pnpm'], ['package-lock.json', 'npm'], ['npm-shrinkwrap.json', 'npm'],
+  ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun']]);
+
+export function parseScanArgs(args) {
+  const options = {};
+  const limits = {};
+  let path;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (bounds.has(arg)) {
+      const [key, , max] = bounds.get(arg);
+      const value = args[++i];
+      if (key in limits || !/^(0|[1-9]\d{0,6})$/.test(value) || Number(value) > max ||
+          (key !== 'depth' && value === '0')) throw new Error('Invalid or repeated ' + arg + '.');
+      limits[key] = Number(value);
+    } else if (switches.has(arg) && !options[arg.slice(2)]) options[arg.slice(2)] = true;
+    else if (!arg.startsWith('-') && path === undefined && arg.trim() && !/[\x00-\x1f]/.test(arg)) path = arg;
+    else throw new Error('Usage: ' + scanUsage);
+  }
+  if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
+  for (const [key, value] of bounds.values()) limits[key] ??= value;
+  const root = resolve(path);
+  const volume = dirname(root) === root;
+  if (volume !== Boolean(options.volume) ||
+      (volume && (process.platform === 'win32' ? !/^[a-z]:[\\/]$/i.test(path) : path !== '/'))) {
+    throw new Error('To scan a whole volume, pass its literal root and --volume. Omit --volume for a folder.');
+  }
+  if ((process.platform === 'win32' && !/^[a-z]:\\/i.test(root)) ||
+      root.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s))) {
+    throw new Error('Choose a local project parent outside node_modules, Git metadata and migration backups.');
+  }
+  return { root, limits, ...options };
+}
+
+function projectAt(path, device) {
+  const file = info(join(path, 'package.json'));
+  if (!file?.isFile() || file.isSymbolicLink() || file.dev !== device) return;
+  const modules = info(join(path, 'node_modules'));
+  const installed = modules?.isDirectory() && !modules.isSymbolicLink() && modules.dev === device;
+  const managers = new Set();
+  let review = file.nlink !== 1n || Boolean(modules && !installed);
+  for (const [name, manager] of locks) {
+    const entry = info(join(path, name));
+    if (!entry) continue;
+    if (!entry.isFile() || entry.nlink !== 1n) review = true;
+    managers.add(manager);
+  }
+  const lockfile = managers.size > 1 ? 'mixed' : managers.values().next().value ?? 'none';
+  if (lockfile === 'mixed' || info(join(path, 'pnpm-workspace.yaml')) || info(join(path, '.n27-migration.lock'))) review = true;
+  return { modules, lockfile, review, state: installed ? 'installed' : modules ? 'skipped' : 'missing' };
+}
+
+
+// The default pass uses names and metadata only. Do not parse a manifest,
+// run project code, enter a dependency tree or follow a directory link.
+export async function scanProjects(options, { signal, progress } = {}) {
+  const { root, limits, volume, duplicates } = options;
+  const base = localDirectory(root);
+  const queue = [root], seen = new Set(), selected = [];
+  const skipped = { excluded: 0, links: 0, otherVolumes: 0, unavailable: 0, depth: 0 };
+  const report = {
+    mode: duplicates ? 'duplicates' : options.measure ? 'measure' : 'discover',
+    directories: 0, installed: 0, skipped, limits, partial: false, projects: [],
+  };
+  let next = 0;
+  for (let i = 0; i < queue.length; i++) {
+    signal?.throwIfAborted();
+    if (report.projects.length >= limits.projects) {
+      report.stoppedBy = 'projects';
+      break;
+    }
+    if (progress && performance.now() >= next) {
+      progress({ phase: 'discovery', directories: report.directories, projects: report.projects.length });
+      next = performance.now() + 1000;
+      signal?.throwIfAborted();
+    }
+    const path = queue[i];
+    const depth = path === root ? 0 : relative(root, path).split(sep).length;
+    try {
+      const dir = localDirectory(path);
+      if (dir.dev !== base.dev) { skipped.otherVolumes++; continue; }
+      if (dir.ino && seen.has(dir.ino)) { skipped.links++; continue; }
+      if (dir.ino) seen.add(dir.ino);
+      const children = [];
+      for await (const entry of await opendir(path)) {
+        signal?.throwIfAborted();
+        if (entry.isSymbolicLink()) { skipped.links++; continue; }
+        if (!entry.isDirectory()) continue;
+        const name = entry.name.toLowerCase();
+        if (name.startsWith('.') || ignore.has(name) || (volume && !depth && system.has(name)) ||
+            (process.platform === 'darwin' && name === 'library')) {
+          skipped.excluded++;
+        } else if (depth >= limits.depth) skipped.depth++;
+        else if (children.length + queue.length >= limits.directories) report.stoppedBy = 'directories';
+        else children.push(entry.name);
+      }
+      if (!sameEntry(dir, localDirectory(path))) throw new Error('Directory changed.');
+      report.directories++;
+      const found = projectAt(path, base.dev);
+      if (found) {
+        const { modules, ...description } = found;
+        const row = { id: 'project-' + (report.projects.length + 1), ...description };
+        if (options.paths) row.path = relative(root, path) || '.';
+        report.projects.push(row);
+        if (row.state === 'installed') {
+          report.installed++;
+          if (duplicates || options.measure) selected.push({ path, dir, modules, row });
+        }
+      }
+      for (const name of children.sort()) queue.push(join(path, name));
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (path === root) throw error;
+      skipped.unavailable++;
+    }
+  }
+  report.partial = Boolean(report.stoppedBy || skipped.unavailable || skipped.depth);
+  if (selected.length) {
+    const verify = () => {
+      for (const { dir, modules, path } of selected) {
+        if (!sameEntry(dir, localDirectory(path)) || !sameEntry(modules, localDirectory(join(path, 'node_modules')))) {
+          throw new Error('Dependency directory changed.');
+        }
+      }
+    };
+    verify();
+    const result = await audit(selected.map(item => item.path), {
+      linksOnly: !duplicates, projectSharing: true, linkScope: true, redact: true, signal, onProgress: progress,
+    });
+    verify();
+    if (result.projects.length !== selected.length) throw new Error('Overlapping dependency directories.');
+    const { projects, ...totals } = result;
+    report.totals = totals;
+    for (const [i, p] of projects.entries()) {
+      Object.assign(selected[i].row, { files: p.files, logicalBytes: p.logicalBytes, ...p.sharing });
+    }
+  }
+  if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
+  return report;
+}
+
+
+function format(report) {
+  const { projects, totals, skipped } = report;
+  const lines = ['N27 read-only project scan · ' + report.mode,
+    projects.length + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
+    'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
+    ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
+  if (report.partial) lines.push('Partial scan. Check access and limits or select a smaller folder.');
+  for (const row of projects) {
+    const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
+    const size = row.files === undefined ? '' : ' · ' + row.uniqueFileBytes + ' unique bytes, ' + row.onlyHereBytes + ' only here';
+    lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + size);
+  }
+  if (totals) {
+    lines.push('Unique file bytes across projects: ' + totals.uniqueFileBytes);
+    lines.push('Shared across projects: ' + totals.sharedAcrossProjects.bytes + ' bytes');
+    if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + totals.sameVolumeDuplicateBytes);
+    lines.push('Only here is relative to this selection. These byte counts do not predict free space.');
+  }
+  lines.push('No files changed. Review project requirements and backups before any cleanup.');
+  return lines.join('\n');
+}
+
+export async function runScan(args) {
+  const options = parseScanArgs(args);
+  const progress = options.progress ? event => console.error(event.phase === 'discovery'
+    ? 'N27 [discovery] directories ' + event.directories + ' · projects ' + event.projects
+    : 'N27 [' + event.phase + '] project files ' + event.projectFiles + ' · bytes read for hashing ' + event.contentBytesRead) : undefined;
+  let report;
+  try { report = await scanProjects(options, { progress }); }
+  catch { throw new Error('Scan failed. Check physical folders, access or concurrent changes. Pause installers and retry.'); }
+  console.log(options.json ? JSON.stringify(report, null, 2) : format(report));
+  if (report.partial) process.exitCode = 2;
+}

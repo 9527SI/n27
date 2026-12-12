@@ -6,9 +6,9 @@ import { topics } from '../../src/cli/help-topics.mjs';
 import { examples as checks, topics as checkTopics } from '../../src/cli/inspect-topics.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)));
-const commands = ['audit', 'doctor', 'backups'];
+const commands = ['audit', 'doctor', 'backups', 'scan'];
 
-test('Inspect advertises only the three standalone read-only commands in every locale', () => {
+test('Inspect advertises only the standalone read-only commands in every locale', () => {
   assert.deepEqual(Object.keys(checks).sort(), [...commands].sort());
   assert.deepEqual(Object.keys(checkTopics), Object.keys(topics));
   for (const [lang, messages] of Object.entries(topics)) {
