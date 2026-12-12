@@ -172,7 +172,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     verifyRoots(directories);
   }, signal) : null;
   if (progress) await progress.stage('projects');
-  const sharing = projectSharing ? new ProjectSharing(roots.length) : null;
+  const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope) : null;
   const scope = linkScope || folders || footprints || sharing ? new LinkScope() : null;
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
@@ -206,7 +206,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       }
       const file = reference;
       if (scope) reference = scope.first(s, reference);
-      const projectRow = sharing?.first(project, s.size, reference);
+      const projectRow = sharing?.first(project, s, reference);
       if (compare && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {
         if (footprints) reference.package = row;

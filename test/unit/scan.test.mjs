@@ -82,6 +82,11 @@ test('metadata-only and duplicate scans distinguish shared file IDs from separat
   assert.equal(meta.totals.sameVolumeDuplicateBytes, null);
   assert.deepEqual(meta.projects.map(p => p.onlyHereBytes), ['0', '4']);
   assert.equal(meta.totals.sharedAcrossProjects.bytes, '4');
+  assert.equal(meta.projects[1].onlyHereLinks.withinScanBytes, '4');
+  linkSync(join(b.modules, 'c'), join(parent, 'outside'));
+  const external = JSON.parse(run(parent, '--measure', '--json').stdout);
+  assert.deepEqual(external.projects[1].onlyHereLinks, { withinScanBytes: '0', alsoOutsideBytes: '4', unknownBytes: '0' });
+  assert.match(run(parent, '--measure').stdout, /linked outside: 4 B/);
   const full = run(parent, '--duplicates', '--json', '--progress');
   assert.equal(full.status, 0, full.stderr);
   assert.equal(JSON.parse(full.stdout).totals.sameVolumeDuplicateBytes, '4');

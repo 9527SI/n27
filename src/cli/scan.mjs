@@ -1,5 +1,6 @@
 import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { bytes, linkSummary } from './audit.mjs';
 import { audit } from '../audit/index.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
@@ -183,13 +184,14 @@ function format(report) {
   if (report.partial) lines.push('Partial scan. Check access and limits or select a smaller folder.');
   for (const row of projects) {
     const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
-    const size = row.files === undefined ? '' : ' · ' + row.uniqueFileBytes + ' unique bytes, ' + row.onlyHereBytes + ' only here';
+    const size = row.files === undefined ? '' : ' · ' + bytes(row.uniqueFileBytes) + ' by ID, ' + bytes(row.onlyHereBytes) + ' only here';
     lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + size);
+    if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks));
   }
   if (totals) {
-    lines.push('Unique node_modules file bytes across projects: ' + totals.uniqueFileBytes);
-    lines.push('Shared across projects: ' + totals.sharedAcrossProjects.bytes + ' bytes');
-    if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + totals.sameVolumeDuplicateBytes);
+    lines.push('Unique node_modules file bytes across projects: ' + bytes(totals.uniqueFileBytes));
+    lines.push('Shared across projects: ' + bytes(totals.sharedAcrossProjects.bytes));
+    if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
     lines.push('Only here is relative to this selection. These byte counts do not predict free space.');
   }
   lines.push('No files changed. Review project requirements and backups before any cleanup.');

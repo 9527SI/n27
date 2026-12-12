@@ -63,6 +63,31 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.throws(() => auditHtml({ ...sample, projects: [{ ...sample.projects[0], files: poison }] }));
 });
 
+test('project link rows show only numeric counters in all languages', () => {
+  const input = {
+    ...sample,
+    projects: sample.projects.map((p, i) => ({ ...p, sharing: {
+      ...p.sharing, onlyHereLinks: {
+        withinScanBytes: i ? '1024' : '0', alsoOutsideBytes: i ? '979' : '0',
+        unknownBytes: i ? '45' : '0', note: poison,
+      },
+    } })),
+  };
+  for (const language of Object.keys(text)) {
+    const html = auditHtml(input, { language });
+    const panel = html.split('id="links-by-project"')[1].split('</section>')[0];
+    assert.match(panel, /project-2[^]+width:50%[^]+979\sB[^]+45\sB[^]+project-1/);
+    assert.doesNotMatch(html, /untrusted|test-private|undefined|NaN/);
+  }
+  for (const key of ['withinScanBytes', 'alsoOutsideBytes', 'unknownBytes']) {
+    const field = input.projects[1].sharing.onlyHereLinks;
+    const original = field[key];
+    field[key] = poison;
+    assert.throws(() => auditHtml(input));
+    field[key] = original;
+  }
+});
+
 test('links-only reports mark content as unknown and empty audits avoid invalid percentages', () => {
   const quick = auditHtml({ ...sample, sameVolumeDuplicateBytes: null });
   assert.match(quick, /File contents were not compared/);

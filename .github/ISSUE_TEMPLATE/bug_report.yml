@@ -11,7 +11,7 @@ body:
     attributes:
       label: Versions and OS
       description: Include n27 --version, node --version, and your operating system.
-      placeholder: "N27 0.1.0-alpha.12 / Node 22 / Windows 11"
+      placeholder: "N27 0.1.0-alpha.14 / Node 22 / Windows 11"
     validations:
       required: true
   - type: textarea

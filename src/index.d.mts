@@ -110,6 +110,15 @@ export interface ProjectSharing {
   sharedBytes: ByteCount;
   /** Seen only in this project within the selection. Links elsewhere may exist. */
   onlyHereBytes: ByteCount;
+  /** Disjoint parts of onlyHereBytes. Requires linkScope and projectSharing. */
+  onlyHereLinks?: {
+    /** All hard links observed in this one selected tree, including single-link files. */
+    withinScanBytes: ByteCount;
+    /** The file system reports at least one link outside the selected project files. */
+    alsoOutsideBytes: ByteCount;
+    /** Missing file ID or link count. */
+    unknownBytes: ByteCount;
+  };
   /** Part of onlyHereBytes already sharing file IDs with the explicit store. */
   onlyHereStoreSharedBytes?: ByteCount;
   /** Part of onlyHereBytes verified as separate store matches with compareStore or lookupStore. */

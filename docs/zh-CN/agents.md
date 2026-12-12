@@ -46,6 +46,8 @@ n27 scan ./work --duplicates --progress --json
 
 ## 哪些空间值得整理
 
+从 alpha.14 起，可以让助手对比每个项目的[外部硬链接](../audit.md#which-files-still-have-links-elsewhere)。例如，一个 4 KiB 的文件只出现在一个项目里，但仓库里仍有一条硬链接。此时 `onlyHereBytes` 为 4 KiB，`onlyHereLinks.alsoOutsideBytes` 也为 4 KiB，`withinScanBytes` 为零。未找到外部链接也不能证明文件可以安全删除。
+
 - **部署包里有构建工具。** 可在新的目录里[离线生成生产依赖](../migration.md#prepare-an-offline-runtime)，保留原有构建目录。
 - **多个项目有相同的独立副本。** 可在全新副本里[验证迁移](../migration.md#preview-then-decide)。先确保程序和测试都通过。已有 pnpm 项目也可以[只检查一个包](../audit.md#look-up-a-package-in-a-large-store)。
 - **准备整理一个旧项目。** 先核对实际路径、本地改动、锁文件、离线依赖和可恢复的备份。检查结果正常也无法证明可以安全删除。扫描器和技能安装器都不会移除依赖、备份或仓库。

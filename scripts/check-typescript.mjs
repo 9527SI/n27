@@ -144,6 +144,7 @@ try {
     "const project: ProjectSharing | undefined = full.projects[0]?.sharing",
     "const across: bigint = BigInt(full.sharedAcrossProjects?.bytes ?? 0)",
     "const here: bigint = BigInt(project?.onlyHereBytes ?? 0)",
+    "const confined: bigint = BigInt(project?.onlyHereLinks?.withinScanBytes ?? 0)",
     "const bytes: bigint = BigInt(full.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
@@ -224,6 +225,17 @@ try {
   const inStore = root => JSON.parse(run(root, [
     cli, 'audit', '--package', 'typescript', '--links-only', '--include-store', join(work, 'pnpm-store'), '--redact', '--json',
   ])).store;
+  const pair = JSON.parse(run(original, [
+    cli, 'audit', '--project-sharing', '--link-scope', '--package', 'typescript', '--links-only',
+    '--redact', '--json', original, isolated,
+  ]));
+  const pairLinks = pair.projects.map(p => p.sharing.onlyHereLinks);
+  assert.deepEqual(pairLinks, [
+    { withinScanBytes: '0', alsoOutsideBytes: shared.uniqueFileBytes, unknownBytes: '0' },
+    { withinScanBytes: independent.uniqueFileBytes, alsoOutsideBytes: '0', unknownBytes: '0' },
+  ]);
+  console.log('TypeScript bytes with all links inside one checkout: ' + pairLinks[0].withinScanBytes +
+    ' with hardlink, ' + pairLinks[1].withinScanBytes + ' with clone-or-copy.');
   const combined = inStore(original), separateStore = inStore(isolated);
   assert.equal(combined.sharedBytes, shared.uniqueFileBytes);
   assert.equal(combined.sharedFiles, shared.linkScope.alsoOutside.files);

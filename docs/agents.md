@@ -46,6 +46,8 @@ The report measures installed dependencies. Other files in the parent folder are
 
 ## Review before cleanup
 
+In alpha.14 and later, ask the agent to [separate files with outside links](audit.md#which-files-still-have-links-elsewhere). A project may be the only one using a tool in your selection while still sharing all its files with a store.
+
 A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.
 
 - For a deployment, [stage only production dependencies](migration.md#prepare-an-offline-runtime) beside a tested build.

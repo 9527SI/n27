@@ -46,15 +46,23 @@ export class LinkScope {
 // Only the second distinct project needs to update the first one's totals.
 export class ProjectSharing {
   #rows;
+  #scope;
   #common = { files: 0, bytes: 0n, storeShared: 0n, separate: 0n };
 
-  constructor(count) {
-    this.#rows = Array.from({ length: count }, () => ({ unique: 0n, shared: 0n, storeShared: 0n, separate: 0n }));
+  constructor(count, scope = false) {
+    this.#scope = scope;
+    this.#rows = Array.from({ length: count }, () => ({
+      unique: 0n, shared: 0n, storeShared: 0n, separate: 0n, within: 0n, unknown: 0n,
+    }));
   }
 
-  first(project, size, entry) {
+  first(project, { size, ino, nlink }, entry) {
     const row = this.#rows[project];
     row.unique += size;
+    if (this.#scope) {
+      if (!ino || nlink < 1n) row.unknown += size;
+      else if (nlink === 1n) row.within += size;
+    }
     if (entry) {
       entry.lastProject = project;
       entry.projectRow = row;
@@ -63,7 +71,14 @@ export class ProjectSharing {
   }
 
   again(project, entry) {
-    if (entry.lastProject === project) return;
+    if (entry.lastProject === project) {
+      // LinkScope has consumed this alias. Only the final name of an ID
+      // confined to one project can promote it to the within count.
+      if (this.#scope && !entry.remaining && entry.projectRow !== this.#common) {
+        entry.projectRow.within += entry.size;
+      }
+      return;
+    }
     const { size } = entry;
     if (entry.projectRow !== this.#common) {
       entry.projectRow.shared += size;
@@ -80,9 +95,13 @@ export class ProjectSharing {
   }
 
   row(project, store) {
-    const { unique, shared, storeShared, separate } = this.#rows[project];
+    const { unique, shared, storeShared, separate, within, unknown } = this.#rows[project];
     return {
       uniqueFileBytes: String(unique), sharedBytes: String(shared), onlyHereBytes: String(unique - shared),
+      ...(this.#scope && { onlyHereLinks: {
+        withinScanBytes: String(within), alsoOutsideBytes: String(unique - shared - within - unknown),
+        unknownBytes: String(unknown),
+      } }),
       ...(store && { onlyHereStoreSharedBytes: String(storeShared) }),
       ...(store?.separateCopies && { onlyHereStoreCopyBytes: String(separate) }),
     };

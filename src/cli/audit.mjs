@@ -91,7 +91,7 @@ export function parseAuditArgs(args) {
     redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, ...(lookupStore && { lookupStore }), compareStore, expectFolder, package: packageName };
 }
 
-function bytes(value) {
+export function bytes(value) {
   let n = BigInt(value);
   if (n < 1024n) return n + ' B';
   const units = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
@@ -108,6 +108,11 @@ const label = s => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '\ufffd');
 
 const storeSizes = (shared, copies) => shared === undefined ? '' :
   '  also in store: ' + bytes(shared) + (copies === undefined ? '' : '  separate store copies: ' + bytes(copies));
+
+export function linkSummary({ withinScanBytes, alsoOutsideBytes, unknownBytes }) {
+  return 'all links here: ' + bytes(withinScanBytes) + '  linked outside: ' + bytes(alsoOutsideBytes) +
+    '  unknown: ' + bytes(unknownBytes);
+}
 
 export function printAudit(report) {
   const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
@@ -126,6 +131,7 @@ export function printAudit(report) {
       const { uniqueFileBytes, sharedBytes, onlyHereBytes } = p.sharing;
       lines.push('  project-' + (i + 1) + '  by file ID: ' + bytes(uniqueFileBytes) +
         '  also in other projects: ' + bytes(sharedBytes) + '  only here: ' + bytes(onlyHereBytes));
+      if (p.sharing.onlyHereLinks) lines.push('    Of those only here, ' + linkSummary(p.sharing.onlyHereLinks));
     }
     lines.push('  Only the selected projects are compared. Links elsewhere may still exist.');
   }

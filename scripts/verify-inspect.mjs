@@ -115,6 +115,11 @@ export function verifyInspect(parent, file, version, reference) {
     for (const area of ['files', 'index']) mkdirSync(join(store, 'v10', area), { recursive: true });
     linkSync(join(modules, 'a'), join(store, 'v10', 'files', 'shared'));
     const measured = JSON.parse(run(['audit', '--include-store', store, '--links-only', '--redact', '--json']));
+    if (revision >= 14) {
+      const scan = JSON.parse(run(['scan', '.', '--measure', '--json']));
+      assert.deepEqual(scan.projects[0].onlyHereLinks, { withinScanBytes: '4', alsoOutsideBytes: '4', unknownBytes: '0' });
+      assert.match(run(['audit', '--links-only', '--project-sharing', '--link-scope', '--html']), /id="links-by-project"/);
+    }
     assert.equal(measured.store.sharedBytes, '4');
     assert.equal(measured.store.combinedUniqueFileBytes, '8');
     if (revision >= 9) {

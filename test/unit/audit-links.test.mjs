@@ -32,6 +32,10 @@ async function fixture(t) {
   return paths;
 }
 
+const split = (inside, outside, unknown = 0) => ({
+  withinScanBytes: String(inside), alsoOutsideBytes: String(outside), unknownBytes: String(unknown),
+});
+
 const sharing = (total, common) => ({
   uniqueFileBytes: String(total), sharedBytes: String(common), onlyHereBytes: String(total - common),
 });
@@ -60,7 +64,12 @@ test('project sharing counts each ID only once across projects and once in each 
       assert.deepEqual(report.sharedAcrossProjects, row(common.length, sum(common)));
       assert.deepEqual(report.projects.map(p => p.sharing), roots.map(root => {
         const keys = ids.get(root);
-        return sharing(sum(keys), sum(keys.filter(k => common.includes(k))));
+        const expected = sharing(sum(keys), sum(keys.filter(k => common.includes(k))));
+        if (options.linkScope) {
+          const within = root === a ? 3 : 0;
+          expected.onlyHereLinks = split(within, Number(expected.onlyHereBytes) - within);
+        }
+        return expected;
       }));
       assert.equal(String(report.projects.reduce((n, p) => n + BigInt(p.sharing.onlyHereBytes),
         BigInt(report.sharedAcrossProjects.bytes))), report.uniqueFileBytes);
@@ -76,8 +85,8 @@ test('project sharing preserves large counters and treats unknown identities as 
   const tracker = new ProjectSharing(3);
   const big = 9007199254740993n;
   const entry = { size: big };
-  tracker.first(0, big, entry);
-  tracker.first(1, big, null);
+  tracker.first(0, { size: big }, entry);
+  tracker.first(1, { size: big }, null);
   tracker.again(1, entry);
   tracker.again(1, entry);
   tracker.again(2, entry);
@@ -85,6 +94,45 @@ test('project sharing preserves large counters and treats unknown identities as 
   assert.deepEqual(tracker.row(0), sharing(big, big));
   assert.deepEqual(tracker.row(1), sharing(big * 2n, big));
   assert.deepEqual(tracker.row(2), sharing(big, big));
+});
+
+test('only-here bytes distinguish local aliases, external links, filtered folders and shared projects', async t => {
+  const [a, b] = await fixture(t);
+  const local = join(a, 'node_modules', 'private-pkg', 'unshared');
+  await link(local, local + '-alias');
+  const other = join(a, 'node_modules', 'other', 'external-to-filter');
+  await link(local, other);
+  const outside = join(b, 'node_modules', 'private-pkg', 'copy');
+  await link(outside, outside + '-alias');
+  for (const linksOnly of [true, false]) {
+    for (const pkg of [undefined, 'private-pkg']) {
+      const options = { projectSharing: true, linkScope: true, linksOnly, package: pkg, redact: true };
+      for (const roots of [[a, b], [b, a]]) {
+        const r = await audit(roots, options);
+        assert.equal(r.sharedAcrossProjects.bytes, '5');
+        for (const [i, { sharing: s }] of r.projects.entries()) {
+          const expected = roots[i] === b ? split(0, 5) : pkg ? split(0, 3) : split(3, 0);
+          assert.deepEqual(s.onlyHereLinks, expected);
+          assert.equal(BigInt(s.onlyHereBytes),
+            Object.values(s.onlyHereLinks).reduce((sum, value) => sum + BigInt(value), 0n));
+        }
+      }
+      const alone = await audit([a], options);
+      assert.deepEqual(alone.projects[0].sharing.onlyHereLinks, pkg ? split(0, 8) : split(3, 5));
+    }
+  }
+  const plain = await audit([b], { projectSharing: true });
+  assert(!('onlyHereLinks' in plain.projects[0].sharing));
+});
+
+test('the project link breakdown preserves unknown IDs and counts above Number precision', () => {
+  const sharing = new ProjectSharing(1, true);
+  const size = 9007199254740993n;
+  sharing.first(0, { size, ino: 0n, nlink: 1n }, null);
+  sharing.first(0, { size, ino: 1n, nlink: 0n }, null);
+  sharing.first(0, { size, ino: 2n, nlink: 1n }, null);
+  sharing.first(0, { size, ino: 3n, nlink: 2n }, { remaining: 1n });
+  assert.deepEqual(sharing.row(0).onlyHereLinks, split(size, size, size * 2n));
 });
 
 test('link counts separate in-scope aliases, unselected packages and other paths', async t => {
@@ -137,6 +185,9 @@ test('link scope does not expose names or change size limits', async t => {
   assert.equal(html.status, 0, html.stderr);
   assert.match(html.stdout, /id="link-scope"/);
   assert.match(html.stdout, /id="project-sharing"/);
+  assert.match(html.stdout, /id="links-by-project"/);
+  assert.match(text.stdout, /all links here: 3 B +linked outside: 0 B/);
+  assert.match(text.stdout, /all links here: 0 B +linked outside: 5 B/);
   for (const result of [over, text, html]) {
     assert.doesNotMatch(result.stdout + result.stderr, /private-pkg|n27-link-scope-|node_modules[/\\]/);
   }
@@ -172,6 +223,7 @@ test('a single project can report outside links without read permission for thei
     "if (process.permission.has('fs.read', process.argv[1])) throw Error('Unexpected permission')",
     "const report = await audit(['.'], { linksOnly: true, linkScope: true, projectSharing: true, redact: true })",
     "if (report.sharedAcrossProjects.files) throw Error('Unexpected sharing')",
+    "if (report.projects[0].sharing.onlyHereLinks.alsoOutsideBytes !== '10') throw Error('Missing external links')",
     'console.log(JSON.stringify(report.linkScope))',
   ].join(';');
   const result = spawnSync(process.execPath, [

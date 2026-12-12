@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Break down each project’s unshared file IDs by hard-link count in `scan --measure`, `scan --duplicates` and `audit --project-sharing --link-scope`. Identify files that still have links outside the selection without searching other folders.
+
 ## 0.1.0-alpha.13
 
 - Set up a dependency-sharing skill for Codex or Claude Code with `n27 skill install`. Preview by default. Use `--apply` to create a private launcher for the current full CLI. Preserve existing skills and the package manager chosen for each project.

@@ -155,6 +155,26 @@ Add the global shared bytes to the sum of all `onlyHereBytes` to recover `unique
 
 Only the chosen files participate. One project alone always reports zero bytes shared across projects, even with [a shared store](#include-a-shared-store). Files with an unknown identity are counted separately. Use [`--link-scope`](#check-for-links-outside-a-scan) to check for other links. None of these figures predict how much space deleting a project would free.
 
+### Which files still have links elsewhere?
+
+From alpha.14, combine `--project-sharing` with `--link-scope` to break down each project's **Only here** column. This is useful when an app has no files in common with the other selected apps but shares files with a store. You do not need the location of that store. The check uses file IDs and link counts, without searching for other paths.
+
+~~~sh
+n27 audit --links-only --project-sharing --link-scope --package typescript --redact ./web ./api
+~~~
+
+Read `projects[].sharing.onlyHereLinks` in audit JSON or `projects[].onlyHereLinks` in a measured folder scan. These three byte counts add up to `onlyHereBytes`.
+
+| Field | Hard links recorded for each file ID |
+| --- | --- |
+| `withinScanBytes` | Every reported link was seen in this project. A file with three names inside the selection counts once. |
+| `alsoOutsideBytes` | Another link exists outside the selected files. This can include a store, an unselected package or another checkout. |
+| `unknownBytes` | The file ID or link count is unavailable. N27 counts each path separately. |
+
+A file seen in two selected projects already contributes to `sharedAcrossProjects`, so it stays out of these three counts. Even if you also measure a store, the boundary is the selected project files. Do not add store matches to this breakdown.
+
+For example, one 4 KiB file linked to a store and one independent 4 KiB file can both appear under **Only here**. The first contributes 4 KiB to `alsoOutsideBytes`. The second contributes 4 KiB to `withinScanBytes`. An application may still need both files. These are file lengths, and a copy-on-write clone can share underlying storage.
+
 ### Store matches by project
 
 From alpha.12, add `--include-store PATH` to see which projects share file IDs with the store. Add `--compare-store` to see separate matches as well.
@@ -301,6 +321,7 @@ n27 scan ./projects --duplicates --max-depth 4 --json
 
 - The default search does not enter dependency directories. Add `--measure` to count file IDs across the installed trees or `--duplicates` to also read and compare eligible file contents. The modes are exclusive. `totals` is absent when nothing was measured.
 - `onlyHereBytes` counts file lengths seen in just one selected project. Other links may exist outside the selection. Shared IDs count once in `totals.uniqueFileBytes`. Neither that number nor `sameVolumeDuplicateBytes` predicts how much deleting anything would free.
+- From alpha.14, [check for outside links by project](#which-files-still-have-links-elsewhere) in `onlyHereLinks` before ranking the results. The text report shows exact bytes and readable units.
 - `review` flags issues visible from metadata, including missing or mixed lockfiles, migration markers and linked dependency roots. A false value cannot prove that the project is standalone, safe to modify or reproducible. The scan finds package folders, including possible workspace members.
 - Paths are hidden unless you request `--paths` for a local review. This reveals paths relative to the chosen root. Project numbers describe the current result only. Recheck the path, lockfile, local changes and backup before taking any action. Keep names, paths and logs out of shared reports.
 - The search skips directory links, hidden folders starting with a dot, dependency and common output folders, system locations and other devices. For example, `node_modules`, `vendor`, `dist`, `build`, `coverage`, `out`, `target` and `AppData` are excluded during discovery. A volume scan also skips common system roots. Choose a specific project parent if its name would be skipped.
