@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { audit } from '../audit/index.mjs';
+import { runAudit } from './audit.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { printRefs, parseRefsArgs, refs } from '../refs/index.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
@@ -19,19 +19,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(json ? JSON.stringify(result, null, 2) : printRefs(result));
     return;
   }
-  if (command === 'audit') {
-    const json = args[0] === '--json';
-    const targets = json ? args.slice(1) : args;
-    if (targets.some(s => s.startsWith('-'))) throw new Error('Usage: n27 audit [--json] [project ...]');
-    const result = await audit(targets.length ? targets : [process.cwd()]);
-    if (json) return void console.log(JSON.stringify(result, null, 2));
-    for (const p of result.projects) console.log(p.root + ': ' + p.files + ' regular files, ' + p.logicalBytes + ' logical bytes');
-    console.log('Logical: ' + result.logicalBytes + ' B | unique file IDs: ' + result.uniqueFileBytes + ' B');
-    console.log('Already hard-linked within the scan: ' + result.hardlinkReuseBytes + ' B');
-    console.log('Identical content in separate files on the same volume: ' + result.sameVolumeDuplicateBytes + ' B (not a reclaimed-space estimate)');
-    console.log('Links/reparse points represented as symlinks were not followed; store and allocation overhead are excluded.');
-    return;
-  }
+  if (command === 'audit') return runAudit(args);
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
   const root = process.cwd();
   const manifest = join(root, 'package.json');

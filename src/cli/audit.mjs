@@ -1,0 +1,69 @@
+import { audit } from '../audit/index.mjs';
+
+export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [project ...]';
+
+export function parseAuditArgs(args) {
+  const paths = [];
+  let json = false, linksOnly = false, redact = false, top = 0;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--json') json = true;
+    else if (arg === '--redact') redact = true;
+    else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--top') {
+      if (top || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) throw new Error('Pass one integer from 1 to 100 to --top.');
+      top = Number(args[++i]);
+    } else if (arg === '--') {
+      paths.push(...args.slice(i + 1));
+      break;
+    } else if (arg.startsWith('-')) throw new Error('Usage: ' + auditUsage);
+    else paths.push(arg);
+  }
+  if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
+  return { paths: paths.length ? paths : [process.cwd()], json, linksOnly, redact, top };
+}
+
+function bytes(value) {
+  let n = BigInt(value);
+  if (n < 1024n) return n + ' B';
+  const units = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+  let i = 0;
+  n = n * 10n / 1024n;
+  while (n >= 10240n && i < units.length - 1) {
+    i++;
+    n /= 1024n;
+  }
+  return value + ' B (' + n / 10n + '.' + n % 10n + ' ' + units[i] + ')';
+}
+
+const label = s => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '\ufffd');
+
+export function printAudit(report) {
+  const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
+    (p.root === 'project-' + (i + 1) ? '' : '  ' + label(p.root)) +
+    '  ' + p.files + ' files  ' + bytes(p.logicalBytes));
+  lines.push('Logical: ' + bytes(report.logicalBytes) + ' | unique file IDs: ' + bytes(report.uniqueFileBytes));
+  lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
+  if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');
+  else lines.push('Identical content in separate files on the same volume: ' + bytes(report.sameVolumeDuplicateBytes));
+  if (report.topDuplicates?.length) {
+    lines.push('', 'Largest duplicate groups (one example per group)');
+    for (const group of report.topDuplicates) {
+      lines.push('  ' + bytes(group.duplicateBytes) + ' extra across ' + group.copies + ' separate files' +
+        (group.example ? '  ' + label(group.example) : ''));
+    }
+  }
+  lines.push('Read-only. Logical bytes exclude the external store and do not measure reclaimable space or copy-on-write sharing.');
+  return lines.join('\n');
+}
+
+export async function runAudit(args) {
+  const options = parseAuditArgs(args);
+  let result;
+  try { result = await audit(options.paths, options); }
+  catch (err) {
+    if (!options.redact) throw err;
+    throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact locally for details.');
+  }
+  console.log(options.json ? JSON.stringify(result, null, 2) : printAudit(result));
+}

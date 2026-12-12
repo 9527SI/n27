@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { audit } from '../../src/audit/index.mjs';
+import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
+
+const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+const cliAudit = (...args) => spawnSync(process.execPath, [cli, 'audit', ...args], { encoding: 'utf8' });
+
+async function setup(t) {
+  const temp = await realpath(tmpdir());
+  const dir = await mkdtemp(join(temp, 'n27-scan-'));
+  t.after(async () => {
+    assert.match(relative(temp, await realpath(dir)), /^n27-scan-[a-z0-9]+$/i);
+    await rm(dir, { recursive: true, force: true, maxRetries: 4 });
+  });
+  const roots = ['alpha-private', 'beta-private'].map(s => join(dir, s));
+  const [a, b] = roots.map(s => join(s, 'node_modules'));
+  for (const d of [a, b]) await mkdir(d, { recursive: true });
+  return { dir, roots, a, b };
+}
+
+test('ranks duplicate groups by extra bytes and excludes already shared links', async t => {
+  const { roots, a, b } = await setup(t);
+  await writeFile(join(a, 'large'), '12345');
+  await writeFile(join(b, 'large'), '12345');
+  await writeFile(join(b, 'different'), 'abcde');
+  await link(join(a, 'large'), join(b, 'shared'));
+  for (const path of [join(a, 'x'), join(a, 'y'), join(b, 'z')]) await writeFile(path, '123');
+  const report = await audit(roots, { top: 2 });
+  assert.equal(report.sameVolumeDuplicateBytes, '11');
+  assert.equal(report.hardlinkReuseBytes, '5');
+  assert.deepEqual(report.topDuplicates, [
+    { fileBytes: '3', duplicateBytes: '6', copies: 3, example: 'project-1/node_modules/x' },
+    { fileBytes: '5', duplicateBytes: '5', copies: 2, example: 'project-1/node_modules/large' },
+  ]);
+  const smaller = await audit(roots, { top: 1 });
+  assert.deepEqual(smaller.topDuplicates, report.topDuplicates.slice(0, 1));
+  assert.equal(smaller.sameVolumeDuplicateBytes, report.sameVolumeDuplicateBytes);
+  assert.match(printAudit(report), /6 B extra across 3/);
+});
+
+test('links-only skips content comparison, including for files larger than a hash buffer', async t => {
+  const { roots, a, b } = await setup(t);
+  const bytes = Buffer.alloc(270000, 7);
+  await writeFile(join(a, 'big'), bytes);
+  await writeFile(join(b, 'big'), bytes);
+  bytes[bytes.length - 1]++;
+  await writeFile(join(b, 'other'), bytes);
+  await link(join(a, 'big'), join(b, 'big-link'));
+  const fast = await audit(roots, { linksOnly: true });
+  const full = await audit(roots);
+  assert.equal(full.sameVolumeDuplicateBytes, '270000');
+  assert.deepEqual(fast, { ...full, sameVolumeDuplicateBytes: null });
+  assert.match(printAudit(fast), /skipped/);
+  assert.equal(fast.hardlinkReuseBytes, '270000');
+});
+
+test('redacted output hides project and file names on success and failure', async t => {
+  const { roots, a, b } = await setup(t);
+  for (const dir of [a, b]) await writeFile(join(dir, 'private-lib'), '1234');
+  const run = cliAudit(roots[0], '--top', '2', '--redact', roots[1], '--json');
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.stdout, /private|n27-scan/);
+  const report = JSON.parse(run.stdout);
+  assert.deepEqual(report.projects.map(p => p.root), ['project-1', 'project-2']);
+  assert.deepEqual(report.topDuplicates, [{ fileBytes: '4', duplicateBytes: '4', copies: 2 }]);
+  const fail = cliAudit('--redact', join(a, 'private-missing'));
+  assert.equal(fail.status, 1);
+  assert.doesNotMatch(fail.stderr, /private|n27-scan/);
+  assert.match(fail.stderr, /Audit failed/);
+});
+
+test('rejects overlapping roots and linked node_modules, deduplicates project aliases', async t => {
+  const { roots, a, b, dir } = await setup(t);
+  const nested = join(a, 'nested');
+  await mkdir(join(nested, 'node_modules'), { recursive: true });
+  await assert.rejects(audit([roots[0], nested]), /overlap/);
+  await assert.rejects(audit([nested, roots[0]]), /overlap/);
+  const kind = process.platform === 'win32' ? 'junction' : 'dir';
+  const alias = join(dir, 'alias');
+  await symlink(roots[0], alias, kind);
+  assert.equal((await audit([roots[0], alias])).projects.length, 1);
+  await rm(b, { recursive: true });
+  await symlink(a, b, kind);
+  await assert.rejects(audit([roots[1]]), /physical node_modules/);
+});
+
+test('audit flags can follow paths and reject incompatible or unbounded requests', () => {
+  for (const value of ['1.1', '0', '101', '-1', '1e1', '2junk', undefined]) {
+    assert.throws(() => parseAuditArgs(['--top', value]), /integer/);
+  }
+  assert.throws(() => parseAuditArgs(['--top', '5', '--links-only']), /full audit/);
+  assert.throws(() => parseAuditArgs(['--delete']), /Usage/);
+  assert.deepEqual(parseAuditArgs(['a', '--json', '--', '-b']).paths, ['a', '-b']);
+});
