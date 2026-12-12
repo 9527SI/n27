@@ -67,6 +67,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 install --import-method clone-or-copy` | Demander des fichiers indépendants dans une copie propre du projet. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
 | `n27 audit --links-only --link-scope ../web` | La version du dépôt détecte les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
+| `n27 audit --links-only --include-store ../store ../web` | La version du dépôt [mesure le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
 | `n27 audit --redact --json ../web ../api` | Exporter un rapport sans chemins de projets ni de fichiers. |
 | `n27 refs --package is-number ../web ../api` | Lister les dépendances directes et transitives. |
 | `n27 install --offline --frozen-lockfile` | Installer hors ligne avec le fichier de verrouillage et le magasin déjà alimenté. |

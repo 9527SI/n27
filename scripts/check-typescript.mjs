@@ -97,6 +97,8 @@ try {
     "const folders: number | undefined = result.matchedFolders",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
+    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store' })",
+    "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
     "const byPackage = await audit(roots, { topPackages: 10 })",
     "const name: string | undefined = byPackage.topPackages?.[0]?.name",
     "const extra: bigint = BigInt(byPackage.unattributedDuplicateBytes ?? 0)",
@@ -142,6 +144,18 @@ try {
   assert.equal(independent.linkScope.withinScan.bytes, independent.uniqueFileBytes);
   console.log('TypeScript files also hard-linked outside each single-project scan: ' +
     shared.linkScope.alsoOutside.files + ' with hardlink, ' + independent.linkScope.alsoOutside.files + ' with clone-or-copy.');
+  const inStore = root => JSON.parse(run(root, [
+    cli, 'audit', '--package', 'typescript', '--links-only', '--include-store', join(work, 'pnpm-store'), '--redact', '--json',
+  ])).store;
+  const combined = inStore(original), separateStore = inStore(isolated);
+  assert.equal(combined.sharedBytes, shared.uniqueFileBytes);
+  assert.equal(combined.sharedFiles, shared.linkScope.alsoOutside.files);
+  assert.equal(combined.combinedUniqueFileBytes, combined.uniqueFileBytes);
+  assert.equal(separateStore.sharedFiles, 0);
+  assert.equal(BigInt(separateStore.combinedUniqueFileBytes) - BigInt(separateStore.uniqueFileBytes),
+    BigInt(independent.uniqueFileBytes));
+  console.log('TypeScript bytes also observed in the explicit store: ' + combined.sharedBytes +
+    ' with hardlink, ' + separateStore.sharedBytes + ' with clone-or-copy.');
   const ranked = JSON.parse(run(second, [cli, 'audit', '--top-packages', '5', '--json', original, isolated]));
   assert.equal(ranked.topPackages[0].name, 'typescript');
   assert.equal(ranked.topPackages[0].duplicateBytes, separate.sameVolumeDuplicateBytes);

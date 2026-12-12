@@ -106,6 +106,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Export a path-free summary | `n27 audit ./web ./api --json --redact` |
 | Check hard links without hashing | `n27 audit --links-only ./web ./api` |
 | Check for [other hard links outside a single project](docs/audit.md#check-for-links-outside-a-scan) with the source build | `n27 audit --links-only --link-scope ./web` |
+| Measure [projects and a pnpm store together](docs/audit.md#include-a-shared-store) with the source build | `n27 audit --links-only --include-store ./store ./web` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |

@@ -1,3 +1,12 @@
+export const linkKey = s => s.nlink > 1n && s.ino !== 0n ? s.dev + ':' + s.ino : null;
+
+export function countAlias(entry, stat) {
+  if (stat.nlink !== entry.nlink || stat.size !== entry.size || !entry.remaining) {
+    throw new Error('Hard links changed during audit. Pause other writers and rerun.');
+  }
+  return --entry.remaining;
+}
+
 // A hard link has no direction. Compare the filesystem link count with the
 // number of selected paths for each ID, without looking for other names.
 export class LinkScope {
@@ -17,10 +26,7 @@ export class LinkScope {
   }
 
   again(entry, stat) {
-    if (stat.nlink !== entry.nlink || stat.size !== entry.size || !entry.remaining) {
-      throw new Error('Hard links changed during audit. Pause other writers and rerun.');
-    }
-    if (--entry.remaining === 0n) {
+    if (countAlias(entry, stat) === 0n) {
       this.#outside.files--;
       this.#outside.bytes -= entry.size;
       this.#within.files++;

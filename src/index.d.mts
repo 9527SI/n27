@@ -10,6 +10,8 @@ export interface AuditOptions {
   linksOnly?: boolean;
   /** Group file IDs by whether more hard links exist outside the selected paths. */
   linkScope?: boolean;
+  /** Explicit pnpm 10 store root or its v10 directory. Adds a separate metadata-only measurement. */
+  includeStore?: string;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
   /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
@@ -47,6 +49,17 @@ export interface LinkScope {
   unknown: LinkCounts;
 }
 
+export interface StoreMeasurement {
+  files: number;
+  logicalBytes: ByteCount;
+  uniqueFileBytes: ByteCount;
+  /** File IDs also present in the selected project files. */
+  sharedFiles: number;
+  sharedBytes: ByteCount;
+  /** Project bytes plus store bytes after counting every shared ID once. */
+  combinedUniqueFileBytes: ByteCount;
+}
+
 export interface AuditReport {
   projects: Array<{ root: string; files: number; logicalBytes: ByteCount; matchedFolders?: number }>;
   /** Physical package directories in the scan. Only present for a package filter. */
@@ -56,6 +69,8 @@ export interface AuditReport {
   hardlinkReuseBytes: ByteCount;
   /** When requested, the three byte counts sum to uniqueFileBytes. */
   linkScope?: LinkScope;
+  /** Optional store measurement. Project totals and budgets stay separate. */
+  store?: StoreMeasurement;
   /** null when linksOnly was requested. */
   sameVolumeDuplicateBytes: ByteCount | null;
   topDuplicates?: DuplicateGroup[];

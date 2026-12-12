@@ -67,6 +67,7 @@ npm run demo
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
 | `n27 audit --links-only --link-scope ../web` | 用原始碼版[檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
+| `n27 audit --links-only --include-store ../store ../web` | 用原始碼版[合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --redact --json ../web ../api` | 匯出隱藏專案與檔案路徑的報告。 |
 | `n27 refs --package is-number ../web ../api` | 列出直接與間接相依關係。 |
 | `n27 install --offline --frozen-lockfile` | 以既有鎖定檔和已填入套件的儲存區離線安裝。 |

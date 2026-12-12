@@ -67,6 +67,7 @@ Node выведет `true`, затем появится результат ан�
 | `n27 install --import-method clone-or-copy` | Использовать независимые файлы в чистой копии проекта. |
 | `n27 audit --links-only ../web ../api` | Подсчитать жёсткие ссылки без чтения содержимого файлов. |
 | `n27 audit --links-only --link-scope ../web` | Версия из репозитория показывает файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
+| `n27 audit --links-only --include-store ../store ../web` | Версия из репозитория [подсчитывает размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
 | `n27 audit --redact --json ../web ../api` | Экспортировать отчёт без путей к проектам и файлам. |
 | `n27 refs --package is-number ../web ../api` | Найти прямые и транзитивные зависимости. |
 | `n27 install --offline --frozen-lockfile` | Установить без сети с готовым хранилищем и существующим файлом блокировки. |

@@ -14,7 +14,11 @@ function selectedProjects(paths) {
 export async function audit(paths, options = {}) {
   const roots = selectedProjects(paths);
   const { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
-    redact = false, signal, package: packageName } = options;
+    redact = false, signal, includeStore, package: packageName } = options;
+  if (includeStore !== undefined &&
+      (typeof includeStore !== 'string' || !includeStore.trim() || includeStore.includes('\0'))) {
+    throw new TypeError('Pass a directory path to includeStore.');
+  }
   if (packageName !== undefined && !isPackageName(packageName)) {
     throw new TypeError('Pass one exact package name.');
   }
@@ -26,7 +30,7 @@ export async function audit(paths, options = {}) {
   }
   // Keep invalid option errors actionable even when filesystem errors are redacted.
   validateRankings(top, topPackages, linksOnly, packageName);
-  try { return await scan(roots, { top, topPackages, linksOnly, linkScope, redact, signal, package: packageName }); }
+  try { return await scan(roots, { top, topPackages, linksOnly, linkScope, includeStore, redact, signal, package: packageName }); }
   catch (error) {
     if (!redact) throw error;
     if (signal?.aborted) throw new DOMException('Audit cancelled.', 'AbortError');

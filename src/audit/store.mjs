@@ -1,0 +1,62 @@
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { info, localDirectory } from '../project.mjs';
+import { storeLocation, versionedStore } from '../store.mjs';
+import { countAlias, linkKey } from './links.mjs';
+import { walk } from './walk.mjs';
+
+function contains(root, child) {
+  const path = relative(root, child);
+  return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep);
+}
+
+// Never select a default store, follow project metadata, or scan an arbitrary
+// parent directory. Limit the walk to recognized pnpm 10 data subdirectories.
+export function storeFolders(roots, input) {
+  if (!roots.length || typeof input !== 'string' || !input.trim() || input.includes('\0')) {
+    throw new TypeError('Pass an explicit pnpm 10 store directory.');
+  }
+  const base = resolve(input);
+  const version = versionedStore(base);
+  if (base !== version) localDirectory(base);
+  localDirectory(version);
+  storeLocation(roots[0], base);
+  if (roots.some(root => !relative(root, base) || contains(version, root))) {
+    throw new Error('Store and project directories overlap. Select separate roots.');
+  }
+  const folders = [join(version, 'files'), join(version, 'index')];
+  const projects = join(version, 'projects');
+  if (info(projects)) folders.push(projects);
+  for (const folder of folders) localDirectory(folder);
+  return folders;
+}
+
+export async function measureStore(folders, nodes, projectBytes, signal) {
+  let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
+  function visit(_, stat) {
+    const { nlink, size } = stat;
+    files++;
+    logical += size;
+    const key = linkKey(stat);
+    if (key) {
+      const prior = nodes.get(key);
+      if (!prior) {
+        nodes.set(key, { nlink, size, remaining: nlink - 1n, inStore: true });
+      } else {
+        countAlias(prior, stat);
+        if (prior.inStore) return;
+        // First store path for a file already observed in a project. Leave
+        // the project's link-scope totals unchanged.
+        prior.inStore = true;
+        sharedFiles++;
+        shared += size;
+      }
+    }
+    unique += size;
+  }
+  for (const folder of folders) await walk(folder, visit, signal);
+  return {
+    files, logicalBytes: String(logical), uniqueFileBytes: String(unique),
+    sharedFiles, sharedBytes: String(shared),
+    combinedUniqueFileBytes: String(projectBytes + unique - shared),
+  };
+}

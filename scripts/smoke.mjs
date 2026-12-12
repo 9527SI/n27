@@ -85,6 +85,13 @@ try {
   await assert.rejects(stat(join(installedLocal, 'SCRIPT_RAN')), { code: 'ENOENT' });
   const audit = JSON.parse(await run(a, [cli, 'audit', '--json', a, b, c]));
   assert(BigInt(audit.hardlinkReuseBytes) > 0n);
+  const measured = JSON.parse(await run(a, [
+    cli, 'audit', '--links-only', '--include-store', join(scratch, 'store'), '--json', '--redact', a, b, c,
+  ]));
+  assert.equal(measured.uniqueFileBytes, audit.uniqueFileBytes);
+  assert(BigInt(measured.store.sharedBytes) > 0n);
+  assert.equal(BigInt(measured.store.combinedUniqueFileBytes),
+    BigInt(measured.uniqueFileBytes) + BigInt(measured.store.uniqueFileBytes) - BigInt(measured.store.sharedBytes));
   const refs = async (...args) => JSON.parse(await run(a, [cli, 'refs', '--json', ...args]));
   const references = await refs('--package', 'n27-fixture-number', a, b);
   assert.equal(references.cleanupSafe, false);

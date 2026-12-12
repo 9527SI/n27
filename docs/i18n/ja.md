@@ -67,6 +67,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | `n27 install --import-method clone-or-copy` | 新しい作業コピーで独立したファイルを使います。 |
 | `n27 audit --links-only ../web ../api` | ファイル内容を読まずにハードリンクを集計。 |
 | `n27 audit --links-only --link-scope ../web` | ソース版で[対象外にもハードリンクがあるファイル](../audit.md#check-for-links-outside-a-scan)を集計。 |
+| `n27 audit --links-only --include-store ../store ../web` | ソース版で[プロジェクトと pnpm ストアをまとめて計測](../audit.md#include-a-shared-store)。共有ファイルは 1 回だけ集計。 |
 | `n27 audit --redact --json ../web ../api` | プロジェクトとファイルのパスを伏せたレポートを出力。 |
 | `n27 refs --package is-number ../web ../api` | 直接依存と間接依存を確認。 |
 | `n27 install --offline --frozen-lockfile` | 準備済みのストアと既存のロックファイルを使ってオフラインでインストール。 |

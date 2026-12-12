@@ -81,6 +81,16 @@ test('HTML handles counters beyond Number precision and localizes every string',
       assert(html.includes(copy[key]), language + ' ' + key);
     }
     assert(topics[language].audit.includes('--link-scope'));
+    const store = { files: 2, logicalBytes: '2048', uniqueFileBytes: '2048',
+      sharedFiles: 1, sharedBytes: '1024', combinedUniqueFileBytes: '4096', path: poison };
+    const combined = auditHtml({ ...sample, store }, { language });
+    for (const key of ['store', 'storeFiles', 'shared', 'combined', 'storeWarning']) {
+      assert(combined.includes(copy[key]), language + ' ' + key);
+    }
+    assert(!combined.includes(copy.warning));
+    assert.doesNotMatch(combined, /undefined|NaN|test-private|<script/i);
+    assert.throws(() => auditHtml({ ...sample, store: { ...store, sharedFiles: poison } }));
+    assert(topics[language].audit.includes('--include-store'));
     assert.equal(html.match(/class="status over"/g).length, 1);
     assert.doesNotMatch(html, /undefined|NaN|test-private|<script/i);
   }

@@ -58,6 +58,20 @@ const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
+function storeTable(report, t, files) {
+  const s = report.store;
+  if (!s) return '';
+  const rows = [
+    [t.projectFiles, files, report.logicalBytes, report.uniqueFileBytes],
+    [t.storeFiles, integer(s.files), s.logicalBytes, s.uniqueFileBytes],
+    [t.shared + ' (' + integer(s.sharedFiles) + ')', '—', null, s.sharedBytes],
+    [t.combined, '—', null, s.combinedUniqueFileBytes],
+  ].map(([label, paths, logical, unique]) =>
+    `<tr><th scope="row">${label}</th><td>${paths}</td><td>${logical === null ? '—' : bytes(logical)}</td><td>${bytes(unique)}</td></tr>`);
+  return `<section class="groups"><div class="row caption"><h2 id="store-summary">${t.store}</h2></div>
+    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}</section>`;
+}
+
 function scopeTable(scope, t, total) {
   if (!scope) return '';
   const rows = ['withinScan', 'alsoOutside', 'unknown'].map(key => {
@@ -148,9 +162,10 @@ ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
 <section><div class="row caption"><h2 id="projects">${t.projects}</h2>
   <span class="data">${t.ids}  ${bytes(unique)}</span></div>${projectTable}</section>
 ${scopeTable(report.linkScope, t, unique)}
+${storeTable(report, t, files)}
 ${quick ? '' : packageTable(report, t, extra)}
 ${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
-<footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${t.warning}</p></footer>
+<footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${report.store ? t.storeWarning : t.warning}</p></footer>
 </main></body>
 </html>`;
 }

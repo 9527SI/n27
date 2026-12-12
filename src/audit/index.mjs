@@ -1,59 +1,16 @@
-import { lstat, opendir, realpath } from 'node:fs/promises';
+import { lstat, realpath } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { digest } from './digest.mjs';
 import { Candidates } from './candidates.mjs';
-import { LinkScope } from './links.mjs';
+import { linkKey, LinkScope } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
-import { packageAt, PackageTotals } from './packages.mjs';
+import { PackageTotals } from './packages.mjs';
+import { walk } from './walk.mjs';
+import { storeFolders, measureStore } from './store.mjs';
 
 const stats = { bigint: true };
 const identity = (s, path) => s.ino === 0n ? path : s.dev + ':' + s.ino;
 const pathKey = process.platform === 'win32' ? path => path.toLowerCase() : path => path;
-
-// Drain in-flight filesystem operations before rejecting, including on abort.
-async function settle(tasks) {
-  const results = await Promise.allSettled(tasks);
-  const error = results.find(r => r.status === 'rejected');
-  if (error) throw error.reason;
-  return results.map(r => r.value);
-}
-
-// Keep at most four handles open and 16 pending file stats per directory.
-async function walk(root, visit, signal, packageName, rankPackages) {
-  let matchedFolders = 0;
-  async function scan(directory, stop, enqueue) {
-    stop.throwIfAborted();
-    const current = await lstat(directory, stats);
-    if (current.isSymbolicLink() || !current.isDirectory()) {
-      throw new Error('Not a physical node_modules directory: ' + directory);
-    }
-    stop.throwIfAborted();
-    const owner = packageName || rankPackages ? packageAt(root, directory) : null;
-    const includeFiles = !packageName || owner?.name === packageName;
-    if (packageName && includeFiles && owner.atRoot) matchedFolders++;
-    const batch = [];
-    async function flush() {
-      const entries = await settle(batch.map(path => lstat(path, stats)));
-      stop.throwIfAborted();
-      for (const [i, s] of entries.entries()) {
-        if (s.isSymbolicLink()) continue;
-        if (s.isDirectory()) enqueue(batch[i]);
-        else if (s.isFile()) visit(batch[i], s, owner?.name);
-      }
-      batch.length = 0;
-    }
-    for await (const entry of await opendir(directory)) {
-      stop.throwIfAborted();
-      if (entry.isDirectory()) enqueue(join(directory, entry.name));
-      else if (includeFiles && entry.isFile()) batch.push(join(directory, entry.name));
-      if (batch.length === 16) await flush();
-    }
-    stop.throwIfAborted();
-    if (batch.length) await flush();
-  }
-  await runQueue([root], scan, signal);
-  return matchedFolders;
-}
 
 function rank(a, b) {
   if (a.bytes !== b.bytes) return a.bytes > b.bytes ? -1 : 1;
@@ -160,11 +117,13 @@ export function validateRankings(top, topPackages, linksOnly, packageName) {
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false, linkScope = false,
-  redact = false, signal, package: packageName } = {}) {
+  redact = false, signal, includeStore, package: packageName } = {}) {
   validateRankings(top, topPackages, linksOnly, packageName);
-  const scope = linkScope ? new LinkScope() : null;
   const packages = topPackages ? new PackageTotals() : null;
   const roots = await projectRoots(paths, signal);
+  signal?.throwIfAborted();
+  const folders = includeStore === undefined ? null : storeFolders(roots, includeStore);
+  const scope = linkScope || folders ? new LinkScope() : null;
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
@@ -172,7 +131,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
     const matchedFolders = await walk(join(root, 'node_modules'), (path, s, owner) => {
       projectBytes += s.size;
       files++;
-      const key = s.nlink > 1n && s.ino !== 0n ? identity(s, path) : null;
+      const key = linkKey(s);
       const entry = key ? nodes.get(key) : undefined;
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
@@ -201,6 +160,7 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
       files, logicalBytes: String(projectBytes), ...(packageName && { matchedFolders }),
     });
   }
+  const store = folders ? await measureStore(folders, nodes, unique, signal) : null;
   nodes.clear();
   const { duplicate, leaders } = linksOnly ? {} :
     await compareContents(candidates.takeGroups(), roots, top, signal, packages);
@@ -212,7 +172,8 @@ export async function audit(paths, { top = 0, topPackages = 0, linksOnly = false
     hardlinkReuseBytes: String(logical - unique),
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
-  if (scope) report.linkScope = scope.report();
+  if (linkScope) report.linkScope = scope.report();
+  if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({

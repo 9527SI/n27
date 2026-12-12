@@ -61,6 +61,12 @@ export function verifyInspect(parent, file, version) {
     assert.deepEqual(scoped.linkScope.withinScan, { files: 2, bytes: '8' });
     assert.deepEqual(scoped.linkScope.alsoOutside, { files: 0, bytes: '0' });
     assert.match(run(['audit', '--link-scope', '--html']), /id="link-scope"/);
+    const store = mkdtempSync(join(parent, 'private-inspect-store-'));
+    for (const area of ['files', 'index']) mkdirSync(join(store, 'v10', area), { recursive: true });
+    linkSync(join(modules, 'a'), join(store, 'v10', 'files', 'shared'));
+    const measured = JSON.parse(run(['audit', '--include-store', store, '--links-only', '--redact', '--json']));
+    assert.equal(measured.store.sharedBytes, '4');
+    assert.equal(measured.store.combinedUniqueFileBytes, '8');
   }
   const preflight = JSON.parse(run(['doctor', '--redact', '--json']));
   assert.equal(preflight.projects[0].migration, true);

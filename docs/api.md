@@ -33,6 +33,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `redact: true` | Replace project paths with numbered labels, omit package names and file examples and hide paths in filesystem errors. |
 | `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
 | `linkScope: true` | In the source build, [check for other hard links](audit.md#check-for-links-outside-a-scan) using file metadata. Works with either audit mode. |
+| `includeStore: '../store'` | In the source build, [measure a pnpm 10 store](audit.md#include-a-shared-store) and its overlap with selected project files. Accepts a store root or its `v10` directory. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
 | `topPackages: 5` | From alpha.6, [rank packages](audit.md#rank-packages) by duplicate bytes. Use 1–100 without `package` or `linksOnly`. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
@@ -45,6 +46,15 @@ With `linkScope: true`, the report includes `linkScope.withinScan`, `linkScope.a
 ~~~js
 const report = await audit(['./web'], { linksOnly: true, linkScope: true, redact: true })
 console.log(report.linkScope.alsoOutside.bytes)
+~~~
+
+With `includeStore`, the optional `store` result includes bytes seen in both places and the combined size by file ID. Only project paths participate in the content comparison. A package filter limits the project files, while the store scan still includes unrelated packages.
+
+~~~js
+const { store } = await audit(['./web', './api'], {
+  includeStore: '../store', linksOnly: true, redact: true
+})
+console.log(store.sharedFiles, store.sharedBytes, store.combinedUniqueFileBytes)
 ~~~
 
 Cancellation stops scheduling work, lets pending filesystem calls finish and closes open files before rejecting. The caller receives the signal's reason unless `redact` is enabled, in which case a generic `AbortError` keeps any private text in the reason out of the error. A cancelled scan never returns partial totals.

@@ -3,11 +3,11 @@ import { checkBudgets, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--link-scope] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--package NAME | --top-packages N] [--links-only | --top N] [--link-scope] [--include-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let limit, uniqueLimit, packageName, topPackages = 0;
+  let limit, uniqueLimit, packageName, includeStore, topPackages = 0;
   let json = false, html = false, linksOnly = false, linkScope = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -19,6 +19,13 @@ export function parseAuditArgs(args) {
     else if (arg === '--link-scope') {
       if (linkScope) throw new Error('Pass --link-scope only once.');
       linkScope = true;
+    }
+    else if (arg === '--include-store') {
+      const path = args[++i];
+      if (includeStore !== undefined || !path?.trim() || path.startsWith('-') || path.includes('\0')) {
+        throw new Error('Pass one explicit directory path to --include-store.');
+      }
+      includeStore = path;
     }
     else if (arg === '--package') {
       if (packageName || !isPackageName(args[i + 1])) throw new Error('Pass one exact package name to --package.');
@@ -50,7 +57,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, linksOnly, linkScope,
-    redact: redact || html, top, topPackages, limit, uniqueLimit, package: packageName };
+    redact: redact || html, top, topPackages, limit, uniqueLimit, includeStore, package: packageName };
 }
 
 function bytes(value) {
@@ -85,7 +92,16 @@ export function printAudit(report) {
       ['Also linked outside the scan', alsoOutside], ['Unknown', unknown]]) {
       lines.push('  ' + title + ': ' + row.files + ' files  ' + bytes(row.bytes));
     }
-    lines.push('  Based on link counts. No outside paths were searched.');
+    lines.push('  This breakdown uses link counts from the project selection only.');
+  }
+  if (report.store) {
+    const store = report.store;
+    lines.push('', 'Selected pnpm 10 store (files, index and projects)');
+    lines.push('  ' + store.files + ' paths  ' + bytes(store.logicalBytes) + ' logical');
+    lines.push('  Store by unique file ID: ' + bytes(store.uniqueFileBytes));
+    lines.push('  Also in selected projects: ' + store.sharedFiles + ' files  ' + bytes(store.sharedBytes));
+    lines.push('  Projects and store combined by unique file ID: ' + bytes(store.combinedUniqueFileBytes));
+    lines.push('  Store totals include unrelated packages. Budgets apply to project files only.');
   }
   if (report.topPackages) {
     lines.push('', 'Duplicate bytes by package (groups with one unambiguous name)');
@@ -103,7 +119,7 @@ export function printAudit(report) {
         (group.example ? '  ' + label(group.example) : ''));
     }
   }
-  lines.push('Read-only. Logical bytes exclude the external store and do not measure reclaimable space or copy-on-write sharing.');
+  lines.push('Read-only. Project totals exclude the store. File sizes do not measure reclaimable space or copy-on-write sharing.');
   return lines.join('\n');
 }
 

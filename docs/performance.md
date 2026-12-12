@@ -20,7 +20,7 @@ npm run bench:sharing
 
 One seed project populates a temporary store and generates a single lockfile for TypeScript 5.9.3, is-odd 3.0.1 and is-number 7.0.0. Six fresh projects then install offline and frozen from that store. The first three use `--import-method copy`. The others use `--import-method hardlink`. A hard-link-capable volume is required.
 
-The scanner measures each group separately. The seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine. It does not compare different package managers.
+The scanner measures each group separately after all six installs finish. By default the seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine.
 
 Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and the top five packages by duplicate bytes. This is the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/) and offline reports. It omits paths, package names in the rankings and example filenames.
 
@@ -36,6 +36,23 @@ Windows x64, NTFS, Node.js 26.13.0, pnpm 10.34.10. Each group had 459 file paths
 | Equal content in separate files | 47,302,682 | 2,380 |
 
 The difference by unique file ID was **47,299,858 bytes (45.11 MiB)**. The logical totals differ slightly because generated files can include paths and configuration. Physical free space also depends on allocation, external stores, compression and copy-on-write behavior. N27 leaves the default import method on auto unless configured. Results depend on filesystem support and project overlap.
+
+### Including the store
+
+~~~sh
+npm run --silent bench:sharing -- --detail --include-store
+~~~
+
+This source benchmark adds the **same** temporary [pnpm store](audit.md#include-a-shared-store) to each group in turn. Both scans saw 148 store paths. The two runs on Windows gave the same results.
+
+| Bytes by unique file ID | Copy | Hard link |
+| --- | ---: | ---: |
+| Three projects | 70,982,778 | 23,682,920 |
+| Store | 23,677,591 | 23,677,591 |
+| Overlap to subtract | 0 | 23,650,151 |
+| Projects and store combined | 94,660,369 | 23,710,360 |
+
+The difference grows to **70,950,009 bytes (67.66 MiB)** when both groups include the store. In the hard-link group, 144 files were already counted in the projects, so the store adds only 27,440 bytes. In the copy group it adds the full 23,677,591 bytes. These are two views of the same experiment. Do not add the differences together or interpret them as free space. A long-lived store can include unrelated packages.
 
 ### TypeScript alone
 
@@ -57,8 +74,9 @@ Run `npm run test:typescript` from the source checkout. It builds with TypeScrip
 | --- | ---: | ---: |
 | File IDs with links outside the selection | 132 | 0 |
 | Bytes in those files | 23,625,066 | 0 |
+| Bytes also observed in the explicit store | 23,625,066 | 0 |
 
-Each scan selected only one project. A second hard-linked checkout existed during this test. The result cannot identify the other names or detect blocks shared through cloning.
+Each scan selected only one project. A second hard-linked checkout existed during this test. The first two rows use link counts. The final row independently matches file IDs against the test store. Neither method detects blocks shared through cloning.
 
 ## Install timing
 

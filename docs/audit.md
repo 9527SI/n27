@@ -90,9 +90,33 @@ Each row has a file count (`files`) and a decimal byte string (`bytes`). Togethe
 | `linkScope.alsoOutside` | More hard links exist than paths observed. The other names may be in a store, an unselected project or a package excluded by your filter. |
 | `linkScope.unknown` | No usable file ID or link count. Each affected path is counted individually. |
 
-N27 never searches for the other names. The result cannot identify a particular store, certify a file is safe to change or predict free space. Even a single-link file can share blocks through copy-on-write. Pause installs before measuring. If two observations of a linked file disagree on size or link count, the check fails.
+This flag alone never searches for the other names. The result cannot identify a particular store, certify a file is safe to change or predict free space. Even a single-link file can share blocks through copy-on-write. Pause installs before measuring. If two observations of a linked file disagree on size or link count, the check fails.
 
 Combine the flag with a full audit for content comparison or use `--html` for a name-free report. The limits and package rankings still cover the original selection.
+
+## Include a shared store
+
+To check **which bytes are also in a particular pnpm store**, give the source build a directory you control. Pass the store root or its `v10` directory. Relative paths start at the working directory.
+
+~~~sh
+node bin/n27.mjs audit --links-only --include-store ../store --redact ../web ../api
+node bin/n27.mjs audit --links-only --package typescript --include-store ../store/v10 --redact --json ../web
+~~~
+
+Imagine your projects contain 10 bytes by file ID and the store contains 14. If 5 bytes belong to the same file in both places, the combined total is **10 + 14 − 5 = 19 bytes**. Adding more hard links to that file leaves the combined total unchanged. A separate file with identical contents still counts.
+
+| Field | Meaning |
+| --- | --- |
+| `store.files`, `store.logicalBytes` | Regular file paths and their total length inside the selected store areas. |
+| `store.uniqueFileBytes` | File lengths after counting each store file ID once. |
+| `store.sharedFiles`, `store.sharedBytes` | Number and size of distinct files seen by device and file ID in both the selected project files and the store. |
+| `store.combinedUniqueFileBytes` | Project `uniqueFileBytes` plus `store.uniqueFileBytes` minus `store.sharedBytes`. |
+
+N27 reads metadata under `v10/files`, `v10/index` and, if present, `v10/projects`. It requires physical directories, skips nested links and junctions and never hashes store files for this measurement. A missing store or required folder fails the scan. The audit never discovers a store from environment variables or package metadata. A large store can take time to walk.
+
+**The store may contain unrelated packages.** Package filters, duplicate comparisons, rankings, link scope and budgets still cover only the selected project files. The second example measures overlap with TypeScript while counting the entire selected store. Review aggregate sizes and counts before sharing, even in a redacted or HTML report.
+
+Pause installs and store maintenance during measurement. Files without a usable ID count separately. The numbers do not reveal who else uses the store or how much space a deletion would free. See the [controlled comparison](performance.md#including-the-store).
 
 ## Compare a folder of projects
 
@@ -173,7 +197,7 @@ When a limit is exceeded, stdout still contains the entire report. Each budget w
 - Use `--redact` for reports you plan to share. It replaces root paths with numbered labels and omits example paths. Review the counts too if the size or number of projects is confidential.
 - N27 resolves explicit project paths, rejects linked `node_modules` roots, skips symlinks and junctions inside them, and rejects overlapping scans through `node_modules`. It does not follow links to external workspaces.
 - Pause installs and editors before measuring. A changed file may invalidate the scan. Run against trusted local directories. A directory walk is not an atomic filesystem snapshot.
-- A full comparison streams candidates with matching device and size. Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries, external stores and backups are outside the counters.
+- A full comparison streams candidates with matching device and size. Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
 - Never use a report as a deletion list. An independent copy may be mutable, built for another target or needed offline.
 
 [Run the controlled comparison](performance.md#file-sharing) · [Back to N27](../README.md)
