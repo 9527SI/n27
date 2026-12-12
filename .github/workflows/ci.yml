@@ -182,10 +182,24 @@ jobs:
           include-store: ${{ steps.sample.outputs.dir }}/copies
           compare-store: 'true'
           max-store-copy-bytes: '5'
+      - name: Test targeted pnpm lookups without a full store walk
+        id: lookup
+        if: matrix.node == 24
+        uses: ./
+        with:
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
+          link-scope: 'true'
+          package: lib
+          lookup-store: ${{ steps.sample.outputs.dir }}/copies
+          max-store-copy-bytes: '6'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
           SAMPLE_DIR: ${{ steps.sample.outputs.dir }}
+          TARGETED: ${{ toJSON(steps.lookup.outputs) }}
           LOCAL_COPIES: ${{ toJSON(steps.copies.outputs) }}
           PUBLISHED_COPIES: ${{ toJSON(steps.published-copies.outputs) }}
           LOCAL_REUSE: ${{ toJSON(steps.reuse.outputs) }}
@@ -227,6 +241,11 @@ jobs:
           process.env.UNKNOWN_LINKS !== '0' || process.env.STORE_BYTES !== '10' ||
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
           throw new Error('Store and project measurements disagree');
+          const targeted = JSON.parse(process.env.TARGETED);
+          if (targeted['store-lookup-addresses'] !== '2' || targeted['store-lookup-files'] !== '1' ||
+          targeted['store-copy-bytes'] !== '5' || targeted['store-unique-file-bytes'] ||
+          targeted['combined-unique-file-bytes'] || targeted['over-budget'] !== 'false')
+          throw new Error('Targeted lookup did not report the expected store match');
           const copies = JSON.parse(process.env.LOCAL_COPIES);
           require('node:assert/strict').deepEqual(copies, JSON.parse(process.env.PUBLISHED_COPIES));
           const report = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact',

@@ -33,7 +33,7 @@ function setup(t) {
         GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
         INPUT_PACKAGE: '', 'INPUT_EXPECT-FOLDER': '', 'INPUT_LINKS-ONLY': 'false', 'INPUT_LINK-SCOPE': 'false', 'INPUT_PROJECT-SHARING': 'false', 'INPUT_INCLUDE-STORE': '',
-        'INPUT_COMPARE-STORE': 'false', 'INPUT_MAX-STORE-COPY-BYTES': '',
+        'INPUT_COMPARE-STORE': 'false', 'INPUT_LOOKUP-STORE': '', 'INPUT_MAX-STORE-COPY-BYTES': '',
         'INPUT_MAX-DUPLICATE-BYTES': '', 'INPUT_MAX-UNIQUE-FILE-BYTES': '', 'INPUT_MAX-COMBINED-BYTES': '', ...custom,
       },
     });
@@ -266,6 +266,49 @@ test('project rows separate store links and copies without counting shared files
   assert.match(both.markdown, /\| project-2 · Only here \| 6 \| 0 \| 6 \|/);
   assert.match(both.markdown, /\| Shared across projects \| 6 \| 6 \| 0 \|/);
   assert.doesNotMatch(both.markdown, /Remaining projects|undefined|[a-f0-9]{40}/);
+});
+
+test('targeted store checks verify matches without a store size or path disclosure', t => {
+  const { workspace, run } = setup(t);
+  const store = 'private store';
+  const root = join(workspace, store, 'v10');
+  const digest = createHash('sha512').update('sample').digest('hex');
+  const shard = join(root, 'files', digest.slice(0, 2));
+  mkdirSync(shard, { recursive: true });
+  mkdirSync(join(root, 'index'));
+  writeFileSync(join(root, 'index', 'ignore'), 'privately stored');
+  writeFileSync(join(shard, 'unrelated'), 'sample');
+  linkSync(join(workspace, 'private web', 'node_modules', 'private.js'), join(shard, digest.slice(2)));
+  const options = {
+    'INPUT_LOOKUP-STORE': store, 'INPUT_PROJECT-SHARING': 'true', 'INPUT_LINK-SCOPE': 'true',
+    'INPUT_MAX-STORE-COPY-BYTES': '6',
+  };
+  const check = run(options);
+  assert.equal(check.code, 0, check.stderr);
+  assert.match(check.out, /store-lookup-addresses=1\nstore-lookup-files=1\nstore-shared-bytes=6/);
+  assert.match(check.out, /store-copy-files=1\nstore-copy-bytes=6\nover-budget=false/);
+  assert.doesNotMatch(check.out, /combined-unique-file-bytes|store-unique-file-bytes/);
+  assert.match(check.markdown, /Targeted pnpm lookup/);
+  assert.match(check.markdown, /Links for files seen in only one project/);
+  assert.match(check.markdown, /\| project-2 \| 6 \| 0 \| 0 \|/);
+  assert.match(check.markdown, /\| project-2 · Only here \| 6 \| 0 \| 6 \|/);
+  assert.match(check.markdown, /\| Shared across projects \| 6 \| 6 \| 0 \|/);
+  assert.doesNotMatch(check.markdown, /undefined|[a-f0-9]{40}|Projects and selected pnpm store/);
+  const over = run({ ...options, 'INPUT_LOOKUP-STORE': store + '/v10', 'INPUT_MAX-STORE-COPY-BYTES': '5' });
+  assert.equal(over.code, 2);
+  assert.match(over.out, /over-budget=true/);
+  assert.match(over.markdown, /5 \(exceeded\)/);
+  const missing = run({ ...options, INPUT_PACKAGE: 'private-absent' });
+  assert.equal(missing.code, 0);
+  assert.match(missing.out, /store-lookup-addresses=0\nstore-lookup-files=0\nstore-shared-bytes=0/);
+  for (const bad of [{ 'INPUT_LINKS-ONLY': 'true' }, { 'INPUT_COMPARE-STORE': 'true' },
+    { 'INPUT_INCLUDE-STORE': store }, { 'INPUT_MAX-COMBINED-BYTES': '9' },
+    ...['.', '../private', 'private web', '/private', 'private web/node_modules', store + '\n' + store]
+      .map(value => ({ 'INPUT_LOOKUP-STORE': value }))]) {
+    const invalid = run({ ...options, ...bad });
+    assert.equal(invalid.code, 1);
+    assert.equal(invalid.out + invalid.markdown, '');
+  }
 });
 
 test('store copy limits require content comparison and count each separate project file once', t => {

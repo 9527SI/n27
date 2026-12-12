@@ -51,7 +51,7 @@ function projectStoreRows(projects, common, shown) {
   return lines;
 }
 
-function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
+function summaryDetails({ projects, sharedAcrossProjects, linkScope, store, storeLookup }) {
   const lines = [];
   if (sharedAcrossProjects) {
     const { files, bytes } = sharedAcrossProjects;
@@ -63,7 +63,14 @@ function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
         row.sharedBytes + ' | ' + row.onlyHereBytes + ' |'),
       '', 'The shared total counts each file ID once. Links outside these projects may exist.', '');
     if (projects.length > display.length) lines.push('Showing the first 50 projects. Totals include all projects.', '');
-    if (store) lines.push(...projectStoreRows(projects, sharedAcrossProjects, display.length));
+    if (linkScope) {
+      lines.push('### Links for files seen in only one project', '',
+        '| Project | All links here | Also linked elsewhere | Unknown |', '| --- | ---: | ---: | ---: |',
+        ...display.map(({ sharing: { onlyHereLinks: r } }, i) =>
+          '| project-' + (i + 1) + ' | ' + r.withinScanBytes + ' | ' + r.alsoOutsideBytes + ' | ' + r.unknownBytes + ' |'),
+        '', 'Each row splits that project’s Only here bytes by hard-link count.', '');
+    }
+    if (store || storeLookup) lines.push(...projectStoreRows(projects, sharedAcrossProjects, display.length));
   }
   if (linkScope) {
     lines.push('### Project hard links', '',
@@ -71,6 +78,12 @@ function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
       ...[['All links within selection', linkScope.withinScan], ['Also linked elsewhere', linkScope.alsoOutside],
         ['Unknown', linkScope.unknown]].map(([title, row]) => '| ' + title + ' | ' + row.files + ' | ' + row.bytes + ' |'),
       '', 'These rows divide the selected project total. Other links can belong to any directory.', '');
+  }
+  if (storeLookup) {
+    lines.push('### Targeted pnpm lookup', '',
+      'Addresses checked · **' + storeLookup.addresses + '** &nbsp; Store files found · **' + storeLookup.files +
+      '** &nbsp; Bytes also linked to the store · **' + storeLookup.sharedBytes + '**', '',
+      'Only matching content addresses were checked. A zero result does not establish sharing or measure the full store.', '');
   }
   if (store) {
     lines.push('### Projects and selected pnpm store', '',
@@ -112,6 +125,7 @@ async function run(env) {
     const { limit, uniqueLimit, combinedLimit, storeCopyLimit } = limits;
     error = 'Provide include-store with max-combined-bytes.';
     const storeInput = env['INPUT_INCLUDE-STORE']?.trim();
+    const lookupInput = env['INPUT_LOOKUP-STORE']?.trim();
     if (combinedLimit !== undefined && !storeInput) throw new Error();
     error = 'Set links-only to true or false. Duplicate budgets require a full scan.';
     const mode = (env['INPUT_LINKS-ONLY'] ?? 'false').trim().toLowerCase();
@@ -121,8 +135,10 @@ async function run(env) {
     const compare = (env['INPUT_COMPARE-STORE'] ?? 'false').trim().toLowerCase();
     const compareStore = compare === 'true';
     if (!['true', 'false'].includes(compare) || (compareStore && (!storeInput || linksOnly))) throw new Error();
-    error = 'Enable compare-store to use max-store-copy-bytes.';
-    if (storeCopyLimit !== undefined && !compareStore) throw new Error();
+    error = 'Use lookup-store without include-store, compare-store or links-only.';
+    if (lookupInput && (storeInput || compareStore || linksOnly)) throw new Error();
+    error = 'Enable compare-store or use lookup-store with max-store-copy-bytes.';
+    if (storeCopyLimit !== undefined && !compareStore && !lookupInput) throw new Error();
     error = 'Set link-scope to true or false.';
     const scope = (env['INPUT_LINK-SCOPE'] ?? 'false').trim().toLowerCase();
     if (!['true', 'false'].includes(scope)) throw new Error();
@@ -137,14 +153,15 @@ async function run(env) {
     validateFolderRule(expectFolder, packageName);
     error = 'Choose existing project folders within the checkout, one per line. Use forward slashes and avoid links.';
     const projects = directories(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
-    error = 'Choose one physical pnpm 10 store directory inside the checkout for include-store.';
+    error = 'Choose one physical pnpm 10 store directory inside the checkout for include-store or lookup-store.';
     const includeStore = storeInput ? directories(env.GITHUB_WORKSPACE, storeInput, true)[0] : undefined;
+    const lookupStore = lookupInput ? directories(env.GITHUB_WORKSPACE, lookupInput, true)[0] : undefined;
     error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
     const result = await audit(projects, {
-      redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, compareStore, package: packageName,
+      redact: true, linksOnly, linkScope: scope === 'true', projectSharing: sharing === 'true', includeStore, lookupStore, compareStore, package: packageName,
     });
     const budgets = checkBudgets(result, limits);
-    const copies = result.store?.separateCopies;
+    const copies = (result.store ?? result.storeLookup)?.separateCopies;
     const folders = checkFolders(result, expectFolder);
     const metrics = {
       projects: result.projects.length,
@@ -167,6 +184,11 @@ async function run(env) {
         'store-unique-file-bytes': result.store.uniqueFileBytes,
         'store-shared-bytes': result.store.sharedBytes,
         'combined-unique-file-bytes': result.store.combinedUniqueFileBytes,
+      }),
+      ...(result.storeLookup && {
+        'store-lookup-addresses': result.storeLookup.addresses,
+        'store-lookup-files': result.storeLookup.files,
+        'store-shared-bytes': result.storeLookup.sharedBytes,
       }),
       ...(copies && {
         'store-copy-files': copies.files,

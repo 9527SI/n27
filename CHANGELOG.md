@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let the GitHub Action check selected pnpm content addresses with `lookup-store`. Report the number of addresses and matching store files, and keep whole-store size outputs empty in this mode. Combine `link-scope` with `project-sharing` for a per-project breakdown.
+
 - Break down each project’s unshared file IDs by hard-link count in `scan --measure`, `scan --duplicates` and `audit --project-sharing --link-scope`. Identify files that still have links outside the selection without searching other folders.
 
 ## 0.1.0-alpha.13

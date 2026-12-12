@@ -1,5 +1,5 @@
 name: N27 dependency disk audit
-description: Measure hard-link reuse and duplicate node_modules bytes across installed projects without changing files.
+description: Measure node_modules duplicates and hard-link reuse. Set a pull request budget without installing tools.
 author: 9527SI
 branding:
   icon: hard-drive
@@ -26,11 +26,15 @@ inputs:
     required: false
     default: 'false'
   project-sharing:
-    description: Show file IDs shared across projects and numbered project totals. With include-store, also group store matches by project.
+    description: Show file IDs shared across projects and numbered project totals. With a store, also group matches by project.
     required: false
     default: 'false'
   include-store:
     description: Optional checkout-relative pnpm 10 store or v10 directory. Measure its overlap with the selected projects.
+    required: false
+    default: ''
+  lookup-store:
+    description: Check selected files at pnpm 10 content addresses in a checkout-relative store. Excludes include-store and links-only.
     required: false
     default: ''
   compare-store:
@@ -38,7 +42,7 @@ inputs:
     required: false
     default: 'false'
   max-store-copy-bytes:
-    description: Optional decimal byte limit on separate project copies matching the store. Requires compare-store.
+    description: Optional decimal byte limit on separate project copies matching the store. Requires compare-store or lookup-store.
     required: false
     default: ''
   max-unique-file-bytes:
@@ -83,13 +87,17 @@ outputs:
   store-unique-file-bytes:
     description: Bytes in the selected store by file ID. Requires include-store.
   store-shared-bytes:
-    description: Bytes observed by file ID in both the selected project files and store. Requires include-store.
+    description: Bytes also observed by file ID in the explicit store. Requires include-store or lookup-store.
   combined-unique-file-bytes:
     description: Combined project and store bytes by file ID after subtracting overlap. Requires include-store.
+  store-lookup-addresses:
+    description: Distinct same-volume content addresses checked with lookup-store. Empty without it.
+  store-lookup-files:
+    description: Regular files found at those addresses. Empty without lookup-store.
   store-copy-files:
-    description: Number of distinct nonempty project file IDs with separate matching copies in the store. Requires compare-store.
+    description: Number of distinct nonempty project file IDs with separate matching copies in the store. Requires compare-store or lookup-store.
   store-copy-bytes:
-    description: Project bytes matching the store on the same volume after excluding shared file IDs. Requires compare-store.
+    description: Project bytes matching the store on the same volume after excluding shared file IDs. Requires compare-store or lookup-store.
   over-budget:
     description: True when at least one measured total exceeds its configured limit.
 runs:

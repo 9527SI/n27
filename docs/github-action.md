@@ -42,6 +42,8 @@ Use `project-sharing` when your workflow installs two or more apps. This example
 
 Each shared file ID contributes once to `project-shared-bytes`, even across three or more apps. A hard link within one app or to an external store alone contributes zero. The summary shows the first 50 distinct projects in input order by number. Totals include the entire selection. “Only here” means only within that selection. Files may still have links elsewhere.
 
+In the current source, add `link-scope` to `project-sharing` to split each project’s **Only here** bytes into files with all links here, files with links elsewhere and unknown counts. [See what the three values mean](audit.md#which-files-still-have-links-elsewhere).
+
 Omit `package` to compare all installed files. For a full comparison including duplicate contents, omit `links-only`. [Reproduce the measurements locally](audit.md#compare-sharing-across-projects) before changing your install settings.
 
 ## Include a local pnpm store
@@ -64,6 +66,12 @@ If your install already uses a store **inside the checkout**, pass its relative 
 - `include-store` measures [the selected pnpm 10 store](audit.md#include-a-shared-store) and subtracts files observed on both sides from the combined total. It accepts one physical subdirectory of the checkout. If your store lives elsewhere, omit this input. Never copy a store into the checkout for this test.
 - The example caps the [combined total](audit.md#limit-projects-and-store-together) at 250 MiB. Use a dedicated store for a repeatable check. Omit `max-combined-bytes` for a report without a limit.
 - A package filter narrows the project side only. Even if the filter matches nothing, the entire selected store counts toward the combined limit. It can include other projects’ packages, so review whether those totals can be public.
+
+## Look up a package without walking the store
+
+In the current source, `lookup-store` accepts a checkout-relative pnpm 10 store or its `v10` directory. Combine it with `package` and `expect-folder: present` to check a specific installed dependency. It can also be used with `project-sharing` and `max-store-copy-bytes`. Omit `include-store`, `compare-store`, `max-combined-bytes` and `links-only`.
+
+A targeted lookup reads eligible project files, checks only the expected same-volume content addresses and verifies matches. It skips other store paths, empty files and metadata. A missing match cannot prove sharing. No store size is reported in this mode. [Compare with a full scan](audit.md#look-up-a-package-in-a-large-store).
 
 ## Detect a switch from hard links to copies
 
@@ -179,16 +187,18 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | `also-outside-bytes` | Bytes also linked elsewhere, with `link-scope` |
 | `unknown-link-bytes` | Bytes without a usable link count or ID, with `link-scope` |
 | `store-unique-file-bytes` | Store size by file ID, with `include-store` |
-| `store-shared-bytes` | Bytes also observed in the project files, with `include-store` |
+| `store-shared-bytes` | Bytes also observed in the project files, with `include-store` or `lookup-store` |
 | `combined-unique-file-bytes` | Project and store file lengths minus shared bytes, with `include-store` |
-| `store-copy-files` | Nonempty project file IDs with separate store matches, with `compare-store` |
-| `store-copy-bytes` | Sum of those project file lengths, empty unless `compare-store` is enabled |
+| `store-lookup-addresses` | Distinct addresses probed with `lookup-store` |
+| `store-lookup-files` | Regular files found at these addresses, with `lookup-store` |
+| `store-copy-files` | Nonempty project file IDs with separate store matches, with `compare-store` or `lookup-store` |
+| `store-copy-bytes` | Sum of those project file lengths, empty unless `compare-store` or `lookup-store` is enabled |
 | `over-budget` | `true` when a byte limit is exceeded, otherwise `false` |
 
 ## Scope and privacy
 
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
-- The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
+- The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package`, `include-store` and `lookup-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 may also read files with no same-size peer in the project to look up SHA-512 addresses in the store. It never uploads those contents or hashes.
 - For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/2c3e3e394baeb6765d9bc548e95a5e3dd90a5420) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
