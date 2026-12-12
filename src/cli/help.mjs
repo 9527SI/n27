@@ -1,6 +1,7 @@
 import { selectLocale } from '../locale.mjs';
 import { methodUsage } from './import-method.mjs';
 import { auditUsage } from './audit.mjs';
+import { backupsUsage } from './backups.mjs';
 import { doctorUsage } from './doctor.mjs';
 import { refsUsage } from '../refs/index.mjs';
 import { examples, topics } from './help-topics.mjs';
@@ -10,6 +11,7 @@ const commands = {
   add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline] [--import-method MODE]',
   import: 'n27 import',
   audit: auditUsage,
+  backups: backupsUsage,
   doctor: doctorUsage,
   refs: refsUsage,
   store: 'n27 store path',

@@ -128,6 +128,8 @@ A 直接依赖 `is-number@7`，B 直接依赖 `is-number@6`。如果 A 的另一
 2. 运行 `n27 install`。首次迁移默认选“否”。确认后会备份清单、npm 锁文件和已有依赖目录，导入锁文件并冻结安装。
 3. 检查生成的锁文件和 `package.json`，运行原项目的构建与测试。保管好备份，不要上传到 GitHub。
 
+**旧依赖占了多少空间？** 在项目目录运行源码版的 [`n27 backups --measure --redact`](../migration.md#inspect-migration-backups)。命令会校验保存的清单和锁文件，单独统计备份中原有依赖的大小。它只读，不会恢复、清理或覆盖文件。旧备份没有校验记录时会显示 `unverified`。
+
 非交互式迁移需要显式使用 `--migrate`。当前版本禁用生命周期脚本和 pnpmfile 钩子。依赖原生构建、工作区或自定义布局的项目，应单独验证适用性。
 
 [迁移与恢复](../adoption.zh-CN.md) · [共享仓库与引用](../shared-store.zh-CN.md) · [报告问题](https://github.com/9527SI/n27/issues/new/choose) · [参与贡献](../../CONTRIBUTING.md) · [更新记录](../../CHANGELOG.md) · [MIT](../../LICENSE)

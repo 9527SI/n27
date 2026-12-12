@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { runAudit } from './audit.mjs';
+import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { runRefs } from './refs.mjs';
@@ -25,6 +26,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (['-v', '--version'].includes(command) && !input.length) return void console.log(metadata.version);
   if (command === 'refs') return runRefs(input);
   if (command === 'audit') return runAudit(input);
+  if (command === 'backups') return runBackups(input);
   if (command === 'doctor') return runDoctor(input);
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
   const root = process.cwd();

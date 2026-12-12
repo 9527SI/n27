@@ -7,6 +7,7 @@ export const examples = {
     'n27 audit --package typescript --redact --json ./web',
     'n27 audit --max-duplicate-bytes 104857600 --redact ./web ./api',
   ],
+  backups: ['n27 backups --measure ./web', 'n27 backups --redact --json ./web'],
   doctor: ['n27 doctor --redact ./web ./api', 'n27 doctor --children --json ../projects'],
   refs: ['n27 refs --package is-number ./web ./api', 'n27 refs --multiple-versions --children --redact ../projects'],
   install: ['n27 install', 'n27 install --offline --frozen-lockfile', 'n27 install --import-method clone-or-copy'],
@@ -18,6 +19,7 @@ export const examples = {
 export const topics = {
   en: {
     audit: 'Measure installed files without writing. --links-only skips hashing. --redact hides paths. Exit 2 means the duplicate byte limit was exceeded.',
+    backups: 'Check saved npm manifests and locks without restoring files. --measure counts retained original dependencies. Keep backups private.',
     doctor: 'Check the project layout and store volume before installing. A blocked project sets exit code 1.',
     refs: 'Find direct and transitive users in installed pnpm projects. --redact hides paths, package names and versions. Keep store files intact.',
     install: 'Install from the current project. --offline needs a warm store. --frozen-lockfile requires a pnpm lock. Use --migrate only after reviewing the npm backup plan.',
@@ -27,6 +29,7 @@ export const topics = {
   },
   'zh-CN': {
     audit: '只读统计已安装的依赖。--links-only 跳过内容比对，--redact 隐藏路径。重复字节超过上限时退出码为 2。',
+    backups: '只读核对备份中的 npm 清单和锁文件。--measure 统计保留的原依赖大小。请勿公开备份。',
     doctor: '安装前检查项目布局和仓库所在卷。若存在阻塞项，退出码为 1。',
     refs: '查询已安装的 pnpm 项目中哪些包被直接或间接使用。--redact 隐藏路径、包名和版本。请勿据此删除仓库文件。',
     install: '在当前项目安装依赖。--offline 需要已缓存的包，--frozen-lockfile 需要 pnpm 锁文件。确认 npm 迁移和备份方案后才能使用 --migrate。',
@@ -36,6 +39,7 @@ export const topics = {
   },
   'zh-TW': {
     audit: '以唯讀方式統計已安裝的相依套件。--links-only 跳過內容比對，--redact 隱藏路徑。重複位元組超過上限時結束代碼為 2。',
+    backups: '唯讀檢查備份中的 npm 清單與鎖定檔。--measure 統計保留的原始相依套件大小。請勿公開備份。',
     doctor: '安裝前檢查專案結構和儲存區所在的磁碟區。若有阻擋項目，結束代碼為 1。',
     refs: '查詢 pnpm 專案中直接或間接使用的套件。--redact 隱藏路徑、套件名稱和版本。請勿據此刪除儲存區檔案。',
     install: '在目前專案安裝套件。--offline 需要已快取的套件，--frozen-lockfile 需要 pnpm 鎖定檔。確認 npm 遷移與備份計畫後再使用 --migrate。',
@@ -45,6 +49,7 @@ export const topics = {
   },
   ja: {
     audit: 'インストール済みのファイルを読み取り専用で集計します。--links-only は内容の比較を省略し、--redact はパスを隠します。重複バイト数が上限を超えると終了コードは 2 です。',
+    backups: '保存した npm のマニフェストとロックファイルを読み取り専用で確認します。--measure は元の依存関係の容量を測ります。バックアップは非公開にしてください。',
     doctor: 'インストール前にプロジェクト構成とストアのボリュームを確認します。実行を妨げる問題があれば終了コードは 1 です。',
     refs: 'pnpm プロジェクトの直接依存と間接依存を調べます。--redact はパス、パッケージ名、バージョンを隠します。この結果だけでストアのファイルを削除しないでください。',
     install: '現在のプロジェクトにインストールします。--offline にはキャッシュ、--frozen-lockfile には pnpm ロックファイルが必要です。npm の移行とバックアップを確認してから --migrate を使用してください。',
@@ -54,6 +59,7 @@ export const topics = {
   },
   de: {
     audit: 'Liest installierte Dateien ohne Änderungen. --links-only überspringt den Inhaltsvergleich. --redact verbirgt Pfade. Exitcode 2 bedeutet, dass das Duplikatlimit überschritten wurde.',
+    backups: 'Prüft gesicherte npm-Manifeste und Lockdateien ohne Änderungen. --measure misst die alten Abhängigkeiten. Halte Sicherungen privat.',
     doctor: 'Prüft vor der Installation die Projektstruktur und das Laufwerk des Speichers. Ein blockiertes Projekt führt zu Exitcode 1.',
     refs: 'Zeigt direkte und indirekte Abhängigkeiten in pnpm-Projekten. --redact verbirgt Pfade, Namen und Versionen. Lösche aufgrund dieses Berichts keine Dateien.',
     install: 'Installiert im aktuellen Projekt. --offline erfordert lokal verfügbare Pakete und --frozen-lockfile eine pnpm-Lockdatei. Prüfe vor --migrate die npm-Migration und die Sicherung.',
@@ -63,6 +69,7 @@ export const topics = {
   },
   es: {
     audit: 'Mide los archivos instalados sin modificarlos. --links-only omite la comparación de contenido. --redact oculta las rutas. El código 2 indica que se superó el límite de bytes duplicados.',
+    backups: 'Verifica los manifiestos y archivos de bloqueo guardados de npm. --measure mide las dependencias originales. Mantén las copias en privado.',
     doctor: 'Comprueba la estructura del proyecto y el volumen del almacén. Devuelve el código 1 si hay proyectos bloqueados.',
     refs: 'Busca dependencias directas e indirectas en proyectos pnpm. --redact oculta rutas, nombres y versiones. Evita eliminar archivos basándote en este informe.',
     install: 'Instala en el proyecto actual. --offline requiere paquetes en caché y --frozen-lockfile un archivo de bloqueo de pnpm. Revisa la migración y la copia de seguridad antes de usar --migrate.',
@@ -72,6 +79,7 @@ export const topics = {
   },
   fr: {
     audit: 'Mesure les fichiers installés en lecture seule. --links-only ignore la comparaison du contenu. --redact masque les chemins. Le code 2 indique un dépassement de la limite de doublons.',
+    backups: 'Vérifie les manifestes et les fichiers de verrouillage npm sauvegardés. --measure mesure les dépendances d’origine. Gardez les sauvegardes privées.',
     doctor: 'Vérifie la structure du projet et le volume du magasin. Le code de sortie vaut 1 si un projet est bloqué.',
     refs: 'Repère les dépendances directes et indirectes des projets pnpm. --redact masque les chemins, noms et versions. Ne supprimez aucun fichier en vous fiant à ce rapport.',
     install: 'Installe dans le projet actuel. --offline exige des paquets en cache et --frozen-lockfile un fichier de verrouillage pnpm. Vérifiez la migration npm et la sauvegarde avant --migrate.',
@@ -81,6 +89,7 @@ export const topics = {
   },
   ru: {
     audit: 'Считает размер установленных файлов без изменений. --links-only пропускает сравнение содержимого. --redact скрывает пути. Код 2 означает превышение лимита дубликатов.',
+    backups: 'Проверяет сохранённые манифесты и файлы блокировки npm без изменений. --measure измеряет исходные зависимости. Не публикуйте резервные копии.',
     doctor: 'Проверяет структуру проекта и том хранилища до установки. Если установка заблокирована, код выхода равен 1.',
     refs: 'Показывает прямые и транзитивные зависимости проектов pnpm. --redact скрывает пути, имена и версии. Не удаляйте файлы на основании этого отчёта.',
     install: 'Устанавливает зависимости текущего проекта. Для --offline нужен заполненный кэш, для --frozen-lockfile нужен файл блокировки pnpm. До --migrate проверьте план переноса npm и резервную копию.',

@@ -82,6 +82,30 @@ An ordinary failed migration attempts to move partial output into the backup and
 
 If the process stops unexpectedly or reports incomplete recovery, keep the marker and all backups. Verify that no installer is running. Compare the project manifest and lockfiles with `package.json` and `npm-lock.original` in the backup. Recover into a **new directory** from your trusted source copy. Restore the npm lockfile under its original name there and use your original npm workflow. Validate the recovered copy before deciding what to retain. N27 never automatically prunes migration backups.
 
+## Inspect migration backups
+
+Run these read-only commands from the source checkout with Node.js 22 or later. Select one project. N27 looks only for immediate `.n27-migration-*` entries, without loading the package manager or executing project code.
+
+~~~sh
+node bin/n27.mjs backups ../web
+node bin/n27.mjs backups --measure --redact --json ../web
+~~~
+
+New backups include a private `recovery.json` record. It preserves the original lockfile name (`package-lock.json` or `npm-shrinkwrap.json`) and SHA-256 digests of the saved `package.json` and `npm-lock.original`. The integrity column describes these two saved files only.
+
+| Integrity | Meaning |
+| --- | --- |
+| `verified` | Both digests match the local record. |
+| `unverified` | Both files exist without a record, as in older backups. Compare them with a trusted copy. |
+| `changed` | At least one digest differs. Preserve all versions and investigate before recovery. |
+| `unavailable` | A required file is missing or unreadable, a path is linked, or the record is invalid. |
+
+These checks detect accidental edits. A person who can change both files and the record can replace the digests too. Verification does not cover package contents or guarantee that an install can be restored.
+
+With `--measure`, `originals` counts paths by logical size and file IDs across the retained original `node_modules` directories. It excludes the active project, external store, manifests and partial installations in `failed-node_modules`. Hard links can extend outside the scan. Treat the totals as inventory only. An unavailable backup makes the total `null`. Without this flag, N27 never walks the dependencies.
+
+`--redact` replaces backup names with numbered labels and suppresses filesystem error details. Reports omit saved data and digests. A marker, changed files or unavailable records set `needsAttention` and exit code 1. A failed scan or invalid arguments also return 1. The command never restores files, removes markers or prunes backups.
+
 ## Limits
 
 - Use a standalone project. Automatic migration excludes conflicting lockfiles, workspaces and linked dependency directories.

@@ -128,6 +128,8 @@ Run `n27 doctor` first. It flags conflicting lockfiles, existing dependency dire
 2. Run `n27 install` and review the prompt. The default is **No**. Approval backs up the manifest, npm lockfile and existing dependency directory before importing and installing frozen.
 3. Run your build and tests. Review `package.json` and `pnpm-lock.yaml`. Keep the backup private and out of Git. The backup can temporarily increase disk use.
 
+**Where did the old files go?** In the source build, run [`n27 backups --measure --redact`](docs/migration.md#inspect-migration-backups) from the project. Check the saved npm files and measure retained dependency directories without modifying them.
+
 Noninteractive migration needs explicit `n27 install --migrate`. A frozen installation requires an existing pnpm lockfile. N27 disables lifecycle scripts and pnpmfile hooks. Projects that need build scripts, workspace installs or custom layouts need separate review. [Migration and recovery](docs/migration.md)
 
 ## Help improve N27

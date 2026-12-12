@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline/promises';
 import { mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
 import { runPnpm } from '../engine/pnpm.mjs';
 import {
   checkStandalone, info, localDirectory, lockfiles, regular, sameEntry, withProjectLock,
@@ -74,14 +75,23 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
     const { directory, manifest, lock, modules, moduleStat, current, lockBytes, pkg, manifestStat } = revalidate(plan);
     const pnpmLock = join(directory, 'pnpm-lock.yaml');
     const backup = mkdtempSync(join(directory, '.n27-migration-'));
-    const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600 });
+    const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600, flush: true });
     // Protect the backup even when the project has no ignore rules of its own.
     // Set these before writing manifest data or moving existing dependencies.
     save('.gitignore', '*\n');
     save('.npmignore', '*\n');
     save('package.json', current);
     save('npm-lock.original', lockBytes);
+    const hash = data => createHash('sha256').update(data).digest('hex');
+    const record = Buffer.from(JSON.stringify({
+      version: 1, lockfile: basename(lock), manifestSha256: hash(current), lockSha256: hash(lockBytes),
+    }, null, 2) + '\n');
+    save('recovery.json', record);
     save('recovery.txt', 'Original npm manifest, lockfile and (if present) node_modules. Keep this folder private.\n');
+    // Verify the saved data before moving the original directory or changing the project.
+    checkFile(join(backup, 'package.json'), current);
+    checkFile(join(backup, 'npm-lock.original'), lockBytes);
+    checkFile(join(backup, 'recovery.json'), record);
     const manager = 'pnpm@' + pnpmVersion;
     const newline = current.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
     const replacement = pkg.packageManager === manager ? current : Buffer.from(

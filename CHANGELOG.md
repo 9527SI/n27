@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Verify saved manifests and npm locks and measure original dependency directories with the read-only `n27 backups` command.
 - Choose the file import method for a single install, add or approved migration. Verify hard-link reuse and independent copies with the same TypeScript lockfile.
 - Check the installed pnpm layout and explicit store before calling the engine. Protect migration backups, dependency trees and Git data from misplaced stores.
 - Generate a script-free offline storage report in eight languages with `audit --html`. Paths and package names are always omitted.

@@ -24,8 +24,8 @@ An exclusive marker coordinates N27 writers. Before an npm migration, N27 checks
 | `src/cli/` | Command parsing, help, reports and project selection |
 | `src/audit/` | Filesystem traversal and comparisons |
 | `src/engine/` | Pinned pnpm invocation and configuration |
-| `src/project.mjs`, `src/store.mjs` | Filesystem and store preconditions |
-| `src/migration/`, `src/refs/` | npm migration and dependency references |
+| `src/project.mjs`, `src/layout.mjs`, `src/store.mjs` | Filesystem, existing installation and store checks |
+| `src/migration/`, `src/refs/` | npm migration, backup verification and dependency references |
 | `test/unit/`, `scripts/` | Regression tests, installation checks and packaging |
 | `packaging/` | Windows installer and managed launcher |
 | `bench/` | Repeatable storage comparisons and timings |
