@@ -3,16 +3,15 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { stageAction, actionFiles } from '../../scripts/action-package.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createScratch } from '../../src/scratch.mjs';
 
-const action = fileURLToPath(new URL('../../.github/audit-action.mjs', import.meta.url));
-
 function setup(t) {
   const { path: dir, cleanup } = createScratch('n27-workflow-');
   t.after(cleanup);
+  const action = stageAction(join(dir, 'action'));
   const workspace = join(dir, 'checkout');
   const first = join(workspace, 'private web', 'node_modules');
   const second = join(workspace, 'apps', 'private api', 'node_modules');
@@ -45,6 +44,32 @@ function setup(t) {
   }
   return { workspace, run };
 }
+
+test('the standalone Action includes only reviewed sources and documents every input and output', t => {
+  const { path, cleanup } = createScratch('n27-package-action-');
+  t.after(cleanup);
+  const dir = join(path, 'artifact');
+  const entry = stageAction(dir);
+  assert.equal(entry, join(dir, '.github', 'audit-action.mjs'));
+  const files = actionFiles();
+  const read = name => files.get(name).toString();
+  const metadata = read('action.yml');
+  const readme = read('README.md');
+  assert.match(metadata, /using: node24\n  main: \.github\/audit-action\.mjs/);
+  assert(!files.has('package.json'));
+  assert.match(readme, /uses: 9527SI\/n27-action@v\d+\.\d+\.\d+/);
+  const interfaceText = metadata.split('\ninputs:\n')[1].split('\nruns:\n')[0];
+  for (const [, key] of interfaceText.matchAll(/^  ([a-z-]+):$/gm)) {
+    assert(readme.includes('`' + key + '`'), key);
+  }
+  for (const [name, content] of files) {
+    assert.deepEqual(readFileSync(join(dir, name)), content);
+    if (!name.endsWith('.mjs')) continue;
+    assert.doesNotMatch(content.toString(), /node:(?:https?|net|child_process)|\bfetch\(|\beval\(|\b(?:unlink|rename|rm|mkdir)Sync\b/);
+  }
+  assert.throws(() => stageAction(dir), { code: 'EEXIST' });
+  assert.deepEqual(readFileSync(entry), files.get('.github/audit-action.mjs'));
+});
 
 test('published Action examples use the revision exercised by CI and document every output', () => {
   const read = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
