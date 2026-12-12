@@ -82,4 +82,34 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   assert.equal(read(runtime, 'pnpm-lock.yaml'), lock);
   assert.match(run(runtime, ['add', '-D', 'file:./tools', '--offline'], 1), /excludes devDependencies/);
   console.log('The deployment copy skipped development packages and preserved its frozen lockfile.');
+
+  if (!checkLinks) return;
+  const imported = join(dir, 'npm project');
+  prepare(imported);
+  const npmLock = JSON.stringify({
+    name: 'sample', lockfileVersion: 3, requires: true,
+    packages: {
+      '': JSON.parse(manifest),
+      local: { name: 'fixture', version: '1.0.0' },
+      tools: { name: 'tooling', version: '1.0.0', dev: true },
+      'node_modules/fixture': { resolved: 'local', link: true },
+      'node_modules/tooling': { resolved: 'tools', link: true },
+    },
+  });
+  write(imported, 'package-lock.json', npmLock);
+  write(imported, '.npmrc', conflicting);
+  mkdirSync(join(imported, 'node_modules'));
+  write(imported, 'node_modules/keep.txt', 'old install');
+  run(imported, ['install', '--migrate']);
+  const load = createRequire(join(imported, 'package.json'));
+  assert.equal(load('fixture'), 42);
+  assert.equal(load('tooling'), 42);
+  assert.equal(read(imported, '.npmrc'), conflicting);
+  assert.equal(read(imported, 'package-lock.json'), npmLock);
+  const saved = JSON.parse(run(imported, ['backups', '--measure', '--redact', '--json']));
+  assert.equal(saved.needsAttention, false);
+  assert.equal(saved.backups.length, 1);
+  assert.equal(saved.backups[0].integrity, 'verified');
+  assert.equal(saved.originals.logicalBytes, String(Buffer.byteLength('old install')));
+  console.log('Migrated offline, loaded runtime and development packages, and verified the original backup.');
 }

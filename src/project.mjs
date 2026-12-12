@@ -5,6 +5,7 @@ import { dirname, join, relative, sep } from 'node:path';
 
 export const info = path => lstatSync(path, { throwIfNoEntry: false, bigint: true });
 export const sameEntry = (a, b) => Boolean(a && b && a.dev === b.dev && a.ino === b.ino);
+export const manifestLimit = 8n * 1024n * 1024n;
 const chunkBytes = 128 * 1024;
 
 export function regular(path) {
@@ -50,9 +51,8 @@ export function readSmall(path, limit, stat = regular(path)) {
 export function readManifest(root) {
   const manifest = join(root, 'package.json');
   const manifestStat = regular(manifest);
-  const limit = 8n * 1024n * 1024n;
-  if (manifestStat.size > limit) throw new Error('package.json exceeds the 8 MiB manifest limit.');
-  const current = readSmall(manifest, limit, manifestStat);
+  if (manifestStat.size > manifestLimit) throw new Error('package.json exceeds the 8 MiB manifest limit.');
+  const current = readSmall(manifest, manifestLimit, manifestStat);
   let pkg;
   try { pkg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(current)); }
   catch { throw new Error('Expected valid UTF-8 JSON in package.json.'); }

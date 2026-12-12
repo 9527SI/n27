@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { runPnpm } from '../engine/pnpm.mjs';
 import { inspectLayout } from '../layout.mjs';
 import { isPackageName } from '../package-name.mjs';
-import { info, localDirectory, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
+import { info, localDirectory, manifestLimit, readChunks, readSmall, regular, sameEntry } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
 import { migrationLayout } from './plan.mjs';
 
@@ -92,9 +92,30 @@ function verifyDirectPackages(directory, pkg) {
   }
 }
 
+function pinManager({ pkg, current, managerRange }, version) {
+  const manager = 'pnpm@' + version;
+  if (pkg.packageManager === manager) return current;
+  const source = current.toString('utf8');
+  const value = JSON.stringify(manager);
+  if (managerRange) {
+    return Buffer.from(source.slice(0, managerRange.start) + value + source.slice(managerRange.end));
+  }
+  const open = source.indexOf('{') + 1;
+  let end = source.lastIndexOf('}');
+  while (end > open && /\s/.test(source[end - 1])) end--;
+  let indent = /^\s*/.exec(source.slice(open))[0];
+  if (end === open && /[\r\n]/.test(indent)) indent += '  ';
+  const separator = end === open ? '' : ',';
+  const entry = separator + indent + '"packageManager": ' + value;
+  return Buffer.from(source.slice(0, end) + entry + source.slice(end));
+}
+
 export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
   return withProjectLock(plan.directory, retainMarker => {
-    const { directory, manifest, lock, modules, moduleStat, current, lockStat, lockSha256, pkg, manifestStat } = revalidate(plan);
+    const approved = revalidate(plan);
+    const { directory, manifest, lock, modules, moduleStat, current, lockStat, lockSha256, pkg, manifestStat } = approved;
+    const replacement = pinManager(approved, pnpmVersion);
+    if (BigInt(replacement.length) > manifestLimit) throw new Error('Updated package.json would exceed 8 MiB.');
     const pnpmLock = join(directory, 'pnpm-lock.yaml');
     const backup = mkdtempSync(join(directory, '.n27-migration-'));
     const save = (name, data) => writeFileSync(join(backup, name), data, { flag: 'wx', mode: 0o600, flush: true });
@@ -115,11 +136,6 @@ export function migrateNpm(plan, pnpmVersion, run = runPnpm) {
     checkFile(join(backup, 'package.json'), current);
     checkLock(savedLock, lockSha256);
     checkFile(join(backup, 'recovery.json'), record);
-    const manager = 'pnpm@' + pnpmVersion;
-    const newline = current.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
-    const replacement = pkg.packageManager === manager ? current : Buffer.from(
-      JSON.stringify({ ...pkg, packageManager: manager }, null, 2).replaceAll('\n', newline) + newline
-    );
     function replaceManifest(data, expected) {
       const temp = join(backup, 'manifest.new');
       writeFileSync(temp, data, { flag: 'wx', mode: Number(manifestStat.mode & 0o777n) });

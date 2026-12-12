@@ -94,6 +94,8 @@ The source build uses `lockfile-only=false`, `enable-modules-dir=true` and `syml
 4. The source build checks the selected direct dependency directories and starts rollback if a required one is absent. Optional packages can legitimately be missing. N27 does not run the dependencies to check them.
 5. Review the generated lockfile, check resolved versions and run your build, tests and application. A converted lockfile can differ from npm's resolution. Keep the npm fallback available until validation is complete.
 
+N27 changes only the top-level `packageManager` value or appends that field if absent. It keeps existing whitespace, line endings and numeric literals elsewhere. A repeated or non-string manager field requires manual review. The backup keeps the original bytes.
+
 For manual review, run `n27 import` in a clean copy without existing dependencies. It creates a pnpm lockfile without installing. Review the manifest and update `packageManager` to `pnpm@10.34.10` if your team approves. Then run `n27 install --frozen-lockfile`.
 
 ## Preserve the fallback

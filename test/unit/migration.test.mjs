@@ -108,3 +108,46 @@ test('snapshot reads reject short and growing files and close the handle on inte
   readChunks(x.lock, regular(x.lock), chunk => chunks.push(chunk.toString()));
   assert.deepEqual(chunks, ['restored']);
 });
+
+test('migration edits only the top-level packageManager field and preserves unrelated bytes', t => {
+  const manager = 'pnpm@10.34.10';
+  const field = '"packageManager": "' + manager + '"';
+  const tricky = '{\r\n\t"name": "例子",\r\n\t"meta": [{"packageManager":"npm@nested","id":9007199254740993}],' +
+    '\r\n\t"script": "[]{} \\"packageManager\\" : \\"npm@inside\\"",\r\n\t"package\\u004danager" \t: "npm@11"\r\n}\r\n';
+  const cases = [
+    [tricky, tricky.replace('"npm@11"', '"' + manager + '"')],
+    ['{}', '{' + field + '}'],
+    ['{ \n}\n', '{ \n  ' + field + ' \n}\n'],
+    ['{"id":9007199254740993}', '{"id":9007199254740993,' + field + '}'],
+    ['{\r\n\t"name" : "A\\u0020B"\r\n}\r\n', '{\r\n\t"name" : "A\\u0020B",\r\n\t' + field + '\r\n}\r\n'],
+    ['\uFEFF{ "n": 1e+30 }', '\uFEFF{ "n": 1e+30, ' + field + ' }'],
+    ['{ "packageManager":"pnpm@10.34.10" }', '{ "packageManager":"pnpm@10.34.10" }'],
+  ];
+  for (const [before, after] of cases) {
+    const x = fixture(t);
+    writeFileSync(x.manifest, before);
+    const backup = migrateNpm(migrationPlan(x.d), '10.34.10', ([cmd]) => {
+      if (cmd === 'import') writeFileSync(join(x.d, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0');
+      else mkdirSync(x.modules);
+      return 0;
+    });
+    assert.equal(readFileSync(join(backup, 'package.json'), 'utf8'), before);
+    assert.equal(readFileSync(x.manifest, 'utf8'), after);
+    assert.equal(JSON.parse(after.replace(/^\uFEFF/, '')).packageManager, manager);
+  }
+});
+
+test('ambiguous or invalid manager fields require review before an npm migration', t => {
+  const x = fixture(t);
+  const files = readdirSync(x.d);
+  for (const text of [
+    '{"packageManager":"npm@9","packageManager":"npm@10"}',
+    '{"packageManager":{},"package\\u004danager":"npm@10"}',
+    '{"packageManager":["npm@10"]}', '{"packageManager":null}', '{"packageManager":""}',
+  ]) {
+    writeFileSync(x.manifest, text);
+    assert.throws(() => migrationPlan(x.d), /packageManager/);
+    assert.equal(readFileSync(x.manifest, 'utf8'), text);
+    assert.deepEqual(readdirSync(x.d), files);
+  }
+});

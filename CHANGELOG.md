@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.7
 
+- Preserve the original formatting, escaping and numeric literals of `package.json` when pinning the package manager. Reject ambiguous manager fields before migration.
 - Stream npm lockfiles during migration and verify the saved copy before moving dependencies. Keep preflight checks independent of lockfile size. Reject malformed, non-object or oversized project manifests without printing their contents.
 - Make installed dependencies available to Node even with conflicting `lockfile-only`, `enable-modules-dir` or `symlink` settings. Check selected direct dependencies after migration and start rollback if any required directory is missing.
 - Keep up to four directory scans busy as new folders appear. Stop sibling work on errors and drop unique file sizes before hashing.
