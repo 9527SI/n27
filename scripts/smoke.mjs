@@ -220,8 +220,20 @@ try {
     cli, 'audit', '--links-only', '--project-sharing', '--include-store', join(scratch, 'store'), '--json', '--redact', a, b, c,
   ]));
   assert.equal(measured.uniqueFileBytes, audit.uniqueFileBytes);
-  assert.deepEqual(measured.sharedAcrossProjects, audit.sharedAcrossProjects);
-  assert.deepEqual(measured.projects.map(p => p.sharing), audit.projects.map(p => p.sharing));
+  // Project-only counts must agree between the two scans. The second
+  // scan also partitions file-ID matches with the explicitly selected store.
+  const { storeSharedBytes, ...common } = measured.sharedAcrossProjects;
+  assert.deepEqual(common, audit.sharedAcrossProjects);
+  assert.equal(storeSharedBytes, common.bytes);
+  let storeOverlap = BigInt(storeSharedBytes);
+  assert.equal(measured.projects.length, audit.projects.length);
+  for (const [i, p] of measured.projects.entries()) {
+    const { onlyHereStoreSharedBytes, ...project } = p.sharing;
+    assert.deepEqual(project, audit.projects[i].sharing);
+    assert(BigInt(onlyHereStoreSharedBytes) <= BigInt(project.onlyHereBytes));
+    storeOverlap += BigInt(onlyHereStoreSharedBytes);
+  }
+  assert.equal(String(storeOverlap), measured.store.sharedBytes);
   assert(BigInt(measured.sharedAcrossProjects.bytes) > 0n);
   assert(measured.projects.every(p => BigInt(p.sharing.sharedBytes) > 0n));
   assert.equal(measured.projects.reduce((n, p) => n + BigInt(p.sharing.onlyHereBytes),
