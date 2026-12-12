@@ -227,6 +227,20 @@ N27 reads metadata under `v10/files`, `v10/index` and, if present, `v10/projects
 
 Pause installs and store maintenance during measurement. Files without a usable ID count separately. The numbers do not reveal who else uses the store or how much space a deletion would free. See the [controlled comparison](performance.md#including-the-store).
 
+## Look up a package in a large store
+
+From alpha.13, use `--lookup-store PATH` when you need matches for a few dependencies and do not need the size of the entire pnpm 10 store. Supply the store root or its `v10` directory on the same volume. Pause concurrent installs first.
+
+~~~sh
+n27 audit --lookup-store ../store --package typescript --project-sharing --redact ./web ./api
+~~~
+
+The scan hashes selected nonempty files with a usable file ID. It probes only the expected SHA-512 addresses in `v10/files`, including the executable variant. A shared file ID counts once. For a separate ID, N27 verifies file contents before counting a match. A stale filename alone is insufficient. Combine this mode with `--max-store-copy-bytes` for a budget or `--largest-packages` instead of a package filter to see the largest owners.
+
+The JSON field `storeLookup` counts distinct addresses, regular files found at those addresses, shared file IDs and separate copies. This skips the store index, project records, empty files, nonstandard names and other devices. A zero result cannot prove that every file is shared. The store may be empty or use a different layout. No total store or combined size is reported.
+
+For all links, metadata-only checks, or the cost of the whole store, use [`--include-store`](#include-a-shared-store) instead. The two modes are exclusive. Omit `--compare-store`, `--max-combined-bytes` and `--links-only` for a targeted lookup. With a small store or many large project files, the extra hashing can take longer than a full walk. [Reproduce the comparison](performance.md#targeted-store-lookup).
+
 ## Find separate copies of store files
 
 A single checkout can have zero duplicate bytes in its own dependency tree and still contain a separate copy of every file in the store. From alpha.11, use the full comparison on one package first. Supply an explicit pnpm 10 store that you trust.

@@ -152,6 +152,17 @@ export function verifyInspect(parent, file, version, reference) {
         assert.match(html, /Store copies/);
         assert.match(html, /Store matches by project/);
       }
+      if (revision >= 13) {
+        const lookup = ['audit', '--lookup-store', store, '--project-sharing', '--max-store-copy-bytes', '4'];
+        // The hard link uses a noncanonical name. Only the two separate
+        // project IDs matching the addressed file are in the lookup.
+        const report = JSON.parse(run([...lookup, '--json', '--redact'], 2));
+        assert.deepEqual(report.storeLookup, {
+          addresses: 1, files: 1, sharedFiles: 0, sharedBytes: '0', separateCopies: { files: 2, bytes: '8' },
+        });
+        assert.equal(report.store, undefined);
+        assert.match(run([...lookup, '--html'], 2), /id="store-lookup"/);
+      }
       assert.match(run([...compare, '--html']), /Separate project copies/);
       const strict = [...compare, '--max-store-copy-bytes', '0'];
       assert.deepEqual(JSON.parse(run([...strict, '--json', '--redact'], 2)), report);

@@ -21,7 +21,7 @@ export function checkBudgets(report, { limit, uniqueLimit, combinedLimit, storeC
   if (combinedLimit !== undefined && report.store?.combinedUniqueFileBytes == null) {
     throw new Error('A combined budget requires a store measurement.');
   }
-  const copies = report.store?.separateCopies?.bytes;
+  const copies = (report.store ?? report.storeLookup)?.separateCopies?.bytes;
   if (storeCopyLimit !== undefined && copies == null) {
     throw new Error('A store copy budget requires a store content comparison.');
   }

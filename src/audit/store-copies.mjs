@@ -57,6 +57,13 @@ export class StoreCopies {
     return hash;
   }
 
+  *addresses(device) {
+    const prefix = device + ':';
+    for (const [key, group] of this.#groups) {
+      if (key.startsWith(prefix)) yield [key.slice(prefix.length), group];
+    }
+  }
+
   // Called once for an ID observed on both sides, even if the other path
   // is in the index or has a nonstandard filename.
   shared(file) {

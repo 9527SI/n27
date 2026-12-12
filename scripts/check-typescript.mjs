@@ -249,6 +249,16 @@ try {
   assert.equal(mixed.sharedAcrossProjects.storeSharedBytes, shared.uniqueFileBytes);
   assert.equal(mixed.sharedAcrossProjects.storeCopyBytes, '0');
   assert.deepEqual(mixed.projects.map(p => p.sharing.onlyHereStoreCopyBytes), ['0', independentCopies.bytes, '0']);
+  const selective = JSON.parse(run(original, [
+    cli, 'audit', '--package', 'typescript', '--project-sharing', '--lookup-store',
+    join(work, 'pnpm-store'), '--redact', '--json', original, isolated, second,
+  ]));
+  assert.equal(selective.store, undefined);
+  assert.deepEqual(selective.storeLookup.separateCopies, independentCopies);
+  assert.deepEqual(selective.sharedAcrossProjects, mixed.sharedAcrossProjects);
+  assert.deepEqual(selective.projects, mixed.projects);
+  assert(selective.storeLookup.files < mixed.store.files);
+  console.log('TypeScript lookup checked ' + selective.storeLookup.files + ' of ' + mixed.store.files + ' store files.');
   console.log('Separate TypeScript files matching the store by content: ' + independentCopies.files +
     ' files, ' + independentCopies.bytes + ' bytes.');
   const sizes = [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', '--include-store', join(work, 'pnpm-store')];

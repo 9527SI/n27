@@ -138,23 +138,34 @@ export function validateRankings({ top, topPackages, largestPackages, linksOnly,
   }
 }
 
-export function validateStoreComparison({ compareStore, includeStore, linksOnly }) {
+export function validateStoreComparison({ compareStore, includeStore, lookupStore, linksOnly }) {
   if (typeof compareStore !== 'boolean') throw new TypeError('compareStore must be a boolean.');
+  if (lookupStore !== undefined) {
+    if (typeof lookupStore !== 'string' || !lookupStore.trim() || lookupStore.includes('\0')) {
+      throw new TypeError('Pass a directory path to lookupStore.');
+    }
+    if (includeStore !== undefined || compareStore || linksOnly) {
+      throw new TypeError('Use lookupStore without includeStore, compareStore or linksOnly.');
+    }
+  }
   if (compareStore && (!includeStore || linksOnly)) {
     throw new TypeError('compareStore requires includeStore and is incompatible with linksOnly.');
   }
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, redact = false, signal, onProgress, includeStore, compareStore = false, package: packageName } = {}) {
-  validateStoreComparison({ compareStore, includeStore, linksOnly });
+  projectSharing = false, redact = false, signal, onProgress, includeStore, lookupStore, compareStore = false, package: packageName } = {}) {
+  validateStoreComparison({ compareStore, includeStore, lookupStore, linksOnly });
   validateRankings({ top, topPackages, largestPackages, linksOnly, package: packageName });
   const packages = topPackages ? new PackageTotals() : null;
   const footprints = largestPackages ? new PackageFootprints() : null;
   const directories = new Map();
   const roots = await projectRoots(paths, signal, directories);
   signal?.throwIfAborted();
-  const folders = includeStore === undefined ? null : storeFolders(roots, includeStore, directories);
+  const lookup = lookupStore !== undefined;
+  const compare = compareStore || lookup;
+  const folders = lookup || includeStore !== undefined
+    ? storeFolders(roots, lookup ? lookupStore : includeStore, directories, lookup) : null;
   const progress = onProgress ? new AuditProgress(async event => {
     await onProgress(event);
     signal?.throwIfAborted();
@@ -191,12 +202,12 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
         if (packages) file.owner = owner;
         candidates.add(file);
-        if (top || packages || compareStore) reference = file;
+        if (top || packages || compare) reference = file;
       }
       const file = reference;
       if (scope) reference = scope.first(s, reference);
       const projectRow = sharing?.first(project, s.size, reference);
-      if (compareStore && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
+      if (compare && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {
         if (footprints) reference.package = row;
         nodes.set(key, reference);
@@ -210,20 +221,23 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   }
   // Reuse duplicate group hashes for the store comparison. The store
   // walk handles files that have no same-size peer in the projects.
-  const copies = compareStore ? new StoreCopies(progress) : null;
-  const compare = () => compareContents(candidates.takeGroups(copies), roots, { top, signal, packages, copies, progress });
-  const comparison = copies ? await compare() : null;
+  const copies = compare ? new StoreCopies(progress) : null;
+  const lookupDevice = lookup ? directories.get(folders[0]).dev : undefined;
+  const compareProjects = () => compareContents(candidates.takeGroups(copies, lookupDevice), roots, { top, signal, packages, copies, progress });
+  const comparison = copies ? await compareProjects() : null;
   if (folders) {
     if (progress) await progress.stage('store');
     else verifyRoots(directories);
   }
-  const store = folders ? await measureStore(folders, nodes, unique, { signal, copies, progress }) : null;
+  const store = folders ? await measureStore(folders, nodes, unique, {
+    signal, copies, progress, lookupDirectories: lookup ? directories : undefined,
+  }) : null;
   nodes.clear();
   if (copies) {
     if (progress) await progress.stage('verifying');
     store.separateCopies = await copies.report(signal);
   }
-  const { duplicate, leaders } = linksOnly ? {} : comparison ?? await compare();
+  const { duplicate, leaders } = linksOnly ? {} : comparison ?? await compareProjects();
   signal?.throwIfAborted();
   const report = {
     projects,
@@ -237,7 +251,8 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     report.sharedAcrossProjects = sharing.total(store);
     for (const [index, project] of projects.entries()) project.sharing = sharing.row(index, store);
   }
-  if (store) report.store = store;
+  if (lookup) report.storeLookup = store;
+  else if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (packages) Object.assign(report, packages.report(topPackages, duplicate, redact));
   if (footprints) Object.assign(report, footprints.report(largestPackages, unique, redact, store));

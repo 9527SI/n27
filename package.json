@@ -1,6 +1,6 @@
 {
   "name": "n27",
-  "version": "0.1.0-alpha.12",
+  "version": "0.1.0-alpha.13",
   "private": true,
   "description": "Shared Node dependency storage with project-local resolution and a read-only disk audit",
   "type": "module",
@@ -27,6 +27,7 @@
     "test:windows": "node scripts/check-windows.mjs",
     "smoke": "node scripts/smoke.mjs",
     "bench": "node bench/install.mjs",
+    "bench:lookup": "node bench/lookup.mjs",
     "bench:audit": "node bench/audit.mjs",
     "bench:large": "node bench/audit-large.mjs",
     "bench:sharing": "node bench/sharing.mjs",

@@ -30,6 +30,17 @@ For files at least 1 MiB long, N27 first reads 16 KiB from each candidate of the
 
 These are adjacent Windows x64 runs on Node.js 26.13.0 with the same benchmark. The [earlier scanner](https://github.com/9527SI/n27/tree/c00c7e6cb9818a90f90b0a67185dfd3a1c8cb815/src/audit) read all 16 MiB in each case. Read sizes describe file contents requested by N27. Device traffic and elapsed time depend on the filesystem, caching and system load.
 
+### Targeted store lookup
+
+Run `npm run bench:lookup -- 4096` on a volume supporting hard links. The offline fixture contains 64 different 1 KiB files in one package and 4,096 unrelated store files. It warms each mode once, alternates the order and reports the median of five scans. Fixture creation and cleanup are outside the timer.
+
+| Windows, Node.js 26.13.0 | Store paths found | Median |
+| --- | ---: | ---: |
+| `--include-store` with `--compare-store` | 4,160 | 108.65 ms |
+| [`--lookup-store`](audit.md#look-up-a-package-in-a-large-store) | 64 | 25.36 ms |
+
+Both counted 16 KiB shared and 48 KiB in verified separate copies. Only the first mode measures the entire store. Timing varies with storage and the fraction selected. Try `npm run bench:lookup -- 0` to remove unrelated files.
+
 ## File sharing
 
 ~~~sh

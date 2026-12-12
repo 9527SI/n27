@@ -25,6 +25,8 @@ export interface AuditOptions {
   includeStore?: string;
   /** Verify separate copies against same-volume pnpm content. Requires includeStore and a full scan. */
   compareStore?: boolean;
+  /** Probe selected content addresses only. Excludes includeStore, compareStore and linksOnly. */
+  lookupStore?: string;
   /** Include up to 100 groups, ordered by extra bytes. */
   top?: number;
   /** Rank up to 100 package names by unambiguous extra bytes. Incompatible with package. */
@@ -58,9 +60,9 @@ export interface PackageFootprint {
   /** File IDs, including empty files. */
   files: number;
   uniqueFileBytes: ByteCount;
-  /** Subset also present in the explicit store. Absent without includeStore. */
+  /** Subset also present in the explicit store. Requires includeStore or lookupStore. */
   storeSharedBytes?: ByteCount;
-  /** Distinct project IDs matching verified store contents. Only with compareStore. */
+  /** Distinct project IDs matching verified store contents. With compareStore or lookupStore. */
   storeCopyBytes?: ByteCount;
 }
 
@@ -76,6 +78,16 @@ export interface LinkScope {
   alsoOutside: LinkCounts;
   /** File ID or link count unavailable. Each path is counted individually. */
   unknown: LinkCounts;
+}
+
+export interface StoreLookup {
+  /** Distinct same-volume SHA-512 addresses for selected nonempty project files. */
+  addresses: number;
+  /** Existing canonical paths at those addresses, including executable variants. */
+  files: number;
+  sharedFiles: number;
+  sharedBytes: ByteCount;
+  separateCopies: LinkCounts;
 }
 
 export interface StoreMeasurement {
@@ -100,7 +112,7 @@ export interface ProjectSharing {
   onlyHereBytes: ByteCount;
   /** Part of onlyHereBytes already sharing file IDs with the explicit store. */
   onlyHereStoreSharedBytes?: ByteCount;
-  /** Part of onlyHereBytes verified as separate store matches with compareStore. */
+  /** Part of onlyHereBytes verified as separate store matches with compareStore or lookupStore. */
   onlyHereStoreCopyBytes?: ByteCount;
 }
 
@@ -128,6 +140,8 @@ export interface AuditReport {
   linkScope?: LinkScope;
   /** Optional store measurement. Project totals and budgets stay separate. */
   store?: StoreMeasurement;
+  /** Targeted address checks instead of a full store measurement. No combined size. */
+  storeLookup?: StoreLookup;
   /** null when linksOnly was requested. */
   sameVolumeDuplicateBytes: ByteCount | null;
   topDuplicates?: DuplicateGroup[];
@@ -141,13 +155,13 @@ export interface AuditReport {
   otherPackageUniqueFileBytes?: ByteCount;
   /** Unique bytes belonging to mixed or unknown package names. */
   unattributedUniqueFileBytes?: ByteCount;
-  /** With includeStore and largestPackages, shared bytes below the cutoff. */
+  /** With a store and largestPackages, shared bytes below the cutoff. */
   otherPackageStoreSharedBytes?: ByteCount;
-  /** With includeStore and largestPackages, shared bytes with mixed or unknown names. */
+  /** With a store and largestPackages, shared bytes with mixed or unknown names. */
   unattributedStoreSharedBytes?: ByteCount;
-  /** With compareStore and largestPackages, separate matches below the cutoff. */
+  /** With a content comparison and largestPackages, separate matches below the cutoff. */
   otherPackageStoreCopyBytes?: ByteCount;
-  /** With compareStore and largestPackages, separate matches with mixed or unknown names. */
+  /** With a content comparison and largestPackages, separate matches with mixed or unknown names. */
   unattributedStoreCopyBytes?: ByteCount;
 }
 

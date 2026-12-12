@@ -29,10 +29,15 @@ export class Candidates {
 
   // A file without a same-size peer only needs a digest if a separate
   // store blob on its device could match. Let the store walk decide.
-  takeGroups(copies) {
+  takeGroups(copies, lookupDevice) {
     if (copies) {
       for (const sizes of this.#devices.values()) {
-        for (const file of sizes.values()) if (!Array.isArray(file)) copies.defer(file);
+        for (const file of sizes.values()) {
+          if (Array.isArray(file)) continue;
+          if (lookupDevice === undefined) copies.defer(file);
+          // Direct lookups need the hash even when the size is unique.
+          else if (file.ino && file.dev === lookupDevice) this.#groups.push([file]);
+        }
       }
     }
     this.#devices.clear();

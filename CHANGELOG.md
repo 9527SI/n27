@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Look up pnpm 10 content addresses for selected dependencies with `audit --lookup-store`. Report shared file IDs and verified separate matches without traversing the entire store.
+
 ## 0.1.0-alpha.12
 
 - Let the optional Windows installer reuse a verified pnpm engine across application versions. Preserve previous installations, check file contents and avoid copying the engine when only the app changes.

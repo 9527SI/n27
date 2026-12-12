@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.12"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.13"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -32,6 +32,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 **没有重复，为什么依赖还是很大？** 一份编译器就可能占去几十 MiB。用 [`--links-only --largest-packages 5`](../audit.md#find-the-largest-packages) 按文件 ID 去重后给包排序，无需读取文件内容。想找相同内容的多份副本，用 [`--top-packages 5`](../audit.md#rank-packages)。加上 `--redact` 可隐藏包名。从 alpha.11 起，使用 [`--progress`](../audit.md#follow-a-long-scan) 可查看扫描进度和哈希读取量，不影响 JSON 或 HTML 输出。
 
 - **一个项目的重复量为零，还能省空间吗？** 从 alpha.11 起，可[核对仓库中的相同内容](../zh-CN/performance.md#仓库里还有相同内容吗)。实测一个 TypeScript 项目，有 132 个文件与仓库内容相同，却没有共用文件 ID。[试算副本上限](https://9527si.github.io/n27/zh-CN/#matches)。
+- **仓库太大，想只查一个包？** 从 alpha.13 起用 `n27 audit --lookup-store ../store --package typescript --redact ./web` [定向查找匹配文件](../zh-CN/performance.md#定向查询仓库)，无需遍历整个仓库。
 - **哪些项目在共用 TypeScript？** 加上 [`--project-sharing`](../audit.md#compare-sharing-across-projects) 就能逐个项目查看。从 alpha.12 起，如果三个项目中只有一个使用独立副本，可以[和仓库一起比对](../zh-CN/performance.md#哪些项目有独立副本)，找出是哪个项目。
 - [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。

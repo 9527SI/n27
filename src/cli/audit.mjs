@@ -3,13 +3,13 @@ import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRul
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store]] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
   const limits = {};
-  let packageName, includeStore, expectFolder, compareStore = false;
+  let packageName, includeStore, lookupStore, expectFolder, compareStore = false;
   let json = false, html = false, progress = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -34,12 +34,14 @@ export function parseAuditArgs(args) {
       if (compareStore) throw new Error('Pass --compare-store only once.');
       compareStore = true;
     }
-    else if (arg === '--include-store') {
+    else if (arg === '--include-store' || arg === '--lookup-store') {
       const path = args[++i];
-      if (includeStore !== undefined || !path?.trim() || path.startsWith('-') || path.includes('\0')) {
-        throw new Error('Pass one explicit directory path to --include-store.');
+      const prior = arg === '--lookup-store' ? lookupStore : includeStore;
+      if (prior !== undefined || !path?.trim() || path.startsWith('-') || path.includes('\0')) {
+        throw new Error('Pass one explicit directory path to ' + arg + '.');
       }
-      includeStore = path;
+      if (arg === '--lookup-store') lookupStore = path;
+      else includeStore = path;
     }
     else if (arg === '--expect-folder') {
       if (expectFolder !== undefined) throw new Error('Pass --expect-folder only once.');
@@ -68,10 +70,15 @@ export function parseAuditArgs(args) {
   const { '--top': top, '--top-packages': topPackages, '--largest-packages': largestPackages } = ranks;
   const { limit, combinedLimit, storeCopyLimit } = limits;
   validateFolderRule(expectFolder, packageName);
+  if (lookupStore && (includeStore || compareStore || linksOnly)) {
+    throw new Error('Use --lookup-store PATH without --include-store, --compare-store or --links-only.');
+  }
   if (compareStore && (!includeStore || linksOnly)) {
     throw new Error('--compare-store requires --include-store PATH and a full audit. Omit --links-only.');
   }
-  if (storeCopyLimit !== undefined && !compareStore) throw new Error('--max-store-copy-bytes requires --compare-store.');
+  if (storeCopyLimit !== undefined && !compareStore && !lookupStore) {
+    throw new Error('--max-store-copy-bytes requires --compare-store or --lookup-store.');
+  }
   if (combinedLimit !== undefined && !includeStore) throw new Error('--max-combined-bytes requires --include-store PATH.');
   if (html && json) throw new Error('Choose one output format, --html or --json.');
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
@@ -81,7 +88,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
   return { paths: paths.length ? paths : [process.cwd()], children, json, html, progress, linksOnly, linkScope, projectSharing,
-    redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, compareStore, expectFolder, package: packageName };
+    redact: redact || html, top, topPackages, largestPackages, ...limits, includeStore, ...(lookupStore && { lookupStore }), compareStore, expectFolder, package: packageName };
 }
 
 function bytes(value) {
@@ -144,6 +151,14 @@ export function printAudit(report) {
       lines.push('  These same-volume copies can overlap with project duplicates. Do not add the two totals.');
     }
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
+  }
+  if (report.storeLookup) {
+    const { addresses, files, sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
+    lines.push('', 'Targeted pnpm 10 lookup (no store total)');
+    lines.push('  Content addresses: ' + addresses + '  store files found: ' + files);
+    lines.push('  Shared file IDs: ' + sharedFiles + ' files  ' + bytes(sharedBytes));
+    lines.push('  Separate project copies matching the store: ' + separateCopies.files + ' files  ' + bytes(separateCopies.bytes));
+    lines.push('  Selected nonempty files on the same volume only. Matches may overlap project duplicates.');
   }
   const common = report.sharedAcrossProjects;
   if (common?.storeSharedBytes !== undefined) {
@@ -217,7 +232,7 @@ export async function runAudit(args) {
       ' > ' + options.combinedLimit + ').');
   }
   if (budgets.storeCopies) {
-    console.error('Separate store copy budget exceeded (' + result.store.separateCopies.bytes +
+    console.error('Separate store copy budget exceeded (' + (result.store ?? result.storeLookup).separateCopies.bytes +
       ' > ' + options.storeCopyLimit + ').');
   }
   const folders = checkFolders(result, options.expectFolder);

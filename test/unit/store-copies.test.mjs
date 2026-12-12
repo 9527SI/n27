@@ -33,6 +33,78 @@ async function setup(t) {
   return { store, projects, a, b, blob, options };
 }
 
+test('targeted lookups skip unrelated entries, verify contents and retain project and package attribution', async t => {
+  const { store, projects, a, b, blob, options } = await setup(t);
+  const linked = await blob('shared');
+  await link(linked, join(a, 'shared'));
+  await link(linked, join(b, 'shared'));
+  await writeFile(join(a, 'copy'), 'shared');
+  await writeFile(join(a, 'other'), 'script');
+  await writeFile(join(b, 'single'), 'singleton');
+  await writeFile(join(b, 'empty'), '');
+  await blob('script', { contents: 'wrong!' });
+  await blob('script', { suffix: '-exec' });
+  await blob('singleton', { contents: 'duplicate' });
+  for (let i = 0; i < 10; i++) await blob('unrelated' + i);
+  await blob('shared', { base: 'index' });
+  const ranks = { projectSharing: true, largestPackages: 1, topPackages: 1, top: 2, linkScope: true };
+  const { store: all, ...normal } = await audit(projects, { ...options, ...ranks });
+  const events = [];
+  const reads = t.mock.method(StoreCopies.prototype, 'project');
+  const { storeLookup, ...targeted } = await audit(projects, {
+    ...ranks, redact: true, lookupStore: join(store, '..'), onProgress: e => events.push(e),
+  });
+  assert.deepEqual(targeted, normal);
+  assert.equal(reads.mock.callCount(), 4);
+  assert.deepEqual(storeLookup, {
+    addresses: 3, files: 4, sharedFiles: 1, sharedBytes: '6', separateCopies: { files: 2, bytes: '12' },
+  });
+  assert.deepEqual(storeLookup.separateCopies, all.separateCopies);
+  assert.equal(events.at(-1).storeFiles, 4);
+  assert.equal(all.files, 15);
+  assert.equal(targeted.largestPackages[0].storeCopyBytes, '12');
+  assert.equal(targeted.sharedAcrossProjects.storeSharedBytes, '6');
+  assert.equal(targeted.projects[0].sharing.onlyHereStoreCopyBytes, '12');
+  assert.doesNotMatch(JSON.stringify({ storeLookup, targeted, events }), /private|first|second|[a-f0-9]{48}/);
+});
+
+test('targeted lookups require canonical pnpm paths and never open linked shards', async t => {
+  const { store, projects, a, blob } = await setup(t);
+  const lookupStore = store;
+  await link(await blob('other', { suffix: '-unknown' }), join(a, 'other'));
+  await writeFile(join(a, 'local'), 'main');
+  await writeFile(join(a, 'empty'), '');
+  const clean = await audit(projects, { lookupStore });
+  assert.equal(clean.store, undefined);
+  assert.deepEqual(clean.storeLookup, {
+    addresses: 2, files: 0, sharedFiles: 0, sharedBytes: '0', separateCopies: { files: 0, bytes: '0' },
+  });
+  const empty = await audit(projects, { lookupStore, package: 'not-installed' });
+  assert.equal(empty.storeLookup.addresses, 0);
+  assert.equal(empty.storeLookup.files, 0);
+  const prefix = sha('main').slice(0, 2);
+  await symlink(a, join(store, 'files', prefix), kind);
+  await assert.rejects(audit(projects, { lookupStore }), /physical directory/);
+  await assert.rejects(audit(projects, { lookupStore, redact: true }), /^Error: Audit failed\./);
+});
+
+test('a targeted lookup rechecks snapshots and can abort before hashing store candidates', async t => {
+  const { projects, a, store, blob } = await setup(t);
+  await writeFile(join(a, 'file'), 'original');
+  const path = await blob('original');
+  const controller = new AbortController();
+  await assert.rejects(audit(projects, {
+    lookupStore: store, signal: controller.signal, onProgress({ phase }) {
+      if (phase === 'store') controller.abort();
+    },
+  }), { name: 'AbortError' });
+  await assert.rejects(audit(projects, {
+    lookupStore: store, onProgress: async ({ phase }) => {
+      if (phase === 'verifying') await writeFile(path, 'changed');
+    },
+  }), /changed during audit/);
+});
+
 test('a unique size skips project reads if already shared or absent from eligible store blobs', async t => {
   const { projects, a, blob, options } = await setup(t);
   const shared = await blob(Buffer.alloc(2 * 1024 * 1024, 37));
@@ -337,4 +409,37 @@ test('project and store groups remain additive across three projects, aliased na
   const html = run('--html').split('id="store-by-project"')[1].split('</section>')[0];
   assert.match(html, /project-2 · Only here[^]+7\sB[^]+3\sB[^]+4\sB/);
   assert.match(html, /Shared across projects[^]+11\sB[^]+6\sB[^]+5\sB/);
+});
+
+test('targeted store CLI budgets and reports never imply a combined size', async t => {
+  const { store, projects, a, blob } = await setup(t);
+  await writeFile(join(a, 'local'), 'abc');
+  await blob('abc');
+  const args = ['audit', '--lookup-store', store, '--max-store-copy-bytes', '2', '--redact',
+    '--largest-packages', '1', '--project-sharing', ...projects];
+  const run = (...extra) => {
+    const r = spawnSync(process.execPath, [cli, ...args, ...extra], { encoding: 'utf8', timeout: 10000 });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /Separate store copy budget exceeded \(3 > 2\)/);
+    assert.doesNotMatch(r.stdout + r.stderr, /private|undefined|[a-f0-9]{64}|combinedUniqueFileBytes/);
+    return r.stdout;
+  };
+  const report = JSON.parse(run('--json'));
+  assert.equal(report.store, undefined);
+  assert.equal(report.storeLookup.separateCopies.bytes, '3');
+  assert.match(run(), /Targeted pnpm 10 lookup \(no store total\)/);
+  const html = run('--html');
+  assert.match(html, /id="store-lookup"/);
+  assert.match(html, /id="store-by-project"/);
+  assert.doesNotMatch(html, /id="store-summary"/);
+  for (const args of [[], [''], ['--links-only'], [store, '--compare-store'], [store, '--include-store', store],
+    [store, '--links-only'], [store, '--max-combined-bytes', '3'], [store, '--lookup-store', store]]) {
+    assert.throws(() => parseAuditArgs(['--lookup-store', ...args]), /store/);
+  }
+  for (const lookupStore of [null, 42, '', ' ', 'nul\0name']) {
+    await assert.rejects(audit(projects, { lookupStore }), /lookupStore/);
+  }
+  for (const options of [{ linksOnly: true }, { compareStore: true }, { includeStore: store }]) {
+    await assert.rejects(audit(projects, { lookupStore: store, ...options }), /lookupStore/);
+  }
 });

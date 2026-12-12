@@ -10,6 +10,7 @@ export const examples = {
     'n27 audit --links-only --link-scope ./web',
     'n27 audit --links-only --project-sharing ./web ./api',
     'n27 audit --links-only --include-store ../store ./web ./api',
+    'n27 audit --lookup-store ../store --project-sharing --package typescript --redact ./web ./api',
     'n27 audit --include-store ../store --compare-store --package typescript --max-store-copy-bytes 0 ./web',
     'n27 audit --include-store ../store --max-combined-bytes 262144000 ./web ./api',
     'n27 audit --package typescript --redact --json ./web',

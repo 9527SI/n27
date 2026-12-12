@@ -42,6 +42,9 @@ jobs:
       - name: Compare hard links, copies and distinct content without a package manager
         if: matrix.node == 24
         run: node bench/audit.mjs 24
+      - name: Compare targeted lookups with a full store scan
+        if: matrix.node == 24
+        run: node bench/lookup.mjs 256
       - name: Check full digests of large files with matching prefixes
         if: matrix.node == 24
         run: node bench/audit-large.mjs

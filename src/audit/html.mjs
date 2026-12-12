@@ -59,6 +59,13 @@ const table = (id, headers, rows) => `<div class="scroll">
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
 function storeTable(report, t, files) {
+  if (report.storeLookup) {
+    const { sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
+    const rows = [[t.shared, sharedFiles, sharedBytes], [t.separateCopies, separateCopies.files, separateCopies.bytes]]
+      .map(([label, count, size]) => `<tr><th scope="row">${label}</th><td>${integer(count)}</td><td>${bytes(size)}</td></tr>`);
+    return `<section class="groups"><div class="row caption"><h2 id="store-lookup">${t.lookup}</h2></div>
+      ${table('store-lookup', [t.group, t.copies, t.ids], rows)}<p>${t.lookupDetail} ${t.separateNote}</p></section>`;
+  }
   const s = report.store;
   if (!s) return '';
   const rows = [
@@ -116,11 +123,12 @@ function projectStoreTable(report, projects, t, unique) {
 function footprintTable(report, t, unique) {
   if (!report.largestPackages) return '';
   const headers = [t.rank, t.copies, t.ids];
-  if (report.store) headers.push(t.shared);
+  const hasStore = report.store || report.storeLookup;
+  if (hasStore) headers.push(t.shared);
   const showCopies = report.otherPackageStoreCopyBytes !== undefined;
   if (showCopies) headers.push(t.storeCopies);
   const row = (label, files, value, shared, copies) => `<tr>${meter(label, value, unique)}
-    ${cell(t.copies, files)}${cell(t.ids, bytes(value))}${report.store ? cell(t.shared, bytes(shared)) : ''}
+    ${cell(t.copies, files)}${cell(t.ids, bytes(value))}${hasStore ? cell(t.shared, bytes(shared)) : ''}
     ${showCopies ? cell(t.storeCopies, bytes(copies)) : ''}</tr>`;
   const rows = report.largestPackages.map((p, i) =>
     row('#' + (i + 1), integer(p.files), p.uniqueFileBytes, p.storeSharedBytes, p.storeCopyBytes));
