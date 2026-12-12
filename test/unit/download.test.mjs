@@ -48,6 +48,83 @@ test('partial downloads recover transient failures and validate every range befo
   assert.doesNotMatch(warnings.join(''), /private|https:/);
 });
 
+function interrupted(prefix, length) {
+  let first = true;
+  return new Response(new ReadableStream({
+    pull(controller) {
+      if (first) {
+        first = false;
+        controller.enqueue(prefix);
+      } else controller.error(new Error('Disconnected from ' + target));
+    },
+  }), { headers: length === undefined ? {} : { 'content-length': String(length) } });
+}
+
+test('resume from the first missing byte, reuse the asset redirect and refresh an expired response', async () => {
+  const data = Buffer.alloc(2 * chunk + 11);
+  for (let i = 0; i < data.length; i++) data[i] = i % 251;
+  const prefix = 32771;
+  const starts = [], messages = [];
+  let redirects = 0;
+  const fetchImpl = async (url, { headers }) => {
+    if (url.host === 'github.com') return redirect(target + ++redirects);
+    if (!headers.Range) return interrupted(data.subarray(0, prefix), data.length);
+    const [, start, end] = /bytes=(\d+)-(\d+)/.exec(headers.Range).map(Number);
+    starts.push(start);
+    if (start === prefix + chunk && url.href === target + '1') return new Response(null, { status: 403 });
+    return new Response(data.subarray(start, end + 1), {
+      status: 206, headers: { 'content-range': 'bytes ' + start + '-' + end + '/' + data.length },
+    });
+  };
+  const result = await fetchAsset(version, name, { ...silent, fetchImpl, warn: m => messages.push(m) });
+  assert.deepEqual(result, data);
+  assert.equal(redirects, 2);
+  assert.deepEqual(starts.sort((a, b) => a - b), [prefix, prefix + chunk, prefix + chunk]);
+  assert.match(messages.join(''), /Resuming.*32771/);
+  assert.doesNotMatch(messages.join(''), /private|https:|Disconnected/);
+});
+
+test('if the host ignores Range, replace the prefix with one complete response of the original size', async () => {
+  const data = Buffer.alloc(2 * chunk + 37, 5);
+  const seen = [];
+  const fetchImpl = async (url, { headers }) => {
+    seen.push(headers.Range);
+    if (!headers.Range) return interrupted(Buffer.from('bad'), data.length);
+    return new Response(data);
+  };
+  assert.deepEqual(await fetchAsset(version, name, { ...silent, fetchImpl }), data);
+  assert.deepEqual(seen, [undefined, 'bytes=3-' + (chunk + 2)]);
+});
+
+test('an interrupted transfer without a length starts over and inconsistent tails never count as complete', async () => {
+  const data = Buffer.from('abcde');
+  const prefix = data.subarray(0, 2);
+  const retry = async (url, { headers }) => {
+    if (!headers.Range) return interrupted(prefix);
+    assert.equal(headers.Range, 'bytes=0-' + (chunk - 1));
+    return new Response(data, { status: 206, headers: { 'content-range': 'bytes 0-4/5' } });
+  };
+  assert.deepEqual(await fetchAsset(version, name, { ...silent, fetchImpl: retry }), data);
+  for (const invalid of [
+    () => new Response('cde'),
+    () => new Response('abcde', { headers: { 'content-length': '4' } }),
+    () => new Response('abcde', { headers: { 'content-range': 'bytes 0-4/5' } }),
+    () => new Response('abcdef'),
+    () => new Response('cde', { status: 206, headers: { 'content-range': 'bytes 2-4/6' } }),
+    () => new Response('cde', { status: 206, headers: { 'content-range': 'bytes 2-4/5', 'content-encoding': 'gzip' } }),
+    () => new Response('cd', { status: 206, headers: { 'content-range': 'bytes 2-4/5' } }),
+    () => redirect('https://other.invalid/?private'),
+  ]) {
+    const fetchImpl = async (url, { headers }) => {
+      if (!headers.Range) return interrupted(prefix, data.length);
+      assert.equal(headers.Range, 'bytes=2-4');
+      return invalid();
+    };
+    await assert.rejects(fetchAsset(version, name, { ...silent, fetchImpl }),
+      e => /Cannot verify.*byte 2/.test(e.message) && !e.message.includes('private'));
+  }
+});
+
 test('download failures never follow foreign redirects, expose signed URLs or accept bad ranges', async () => {
   for (const location of ['http://github.com/file', 'https://elsewhere.invalid/', 'https://github.com:444/file',
     'https://github.com.example.invalid/file', 'https://private@github.com/file']) {

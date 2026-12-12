@@ -21,7 +21,7 @@ async function request(source, range, fetchImpl) {
   if (range) headers.Range = 'bytes=' + range.start + '-' + range.end;
   for (let hop = 0; hop <= 4; hop++) {
     const response = await fetchImpl(url, { redirect: 'manual', signal, headers });
-    if (!redirects.has(response.status)) return response;
+    if (!redirects.has(response.status)) return { response, url };
     await response.body?.cancel();
     const location = response.headers.get('location');
     if (!location) throw new Error('Missing redirect URL');
@@ -31,8 +31,10 @@ async function request(source, range, fetchImpl) {
 }
 
 async function part(source, range, fetchImpl) {
-  const response = await request(source, range, fetchImpl);
+  const { response, url } = await request(source, range, fetchImpl);
   try {
+    const encoding = response.headers.get('content-encoding');
+    if (encoding && encoding.toLowerCase() !== 'identity') throw new Error('Unexpected asset encoding');
     let total, length;
     if (response.status === 206 && range) {
       const match = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(response.headers.get('content-range') ?? '');
@@ -42,8 +44,13 @@ async function part(source, range, fetchImpl) {
           size > maxBytes || (range.total && range.total !== size)) throw new Error('Unexpected range');
       length = end - start + 1;
       total = size;
-    } else if (response.status !== 200 || range?.start) {
+    } else if (response.status !== 200 || response.headers.has('content-range') ||
+               (range?.start && !range.allowFull)) {
       throw new Error('Unexpected asset response');
+    } else if (range?.total) {
+      // A server can ignore Range. Only the first resume request may replace
+      // the prefix, and only with a complete copy of the expected length.
+      length = range.total;
     }
     const declared = response.headers.get('content-length');
     if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes ||
@@ -51,13 +58,19 @@ async function part(source, range, fetchImpl) {
     if (length === undefined && declared !== null) length = Number(declared);
     let received = 0;
     const chunks = [];
-    for await (const chunk of response.body) {
-      received += chunk.byteLength;
-      if (received > (length ?? maxBytes)) throw new Error('Asset too large');
-      chunks.push(chunk);
+    try {
+      for await (const chunk of response.body) {
+        received += chunk.byteLength;
+        if (received > (length ?? maxBytes)) throw new Error('Asset too large');
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      // Only a full, length-delimited response has a usable prefix. Ranges
+      // must be complete, and the caller verifies the final SHA-256.
+      if (range || !received || length === undefined || received >= length) throw error;
     }
-    if (!received || (length !== undefined && received !== length)) throw new Error('Incomplete asset');
-    return { bytes: Buffer.concat(chunks, received), total: total ?? received };
+    if (!received || (range && length !== undefined && received !== length)) throw new Error('Incomplete asset');
+    return { bytes: Buffer.concat(chunks, received), total: total ?? length ?? received, url };
   } finally {
     if (response.body && !response.body.locked) await response.body.cancel().catch(() => {});
   }
@@ -70,27 +83,41 @@ export async function fetchAsset(version, name, { fetchImpl = fetch, pause = del
     throw new Error('Invalid N27 release asset.');
   }
   const url = new URL('https://github.com/9527SI/n27/releases/download/v' + version + '/' + name);
-  try { return (await part(url, null, fetchImpl)).bytes; }
+  let first;
+  try { first = await part(url, null, fetchImpl); }
   catch { warn('Full download failed for ' + name + '. Retrying in bounded ranges.'); }
+  if (first && first.total === first.bytes.length) return first.bytes;
+  if (first) warn('Resuming ' + name + ' at byte ' + first.bytes.length + '.');
 
-  async function retry(start, total) {
+  // Reuse the validated redirect only in memory for this asset. Go back
+  // to the original release URL on a failed request, including expiry.
+  let source = first?.url ?? url;
+
+  async function retry(start, total, allowFull = false) {
     const end = Math.min(start + chunkSize, total ?? maxBytes) - 1;
     for (let attempt = 1; attempt <= 3; attempt++) {
-      try { return await part(url, { start, end, total }, fetchImpl); }
-      catch {
+      const current = source;
+      try {
+        const result = await part(current, { start, end, total, allowFull }, fetchImpl);
+        if (source === current) source = result.url;
+        return result;
+      } catch {
+        if (source === current) source = url;
         if (attempt === 3) throw new Error('Cannot verify download of ' + name + ' at byte ' + start);
         await pause(1000 * attempt);
       }
     }
   }
 
-  const first = await retry(0);
+  const prefix = first?.bytes;
+  first = await retry(prefix?.length ?? 0, first?.total, true);
   if (first.total === first.bytes.length) return first.bytes;
   const result = Buffer.alloc(first.total);
-  first.bytes.copy(result);
+  let offset = prefix?.copy(result) ?? 0;
+  offset += first.bytes.copy(result, offset);
   // Limit concurrent requests. Stop at the first failed batch and always join
   // pending reads before the temporary test directory can be released.
-  for (let offset = first.bytes.length; offset < first.total; offset += 2 * chunkSize) {
+  for (; offset < first.total; offset += 2 * chunkSize) {
     const starts = [offset, offset + chunkSize].filter(start => start < first.total);
     const reads = await Promise.allSettled(starts.map(start => retry(start, first.total)));
     for (const [i, read] of reads.entries()) {
