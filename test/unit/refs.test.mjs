@@ -85,6 +85,39 @@ test('refs verifies internal aliases and hard-linked manifests without following
   assert.doesNotMatch(JSON.stringify(hidden), /n27-refs-fixture|alias|lib|2\.0\.0|external"/);
 });
 
+test('refs accepts verified Windows short names and rejects other roots and external junctions', {
+  skip: process.platform !== 'win32',
+}, async t => {
+  const { root, modules } = await installation(t);
+  const other = await installation(t);
+  function shortPath(folder) {
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
+      '(New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:N27_TEST_DIRECTORY).ShortPath'],
+    { env: { ...process.env, N27_TEST_DIRECTORY: folder }, encoding: 'utf8', timeout: 12000, windowsHide: true });
+    return result.status === 0 ? result.stdout.trim() : null;
+  }
+  const short = shortPath(root), sibling = shortPath(other.root);
+  if (!short || !sibling || !relative(root, short)) return t.skip('Windows short names unavailable');
+  assert(!relative(root, await realpath(short)));
+  assert(!relative(other.root, await realpath(sibling)));
+  for (const parent of [modules, other.modules]) {
+    await mkdir(join(parent, 'lib'));
+    await writeFile(join(parent, 'lib', 'package.json'), '{"name":"lib","version":"1.0.0"}');
+  }
+  await symlink(join(other.modules, 'lib'), join(modules, 'outside'), 'junction');
+  const verify = async (input, dir, name) => {
+    const lib = { version: '1.0.0', path: join(dir, 'node_modules', name) };
+    const report = await refs([input], 'lib', path => [{ path, dependencies: { lib } }]);
+    return report.packages[0].projects[0];
+  };
+  for (const input of [root, short]) {
+    assert((await verify(input, short, 'lib')).verified);
+    assert.deepEqual((await verify(input, sibling, 'lib')).issues, ['outside-tree']);
+    assert.deepEqual((await verify(input, short, 'outside')).issues, ['outside-tree']);
+  }
+});
+
 test('refs options select explicit roots and a single scoped package', () => {
   assert.deepEqual(parseRefsArgs(['project-a','--package','@example/test','--json']),
     { roots: ['project-a'], filter: '@example/test', json: true, children: false, redact: false, multipleVersions: false, why: false });

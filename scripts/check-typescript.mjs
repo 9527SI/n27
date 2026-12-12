@@ -4,8 +4,10 @@ import {
   copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { realpath } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listInstalled } from '../src/engine/pnpm.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const npm = process.env.npm_execpath;
@@ -43,6 +45,22 @@ function compile(cwd, output = 'build') {
   run(cwd, [compiler, '--strict', '--target', 'es2022', '--module', 'commonjs', '--outDir', output, 'index.ts']);
   assert.equal(run(cwd, [join(output, 'index.js')]), '42');
   return readFileSync(join(cwd, output, 'index.js'));
+}
+
+// The compiler command, package list and project-local entry must all
+// resolve to the same installation. Keep assertion details path-free.
+async function checkCompilerPath(root) {
+  const canonical = await realpath(root);
+  const [tree] = listInstalled(canonical);
+  const listed = tree.devDependencies?.typescript?.path;
+  assert.equal(typeof listed, 'string', 'Expected a listed TypeScript development dependency.');
+  const modules = join(canonical, 'node_modules');
+  const runtime = await realpath(join(modules, 'typescript'));
+  const resolved = await realpath(listed);
+  const inside = relative(join(modules, '.pnpm'), resolved);
+  assert(inside && inside !== '..' && !inside.startsWith('..' + sep) && !isAbsolute(inside),
+    'Resolved compiler directory left the project virtual store.');
+  assert(!relative(runtime, resolved), 'Runtime and dependency list resolve to different directories.');
 }
 
 try {
@@ -115,6 +133,7 @@ try {
   const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
   assert.equal(report.projects.length, 2);
   const measured = auditTypeScript(original, second);
+  await checkCompilerPath(original);
   const why = JSON.parse(run(original, [cli, 'refs', '--why', 'typescript', '--json']));
   const reference = why.packages[0].projects[0];
   assert.equal(reference.verified, true, 'TypeScript reference failed: ' + reference.issues?.join(', '));
