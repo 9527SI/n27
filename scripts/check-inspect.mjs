@@ -11,6 +11,7 @@ import { buildInstallArgs, buildInstallError } from './inspect-tools.mjs';
 import { exportAssets } from './export-assets.mjs';
 import { releaseFiles } from './release-files.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
+import { style } from '../src/audit/html-style.mjs';
 import { text as labels } from '../src/audit/html-text.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
@@ -62,23 +63,34 @@ function bindings(ast) {
   return names;
 }
 
-// Only localised strings are compressed. Validate both the shape and the
-// exact decoded content before embedding the data. All executable code
-// stays in the ordinary ESM bundle, with named imports checked below.
+// Compress only checked, static data. The entire program stays readable
+// JavaScript with the original, independently checked import allowlist.
+function packData(name, value) {
+  const plain = Buffer.from(JSON.stringify(value));
+  assert(plain.length < 64 * 1024);
+  checkSource(plain.toString('utf8'));
+  const encoded = brotliCompressSync(plain, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } });
+  const options = { maxOutputLength: plain.length };
+  assert.deepEqual(JSON.parse(brotliDecompressSync(encoded, options)), value);
+  return 'export const ' + name + ' = JSON.parse(brotliDecompressSync(Buffer.from(' +
+    JSON.stringify(encoded.toString('base64')) + ', "base64"), ' + JSON.stringify(options) + ').toString("utf8"));';
+}
+
 function packMessages(name, table) {
   const keys = Object.keys(table.en).sort();
   for (const [language, values] of Object.entries(table)) {
     assert.deepEqual(Object.keys(values).sort(), keys, language);
     assert(Object.values(values).every(value => typeof value === 'string'));
   }
-  const plain = Buffer.from(JSON.stringify(table));
-  assert(plain.length < 64 * 1024);
-  const encoded = brotliCompressSync(plain, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } });
-  const options = { maxOutputLength: plain.length };
-  assert.deepEqual(JSON.parse(brotliDecompressSync(encoded, options)), table);
-  return "import { brotliDecompressSync } from 'node:zlib';\n" +
-    'export const ' + name + ' = JSON.parse(brotliDecompressSync(Buffer.from(' +
-    JSON.stringify(encoded.toString('base64')) + ', "base64"), ' + JSON.stringify(options) + ').toString("utf8"));';
+  return packData(name, table);
+}
+
+function packExamples() {
+  assert.deepEqual(Object.keys(examples).sort(), Object.keys(topics.en).sort());
+  for (const [command, lines] of Object.entries(examples)) {
+    assert(Array.isArray(lines) && lines.every(line => line.startsWith('n27 ' + command + ' ')));
+  }
+  return packData('examples', examples);
 }
 
 function checkSource(code) {
@@ -108,17 +120,21 @@ try {
   const entry = join(root, 'packaging', 'inspect', 'main.mjs');
   const labelPath = fileURLToPath(new URL('../src/audit/html-text.mjs', import.meta.url));
   const helpPath = fileURLToPath(new URL('../src/cli/inspect-topics.mjs', import.meta.url));
+  const stylePath = fileURLToPath(new URL('../src/audit/html-style.mjs', import.meta.url));
+  assert.doesNotMatch(style, /<|@import|url\s*\(/i);
   const build = async () => {
     const packed = new Set();
     const bundle = await rollup({
       input: entry, external: [...permitted.keys()],
       plugins: [{
-        name: 'pack-translations',
+        name: 'pack-static-data',
         load(id) {
-          if (id !== labelPath && id !== helpPath) return null;
+          if (![labelPath, helpPath, stylePath].includes(id)) return null;
           packed.add(id);
-          if (id === labelPath) return packMessages('text', labels);
-          return packMessages('topics', topics) + '\nexport const examples = ' + JSON.stringify(examples) + ';';
+          const header = "import { brotliDecompressSync } from 'node:zlib';\n";
+          if (id === labelPath) return header + packMessages('text', labels);
+          if (id === stylePath) return header + packData('style', style);
+          return header + packMessages('topics', topics) + '\n' + packExamples();
         },
       }],
       onwarn(warning) { throw new Error(warning.message); },
@@ -132,7 +148,7 @@ try {
           '});',
         ].join('\n'),
       });
-      assert.deepEqual(packed, new Set([labelPath, helpPath]));
+      assert.deepEqual(packed, new Set([labelPath, helpPath, stylePath]));
       assert.equal(output.length, 1);
       const [chunk] = output;
       assert.equal(chunk.type, 'chunk');

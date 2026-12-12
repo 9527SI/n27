@@ -49,6 +49,7 @@ Use one explicit directory. Paths stay hidden unless you request `paths: true`. 
 
 | Option | Effect |
 | --- | --- |
+| `exclude` | From alpha.18, skip up to 32 existing [subfolders relative to the root](audit.md#exclude-project-folders). Pass a list such as `['archive', 'team/drafts']`. Invalid or overlapping selections reject the scan. |
 | `mode: 'measure'` | Measure dependency files by file ID. Leaves `sameVolumeDuplicateBytes` at `null`. |
 | `mode: 'duplicates'` | Also compare file contents. Required for `topCopies`, `topPackages` and `lookupStore`. |
 | `package` | Measure one exact physical package name in either measurement mode. |

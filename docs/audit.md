@@ -358,6 +358,19 @@ Only scan a whole volume when you intend to include it. Use a literal root and t
 
 For a specific project, use [audit](#measure-one-package) to identify large dependencies and [doctor](migration.md#check-before-installing) to review install constraints. No scan result authorizes deletion. Keep development tools in the working tree and try an [offline runtime](migration.md#prepare-an-offline-runtime) in a new directory when you need a smaller deployment.
 
+### Exclude project folders
+
+From alpha.18, pass `--exclude` once per existing subfolder to leave it and all projects below it out of discovery and measurement. For example, to scan `./projects` but skip `./projects/archive` and `./projects/team/drafts`, run
+
+~~~sh
+n27 scan ./projects --exclude archive --exclude team/drafts --measure --summary --json
+~~~
+
+- Give up to 32 literal paths **relative to the selected root**. Quote names containing spaces. Use `/` on any system. Windows also accepts `\`. Absolute paths, parent steps, wildcard patterns and paths inside `node_modules` are invalid. Use the same options on every scan, including a follow-up with `--duplicates`.
+- N27 checks directory metadata before listing any projects. A missing folder, link, junction, boundary with another device or overlap with another exclusion or the requested store stops the scan. If verification fails, check the paths or choose a narrower root. Keep the folders stationary while scanning.
+- Excluded trees contribute no project rows. `skipped.excluded` combines explicit and built-in exclusions. Skipping one on purpose does not make the result partial. The report omits exclusion names. Paths you type can still appear in shell history.
+- This controls project discovery. A file linked into an included project still counts there. Totals and rankings only cover the selected projects.
+
 ### Summarize a large folder
 
 From alpha.16, add `--summary` to keep the report short when scanning many projects or using an agent.

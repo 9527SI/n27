@@ -633,6 +633,116 @@ test('top is a bounded display option only for measurements', () => {
   assert.equal(parseScanArgs(['.', '--duplicates', '--top', '100']).top, 100);
 });
 
+test('explicit subtrees stay out of discovery, content reads, project limits and reports', async t => {
+  const { parent, add, run } = fixture(t);
+  const excluded = ['private archive', 'team/secret'];
+  const keep = add('team/live');
+  const skip = [add('private archive'), add('team/secret'), add('team/secret/nested')];
+  for (const { modules } of [keep, ...skip]) writeFileSync(join(modules, 'file'), 'same');
+  const { opendirSync } = syncFs;
+  const opened = [];
+  const dir = t.mock.method(syncFs, 'opendirSync', (path, ...args) => {
+    opened.push(path);
+    return opendirSync(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    const report = await scan(parent, {
+      mode: 'duplicates', paths: true, exclude: excluded, maxDirs: 3,
+      onProgress() { excluded.length = 0; },
+    });
+    assert.deepEqual(report.projects.map(p => p.path), [join('team', 'live')]);
+    assert.equal(report.directories, 3);
+    assert.equal(report.skipped.excluded, 3); // Two opt-outs and the remaining node_modules.
+    assert.equal(report.partial, false);
+    assert.equal(report.totals.sameVolumeDuplicateBytes, '0');
+    assert.equal(report.totals.logicalBytes, '4');
+    assert(opened.length >= 3);
+    assert(!opened.some(path => /private archive|secret/.test(path)));
+  } finally { dir.mock.restore(); syncBuiltinESMExports(); }
+  const args = [parent, '--exclude', './private archive/', '--exclude', join('team', 'secret')];
+  const result = run(...args, '--measure', '--summary', '--progress', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).summary.discovered, 1);
+  assert.equal(run(...args, '--duplicates', '--html').status, 0);
+  assert.equal((await scan(parent)).projects.length, 4);
+});
+
+test('invalid or overlapping exclusions stop before discovery and do not echo private input', async t => {
+  const { root, parent, add, run } = fixture(t);
+  const app = add('alpha');
+  mkdirSync(join(app.dir, 'secret'));
+  symlinkSync(app.dir, join(parent, 'private-link'), kind);
+  const rejected = ['.', '..', '../private', 'a/../b', 'a/.', '/private', 'E:\\private', 'C:private',
+    'a//b', './', 'node_modules', 'app/node_modules/test', 'a/.git/b', 'a/*', 'a/?', 'x\0', 'x\n', '-a',
+    'a.', ' x', '', 'a'.repeat(1025), 'a/'.repeat(128) + 'b'];
+  for (const value of rejected) assert.throws(() => parseScanArgs([parent, '--exclude', value]));
+  assert.throws(() => parseScanArgs([parent, '--exclude']));
+  for (const exclude of ['private', null, {}, Array(1), [null], [1], Array(33).fill('alpha')]) {
+    await assert.rejects(scan(parent, { exclude }), TypeError);
+  }
+  let progress = false;
+  for (const exclude of [['private missing'], ['private-link'], ['private-link/secret'], ['alpha/package.json'],
+    ['alpha', 'alpha'], ['alpha/secret', 'alpha']]) {
+    await assert.rejects(scan(parent, { exclude, onProgress() { progress = true; } }),
+      error => /Scan failed/.test(error.message) && !error.message.includes(root));
+  }
+  assert(!progress);
+  for (const value of ['private missing', 'private-link/secret', '../private']) {
+    const result = run(parent, '--exclude', value, '--json');
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+  }
+});
+
+test('exclusion identities survive neither a replacement nor an overlapping store selection', async t => {
+  const { parent, add, store, version, addStoreFile, run } = scanStore(t);
+  const kept = add('kept'), hidden = add('secret');
+  for (const app of [kept, hidden]) writeFileSync(join(app.modules, 'file'), 'same');
+  addStoreFile('same');
+  const result = run(parent, '--duplicates', '--lookup-store', store, '--exclude', 'secret', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.installed, 1);
+  assert.deepEqual(report.totals.storeLookup.separateCopies, { files: 1, bytes: '4' });
+  for (const [lookupStore, path] of [[store, 'private-store'], [version, 'private-store'], [store, 'private-store/v10/files']]) {
+    await assert.rejects(scan(parent, { mode: 'duplicates', lookupStore, exclude: [path] }), /Scan failed/);
+  }
+  await assert.rejects(scan(parent, { exclude: ['secret'], onProgress() {
+    syncFs.renameSync(hidden.dir, join(parent, 'moved'));
+    mkdirSync(hidden.dir);
+  } }), /Scan failed/);
+});
+
+test('excluded directories cannot be revisited by an alternate store path or a device crossing', async t => {
+  const { parent, add, store, version } = scanStore(t);
+  const hidden = add('private');
+  mkdirSync(join(hidden.dir, 'child'));
+  const { lstatSync } = syncFs;
+  const other = lstatSync(store, { bigint: true });
+  let crossDevice = false;
+  t.mock.method(syncFs, 'lstatSync', (path, options) => {
+    const stat = lstatSync(path, options);
+    if (path === hidden.dir && options?.bigint) {
+      if (crossDevice) stat.dev += 1n;
+      else stat.ino = other.ino;
+    }
+    return stat;
+  });
+  syncBuiltinESMExports();
+  try {
+    const lookup = [parent, '--duplicates', '--lookup-store'];
+    for (const [path, exclude] of [[version, 'private'], [store, 'private/child']]) {
+      await assert.rejects(scanProjects(parseScanArgs([...lookup, path, '--exclude', exclude])), /overlap/);
+    }
+    crossDevice = true;
+    await assert.rejects(scanProjects(parseScanArgs([parent, '--exclude', 'private/child'])), /selected volume/);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
 test('discovery does not follow a linked root, project or dependency folder', async t => {
   const { parent, add, run, root } = fixture(t);
   const outside = join(root, 'private outside');

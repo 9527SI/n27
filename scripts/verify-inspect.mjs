@@ -82,6 +82,9 @@ export function verifyInspect(parent, file, version, reference) {
     for (const language of locales) {
       assert.equal(run(['help', language]), inspectHelp(version, undefined, language));
     }
+    for (const name of ['scan', 'audit', 'doctor', 'backups']) {
+      assert.equal(run(['help', name, 'en']), inspectHelp(version, name, 'en'));
+    }
     const args = ['audit', '--top', '1', '--link-scope', '--project-sharing', '--top-packages', '1'];
     const report = JSON.parse(run([...args, '--redact', '--json']));
     for (const language of locales) {
@@ -322,5 +325,14 @@ export function verifyInspect(parent, file, version, reference) {
     assert.equal(measured.comparison.combinedUniqueFileBytes, '13');
     assert.match(run(args), /13 B combined/);
     assert.deepEqual(snapshot(), retained);
+  }
+  if (revision >= 18) {
+    const excluded = join(project, 'private-project');
+    mkdirSync(excluded);
+    writeFileSync(join(excluded, 'package.json'), '{}');
+    const report = JSON.parse(run(['scan', '.', '--exclude', 'private-project', '--measure', '--json']));
+    assert.equal(report.projects.length, 1);
+    assert(report.skipped.excluded >= 2);
+    run(['scan', '.', '--exclude', 'private-project/missing'], 1);
   }
 }

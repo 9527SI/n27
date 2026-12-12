@@ -24,10 +24,11 @@ test('Inspect advertises only the standalone read-only commands in every locale'
       if (command === 'scan') {
         assert.match(messages[command], /--top-copies/);
         assert.match(messages[command], /--package NAME/);
-        for (const option of ['--largest-packages', '--top-packages', '--package-names', '--summary', '--html']) {
+        for (const option of ['--largest-packages', '--top-packages', '--package-names', '--summary', '--html', '--exclude FOLDER']) {
           assert(messages[command].includes(option));
         }
         assert.match(topic, /--measure --package typescript/);
+        assert.match(topic, /--exclude archive --exclude team\/drafts/);
       }
     }
     assert.doesNotMatch(all, /\.mjs (?:add|demo|install|lock|runtime|store|import|refs)\b/);

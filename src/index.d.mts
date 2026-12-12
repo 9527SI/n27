@@ -293,6 +293,8 @@ export type ScanProgress = AuditProgress | {
 interface ScanSettings {
   /** Required for a literal volume root. Omit for folders. */
   volume?: boolean;
+  /** Up to 32 existing, non-overlapping physical folders relative to the scan root. */
+  exclude?: readonly string[];
   /** Maximum nesting below the selected folder, 0–128. */
   maxDepth?: number;
   /** Discovery limit, 1–5000. */

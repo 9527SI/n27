@@ -1,7 +1,7 @@
 import { opendirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { audit } from './audit/index.mjs';
-import { storeFolders } from './audit/store.mjs';
+import { contains, storeFolders } from './audit/store.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from './project.mjs';
 
 export const scanBounds = new Map([
@@ -24,6 +24,78 @@ const locks = new Map([['pnpm-lock.yaml', 'pnpm'], ['package-lock.json', 'npm'],
   ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun']]);
 
 const reserved = path => path.split(sep).some(s => /^(node_modules|\.git|\.n27-migration(?:[-.].*)?)$/i.test(s));
+
+// A literal, root-relative directory is intentionally narrower than a glob.
+// Reject an invalid selection before starting the inventory, including holes
+// in a caller-supplied array. Copy the list before invoking progress handlers.
+function exclusions(paths) {
+  if (!Array.isArray(paths) || paths.length > 32) throw new TypeError('Expected up to 32 excluded directories.');
+  return Array.from(paths, value => {
+    const parts = typeof value === 'string' && value.length <= 1024 && value.replaceAll('/', sep).split(sep);
+    if (parts && parts[0] === '.') parts.shift();
+    if (parts && parts.at(-1) === '') parts.pop();
+    if (!parts?.length || parts.length > 128 || value.startsWith('-') || parts.some(name =>
+      !name || name !== name.trim() || name.endsWith('.') ||
+      /[\\:*?"<>|\x00-\x1f]/.test(name) || reserved(name))) {
+      throw new TypeError('Use a literal folder relative to the scan root for each exclusion.');
+    }
+    return parts;
+  }).sort((a, b) => a.length - b.length);
+}
+
+// Validate one component at a time so a junction or device boundary in an
+// ancestor cannot redirect the next probe. Never list the excluded folder.
+function pinExclusions(root, base, exclude, store) {
+  const paths = new Map(), ids = new Set(), ancestors = new Set();
+  const parents = new Set();
+  for (const parts of exclude) {
+    let path = root, stat;
+    for (const name of parts) {
+      path = join(path, name);
+      stat = localDirectory(path);
+      if (stat.dev !== base.dev || !stat.ino || ids.has(stat.ino) || sameEntry(stat, base)) {
+        throw new Error('Expected distinct physical subdirectories on the selected volume.');
+      }
+      if (store) ancestors.add(stat.ino);
+    }
+    const physical = physicalPath(path);
+    if (reserved(physical) || !contains(root, physical) || !sameEntry(stat, localDirectory(physical))) {
+      throw new Error('Invalid exclusion.');
+    }
+    paths.set(physical, stat);
+    parents.add(dirname(physical));
+    ids.add(stat.ino);
+  }
+  if (store) {
+    function check(target) {
+      for (const path of paths.keys()) {
+        if (contains(path, target) || contains(target, path)) throw new Error('Store and exclusions overlap.');
+      }
+    }
+    check(store);
+    const target = physicalPath(store);
+    check(target);
+    // Different spellings can refer to one directory on a case-insensitive
+    // volume or a bind mount. A store lookup must never undo an opt-out.
+    for (let path = target; ; path = dirname(path)) {
+      const stat = info(path);
+      if (!stat?.ino) throw new Error('Cannot verify store scope.');
+      if (stat.dev !== base.dev) break;
+      if (ids.has(stat.ino) || (path === target && ancestors.has(stat.ino))) {
+        throw new Error('Store and exclusions overlap.');
+      }
+      if (sameEntry(stat, base) || dirname(path) === path) break;
+    }
+  }
+  return {
+    ids, paths, parents,
+    verify() {
+      for (const [path, stat] of paths) {
+        if (!sameEntry(stat, localDirectory(path))) throw new Error('Excluded directory changed.');
+      }
+    },
+  };
+}
 
 export function resolveScan(path, options, limits) {
   if (options.lookupStore !== undefined) {
@@ -67,6 +139,7 @@ export function resolveScan(path, options, limits) {
       reserved(root)) {
     throw new Error('Choose a local project parent outside node_modules, Git metadata and migration backups.');
   }
+  if (options.exclude !== undefined) options = { ...options, exclude: exclusions(options.exclude) };
   return { root, limits, ...options };
 }
 
@@ -157,8 +230,10 @@ export async function scanProjects(options, { signal, progress } = {}) {
   const root = physicalPath(options.root);
   if (reserved(root) || (dirname(root) === root) !== Boolean(volume) ||
       !sameEntry(base, localDirectory(root))) throw new Error('Unexpected scan root.');
+  const omitted = options.exclude?.length ? pinExclusions(root, base, options.exclude, options.lookupStore) : null;
   const store = options.lookupStore ? pinStore(root, base.dev, options.lookupStore) : null;
   const verifyRoot = () => {
+    omitted?.verify();
     store?.verify();
     if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   };
@@ -169,7 +244,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
   function inScope(stat) {
     if (stat.dev !== base.dev) { skipped.otherVolumes++; return false; }
     if (!stat.ino || !stat.isDirectory()) return true;
-    if (store?.ids.has(stat.ino)) { skipped.excluded++; return false; }
+    if (store?.ids.has(stat.ino) || omitted?.ids.has(stat.ino)) { skipped.excluded++; return false; }
     if (seen.has(stat.ino)) { skipped.links++; return false; }
     seen.add(stat.ino);
     return true;
@@ -202,6 +277,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
       const dir = localDirectory(path);
       if (!inScope(dir)) continue;
       const children = [];
+      const exclusionsHere = omitted?.parents.has(path);
       let manifest = false;
       const handle = opendirSync(path, { bufferSize: 128 });
       try {
@@ -215,7 +291,8 @@ export async function scanProjects(options, { signal, progress } = {}) {
             continue;
           }
           const name = entry.name.toLowerCase();
-          if (name.startsWith('.') || ignore.has(name) || (volume && !depth && system.has(name)) ||
+          if ((exclusionsHere && omitted.paths.has(join(path, entry.name))) ||
+              name.startsWith('.') || ignore.has(name) || (volume && !depth && system.has(name)) ||
               (process.platform === 'darwin' && name === 'library')) {
             skipped.excluded++;
           } else if (depth >= limits.depth) skipped.depth++;

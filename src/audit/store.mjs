@@ -6,7 +6,7 @@ import { countAlias, linkKey, linkSnapshot } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { walk } from './walk.mjs';
 
-function contains(root, child) {
+export function contains(root, child) {
   const path = relative(root, child);
   return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep);
 }

@@ -2,7 +2,7 @@ import { appendPackageRanks, appendStoreLookup, bytes, linkSummary, storeSizes }
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
 
 const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
 
@@ -12,7 +12,9 @@ export function parseScanArgs(args) {
   let path;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--lookup-store' && options.lookupStore === undefined) {
+    if (arg === '--exclude') {
+      (options.exclude ??= []).push(args[++i]);
+    } else if (arg === '--lookup-store' && options.lookupStore === undefined) {
       const value = args[++i];
       if (!value || value.startsWith('-')) throw new Error('Pass one directory to --lookup-store.');
       options.lookupStore = value;
@@ -100,7 +102,8 @@ export async function runScan(args) {
   try { report = await scanProjects(options, { progress }); }
   catch {
     const store = options.lookupStore ? ' Use an existing pnpm 10 store on the same volume.' : '';
-    throw new Error('Scan failed.' + store + ' Check physical folders and access. Pause installers and retry.');
+    const excluded = options.exclude ? ' Check for distinct, existing --exclude folders under the scan root.' : '';
+    throw new Error('Scan failed.' + store + excluded + ' Check physical folders and access. Pause installers and retry.');
   }
   if (options.html) {
     const { scanHtml } = await import('../audit/scan-html.mjs');
