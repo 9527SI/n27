@@ -63,7 +63,15 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@324f39fd0c6ff8805d1828745159afaa66efa08c
+        uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+      - name: Check package filters in the published action
+        id: published-engine
+        if: matrix.node == 24
+        uses: 9527SI/n27@8d1f28ebc51059aac7954d8f120a60629105fa21
+        with:
+          package: pnpm
+          links-only: 'true'
+          max-unique-file-bytes: '16777216'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
@@ -76,12 +84,17 @@ jobs:
           ENGINE_BUDGET: ${{ steps.engine.outputs.over-budget }}
           PUBLIC_DUPLICATES: ${{ steps.published.outputs.duplicate-bytes }}
           PUBLIC_UNIQUE: ${{ steps.published.outputs.unique-file-bytes }}
+          PUBLIC_ENGINE_MATCHES: ${{ steps.published-engine.outputs.matched-folders }}
+          PUBLIC_ENGINE_UNIQUE: ${{ steps.published-engine.outputs.unique-file-bytes }}
+          PUBLIC_ENGINE_DUPLICATES: ${{ steps.published-engine.outputs.duplicate-bytes }}
         run: >-
           node -e "const {execFileSync} = require('node:child_process');
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
           '--redact', '--package', 'pnpm', '--links-only', '--max-unique-file-bytes', '16777216']));
           if (engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
+          String(engine.matchedFolders) !== process.env.PUBLIC_ENGINE_MATCHES ||
+          engine.uniqueFileBytes !== process.env.PUBLIC_ENGINE_UNIQUE || process.env.PUBLIC_ENGINE_DUPLICATES ||
           engine.uniqueFileBytes !== process.env.ENGINE_UNIQUE || engine.sameVolumeDuplicateBytes !== null ||
           process.env.ENGINE_DUPLICATES || process.env.ENGINE_BUDGET !== 'false')
           throw new Error('Filtered action and CLI measurements disagree');
