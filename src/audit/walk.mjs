@@ -14,7 +14,7 @@ async function settle(tasks) {
 }
 
 // Keep at most four handles open and 16 pending file stats per directory.
-export async function walk(root, visit, signal, { packageName, rankPackages, progress } = {}) {
+export async function walk(root, visit, signal, { packageName, rankPackages, progress, accept } = {}) {
   let matchedFolders = 0;
   async function scan(directory, stop, enqueue) {
     stop.throwIfAborted();
@@ -23,6 +23,8 @@ export async function walk(root, visit, signal, { packageName, rankPackages, pro
       throw new Error('Not a physical directory: ' + directory);
     }
     stop.throwIfAborted();
+    // A bounded folder scan must check the directory before listing entries.
+    if (accept && !accept(current)) return;
     const owner = packageName || rankPackages ? packageAt(root, directory) : null;
     const includeFiles = !packageName || owner?.name === packageName;
     if (packageName && includeFiles && owner.atRoot) matchedFolders++;
@@ -34,7 +36,7 @@ export async function walk(root, visit, signal, { packageName, rankPackages, pro
       for (const [i, s] of entries.entries()) {
         if (s.isSymbolicLink()) continue;
         if (s.isDirectory()) enqueue(batch[i]);
-        else if (s.isFile()) {
+        else if (s.isFile() && (!accept || accept(s))) {
           files++;
           const work = visit(batch[i], s, owner?.name, stop);
           if (work) await work;

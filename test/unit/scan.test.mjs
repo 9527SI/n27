@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import syncFs from 'node:fs';
+import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { join, parse, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -276,6 +279,91 @@ test('discovery does not follow a linked root, project or dependency folder', as
   assert.equal(run(join(parent, 'private alias'), '--measure').status, 1);
   assert.equal(run(join(parent, 'private missing')).status, 1);
   assert.equal(readFileSync(join(outside, 'node_modules', 'secret'), 'utf8'), 'secret');
+});
+
+test('a dependency root on another device is inventoried but never measured', async t => {
+  const { parent, add } = fixture(t);
+  const { modules } = add('private mounted');
+  const { lstatSync } = syncFs;
+  t.mock.method(syncFs, 'lstatSync', (path, options) => {
+    const result = lstatSync(path, options);
+    if (path === modules && options?.bigint) result.dev += 1n;
+    return result;
+  });
+  syncBuiltinESMExports();
+  try {
+    for (const args of [[], ['--measure'], ['--duplicates']]) {
+      const data = await scanProjects(parseScanArgs([parent, ...args]));
+      assert.equal(data.partial, !!args.length);
+      assert.equal(data.skipped.otherVolumes, 1);
+      assert.equal(data.installed, 0);
+      assert.equal(data.totals, undefined);
+      assert.equal(data.projects[0].state, 'skipped');
+      assert.equal(data.projects[0].review, true);
+    }
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('measurement stops at nested device boundaries and repeated directories before listing or hashing', async t => {
+  const { parent, add } = fixture(t);
+  const { modules } = add('a private');
+  const clean = add('b private');
+  for (const project of ['a private', 'b private']) writeFileSync(join(parent, project, 'package-lock.json'), '{}');
+  const mount = join(modules, 'mounted');
+  const cycle = join(modules, 'alias');
+  const other = join(modules, 'file-on-other-device');
+  const contents = 'data';
+  for (const folder of [mount, cycle]) {
+    mkdirSync(folder);
+    writeFileSync(join(folder, 'private'), contents);
+  }
+  for (const file of [other, join(modules, 'local'), join(clean.modules, 'local')]) writeFileSync(file, contents);
+  const ancestor = await fs.lstat(modules, { bigint: true });
+  // Simulate a different mount and a repeated directory ID. Real mounts
+  // are not needed and all files under test are disposable fixtures.
+  const { lstat, opendir, open } = fs;
+  const visited = [], opened = [];
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    const stat = await lstat(path, options);
+    if (path === mount || path === other) stat.dev = ancestor.dev + 1n;
+    if (path === cycle) stat.ino = ancestor.ino;
+    return stat;
+  });
+  t.mock.method(fs, 'opendir', async (path, options) => {
+    visited.push(path);
+    return opendir(path, options);
+  });
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    opened.push(path);
+    return open(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    for (const mode of ['--measure', '--duplicates']) {
+      const data = await scanProjects(parseScanArgs([parent, mode]));
+      assert.equal(data.partial, true);
+      assert.equal(data.skipped.otherVolumes, 2);
+      assert.equal(data.skipped.links, 1);
+      assert.deepEqual(data.projects.map(p => p.review), [true, false]);
+      assert.deepEqual(data.projects.map(p => p.files), [1, 1]);
+      assert.equal(data.totals.uniqueFileBytes, '8');
+      assert.equal(data.totals.sameVolumeDuplicateBytes, mode === '--measure' ? null : '4');
+      assert(!visited.includes(mount) && !visited.includes(cycle));
+      if (mode === '--measure') assert.deepEqual(opened, []);
+    }
+    assert.deepEqual(opened.sort(), [join(modules, 'local'), join(clean.modules, 'local')].sort());
+    const top = await scanProjects(parseScanArgs([parent, '--duplicates', '--top-copies', '1']));
+    assert.equal(top.partial, true);
+    assert.equal(top.ranking.review, 1);
+    assert.equal(top.ranking.assignedBytes, '4');
+    assert.equal(top.projects[0].id, 'project-2');
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });
 
 test('scanning requires an explicit root and whole volumes require separate opt-in', () => {

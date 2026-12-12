@@ -70,7 +70,7 @@ function projectAt(path, device) {
   for (const [name, manager] of locks) {
     const entry = info(join(path, name));
     if (!entry) continue;
-    if (!entry.isFile() || entry.nlink !== 1n) review = true;
+    if (!entry.isFile() || entry.nlink !== 1n || entry.dev !== device) review = true;
     managers.add(manager);
   }
   const lockfile = managers.size > 1 ? 'mixed' : managers.values().next().value ?? 'none';
@@ -109,6 +109,15 @@ export async function scanProjects(options, { signal, progress } = {}) {
       !sameEntry(base, localDirectory(root))) throw new Error('Unexpected scan root.');
   const queue = [root], seen = new Set(), selected = [];
   const skipped = { excluded: 0, links: 0, otherVolumes: 0, unavailable: 0, depth: 0 };
+  // Use one physical-device boundary for both the initial inventory and
+  // dependency walks. Hard-linked files remain eligible for normal counting.
+  function inScope(stat) {
+    if (stat.dev !== base.dev) { skipped.otherVolumes++; return false; }
+    if (!stat.ino || !stat.isDirectory()) return true;
+    if (seen.has(stat.ino)) { skipped.links++; return false; }
+    seen.add(stat.ino);
+    return true;
+  }
   const report = {
     mode: duplicates ? 'duplicates' : options.measure ? 'measure' : 'discover',
     directories: 0, installed: 0, skipped, limits, partial: false, projects: [],
@@ -129,12 +138,11 @@ export async function scanProjects(options, { signal, progress } = {}) {
       signal?.throwIfAborted();
     }
     const path = queue[i];
+    queue[i] = null; // Release visited paths without changing the discovery limit.
     const depth = path === root ? 0 : relative(root, path).split(sep).length;
     try {
       const dir = localDirectory(path);
-      if (dir.dev !== base.dev) { skipped.otherVolumes++; continue; }
-      if (dir.ino && seen.has(dir.ino)) { skipped.links++; continue; }
-      if (dir.ino) seen.add(dir.ino);
+      if (!inScope(dir)) continue;
       const children = [];
       let manifest = false;
       const handle = opendirSync(path, { bufferSize: 128 });
@@ -162,6 +170,10 @@ export async function scanProjects(options, { signal, progress } = {}) {
       const found = manifest && projectAt(path, base.dev);
       if (found) {
         const { modules, ...description } = found;
+        if (modules?.isDirectory() && modules.dev !== base.dev) {
+          skipped.otherVolumes++;
+          if (duplicates || options.measure) report.partial = true;
+        }
         const row = { id: 'project-' + (report.projects.length + 1), ...description };
         if (options.paths) row.path = relative(root, path) || '.';
         report.projects.push(row);
@@ -177,7 +189,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
       skipped.unavailable++;
     }
   }
-  report.partial = Boolean(report.stoppedBy || skipped.unavailable || skipped.depth);
+  report.partial ||= Boolean(report.stoppedBy || skipped.unavailable || skipped.depth);
   if (selected.length) {
     const verify = () => {
       for (const { dir, modules, path } of selected) {
@@ -190,6 +202,12 @@ export async function scanProjects(options, { signal, progress } = {}) {
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
       redact: true, signal, onProgress: progress,
+      scanEntry(stat, index) {
+        if (inScope(stat)) return true;
+        selected[index].row.review = true;
+        report.partial = true;
+        return false;
+      },
     });
     verify();
     if (result.projects.length !== selected.length) throw new Error('Overlapping dependency directories.');
@@ -210,7 +228,7 @@ function format(report) {
     (ranking?.discovered ?? projects.length) + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
-  if (report.partial) lines.push('Partial scan. Check access and limits or select a smaller folder.');
+  if (report.partial) lines.push('Partial scan. Check skipped entries, access and limits or select a smaller folder.');
   const copies = ranking?.by === 'extraCopyBytes';
   if (ranking) lines.push('Showing ' + projects.length + ' installed projects by ' +
     (copies ? 'independent extra copies. ' : 'bytes linked only within one project. ') +

@@ -159,7 +159,7 @@ export function validateStoreComparison({ compareStore, includeStore, lookupStor
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, projectCopies = false, redact = false, signal, onProgress,
+  projectSharing = false, projectCopies = false, scanEntry, redact = false, signal, onProgress,
   includeStore, lookupStore, compareStore = false, package: packageName } = {}) {
   if (projectCopies && (top || topPackages || linksOnly || !linkScope || !projectSharing)) {
     throw new Error('Project copy ranking requires a full scan with project sharing and link scope.');
@@ -226,7 +226,10 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         if (footprints) reference.package = row;
         nodes.set(key, reference);
       }
-    }, signal, { packageName, rankPackages: topPackages || largestPackages, progress });
+    }, signal, {
+      packageName, rankPackages: topPackages || largestPackages, progress,
+      accept: scanEntry ? stat => scanEntry(stat, project) : undefined,
+    });
     logical += projectBytes;
     projects.push({
       root: redact ? 'project-' + (project + 1) : root,
