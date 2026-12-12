@@ -1,0 +1,33 @@
+name: N27 dependency disk audit
+description: Measure hard-link reuse and duplicate node_modules bytes across installed projects without changing files.
+author: 9527SI
+branding:
+  icon: hard-drive
+  color: green
+inputs:
+  projects:
+    description: Project directories relative to the checkout, one per line. Each must have a physical node_modules directory.
+    required: false
+    default: '.'
+  max-duplicate-bytes:
+    description: Optional decimal byte limit. The action fails only when same-volume duplicate bytes exceed the limit.
+    required: false
+    default: ''
+outputs:
+  projects:
+    description: Number of distinct projects scanned.
+  files:
+    description: Number of regular file paths in the scan.
+  logical-bytes:
+    description: Total file lengths across all paths.
+  unique-file-bytes:
+    description: Total file lengths counting each device and file ID once.
+  hardlink-reuse-bytes:
+    description: Logical file bytes already shared by hard link within the scan.
+  duplicate-bytes:
+    description: Extra bytes of equal content in separate files on the same volume.
+  over-budget:
+    description: True when duplicate bytes exceed the configured limit.
+runs:
+  using: node24
+  main: .github/audit-action.mjs

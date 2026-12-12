@@ -1,0 +1,85 @@
+import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative, sep, win32 } from 'node:path';
+import { audit } from '../src/audit/index.mjs';
+import { exceedsBudget, parseBudget } from '../src/audit/budget.mjs';
+
+function selectProjects(workspace, input) {
+  if (!isAbsolute(workspace)) throw new Error();
+  const root = realpathSync(workspace);
+  const paths = input.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!paths.length) throw new Error();
+  return paths.map(path => {
+    if (win32.parse(path).root || /[\\:\x00-\x1f]/.test(path)) throw new Error();
+    let dir = root;
+    for (const part of path.split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..' || (process.platform === 'win32' && /[ .]$/.test(part))) throw new Error();
+      dir = join(dir, part);
+      const s = lstatSync(dir);
+      if (!s.isDirectory() || s.isSymbolicLink() || relative(dir, realpathSync(dir))) throw new Error();
+    }
+    return dir;
+  });
+}
+
+// Append only to the regular files prepared by the runner. Never create paths
+// in the checkout or emit project-controlled text as a workflow command.
+function append(file, text, workspace) {
+  const path = relative(realpathSync(workspace), realpathSync(file));
+  if (!isAbsolute(path) && !path.startsWith('..' + sep)) throw new Error();
+  const original = lstatSync(file, { bigint: true });
+  if (!original.isFile() || original.nlink !== 1n) throw new Error();
+  const fd = openSync(file, constants.O_APPEND | constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const opened = fstatSync(fd, { bigint: true });
+    if (opened.dev !== original.dev || opened.ino !== original.ino) throw new Error();
+    writeFileSync(fd, text + '\n');
+  } finally { closeSync(fd); }
+}
+
+async function run(env) {
+  let error = 'N27 needs the output and summary files supplied by GitHub Actions.';
+  try {
+    if (env.GITHUB_ACTIONS !== 'true' || !env.GITHUB_OUTPUT || !env.GITHUB_STEP_SUMMARY) throw new Error();
+    error = 'Set max-duplicate-bytes to a nonnegative decimal byte count or omit it.';
+    const value = env['INPUT_MAX-DUPLICATE-BYTES']?.trim();
+    const limit = value ? parseBudget(value) : undefined;
+    error = 'Choose existing project folders within the checkout, one per line. Use forward slashes and avoid links.';
+    const projects = selectProjects(env.GITHUB_WORKSPACE, env.INPUT_PROJECTS ?? '.');
+    error = 'N27 could not finish the audit. Check installed node_modules, permissions and concurrent writes.';
+    const result = await audit(projects, { redact: true });
+    const over = exceedsBudget(result, limit);
+    const metrics = {
+      projects: result.projects.length,
+      files: result.projects.reduce((sum, p) => sum + p.files, 0),
+      'logical-bytes': result.logicalBytes,
+      'unique-file-bytes': result.uniqueFileBytes,
+      'hardlink-reuse-bytes': result.hardlinkReuseBytes,
+      'duplicate-bytes': result.sameVolumeDuplicateBytes,
+      'over-budget': over,
+    };
+    const status = limit === undefined ? 'Report only' : (over ? 'Exceeded' : 'Within budget') + ' · limit ' + limit + ' B';
+    error = 'N27 could not write the workflow outputs or job summary.';
+    append(env.GITHUB_OUTPUT, Object.entries(metrics).map(([key, val]) => key + '=' + val).join('\n'), env.GITHUB_WORKSPACE);
+    append(env.GITHUB_STEP_SUMMARY, [
+      '## N27 dependency disk audit', '',
+      'Projects measured · ' + metrics.projects + ' &nbsp; File paths · ' + metrics.files + ' &nbsp; **' + status + '**', '',
+      '| Measurement | Bytes |', '| --- | ---: |',
+      '| All file paths | ' + result.logicalBytes + ' |',
+      '| Unique file IDs | ' + result.uniqueFileBytes + ' |',
+      '| Already hard-linked | ' + result.hardlinkReuseBytes + ' |',
+      '| Equal content in separate files on the same volume | ' + result.sameVolumeDuplicateBytes + ' |', '',
+      'Read-only scan. Copy-on-write sharing and external stores are outside these measurements.',
+    ].join('\n'), env.GITHUB_WORKSPACE);
+    console.log('N27 measured ' + result.sameVolumeDuplicateBytes + ' duplicate bytes across ' + metrics.files + ' file paths.');
+    if (over) {
+      console.error('::error::N27 duplicate bytes exceeded the limit of ' + limit + ' bytes.');
+      process.exitCode = 2;
+    }
+  } catch {
+    console.error('::error::' + error);
+    process.exitCode = 1;
+  }
+}
+
+await run(process.env);

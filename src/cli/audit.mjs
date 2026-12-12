@@ -1,10 +1,12 @@
 import { audit } from '../audit/index.mjs';
+import { exceedsBudget, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 
-export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
+  let limit;
   let json = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -12,6 +14,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--max-duplicate-bytes') {
+      if (limit !== undefined) throw new Error('Pass --max-duplicate-bytes only once.');
+      limit = parseBudget(args[++i]);
+    }
     else if (arg === '--top') {
       if (top || !/^(?:[1-9][0-9]?|100)$/.test(args[i + 1] ?? '')) throw new Error('Pass one integer from 1 to 100 to --top.');
       top = Number(args[++i]);
@@ -22,8 +28,9 @@ export function parseAuditArgs(args) {
     else paths.push(arg);
   }
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
+  if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top };
+  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top, limit };
 }
 
 function bytes(value) {
@@ -72,4 +79,8 @@ export async function runAudit(args) {
     throw new Error('Audit failed. Check paths, access and concurrent changes. Omit --redact locally for details.');
   }
   console.log(options.json ? JSON.stringify(result, null, 2) : printAudit(result));
+  if (exceedsBudget(result, options.limit)) {
+    console.error('Duplicate byte budget exceeded (' + result.sameVolumeDuplicateBytes + ' > ' + options.limit + ').');
+    process.exitCode = 2;
+  }
 }

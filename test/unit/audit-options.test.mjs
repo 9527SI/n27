@@ -99,6 +99,28 @@ test('audit flags can follow paths and reject incompatible or unbounded requests
   assert.deepEqual(parseAuditArgs(['a', '--json', '--', '-b']).paths, ['a', '-b']);
 });
 
+test('audit distinguishes duplicate budget overruns from scan failures and preserves JSON', async t => {
+  const { roots, a, b } = await setup(t);
+  await writeFile(join(a, 'private'), 'aaa');
+  await writeFile(join(b, 'private'), 'aaa');
+  const limit = '--max-duplicate-bytes';
+  const run = value => cliAudit('--json', '--redact', ...roots, limit, value);
+  const exact = run('3'), exceeded = run('2');
+  assert.equal(exact.status, 0, exact.stderr);
+  assert.equal(exceeded.status, 2);
+  assert.equal(exceeded.stdout, exact.stdout);
+  assert.equal(JSON.parse(exceeded.stdout).sameVolumeDuplicateBytes, '3');
+  assert.match(exceeded.stderr, /3 > 2/);
+  assert.doesNotMatch(exceeded.stderr, /private/);
+  assert.equal(cliAudit('--redact', roots[0], limit, '0').status, 0);
+  assert.equal(parseAuditArgs([limit, '9007199254740993']).limit, 9007199254740993n);
+  for (const value of ['', undefined, '1e3', '01', '1MiB', '-1', '1.1', '9'.repeat(31)]) {
+    assert.throws(() => parseAuditArgs([limit, value]), /nonnegative/);
+  }
+  assert.throws(() => parseAuditArgs([limit, '0', limit, '2']), /once/);
+  assert.throws(() => parseAuditArgs([limit, '0', '--links-only']), /full audit/);
+});
+
 test('parallel scans rank ties and hardlink aliases deterministically', async t => {
   const { roots, a, b } = await setup(t);
   const original = join(a, 'z', 'linked');

@@ -1,0 +1,84 @@
+import { spawnSync } from 'node:child_process';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const action = fileURLToPath(new URL('../../.github/audit-action.mjs', import.meta.url));
+
+function setup(t) {
+  const tmp = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(tmp, 'n27-workflow-'));
+  t.after(() => {
+    assert.match(relative(tmp, realpathSync(dir)), /^n27-workflow-[a-z0-9]+$/i);
+    rmSync(dir, { recursive: true, force: true, maxRetries: 4 });
+  });
+  const workspace = join(dir, 'checkout');
+  const first = join(workspace, 'private web', 'node_modules');
+  const second = join(workspace, 'apps', 'private api', 'node_modules');
+  const output = join(dir, 'output');
+  const summary = join(dir, 'summary');
+  for (const modules of [first, second]) {
+    mkdirSync(modules, { recursive: true });
+    writeFileSync(join(modules, 'private.js'), 'sample');
+  }
+  linkSync(join(first, 'private.js'), join(second, 'linked.js'));
+  function run(custom = {}) {
+    writeFileSync(output, '');
+    writeFileSync(summary, '');
+    const result = spawnSync(process.execPath, [action], {
+      cwd: workspace, encoding: 'utf8', timeout: 20000,
+      env: {
+        ...process.env, GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace,
+        GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
+        INPUT_PROJECTS: 'private web\r\n apps/private api \r\nprivate web',
+        'INPUT_MAX-DUPLICATE-BYTES': '', ...custom,
+      },
+    });
+    if (result.error) throw result.error;
+    const out = readFileSync(output, 'utf8');
+    const markdown = readFileSync(summary, 'utf8');
+    assert.doesNotMatch(result.stdout + result.stderr + out + markdown, /private|n27-workflow-|checkout[\\/]/);
+    return { out, markdown, stderr: result.stderr, code: result.status };
+  }
+  return { workspace, run };
+}
+
+test('GitHub Action emits only counts, reports budgets and leaves dependencies intact', t => {
+  const { workspace, run } = setup(t);
+  const result = run();
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(result.out.trim().split('\n'), [
+    'projects=2', 'files=3', 'logical-bytes=18', 'unique-file-bytes=12',
+    'hardlink-reuse-bytes=6', 'duplicate-bytes=6', 'over-budget=false',
+  ]);
+  assert.match(result.markdown, /Report only/);
+  const exact = run({ 'INPUT_MAX-DUPLICATE-BYTES': '6' });
+  assert.equal(exact.code, 0, exact.stderr);
+  assert.match(exact.markdown, /Within budget/);
+  const over = run({ 'INPUT_MAX-DUPLICATE-BYTES': '0' });
+  assert.equal(over.code, 2);
+  assert.match(over.stderr, /::error::/);
+  assert.match(over.out, /over-budget=true/);
+  assert.equal(readFileSync(join(workspace, 'private web', 'node_modules', 'private.js'), 'utf8'), 'sample');
+});
+
+test('GitHub Action refuses paths outside the checkout, redirected inputs and unsafe output files', t => {
+  const { workspace, run } = setup(t);
+  const outside = join(workspace, '..', 'private-outside');
+  mkdirSync(join(outside, 'node_modules'), { recursive: true });
+  symlinkSync(outside, join(workspace, 'alias'), process.platform === 'win32' ? 'junction' : 'dir');
+  for (const input of ['', '../private-outside', 'alias', 'private-missing', outside, 'C:/absolute', 'apps']) {
+    const result = run({ INPUT_PROJECTS: input });
+    assert.equal(result.code, 1);
+    assert.equal(result.out, '');
+    assert.equal(result.markdown, '');
+  }
+  assert.equal(run({ 'INPUT_MAX-DUPLICATE-BYTES': '2.5' }).code, 1);
+  const existing = join(workspace, 'notes.md');
+  writeFileSync(existing, 'preserve');
+  assert.equal(run({ GITHUB_OUTPUT: existing }).code, 1);
+  assert.equal(readFileSync(existing, 'utf8'), 'preserve');
+});

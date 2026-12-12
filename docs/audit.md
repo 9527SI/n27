@@ -46,6 +46,22 @@ Suppose two projects contain the same 4 KiB file. Two paths are hard links to on
 
 JSON byte counts are decimal strings so scripts can convert them to `BigInt` without rounding. `--top N` accepts 1–100 and only limits the list. It never truncates the totals. `--links-only` skips the comparison and cannot be combined with `--top`.
 
+## Set a duplicate budget
+
+~~~sh
+node bin/n27.mjs audit --max-duplicate-bytes 104857600 --redact --json ../web ../api
+~~~
+
+This example allows 100 MiB of duplicate bytes. Choose a threshold based on comparable scans of your existing projects. Pass a nonnegative decimal integer in bytes, without units or leading zeros. A budget requires a full scan. You can still use `--top`.
+
+| Exit code | Meaning |
+| ---: | --- |
+| 0 | The scan succeeded and stayed within the budget, or no budget was set. |
+| 1 | Invalid arguments or an incomplete scan. |
+| 2 | The scan succeeded and `sameVolumeDuplicateBytes` was strictly greater than the limit. |
+
+When the limit is exceeded, stdout still contains the entire report. The budget warning goes to stderr. A limit of zero permits existing hard links.
+
 ## Scope and privacy
 
 - Use `--redact` for reports you plan to share. It replaces root paths with numbered labels and omits example paths. Review the counts too if the size or number of projects is confidential.

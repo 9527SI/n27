@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check duplicate-byte budgets with the CLI or the read-only N27 GitHub Action.
 - Scan up to four directories concurrently, support cancellation in the audit API and add an offline throughput benchmark.
 - Reuse verified Windows application files on repeat installs and block concurrent setup in the same directory.
 - Export the read-only audit and project preflight as an ESM API with TypeScript declarations.

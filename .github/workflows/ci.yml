@@ -37,6 +37,25 @@ jobs:
         if: matrix.node == 24
         run: node bench/audit.mjs 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Measure installed dependencies with the local N27 action
+        id: disk
+        if: matrix.node == 24
+        uses: ./
+        with:
+          projects: .
+          max-duplicate-bytes: '1048576'
+      - name: Compare action outputs with a fresh CLI audit
+        if: matrix.node == 24
+        env:
+          ACTION_DUPLICATES: ${{ steps.disk.outputs.duplicate-bytes }}
+          ACTION_UNIQUE: ${{ steps.disk.outputs.unique-file-bytes }}
+          ACTION_BUDGET: ${{ steps.disk.outputs.over-budget }}
+        run: >-
+          node -e "const {execFileSync} = require('node:child_process');
+          const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
+          if (result.sameVolumeDuplicateBytes !== process.env.ACTION_DUPLICATES ||
+          result.uniqueFileBytes !== process.env.ACTION_UNIQUE || process.env.ACTION_BUDGET !== 'false')
+          throw new Error('Action and CLI measurements disagree')"
       - run: npm test
       - name: Check package contents and offline installation with an empty npm cache
         run: npm run test:package
