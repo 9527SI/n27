@@ -5,7 +5,7 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
 ~~~
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
@@ -13,7 +13,7 @@ The default scans `./node_modules` in the checkout and reports the results witho
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
   with:
     projects: |
       apps/web
@@ -30,7 +30,7 @@ Use `project-sharing` when your workflow installs two or more apps. This example
 ~~~yaml
 - name: Check sharing between projects
   id: sharing
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
   with:
     projects: |
       apps/web
@@ -51,7 +51,7 @@ If your install already uses a store **inside the checkout**, pass its relative 
 ~~~yaml
 - name: Measure project and store together
   id: shared
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
   with:
     projects: apps/web
     links-only: 'true'
@@ -72,7 +72,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
   with:
     projects: runtime
     package: typescript
@@ -80,7 +80,7 @@ If you compile TypeScript during the build, your final deployment may need only 
     max-unique-file-bytes: '0'
 ~~~
 
-Use `package` to select one exact physical name, including a scope such as `@types/node`. N27 inspects nested installations and pnpm virtual stores, skipping links. A missing `node_modules` directory is an error. A missing package gives zero matched folders and zero bytes. For the pinned version, check `matched-folders` for a single project. A different alias or a misspelling may also yield zero matches.
+Use `package` to select one exact physical name, including a scope such as `@types/node`. N27 inspects nested installations and pnpm virtual stores, skipping links. A missing `node_modules` directory is an error. A missing package gives zero matched folders and zero bytes. Inspect `matched-folders` for a single project or [check every project](#check-each-project). A different alias or a misspelling may also yield zero matches.
 
 You can combine these limits in a full scan. With `links-only: 'true'` the summary marks duplicate bytes as unmeasured and the corresponding output is empty. Combining this option with a duplicate limit fails before scanning.
 
@@ -94,7 +94,21 @@ A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-co
 
 ## Check each project
 
-The source version from alpha.11 accepts `expect-folder` with `package`. Use `present` to require a matching physical directory in each project. Use `absent` to catch even an empty directory in a deployment. The [CLI guide](audit.md#check-each-project-for-a-package-folder) covers links, aliases and exact names. This check is independent of byte limits.
+Set `expect-folder` together with `package`. Use `present` to require a matching physical directory in each project. Use `absent` to catch even an empty directory in a deployment. The [CLI guide](audit.md#check-each-project-for-a-package-folder) covers links, aliases and exact names. This check is independent of byte limits.
+
+For example, two copies of the compiler in `web` should not conceal a missing compiler in `api`. Check each build directory before running the compiler.
+
+~~~yaml
+- name: Require TypeScript in both build projects
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
+  with:
+    projects: |
+      apps/web
+      apps/api
+    package: typescript
+    links-only: 'true'
+    expect-folder: present
+~~~
 
 On a mismatch the step fails after writing the outputs and summary. `folder-mismatches` counts affected projects and the summary lists up to ten numbered examples. `over-budget` still describes only byte limits.
 
@@ -112,7 +126,7 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 | --- | --- |
 | `projects` | Distinct scanned projects |
 | `files` | Regular file paths |
-| `folder-mismatches` | In the source version from alpha.11, the number of projects failing `expect-folder`. Empty with no folder rule. |
+| `folder-mismatches` | Number of projects failing `expect-folder`. Empty with no folder rule. |
 | `matched-folders` | Number of matched physical folders, empty without a `package` filter |
 | `logical-bytes` | File lengths counted once per path |
 | `unique-file-bytes` | File lengths counted once per device and file ID |
@@ -133,6 +147,6 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/10029d18296c6688df706e4cd288e8b1136c1825) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/8d31d22af7b8671e82f593a8d8ed738933df5d78) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

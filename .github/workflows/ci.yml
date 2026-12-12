@@ -68,13 +68,14 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
         with:
           package: pnpm
+          expect-folder: present
           links-only: 'true'
           max-unique-file-bytes: '16777216'
       - name: Prepare a project with a file shared by its store
@@ -107,7 +108,7 @@ jobs:
       - name: Compare project sharing with the published action
         id: published-reuse
         if: matrix.node == 24
-        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -131,7 +132,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+        uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib
@@ -158,6 +159,7 @@ jobs:
           ENGINE_BUDGET: ${{ steps.engine.outputs.over-budget }}
           PUBLIC_DUPLICATES: ${{ steps.published.outputs.duplicate-bytes }}
           PUBLIC_UNIQUE: ${{ steps.published.outputs.unique-file-bytes }}
+          PUBLIC_ENGINE_MISMATCHES: ${{ steps.published-engine.outputs.folder-mismatches }}
           PUBLIC_ENGINE_MATCHES: ${{ steps.published-engine.outputs.matched-folders }}
           PUBLIC_ENGINE_UNIQUE: ${{ steps.published-engine.outputs.unique-file-bytes }}
           PUBLIC_ENGINE_DUPLICATES: ${{ steps.published-engine.outputs.duplicate-bytes }}
@@ -184,7 +186,8 @@ jobs:
           const result = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact']));
           const engine = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json',
           '--redact', '--package', 'pnpm', '--links-only', '--expect-folder', 'present', '--max-unique-file-bytes', '16777216']));
-          if (process.env.ENGINE_MISMATCHES !== '0' || engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
+          if (process.env.ENGINE_MISMATCHES !== '0' || process.env.PUBLIC_ENGINE_MISMATCHES !== '0' ||
+          engine.matchedFolders < 1 || String(engine.matchedFolders) !== process.env.ENGINE_MATCHES ||
           String(engine.matchedFolders) !== process.env.PUBLIC_ENGINE_MATCHES ||
           engine.uniqueFileBytes !== process.env.PUBLIC_ENGINE_UNIQUE || process.env.PUBLIC_ENGINE_DUPLICATES ||
           engine.uniqueFileBytes !== process.env.ENGINE_UNIQUE || engine.sameVolumeDuplicateBytes !== null ||

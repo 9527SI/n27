@@ -46,11 +46,11 @@ The scan never installs, rewrites or deletes dependencies. Two files with equal 
 
 ### Catch duplication in a pull request
 
-Add this step after installing your project's dependencies. The [N27 GitHub Action](docs/github-action.md) adds a storage summary to the run. It needs no extra install or write token. For two or more apps, [compare project sharing](docs/github-action.md#compare-projects) in the job summary. Start with a report, then set `max-duplicate-bytes` to flag regressions. [Exclude build tools from deployment](docs/github-action.md#keep-a-build-tool-out-of-a-deployment) with a metadata-only check.
+Add this step after installing your project's dependencies. The [N27 GitHub Action](docs/github-action.md) adds a storage summary to the run. It needs no extra install or write token. For two or more apps, [compare project sharing](docs/github-action.md#compare-projects) in the job summary. Start with a report, then set `max-duplicate-bytes` to flag regressions. [Exclude build tools from deployment](docs/github-action.md#keep-a-build-tool-out-of-a-deployment) with a metadata-only check. If a package must be present, [check each project separately](docs/github-action.md#check-each-project) with `expect-folder: present`.
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
+  uses: 9527SI/n27@8d31d22af7b8671e82f593a8d8ed738933df5d78
 ~~~
 
 ## Three projects, one lockfile

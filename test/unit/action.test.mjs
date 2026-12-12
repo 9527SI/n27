@@ -63,6 +63,7 @@ test('published Action examples use the revision exercised by CI and document ev
     assert(guide.includes('`' + name + '`') || guide.includes('    ' + name + ':'), name);
   }
   assert.equal(read('.github/workflows/ci.yml').match(/max-combined-bytes: '15'/g)?.length, 2);
+  assert.equal(read('.github/workflows/ci.yml').match(/expect-folder: present/g)?.length, 2);
   const outputs = read('action.yml').split('\noutputs:\n')[1].split('\nruns:\n')[0];
   const names = [...outputs.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]);
   assert(names.includes('project-shared-bytes'));
