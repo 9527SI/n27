@@ -95,26 +95,27 @@ jobs:
           sha256sum "$inspector" "$types" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **Which projects keep their own copies of a dependency?**
+          **Which copies still count after you check the store?**
 
-          Start with a [read-only scan](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#save-a-folder-report) of one folder. Download \`$inspector\` and \`SHA256SUMS\`, [verify the file](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and run with Node.js 22 or newer. Replace \`./projects\` with your chosen folder.
+          Download \`$inspector\` and \`SHA256SUMS\`, [verify the file](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace \`./projects\` with the folder to scan. In both commands, replace \`archive\` with an existing subfolder to skip, or omit \`--exclude archive\`. In the second, select a local pnpm 10 store on the same volume.
 
           ~~~sh
-          node $inspector scan ./projects --measure --largest-packages 5 --summary
-          node $inspector scan ./projects --duplicates --top-copies 10 --top-packages 5 --html
+          node $inspector scan ./projects --measure --exclude archive --largest-packages 5 --summary
+          node $inspector scan ./projects --duplicates --exclude archive --lookup-store ./store --top-store-copies 5 --html
           ~~~
 
-          The first command measures sizes without reading file contents. The second compares contents and prints an offline HTML report. [Save the output to a new file](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#save-a-folder-report). Check coverage first. Exit code 2 means a partial scan. Paths and package names stay out of the report.
+          - **[Choose what to skip](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#exclude-project-folders).** Repeat \`--exclude\` for each folder. Missing folders and links stop the scan. The first command reads file metadata only.
+          - **[Count each extra copy once](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#count-overlapping-copies-once).** In the three-project TypeScript test, all 23,625,066 duplicate bytes also matched separate store files. The combined count stays at 23,625,066 bytes. Disk allocation depends on the filesystem.
+          - **[Read the report offline](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#save-a-folder-report).** The second command compares contents. Save its output to a new HTML file. Paths and names stay private. Check coverage first. Exit code 2 means a partial scan.
+          - **[Give Codex or Claude Code the same boundaries](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/agents.md).** The skill keeps exclusions across scans and checks for overlap. For TypeScript, keep \`$types\` beside the [importable module](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/inspect.md#use-the-single-file-as-a-library).
 
-          - **Compare a folder with a store.** [Look up matching files](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#find-project-copies-already-in-a-store) in a local pnpm 10 store. In the [mixed TypeScript test](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#read-each-shared-compiler-file-once), N27 found all 132 separate matches while reading 47,250,132 bytes for hashing, down from 70,875,198. Storage savings depend on the filesystem.
-          - **Catch a single dependency growing too large.** Set [per-package limits](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#limit-individual-packages) locally or use [GitHub Action v1.1.0](https://github.com/marketplace/actions/n27-dependency-disk-audit).
-          - **Use it with an agent.** The [Codex and Claude Code skill](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/agents.md) can guide a new app toward sharing, or review a selected folder without deleting files. For scripts, [import from Inspect](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/inspect.md#use-the-single-file-as-a-library). Keep the optional \`$types\` beside the module for TypeScript.
+          **哪些副本被重复算了？**
 
-          **哪些项目单独存了一份依赖？**
+          下载并校验 \`$inspector\`，把两条命令中的 \`./projects\` 和 \`archive\` 换成扫描目录和想跳过的子目录。没有要跳过的目录时，去掉 \`--exclude archive\`。第一条命令仅读取文件元数据。可以多次使用 \`--exclude\`，指定的目录不存在或是链接时，扫描会停止。
 
-          下载并校验 \`$inspector\`，把 \`./projects\` 换成要检查的目录。第一条命令仅读取文件元数据，第二条比对内容并输出离线 HTML。将结果保存到新文件后，先查看“扫描范围”。报告不显示路径和包名，退出码 2 表示扫描不完整。
+          第二条命令还要把 \`./store\` 换成同一卷上的 pnpm 10 仓库。它会比对文件内容，请将输出保存到新的 HTML 文件中。报告隐藏路径和包名，退出码 2 表示扫描不完整。
 
-          指定同一卷上的 pnpm 10 仓库后，还能找出与仓库内容相同、文件编号不同的副本。三个 TypeScript 项目的混合安装实测中，哈希读取量减少了三分之一，仍找到全部 132 份独立文件。扫描不会删除文件，字节数不能直接换算为可释放空间。新版还支持在本机和 GitHub Actions 中为每个包设置体积及重复量上限。
+          三个 TypeScript 项目实测中，项目重复量和仓库匹配的独立副本量都是 23,625,066 字节，且完全重叠。新报告只计算一次。扫描不会删除文件，统计量不能直接换算为可释放空间。
 
           [让 AI 助手复用依赖](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md) · [复现实测](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/performance.md) · [复制 GitHub Actions 配置](https://9527si.github.io/n27/zh-CN/#ci)
 
