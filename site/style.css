@@ -26,7 +26,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 }
 .shell { width: min(1192px, 89%); margin-inline: auto; }
 nav, .menu, .links, .brand, .github, footer, .simple, .actions, .button,
-.lab-head, .metrics, .metadata, .metadata a, .switch, .kicker, .options,
+.lab-head, .metrics, .metadata, .metadata a, .switch, .kicker,
 .terminal>div, #copy, .report-links, .report-links a, .closing {
   display: flex;
   align-items: center;
@@ -97,8 +97,8 @@ h2 { font-size: clamp(2rem, 3.2vw, 2.85rem); line-height: 1.1; letter-spacing: -
 details { display: block; margin-top: 16px; color: var(--grey); font-size: .89rem; }
 summary { width: fit-content; }
 details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
-.options { gap: 5px; flex-wrap: wrap; margin: 0 0 13px; }
-.options button { color: #435770; border: 1px solid transparent; }
+.options { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0 0 13px; }
+.options button { color: #435770; min-height: 44px; border: 1px solid var(--line); }
 .options button[aria-pressed=true] { border-color: #b8dacf; color: #075d46; background: #ddf5eb; }
 .options button:hover:not([aria-pressed=true]) { background: #e8eee9; }
 .terminal { border-radius: 16px; padding: 18px 23px 24px; background: var(--ink); color: white; }
@@ -172,6 +172,7 @@ footer .brand { margin-right: auto; }
   footer { font-size: .87rem; gap: 12px 18px; }
 }
 @media(max-width:530px) {
+  .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand { font-size: 24px; }
   .brand img { width: 33px; height: 33px; }
   .links { gap: 14px; }

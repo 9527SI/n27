@@ -84,9 +84,10 @@ function results(t, data, combined) {
 }
 
 const commandOptions = {
+  quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
+  sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',
   scan: 'audit --top-packages 5 --redact ../web ../api',
   package: 'audit --package typescript --redact ../web ../api',
-  quick: 'audit --links-only --link-scope --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
   preflight: 'doctor --redact ../web ../api',
 };

@@ -201,8 +201,11 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 5);
-    assert(page.includes('audit --links-only --link-scope --redact'));
+    assert.equal(suggestions.length, 6);
+    assert(page.includes('audit --links-only --project-sharing --link-scope --redact'));
+    assert(page.includes('audit --links-only --largest-packages 5 --redact'));
+    assert(page.includes('data-command="sizes"'));
+    assert(page.includes('id="hint-sizes"'));
     assert(page.includes('audit --links-only --include-store ../store --redact'));
     for (const [, command] of suggestions) {
       const parts = command.split(' ');
