@@ -27,7 +27,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .shell { width: min(1192px, 89%); margin-inline: auto; }
 nav, .menu, .links, .brand, .github, footer, .simple, .actions, .button,
 .lab-head, .metrics, .metadata, .metadata a, .switch, .kicker,
-.terminal>div, #copy, .report-links, .report-links a, .closing {
+.terminal>div, .terminal button, .report-links, .report-links a, .closing {
   display: flex;
   align-items: center;
 }
@@ -113,9 +113,10 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .terminal { border-radius: 16px; padding: 18px 23px 24px; background: var(--ink); color: white; }
 .terminal>div { margin-bottom: 20px; font-size: .88rem; color: #c4d6ee; gap: 8px; }
 .term-icon { font: 700 1.06rem var(--mono); color: var(--mint); }
-#copy { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
-#copy:hover { background: #35516c; }
+.terminal button { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
+.terminal button:hover { background: #35516c; }
 .terminal code { display: block; font-size: .97rem; line-height: 1.8; color: #a1ffdc; text-wrap: balance; overflow-wrap: anywhere; user-select: all; }
+#step { white-space: pre-wrap; text-wrap: wrap; }
 .terminal code[hidden] { display: none; }
 .redaction { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-top: 14px; font-size: .88rem; }
 .redaction label { display: inline-flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }

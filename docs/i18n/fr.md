@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · **Français** · [Русский](ru.md)
 
-[**Version de test sur GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Comparaison interactive](https://9527si.github.io/n27/)
+[**Version de test sur GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Comparaison interactive](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # Combien de copies de TypeScript occupent votre disque ?
 

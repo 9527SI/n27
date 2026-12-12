@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · **日本語** · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub プレビュー版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [使用量の比較デモ](https://9527si.github.io/n27/)
+[**GitHub プレビュー版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [使用量の比較デモ](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # ディスクに TypeScript は何個ありますか？
 

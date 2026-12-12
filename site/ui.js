@@ -8,10 +8,8 @@ for (const button of modes) {
 }
 
 const choices = document.querySelectorAll('button[data-command]');
-const copyButton = document.querySelector('#copy');
-const label = copyButton.querySelector('span');
-const original = label.textContent;
-let reset;
+const clearCopyStatus = bindCopy(document.querySelector('#copy'));
+bindCopy(document.querySelector('#copy-step'));
 const redact = document.querySelector('#redact');
 const scope = document.querySelector('#scope');
 const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
@@ -35,11 +33,7 @@ const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
     },
   };
 });
-const examples = [...document.querySelectorAll('.terminal code')].map(code => [code, code.textContent]);
-function clearCopyStatus() {
-  clearTimeout(reset);
-  label.textContent = original;
-}
+const examples = [...document.querySelectorAll('#inspect .terminal code')].map(code => [code, code.textContent]);
 function updateCommands() {
   clearCopyStatus();
   const limits = new Map(budgets.map(budget => budget.update()));
@@ -80,22 +74,32 @@ function openExample() {
 updateCommands();
 openExample();
 window.addEventListener('hashchange', openExample);
-copyButton.addEventListener('click', async () => {
-  const active = document.querySelector('.terminal code:not([hidden])');
-  const command = active.textContent;
-  try {
-    await navigator.clipboard.writeText(command);
-    if (active.hidden || active.textContent !== command) return;
-    label.textContent = copyButton.dataset.done;
-  } catch {
-    if (active.hidden || active.textContent !== command) return;
-    const selection = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(active);
-    selection.removeAllRanges();
-    selection.addRange(range);
-    label.textContent = copyButton.dataset.fail;
+function bindCopy(copyButton) {
+  const label = copyButton.querySelector('span');
+  const original = label.textContent;
+  let reset;
+  function clear() {
+    clearTimeout(reset);
+    label.textContent = original;
   }
-  clearTimeout(reset);
-  reset = setTimeout(() => { label.textContent = original; }, 2400);
-});
+  copyButton.addEventListener('click', async () => {
+    const active = copyButton.closest('.terminal').querySelector('code:not([hidden])');
+    const command = active.textContent;
+    try {
+      await navigator.clipboard.writeText(command);
+      if (active.hidden || active.textContent !== command) return;
+      label.textContent = copyButton.dataset.done;
+    } catch {
+      if (active.hidden || active.textContent !== command) return;
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(active);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      label.textContent = copyButton.dataset.fail;
+    }
+    clearTimeout(reset);
+    reset = setTimeout(clear, 2400);
+  });
+  return clear;
+}

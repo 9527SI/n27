@@ -260,6 +260,24 @@ export function page(t, locale, release, data) {
       <div class="report-links"><a href="copy.html">${t.copies} ${arrow}</a><a href="hardlink.html">${t.linked} ${arrow}</a></div>
     </div>
   </section>
+  <section class="band" id="ci">
+    <div class="text">
+      <div class="kicker">GitHub Actions / v1.0.0</div>
+      <h2>${t.ciTitle}</h2>
+      <p>${t.ciLead}</p>
+      <div class="actions"><a class="button" href="https://github.com/marketplace/actions/n27-dependency-disk-audit">GitHub Marketplace ${arrow}</a>
+        <a class="simple" href="${docs}/blob/main/docs/github-action.md">${t.ciGuide} ${arrow}</a></div>
+    </div>
+    <div class="setup">
+      <div class="terminal">
+        <div><span>YAML</span>
+          <button type="button" id="copy-step" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copyStep}</span></button></div>
+        <code id="step">- name: Measure node_modules
+  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4 # v1.0.0</code>
+      </div>
+      <p class="fine">${t.ciNote}</p>
+    </div>
+  </section>
   <section class="closing" id="offline">
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
     <h2>${t.full}</h2>
@@ -271,7 +289,7 @@ export function page(t, locale, release, data) {
     <a class="simple" href="${tag}">${t.release} ${arrow}</a></div>
   </section>
 </main>
-<footer class="shell">${brand}<a href="${docs}/blob/main/docs/github-action.md">${t.actions}</a><a href="${docs}/issues/new/choose">${t.issue}</a><a href="${docs}/blob/main/LICENSE">${t.license}</a></footer>
+<footer class="shell">${brand}<a href="#ci">${t.actions}</a><a href="${docs}/issues/new/choose">${t.issue}</a><a href="${docs}/blob/main/LICENSE">${t.license}</a></footer>
 </body>
 </html>`;
 }

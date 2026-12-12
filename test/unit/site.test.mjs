@@ -13,6 +13,7 @@ const release = JSON.parse(read('site/release.json'));
 const data = JSON.parse(read('site/benchmark.json'));
 const files = render();
 const root = 'https://9527si.github.io/n27/';
+const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-audit';
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
   const pages = ['index.html', 'copy.html', 'hardlink.html'];
@@ -32,7 +33,7 @@ test('the site ships only a fixed set of small static assets, without private pa
       const target = new URL(url, root + file);
       if (target.host === 'github.com') {
         assert.equal(attr, 'href');
-        assert(target.href.startsWith('https://github.com/9527SI/n27'));
+        assert(target.href === marketplace || /^https:\/\/github\.com\/9527SI\/n27(?:[\/#]|$)/.test(target.href), url);
         continue;
       }
       assert(target.href.startsWith(root), target.href);
@@ -225,6 +226,17 @@ test('the store comparison counts each shared ID once across the table, reports 
         assert(guide.includes(bytes(n)));
       }
     }
+  }
+});
+
+test('both sites offer a Marketplace step pinned to the commit exercised in CI', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const [pin] = ci.match(/uses: 9527SI\/n27-action@[a-f0-9]{40}\b/);
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    assert(page.includes('href="' + marketplace + '"'));
+    assert(page.includes('id="copy-step"'));
+    assert(page.includes('<code id="step">- name: Measure node_modules\n  ' + pin + ' # v1.0.0</code>'));
   }
 });
 

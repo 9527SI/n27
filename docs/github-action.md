@@ -1,5 +1,7 @@
 # Measure node_modules in GitHub Actions
 
+[GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit) · [v1.0.0 release](https://github.com/9527SI/n27-action/releases/tag/v1.0.0) · [Copy a workflow step](https://9527si.github.io/n27/#ci)
+
 Add N27 **after your existing dependency install**. It scans the runner's local files, writes counts to the job summary and exposes exact byte totals to later steps. It runs directly from the action repository with Node built-ins. No npm setup for N27, access token or project code execution is needed for this scan.
 
 ~~~yaml

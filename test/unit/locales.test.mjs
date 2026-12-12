@@ -123,6 +123,7 @@ test('each public Action example uses the full commit tested by CI for that repo
     assert(examples(guide).some(([, name]) => name === repo));
   }
   for (const file of [...paths, guide]) {
+    assert(read(file).includes('](https://github.com/marketplace/actions/n27-dependency-disk-audit)'), file);
     const uses = examples(file);
     if (file === 'README.md' || file === 'docs/i18n/zh-CN.md') {
       assert(uses.some(([, repo]) => repo === '9527SI/n27-action'), file);
