@@ -7,5 +7,6 @@ coverage/
 *.tgz
 
 dist/
+/_site/
 .n27-migration-*/
 .n27-migration.lock

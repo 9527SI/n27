@@ -1,0 +1,172 @@
+const docs = 'https://github.com/9527SI/n27';
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
+const copy = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></svg>';
+
+const file = (x, linked) => `<g transform="translate(${x} 167)">
+  <rect width="152" height="64" x="-76" rx="12" fill="${linked ? '#55e9b1' : '#263b56'}"/>
+  <g fill="${linked ? '#11243c' : '#eef5ff'}" font-size="14" text-anchor="middle">
+    <text y="27" font-weight="700">typescript.js</text>
+    <text y="46" font-size="12" opacity=".78">v5.9.3</text>
+  </g>
+</g>`;
+
+function diagram(t) {
+  return `<svg class="scheme" role="img" viewBox="0 0 540 255" aria-label="${t.first} · TypeScript 5.9.3">
+    <defs>
+      <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+        <circle cx="7" cy="7" r="1" fill="#a3b7d8" opacity=".17"/>
+      </pattern>
+    </defs>
+    <rect width="540" height="255" fill="url(#dots)" rx="14"/>
+    ${['web','api','tools'].map((name,i) => `<g transform="translate(${i*180+90} 22)">
+      <rect x="-74" y="0" width="148" height="61" rx="11" fill="#1c314c" stroke="#3e546f" stroke-width="1.2"/>
+      <path d="M-55 22v-6h11l5 5h12v18h-28z" fill="#99bfff"/>
+      <path d="M-55 25h28v14h-28z" fill="#c4dcff"/>
+      <text x="-16" y="27" fill="#fff" font-size="17" font-weight="700">${name}</text>
+      <text x="-16" y="44" fill="#b9cde5" font-size="11.5">project-${i+1}</text>
+    </g>`).join('')}
+    <g class="when-copy">
+      ${[90,270,450].map(x=>`<path d="M${x} 83v84" stroke="#93b1d5" stroke-width="2.5" fill="none"/>${file(x,false)}`).join('')}
+    </g>
+    <g class="when-hardlink">
+      <g stroke="#55e9b1" stroke-width="2.8" fill="none" stroke-linejoin="round">
+        <path d="M90 83v23q0 17 17 17h146q17 0 17 16v28"/>
+        <path d="M450 83v23q0 17-17 17H287q-17 0-17 16v28M270 83v84"/>
+      </g>
+      ${file(270,true)}
+      ${[90,270,450].map(x=>`<circle cx="${x}" cy="83" r="4" fill="#55e9b1"/>`).join('')}
+    </g>
+  </svg>`;
+}
+
+const format = n => (Number(n) / 1048576).toFixed(2);
+
+function results(t, data) {
+  const rows = [
+    ['files', t.pathsLabel], ['logicalBytes', t.logical], ['uniqueFileBytes', t.size],
+    ['hardlinkReuseBytes', t.reuse], ['sameVolumeDuplicateBytes', t.extra],
+  ];
+  const quantity = n => Number(n).toLocaleString('en-US');
+  return `<table><caption>${t.exact}</caption>
+    <thead><tr><th scope="col">${t.metric}</th><th scope="col">${t.copies}</th><th scope="col">${t.linked}</th></tr></thead>
+    <tbody>${rows.map(([field,label])=>`<tr><th scope="row">${label}</th><td>${quantity(data.copy[field])}</td><td>${quantity(data.hardlink[field])}</td></tr>`).join('')}</tbody>
+  </table>`;
+}
+
+const commandOptions = {
+  scan: 'audit --top 5 --redact ../web ../api',
+  package: 'audit --package typescript --redact ../web ../api',
+  quick: 'audit --links-only --redact ../web ../api',
+  preflight: 'doctor --redact ../web ../api',
+};
+
+export function page(t, locale, release, data) {
+  const zh = locale !== 'en';
+  const prefix = zh ? '../' : './';
+  const version = release.version;
+  const name = 'n27-inspect-' + version + '.mjs';
+  const tag = docs + '/releases/tag/v' + version;
+  const download = docs + '/releases/download/v' + version + '/';
+  const guide = docs + (zh ? '/blob/main/docs/i18n/zh-CN.md' : '#installation');
+  const brand = `<a class="brand" href="./" aria-label="N27"><img src="${prefix}mark.svg" width="38" height="38" alt="">N27</a>`;
+  const top = zh ? t.result + ' ' + format(data.uniqueFileDifferenceBytes) + ' MiB' :
+    format(data.uniqueFileDifferenceBytes) + ' MiB ' + t.result;
+  const commandEntries = Object.entries(commandOptions);
+  return `<!doctype html>
+<html lang="${locale}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="${t.description}">
+<meta name="theme-color" content="#f8f9f6">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>${t.title}</title>
+<link rel="stylesheet" href="${prefix}style.css">
+<link rel="icon" type="image/svg+xml" href="${prefix}mark.svg">
+<link rel="alternate" hreflang="en" href="${prefix}">
+<link rel="alternate" hreflang="zh-CN" href="${prefix}zh-CN/">
+<script src="${prefix}ui.js" defer></script>
+</head>
+<body>
+<header class="shell"><nav>${brand}
+  <div class="menu"><a href="#benchmark">${t.demo}</a><a href="#inspect">${t.start}</a><a href="${guide}">${t.docs}</a></div>
+  <div class="links"><a href="${t.other}" lang="${zh?'en':'zh-CN'}">${t.language}</a><a class="github" href="${docs}">GitHub ${arrow}</a></div>
+</nav></header>
+<main class="shell">
+  <section class="hero">
+    <div class="intro">
+      <div class="kicker"><i></i>${t.tag}</div>
+      <h1>${t.heading1}<br><em>${t.heading2}</em></h1>
+      <p>${t.body.replace('node_modules','<code>node_modules</code>')}</p>
+      <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
+        <a class="simple" href="hardlink.html">${t.secondary} ${arrow}</a></div>
+      <small>${t.note}</small>
+    </div>
+    <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
+      <div class="lab-head">
+        <span id="lab-name">${t.experiment}</span>
+        <div class="switch" role="group" aria-label="${t.experiment}">
+          <button type="button" data-select="copy" aria-pressed="false">${t.copies}</button>
+          <button type="button" data-select="hardlink" aria-pressed="true">${t.linked}</button>
+        </div>
+      </div>
+      ${diagram(t)}
+      <div class="metrics">
+        <div aria-live="polite" aria-atomic="true">
+          <small>${t.ids}</small>
+          <div class="number"><b class="when-hardlink">${format(data.hardlink.uniqueFileBytes)}</b><b class="when-copy">${format(data.copy.uniqueFileBytes)}</b> MiB</div>
+        </div>
+        <div class="delta"><span class="when-hardlink">${top}</span><span class="when-copy">${t.resultBase}</span></div>
+      </div>
+      <div class="metadata"><span>${t.source}</span><span>${data.hardlink.files} ${t.paths}</span>
+        <a class="when-hardlink" href="hardlink.html">${t.report} ${arrow}</a>
+        <a class="when-copy" href="copy.html">${t.report} ${arrow}</a></div>
+    </figure>
+  </section>
+  <section class="band" id="inspect">
+    <div class="text">
+      <div class="kicker">${t.readOnly} / ${release.bytes.toLocaleString('en-US')} B</div>
+      <h2>${t.compare}</h2>
+      <p>${t.scanIntro}</p>
+      <div class="actions"><a class="button" href="${download+name}">${t.download} ${down}</a>
+        <a class="simple" href="${docs}/blob/main/docs/releases.md#verify-a-download">${t.verify} ${arrow}</a></div>
+      <details><summary>${t.hashLabel}</summary><code>${release.inspect}</code></details>
+    </div>
+    <div class="try">
+      <div class="options" role="group" aria-label="${t.command}">
+        ${commandEntries.map(([id],i)=>`<button type="button" aria-pressed="${i===0}" data-command="${id}">${t[id]}</button>`).join('')}
+      </div>
+      <div class="terminal">
+        <div><span class="term-icon" aria-hidden="true">&gt;_</span> <span>${t.command}</span>
+          <button type="button" id="copy" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copy}</span></button></div>
+        ${commandEntries.map(([id,args],i)=>`<code id="cmd-${id}"${i?' hidden':''}>node ${name} ${args}</code>`).join('')}
+      </div>
+      <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>
+      <small>${t.privacy}</small>
+    </div>
+  </section>
+  <section class="band" id="benchmark">
+    <div class="text">
+      <div class="kicker">Windows · NTFS · Node.js ${data.node.slice(1)}</div>
+      <h2>${t.benchTitle}</h2>
+      <p>${t.benchLead}</p>
+      <p class="fine">${t.scope}</p>
+      <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md' : 'performance.md#file-sharing'}">${t.reproduce} ${arrow}</a>
+    </div>
+    <div class="numbers">${results(t,data)}
+      <div class="report-links"><a href="copy.html">${t.copies} ${arrow}</a><a href="hardlink.html">${t.linked} ${arrow}</a></div>
+    </div>
+  </section>
+  <section class="closing">
+    <div><div class="kicker">N27 / ${t.edition} ${version}</div>
+    <h2>${t.full}</h2><p>${t.fullBody}</p></div>
+    <div class="buttons"><a class="button" href="${guide}">${t.more} ${arrow}</a>
+    <a class="simple" href="${tag}">${t.release} ${arrow}</a></div>
+  </section>
+</main>
+<footer class="shell">${brand}<a href="${docs}/blob/main/docs/github-action.md">${t.actions}</a><a href="${docs}/issues/new/choose">${t.issue}</a><a href="${docs}/blob/main/LICENSE">${t.license}</a></footer>
+</body>
+</html>`;
+}

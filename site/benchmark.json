@@ -1,0 +1,110 @@
+{
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v26.13.0",
+  "dependencies": {
+    "typescript": "5.9.3",
+    "is-odd": "3.0.1",
+    "is-number": "7.0.0"
+  },
+  "projectsPerGroup": 3,
+  "copy": {
+    "projects": [
+      {
+        "root": "project-1",
+        "files": 153,
+        "logicalBytes": "23660926"
+      },
+      {
+        "root": "project-2",
+        "files": 153,
+        "logicalBytes": "23660926"
+      },
+      {
+        "root": "project-3",
+        "files": 153,
+        "logicalBytes": "23660926"
+      }
+    ],
+    "logicalBytes": "70982778",
+    "uniqueFileBytes": "70982778",
+    "hardlinkReuseBytes": "0",
+    "sameVolumeDuplicateBytes": "47302682",
+    "topDuplicates": [
+      {
+        "fileBytes": "9112572",
+        "duplicateBytes": "18225144",
+        "copies": 3
+      },
+      {
+        "fileBytes": "6213092",
+        "duplicateBytes": "12426184",
+        "copies": 3
+      },
+      {
+        "fileBytes": "1874901",
+        "duplicateBytes": "3749802",
+        "copies": 3
+      },
+      {
+        "fileBytes": "609557",
+        "duplicateBytes": "1219114",
+        "copies": 3
+      },
+      {
+        "fileBytes": "588085",
+        "duplicateBytes": "1176170",
+        "copies": 3
+      }
+    ],
+    "files": 459,
+    "typescript": {
+      "logicalBytes": "70875198",
+      "uniqueFileBytes": "70875198",
+      "hardlinkReuseBytes": "0",
+      "sameVolumeDuplicateBytes": "47250132",
+      "matchedFolders": 3,
+      "files": 396
+    }
+  },
+  "hardlink": {
+    "projects": [
+      {
+        "root": "project-1",
+        "files": 153,
+        "logicalBytes": "23661074"
+      },
+      {
+        "root": "project-2",
+        "files": 153,
+        "logicalBytes": "23661074"
+      },
+      {
+        "root": "project-3",
+        "files": 153,
+        "logicalBytes": "23661074"
+      }
+    ],
+    "logicalBytes": "70983222",
+    "uniqueFileBytes": "23682920",
+    "hardlinkReuseBytes": "47300302",
+    "sameVolumeDuplicateBytes": "2380",
+    "topDuplicates": [
+      {
+        "fileBytes": "1190",
+        "duplicateBytes": "2380",
+        "copies": 3
+      }
+    ],
+    "files": 459,
+    "typescript": {
+      "logicalBytes": "70875198",
+      "uniqueFileBytes": "23625066",
+      "hardlinkReuseBytes": "47250132",
+      "sameVolumeDuplicateBytes": "0",
+      "matchedFolders": 3,
+      "files": 396
+    }
+  },
+  "uniqueFileDifferenceBytes": "47299858"
+}

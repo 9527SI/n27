@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { audit } from '../src/audit/index.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
+const detail = process.argv[2] === '--detail';
+if (process.argv.length > (detail ? 3 : 2)) throw new Error('Usage: npm run bench:sharing -- [--detail]');
 const tmp = realpathSync(tmpdir());
 const work = mkdtempSync(join(tmp, 'n27-sharing-'));
 const dependencies = { typescript: '5.9.3', 'is-odd': '3.0.1', 'is-number': '7.0.0' };
@@ -36,11 +38,11 @@ try {
   const result = { platform: process.platform, arch: process.arch, node: process.version, dependencies, projectsPerGroup: 3 };
   for (const method of ['copy', 'hardlink']) {
     const roots = [1, 2, 3].map(n => install(method + n, method, true));
-    const { projects, ...report } = await audit(roots, { redact: true });
+    const { projects, ...report } = await audit(roots, { redact: true, top: detail ? 5 : 0 });
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
     result[method] = {
-      ...report, files: projects.reduce((total, p) => total + p.files, 0),
+      ...(detail && { projects }), ...report, files: projects.reduce((total, p) => total + p.files, 0),
       typescript: { ...typescript, files: selected.reduce((total, p) => total + p.files, 0) },
     };
   }
