@@ -5,7 +5,7 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
 ~~~
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
@@ -13,7 +13,7 @@ The default scans `./node_modules` in the checkout and reports the results witho
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
   with:
     projects: |
       apps/web
@@ -30,7 +30,7 @@ Use `project-sharing` when your workflow installs two or more apps. This example
 ~~~yaml
 - name: Check sharing between projects
   id: sharing
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
   with:
     projects: |
       apps/web
@@ -51,17 +51,19 @@ If your install already uses a store **inside the checkout**, pass its relative 
 ~~~yaml
 - name: Measure project and store together
   id: shared
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
   with:
     projects: apps/web
     links-only: 'true'
     link-scope: 'true'
     include-store: .pnpm-store
+    max-combined-bytes: '262144000'
 ~~~
 
 - `link-scope` counts project file IDs with [additional hard links](audit.md#check-for-links-outside-a-scan) outside the selected project files. This works even when the store is outside the checkout. It never searches for other paths.
 - `include-store` measures [the selected pnpm 10 store](audit.md#include-a-shared-store) and subtracts files observed on both sides from the combined total. It accepts one physical subdirectory of the checkout. If your store lives elsewhere, omit this input. Never copy a store into the checkout for this test.
-- Both options work independently, with or without content hashing. A package filter or budget applies to project files only. The entire store can include other projects' packages, so consider whether the aggregate sizes can be public.
+- The example caps the [combined total](audit.md#limit-projects-and-store-together) at 250 MiB. Use a dedicated store for a repeatable check. Omit `max-combined-bytes` for a report without a limit.
+- A package filter narrows the project side only. Even if the filter matches nothing, the entire selected store counts toward the combined limit. It can include other projects’ packages, so review whether those totals can be public.
 
 ## Keep a build tool out of a deployment
 
@@ -70,7 +72,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
   with:
     projects: runtime
     package: typescript
@@ -80,14 +82,15 @@ If you compile TypeScript during the build, your final deployment may need only 
 
 Use `package` to select one exact physical name, including a scope such as `@types/node`. N27 inspects nested installations and pnpm virtual stores, skipping links. A missing `node_modules` directory is an error. A missing package gives zero matched folders and zero bytes. Check `matched-folders` if you require a package to exist. A different alias or a misspelling may also yield zero matches.
 
-The two limits use different measurements. Set either or both in a full scan. With `links-only: 'true'` the summary marks duplicate bytes as unmeasured and the corresponding output is empty. Combining this option with a duplicate limit fails before scanning.
+You can combine these limits in a full scan. With `links-only: 'true'` the summary marks duplicate bytes as unmeasured and the corresponding output is empty. Combining this option with a duplicate limit fails before scanning.
 
 | Input | Meaning |
 | --- | --- |
 | `max-unique-file-bytes` | Limit the total length of distinct files by device and file ID, including one copy per hard-linked file. |
+| `max-combined-bytes` | Limit project and store bytes after subtracting shared file IDs. Requires `include-store`. |
 | `max-duplicate-bytes` | Limit extra copies with equal content on the same volume, after counting each file ID once. |
 
-A limit is a decimal integer in bytes. Matching a limit is allowed. Both limits apply to the selected package only when a filter is present.
+A limit is a decimal integer in bytes. Matching a limit is allowed. Only `max-combined-bytes` includes the store. The other two limits apply to the selected project files.
 
 ## Choose a limit
 
@@ -123,6 +126,6 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/2617958deadc2e3c423146c91a82be2b40657191) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/10029d18296c6688df706e4cd288e8b1136c1825) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

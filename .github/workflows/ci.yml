@@ -67,11 +67,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
         with:
           package: pnpm
           links-only: 'true'
@@ -106,7 +106,7 @@ jobs:
       - name: Compare project sharing with the published action
         id: published-reuse
         if: matrix.node == 24
-        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -130,7 +130,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+        uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
         with:
           projects: ${{ steps.sample.outputs.dir }}/project
           package: lib
@@ -138,6 +138,7 @@ jobs:
           links-only: 'true'
           include-store: ${{ steps.sample.outputs.dir }}/store
           max-unique-file-bytes: '11'
+          max-combined-bytes: '15'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:

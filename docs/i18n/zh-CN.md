@@ -107,7 +107,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27@2617958deadc2e3c423146c91a82be2b40657191
+  uses: 9527SI/n27@10029d18296c6688df706e4cd288e8b1136c1825
 ~~~
 
 有多个独立安装目录时，可启用 [`project-sharing`](../github-action.md#compare-projects)。任务摘要会按编号显示每个项目的共享量和独有量。
