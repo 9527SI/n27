@@ -111,12 +111,12 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
 ~~~
 
-先观察正常用量，再用 `max-duplicate-bytes` 设置上限。参数可能出现在 GitHub 日志里，请只使用仓库内的相对路径。
+先观察正常用量，再用 `max-duplicate-bytes` 设置上限。参数可能出现在 GitHub 日志里，请使用仓库内不含敏感信息的相对路径。
 
-- 用 [`project-sharing`](../github-action.md#compare-projects) 查看各项目的共享量和独有量。用 [`compare-store`](../github-action.md#detect-a-switch-from-hard-links-to-copies) 检查硬链接是否变成了独立副本。
+- 用 [`project-sharing`](../github-action.md#compare-projects) 查看各项目的共享量和独有量。同时启用 [`compare-store`](../github-action.md#find-the-checkout-with-a-separate-copy)，可以定位哪个项目单独存了一份。
 - [检查部署目录是否多装了编译器](../github-action.md#keep-a-build-tool-out-of-a-deployment)，或用 [`expect-folder: present`](../github-action.md#check-each-project) 逐个核对必需的包目录。
 
 | 需求 | 命令 |

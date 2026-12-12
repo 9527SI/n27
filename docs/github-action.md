@@ -5,7 +5,7 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
 ~~~
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
@@ -13,7 +13,7 @@ The default scans `./node_modules` in the checkout and reports the results witho
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: |
       apps/web
@@ -30,7 +30,7 @@ Use `project-sharing` when your workflow installs two or more apps. This example
 ~~~yaml
 - name: Check sharing between projects
   id: sharing
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: |
       apps/web
@@ -51,7 +51,7 @@ If your install already uses a store **inside the checkout**, pass its relative 
 ~~~yaml
 - name: Measure project and store together
   id: shared
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: apps/web
     links-only: 'true'
@@ -71,7 +71,7 @@ Set `compare-store` to `'true'` to [check contents](audit.md#find-separate-copie
 
 ~~~yaml
 - name: Flag separate copies of TypeScript in a hard-link install
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: apps/web
     package: typescript
@@ -83,6 +83,28 @@ Set `compare-store` to `'true'` to [check contents](audit.md#find-separate-copie
 
 A single project can have zero internal duplicates and still store its own copy of every dependency. For an install expected to use hard links, first check that the selected store is populated and `store-shared-bytes` is positive. Set `max-store-copy-bytes` to `'0'` to fail when any separately stored nonempty project file matches a file in that store on the same volume. Zero matches alone cannot prove sharing. Files in a different store or volume may go unmatched, and copy-on-write clones can share disk blocks even when file IDs differ.
 
+## Find the checkout with a separate copy
+
+If one job installs multiple projects against the same store, combine `project-sharing` and `compare-store`. For example, the job below checks two projects that both require TypeScript. Use a store inside the checkout and replace the example paths. Start without a byte limit.
+
+~~~yaml
+- name: Find separate compiler copies
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  with:
+    projects: |
+      apps/web
+      apps/api
+    package: typescript
+    expect-folder: present
+    project-sharing: 'true'
+    include-store: .pnpm-store
+    compare-store: 'true'
+~~~
+
+Read **Store matches by project** in the job summary. If only `project-2 · Only here` has a positive value under **Separate matches**, check how `apps/api` imports files. Files seen in both projects appear once in **Shared across projects**. When more than 50 projects are selected, one row groups the remaining project-specific files. Add each column down the table to recover its total for the entire selection.
+
+For a faster, metadata-only check, replace `compare-store` with `links-only: 'true'`. The summary keeps **Linked to store** and omits the unmeasured copy column. [See how the file IDs are counted](audit.md#store-matches-by-project).
+
 ## Keep a build tool out of a deployment
 
 If you compile TypeScript during the build, your final deployment may need only the generated JavaScript and runtime dependencies. This step checks the installed `runtime/node_modules` tree for any nonempty TypeScript files. Even one compiler copy can trip the limit. No content hashing is required.
@@ -90,7 +112,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: runtime
     package: typescript
@@ -119,7 +141,7 @@ For example, two copies of the compiler in `web` should not conceal a missing co
 
 ~~~yaml
 - name: Require TypeScript in both build projects
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
   with:
     projects: |
       apps/web
@@ -168,6 +190,6 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package` and `include-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 may also read files with no same-size peer in the project to look up SHA-512 addresses in the store. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/1af3bf56f1671e2a90a0a7d69672cd254d26aead) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/2c3e3e394baeb6765d9bc548e95a5e3dd90a5420) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

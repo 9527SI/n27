@@ -51,12 +51,12 @@ Run the [N27 GitHub Action](docs/github-action.md) after your existing install. 
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
+  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
 ~~~
 
-Start with the report, then set `max-duplicate-bytes` based on a typical run.
+Start with the report, then set `max-duplicate-bytes` based on a typical run. GitHub may log inputs. Use non-sensitive, checkout-relative paths.
 
-- [Compare sharing between apps](docs/github-action.md#compare-projects) and [catch a switch from hard links to copies](docs/github-action.md#detect-a-switch-from-hard-links-to-copies).
+- [Compare sharing between apps](docs/github-action.md#compare-projects) and [find the checkout storing its own copy](docs/github-action.md#find-the-checkout-with-a-separate-copy).
 - [Keep build tools out of a deployment](docs/github-action.md#keep-a-build-tool-out-of-a-deployment) or [require a package in every checkout](docs/github-action.md#check-each-project) with `expect-folder: present`.
 
 ## Three projects, one lockfile
