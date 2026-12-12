@@ -1,16 +1,16 @@
 # Measure node_modules in GitHub Actions
 
-[GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit) · [v1.0.0 release](https://github.com/9527SI/n27-action/releases/tag/v1.0.0) · [Copy a workflow step](https://9527si.github.io/n27/#ci)
+[GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit) · [v1.0.1 release](https://github.com/9527SI/n27-action/releases/tag/v1.0.1) · [Copy a workflow step](https://9527si.github.io/n27/#ci)
 
 Add N27 **after your existing dependency install**. It scans the runner's local files, writes counts to the job summary and exposes exact byte totals to later steps. It runs directly from the action repository with Node built-ins. No npm setup for N27, access token or project code execution is needed for this scan.
 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
 ~~~
 
-The [standalone action](https://github.com/9527SI/n27-action/tree/21421c9ef82332b8bc5a29a41f222e081bd241c4) ships only the audit code. The examples below also show the equivalent step from the [N27 CLI repository](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f). Both use the same inputs, outputs and byte limits. Choose one source for your workflow.
+The [standalone action](https://github.com/9527SI/n27-action/tree/6be59875fd7ad422fa67ac759dd474b30f08c189) ships only the audit code. The examples below also show the equivalent step from the [N27 CLI repository](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f). Both use the same inputs, outputs and byte limits. Choose one source for your workflow.
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
 
@@ -79,7 +79,7 @@ If your checkout uses `.pnpm-store` and expects TypeScript files to share the sa
 
 ~~~yaml
 - name: Check TypeScript for separate copies
-  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
   with:
     package: typescript
     expect-folder: present

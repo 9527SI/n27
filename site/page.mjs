@@ -264,7 +264,7 @@ export function page(t, locale, release, data) {
   </section>
   <section class="band" id="ci">
     <div class="text">
-      <div class="kicker">GitHub Actions / v1.0.0</div>
+      <div class="kicker">GitHub Actions / v1.0.1</div>
       <h2>${t.ciTitle}</h2>
       <p>${t.ciLead}</p>
       <div class="actions"><a class="button" href="https://github.com/marketplace/actions/n27-dependency-disk-audit">GitHub Marketplace ${arrow}</a>
@@ -275,7 +275,7 @@ export function page(t, locale, release, data) {
         <div><span>YAML</span>
           <button type="button" id="copy-step" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copyStep}</span></button></div>
         <code id="step">- name: Measure node_modules
-  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4 # v1.0.0</code>
+  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189 # v1.0.1</code>
       </div>
       <p class="fine">${t.ciNote}</p>
     </div>

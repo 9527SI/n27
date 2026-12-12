@@ -210,7 +210,7 @@ jobs:
       - name: Check the standalone Action as an external consumer
         id: marketplace
         if: matrix.node == 24
-        uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+        uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project

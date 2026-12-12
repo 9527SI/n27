@@ -130,7 +130,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 
 ~~~yaml
 - name: 统计 node_modules 占用
-  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+  uses: 9527SI/n27-action@6be59875fd7ad422fa67ac759dd474b30f08c189
 ~~~
 
 先观察正常用量，再用 `max-duplicate-bytes` 设置上限。参数可能出现在 GitHub 日志里，请使用仓库内不含敏感信息的相对路径。

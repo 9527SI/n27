@@ -108,6 +108,38 @@ test('GitHub Action emits only counts, reports budgets and leaves dependencies i
   assert.equal(readFileSync(join(workspace, 'private web', 'node_modules', 'private.js'), 'utf8'), 'sample');
 });
 
+test('large-file budgets count only complete matches even with identical headers and tails', t => {
+  const { workspace, run } = setup(t);
+  const folder = join(workspace, 'private web', 'node_modules', 'private-lib');
+  mkdirSync(folder);
+  const data = Buffer.alloc(1024 * 1024, 3);
+  const write = name => writeFileSync(join(folder, name), data, { flag: 'wx' });
+  write('original');
+  linkSync(join(folder, 'original'), join(folder, 'alias'));
+  write('copy');
+  data[data.length - 1]++;
+  write('tail');
+  data[data.length - 1]--;
+  data[data.length / 2]++;
+  write('middle');
+  const options = {
+    INPUT_PROJECTS: 'private web', INPUT_PACKAGE: 'private-lib', 'INPUT_EXPECT-FOLDER': 'present',
+    'INPUT_MAX-UNIQUE-FILE-BYTES': '4194304', 'INPUT_MAX-DUPLICATE-BYTES': '1048576',
+  };
+  const exact = run(options);
+  assert.equal(exact.code, 0, exact.stderr);
+  const outputs = Object.fromEntries(exact.out.trim().split(/\r?\n/).map(line => line.split('=')));
+  assert.equal(outputs['logical-bytes'], '5242880');
+  assert.equal(outputs['unique-file-bytes'], '4194304');
+  assert.equal(outputs['hardlink-reuse-bytes'], '1048576');
+  assert.equal(outputs['duplicate-bytes'], '1048576');
+  assert.equal(outputs['over-budget'], 'false');
+  const exceeded = run({ ...options, 'INPUT_MAX-DUPLICATE-BYTES': '1048575' });
+  assert.equal(exceeded.code, 2);
+  assert.match(exceeded.out, /over-budget=true/);
+  assert.deepEqual(readFileSync(join(folder, 'middle')), data);
+});
+
 test('folder checks detect partial installs and keep budget and folder outcomes separate', t => {
   const { run, workspace } = setup(t);
   const check = { INPUT_PACKAGE: '@private/tool', 'INPUT_EXPECT-FOLDER': 'present', 'INPUT_LINKS-ONLY': 'true' };

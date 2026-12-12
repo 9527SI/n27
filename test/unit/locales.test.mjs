@@ -126,6 +126,14 @@ test('each public Action example uses the full commit tested by CI for that repo
     tested.set(repo, ref);
   }
   assert.equal(tested.size, 2);
+  const version = read(guide).match(/n27-action\/releases\/tag\/(v\d+\.\d+\.\d+)\)/)[1];
+  const standalone = examples('packaging/action/README.md');
+  assert(standalone.length);
+  for (const [, repo, ref] of standalone) {
+    assert.equal(repo, '9527SI/n27-action');
+    assert.equal(ref, version);
+  }
+  assert(read('site/page.mjs').includes('9527SI/n27-action@' + tested.get('9527SI/n27-action') + ' # ' + version));
   for (const [repo, ref] of tested) {
     assert(read(guide).includes('https://github.com/' + repo + '/tree/' + ref));
     assert(examples(guide).some(([, name]) => name === repo));
