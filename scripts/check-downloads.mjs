@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { releaseFiles } from './release-files.mjs';
 import { fetchAsset } from './download-asset.mjs';
 import assert from 'node:assert/strict';
 import { checkSkill } from './check-skill.mjs';
@@ -40,9 +41,10 @@ try {
   const sums = await fetchAsset(version, 'SHA256SUMS');
   assert.equal(digest(sums), expected, 'SHA256SUMS differs from the published digest');
   const checks = sums.toString('utf8').split(/\r?\n/);
-  const assets = process.platform === 'win32' ? [tgz, zip] : [tgz];
-  if (!['0.1.0-alpha.3', '0.1.0-alpha.4'].includes(version)) assets.unshift(inspector);
-  for (const asset of assets) {
+  const files = releaseFiles(version);
+  const types = 'n27-inspect-' + version + '.d.mts';
+  for (const asset of files) {
+    if (asset === zip && process.platform !== 'win32') continue;
     const data = await fetchAsset(version, asset);
     const hash = digest(data);
     assert(checks.includes(hash + '  ' + asset), 'Bad checksum for ' + asset);
@@ -54,7 +56,12 @@ try {
   writeFileSync(join(sample, 'package.json'), '{"name":"sample","private":true}');
   run(process.execPath, [npm, 'install', '--prefix', './tools', '--offline', '--ignore-scripts',
     '--no-audit', '--no-fund', './' + tgz], scratch);
-  const cli = join(scratch, 'tools', 'node_modules', 'n27', 'bin', 'n27.mjs');
+  const installed = join(scratch, 'tools', 'node_modules', 'n27');
+  if (files.includes(types)) {
+    assert.deepEqual(readFileSync(join(scratch, types)), readFileSync(join(installed, 'src', 'index.d.mts')),
+      'Standalone declarations differ from the released package');
+  }
+  const cli = join(installed, 'bin', 'n27.mjs');
   assert.equal(run(process.execPath, [cli, '--version']), version);
   const hasSkill = Number(version.split('-alpha.')[1]) >= 13;
   if (hasSkill) checkSkill(scratch, cli, version);

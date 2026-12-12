@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { releaseFiles } from '../scripts/release-files.mjs';
 
 // Release archives include the guide itself. Only the standalone inspector
 // can be pinned in the tag before the archive hashes exist.
@@ -16,8 +17,7 @@ export function checkDownloads(guide, release, { preparingTag = false } = {}) {
     known.add(version);
     assert(table.startsWith(version + '](' + base + 'tag/v' + version + ')'));
     const rows = [...table.matchAll(/^\| \[[^\]]+\]\(([^)]+)\) \| `([a-f0-9]{64})` \|\r?$/gm)];
-    const names = ['n27-' + version + '.tgz', 'n27-windows-' + version + '.zip', 'SHA256SUMS'];
-    if (version !== '0.1.0-alpha.4') names.unshift('n27-inspect-' + version + '.mjs');
+    const names = [...releaseFiles(version), 'SHA256SUMS'];
     const incomplete = index === 0 && rows.length === 1 && preparingTag;
     if (incomplete) names.length = 1;
     const prefix = base + 'download/v' + version + '/';

@@ -1,6 +1,6 @@
 # GitHub preview packages
 
-N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
+N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Starting with alpha.16, the optional [TypeScript declaration](inspect.md#use-typescript-without-the-full-package) goes beside the Inspect module. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
 
 > [!WARNING]
 > Read the [installation notice](migration.md#preview-then-decide) before migration. Use alpha.10 or later to check store locations set through pnpm configuration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).

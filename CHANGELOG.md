@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Offer a matching TypeScript declaration for the standalone module. Check it against the full package and include it in the release checksums.
+
 - Import `scan`, `audit`, `doctor` and `backups` directly from the verified Inspect download without a package installation. Compress only static translations and check decoded messages against all eight source languages.
 
 - Discover projects from Node.js with the typed `scan()` API. Support anonymous progress, cancellation, package filters and ranked or summary reports. Check the selected root after awaiting a discovery callback.

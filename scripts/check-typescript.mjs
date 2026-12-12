@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseFiles } from './release-files.mjs';
 import { listInstalled } from '../src/engine/pnpm.mjs';
 import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
@@ -186,7 +187,15 @@ try {
     "// @ts-expect-error require explicit project arrays",
     "doctor('.')",
   ].join('\n'));
-  run(consumer, [join(second, compiler), '--strict', '--target', 'es2022', '--module', 'nodenext', '--noEmit', 'example.mts']);
+  // Check the exact same consumer against the optional standalone declaration.
+  const { version } = JSON.parse(readFileSync(join(installed, 'package.json')));
+  const [inspect, types] = releaseFiles(version);
+  copyFileSync(join(installed, 'src', 'index.d.mts'), join(consumer, types));
+  const example = readFileSync(join(consumer, 'example.mts'), 'utf8');
+  assert(example.includes("from 'n27'"));
+  writeFileSync(join(consumer, 'standalone.mts'), example.replaceAll("from 'n27'", "from './" + inspect + "'"));
+  run(consumer, [join(second, compiler), '--strict', '--target', 'es2022', '--module', 'nodenext',
+    '--noEmit', 'example.mts', 'standalone.mts']);
   assert.deepEqual(readFileSync(join(second, 'pnpm-lock.yaml')), readFileSync(join(original, 'pnpm-lock.yaml')));
   const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
   assert.equal(report.projects.length, 2);

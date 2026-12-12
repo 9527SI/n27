@@ -70,7 +70,20 @@ if (report.partial) {
 }
 ~~~
 
-The four [read-only functions](api.md) are `scan`, `audit`, `doctor` and `backups`. They use the same options as the full package. The single file has no install commands. Importing it leaves the host's arguments, output and exit status alone. Use the package for TypeScript declarations. For private data, keep the default scan output or set `redact: true` on the other functions.
+The four [read-only functions](api.md) are `scan`, `audit`, `doctor` and `backups`. They use the same options as the full package. The single file has no install commands. Importing it leaves the host's arguments, output and exit status alone. For private data, keep the default scan output or set `redact: true` on the other functions.
+
+### Use TypeScript without the full package
+
+Download the optional `n27-inspect-*.d.mts` declaration from the same alpha.16 or later release. [Verify both files](releases.md#verify-a-download) and put them in one folder with matching base names. For example, if you rename the JavaScript file to `n27-inspect.mjs`, rename the declaration to `n27-inspect.d.mts`. Keep importing from the `.mjs` path. The declaration has no runtime cost.
+
+~~~ts
+import { scan, type ScanReport } from './n27-inspect.mjs'
+
+const inventory: ScanReport = await scan('./projects', { summary: true })
+console.log(inventory.installed, inventory.partial)
+~~~
+
+The build checks these declarations with TypeScript's strict mode and NodeNext module resolution. The public download test compares the declaration with the one in the full package byte for byte.
 
 ## Reproduce the build
 
@@ -82,7 +95,7 @@ npm run test:inspect
 
 The check installs the [build dependencies](https://github.com/9527SI/n27/blob/main/packaging/inspect/package-lock.json) in a temporary directory with install scripts and optional dependencies disabled. It bundles only the read-only entry and selected modules, validates imports, builds twice, compares the bytes and exercises the result without file-write or child-process grants under [Node's permission model](https://nodejs.org/api/permissions.html). These checks help catch regressions. They cannot establish the trustworthiness of an arbitrary file.
 
-To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
+To keep a verified build, append `-- --export`. The script writes the module and declaration to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
 
 Inspect keeps the MIT notice in the downloaded file. Alpha.11 used [Terser](https://terser.org/docs/options/) for formatting. From alpha.12, the build also shortens local names while keeping top-level bindings, function names and class names. From alpha.14, a short list of syntax and control-flow rewrites also reduces the download size. Alpha.15 stored shared HTML field names once. From alpha.16, [Brotli](https://nodejs.org/api/zlib.html) compresses the help and HTML translation tables. Only static JSON strings are packed. The builder checks that decoding reproduces each source table and limits decompression to its exact byte length. The build compares reports in all eight languages against the source renderer. Property renaming and unsafe transformations remain disabled. The builder checks named imports and top-level bindings before and after this step, then compares exit codes, all eight help translations, report output and deterministic diagnostics against the original bundle. It also imports the generated file under a host with its own CLI arguments and checks all four library functions. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
 

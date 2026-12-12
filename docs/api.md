@@ -22,7 +22,7 @@ if (report.sameVolumeDuplicateBytes !== null &&
 
 The 100 MiB threshold is an example. Baseline the same projects and filesystem before setting a budget. Equal contents across different file IDs may already share blocks through copy-on-write. See [audit semantics](audit.md).
 
-From alpha.16, [import N27 Inspect as a single file](inspect.md#use-the-single-file-as-a-library) for the same four functions without installing pnpm. The full package also includes TypeScript declarations.
+From alpha.16, [import N27 Inspect as a single file](inspect.md#use-the-single-file-as-a-library) for the same four functions without installing pnpm. For TypeScript, use the [matching declaration file](inspect.md#use-typescript-without-the-full-package) or the declarations included in the full package.
 
 ## Find projects from Node.js
 

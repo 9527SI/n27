@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { releaseFiles } from '../../scripts/release-files.mjs';
 import { fetchAsset } from '../../scripts/download-asset.mjs';
 
 const version = '0.1.0-alpha.4';
@@ -8,6 +9,31 @@ const chunk = 512 * 1024;
 const silent = { warn: () => {}, pause: async () => {} };
 const redirect = url => new Response(null, { status: 302, headers: { location: url } });
 const target = 'https://release-assets.githubusercontent.com/assets/file?sample=private';
+
+test('release files match their generation and reject mismatched declaration names', async () => {
+  const prior = '0.1.0-alpha.15', current = '0.1.0-alpha.16';
+  assert.deepEqual(releaseFiles(version), [name, 'n27-windows-' + version + '.zip']);
+  assert.deepEqual(releaseFiles(prior), [
+    'n27-inspect-' + prior + '.mjs', 'n27-' + prior + '.tgz', 'n27-windows-' + prior + '.zip',
+  ]);
+  const types = 'n27-inspect-' + current + '.d.mts';
+  assert.deepEqual(releaseFiles(current), [
+    'n27-inspect-' + current + '.mjs', types, 'n27-' + current + '.tgz', 'n27-windows-' + current + '.zip',
+  ]);
+  let count = 0;
+  const fetchImpl = async url => {
+    count++;
+    assert.equal(url.pathname, '/9527SI/n27/releases/download/v' + current + '/' + types);
+    return new Response('declaration');
+  };
+  assert.equal((await fetchAsset(current, types, { ...silent, fetchImpl })).toString(), 'declaration');
+  for (const [v, file] of [[prior, types], [prior, types.replace(current, prior)],
+    [current, '../' + types], [current, types + '.mjs'], [current, types.replace('.d.mts', '.mts')],
+    ['../' + current, types], [[current], types], [null, types]]) {
+    await assert.rejects(fetchAsset(v, file, { ...silent, fetchImpl }), /Invalid/);
+  }
+  assert.equal(count, 1);
+});
 
 test('public downloads accept full responses through validated HTTPS redirects', async () => {
   const seen = [];

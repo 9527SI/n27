@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { releaseFiles } from './release-files.mjs';
 
 const hosts = new Set(['github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
 const redirects = new Set([301, 302, 303, 307, 308]);
@@ -78,9 +79,7 @@ async function part(source, range, fetchImpl) {
 }
 
 export async function fetchAsset(version, name, { fetchImpl = fetch, pause = delay, warn = console.warn } = {}) {
-  if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) ||
-      !['SHA256SUMS', 'n27-' + version + '.tgz', 'n27-windows-' + version + '.zip',
-        'n27-inspect-' + version + '.mjs'].includes(name)) {
+  if (![...releaseFiles(version), 'SHA256SUMS'].includes(name)) {
     throw new Error('Invalid N27 release asset.');
   }
   const url = new URL('https://github.com/9527SI/n27/releases/download/v' + version + '/' + name);

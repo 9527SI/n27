@@ -7,6 +7,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlib } from 'node:zlib';
 import { topics, examples } from '../src/cli/inspect-topics.mjs';
+import { releaseFiles } from './release-files.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
 import { text as labels } from '../src/audit/html-text.mjs';
 import { createScratch } from '../src/scratch.mjs';
@@ -18,7 +19,8 @@ const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run with npm run test:inspect.');
 const { path: scratch, cleanup } = createScratch('n27-inspect-');
 const builder = join(scratch, 'builder');
-const name = 'n27-inspect-' + version + '.mjs';
+const [name, types] = releaseFiles(version);
+assert(name.endsWith('.mjs') && types.endsWith('.d.mts'));
 const file = join(scratch, name);
 const permitted = new Map([
   ['node:fs', ['closeSync', 'constants', 'fstatSync', 'lstatSync', 'opendirSync', 'openSync', 'readSync',
@@ -180,6 +182,7 @@ try {
     const out = join(root, 'dist');
     mkdirSync(out, { recursive: true });
     copyFileSync(file, join(out, name), constants.COPYFILE_EXCL);
+    copyFileSync(join(root, 'src', 'index.d.mts'), join(out, types), constants.COPYFILE_EXCL);
   }
   console.log(name + ' ' + bytes.byteLength + ' bytes sha256:' + digest);
 } finally {

@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/pages.yml
       - site/**
+      - scripts/release-files.mjs
       - src/audit/html*.mjs
       - src/audit/budget.mjs
       - src/locale.mjs
