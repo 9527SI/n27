@@ -85,6 +85,7 @@ npm run demo
 | 安装当前独立项目的依赖 | `n27 install` |
 | 按现有锁文件离线安装 | `n27 install --offline --frozen-lockfile` |
 | 查依赖在哪些项目被直接或间接使用 | `n27 refs --package is-number ./web ./api` |
+| 查出确认装有多个版本的包（源码版） | `n27 refs --multiple-versions --children ./projects` |
 | 查看共享仓库路径 | `n27 store path` |
 | 只导入 npm 锁文件供审阅 | `n27 import` |
 | 查看中文帮助 | `n27 help zh-CN` |

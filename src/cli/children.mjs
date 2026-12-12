@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const entry = path => lstatSync(path, { throwIfNoEntry: false });
 
 // Deliberately shallow. Do not walk source trees, hidden directories or links.
-export function childProjects(parents, { installed = false } = {}) {
+export function childProjects(parents, { installed = false, pnpm = false } = {}) {
   if (!parents.length) throw new Error('--children requires an explicit parent directory.');
   const projects = new Set();
   for (const parent of parents) {
@@ -14,12 +14,13 @@ export function childProjects(parents, { installed = false } = {}) {
       if (name.startsWith('.') || name.toLowerCase() === 'node_modules') continue;
       const root = join(path, name);
       if (!entry(root)?.isDirectory() || !entry(join(root, 'package.json'))?.isFile()) continue;
-      if (installed && !entry(join(root, 'node_modules'))?.isDirectory()) continue;
+      if ((installed || pnpm) && !entry(join(root, 'node_modules'))?.isDirectory()) continue;
+      if (pnpm && !entry(join(root, 'node_modules', '.modules.yaml'))?.isFile()) continue;
       projects.add(root);
     }
   }
   if (!projects.size) {
-    const kind = installed ? 'installed projects' : 'projects';
+    const kind = pnpm ? 'installed pnpm projects' : installed ? 'installed projects' : 'projects';
     throw new Error('No eligible ' + kind + ' found directly under the selected directories.');
   }
   return [...projects];

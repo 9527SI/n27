@@ -1,5 +1,6 @@
 import { auditUsage } from './audit.mjs';
 import { doctorUsage } from './doctor.mjs';
+import { refsUsage } from '../refs/index.mjs';
 
 const usage = [
   'n27 install [--frozen-lockfile] [--offline] [--migrate]',
@@ -7,7 +8,7 @@ const usage = [
   'n27 import',
   auditUsage,
   doctorUsage,
-  'n27 refs [--json] [--package NAME] [project ...]',
+  refsUsage,
   'n27 store path',
   'n27 help [locale]',
   'n27 --version',

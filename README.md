@@ -91,7 +91,8 @@ Building a CI check? The [Node.js API](docs/api.md) on the source branch exports
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
-| Find direct and transitive users of a package | `n27 refs --package is-number ./web ./api` |
+| Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |
+| Find packages with multiple verified versions (source build) | `n27 refs --multiple-versions --children ./projects` |
 | Locate the project's store | `n27 store path` |
 | Import an npm lockfile for review | `n27 import` |
 | Read CLI help in another language | `n27 help zh-CN` |

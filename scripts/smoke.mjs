@@ -22,7 +22,7 @@ const manifest = (dir, spec) => writeFile(join(dir,'package.json'), JSON.stringi
 try {
   for (const p of [a,b,c,local]) await mkdir(p,{recursive:true});
   for (const p of [a,b,c]) await manifest(p,{name:'smoke-project',private:true,
-    dependencies:{'is-odd':'3.0.1','is-number':p===b?'6.0.0':'7.0.0'}});
+    dependencies:{'is-odd':'3.0.1','is-number':p===b?'6.0.0':'7.0.0','@fixture/num':'npm:is-number@6.0.0'}});
   for (const p of [a,b,c]) await writeFile(join(p,'.npmrc'),'package-import-method=hardlink\n');
   await manifest(local,{name:'n27-local-fixture',version:'1.0.0',scripts:{postinstall:'node make-marker.cjs'}});
   await writeFile(join(local,'index.js'),'module.exports = 42;');
@@ -54,6 +54,15 @@ try {
   assert(six.projects.some(p=>p.kinds.includes('transitive') && p.verified));
   assert(seven.projects.some(p=>p.kinds.includes('direct') && p.verified));
   assert.equal(seven.projects.length,1);
+  const alias = JSON.parse(run(a, [cli, 'refs', '--json', '--package', '@fixture/num', a]));
+  assert.deepEqual(alias.packages.map(p => [p.name, p.version]), [['is-number', '6.0.0']]);
+  assert.equal(alias.packages[0].projects[0].verified, true);
+  const hidden = run(a, [cli, 'refs', '--json', '--multiple-versions', '--redact', '--children', scratch]);
+  assert.doesNotMatch(hidden, /is-number|is-odd|n27-smoke|6\.0\.0|7\.0\.0/);
+  const multiple = JSON.parse(hidden);
+  assert.equal(multiple.projects.length, 3);
+  assert.equal(multiple.packages.length, 2);
+  assert(multiple.packages.every(p => p.name === multiple.packages[0].name));
   assert.equal(relative(scratch,await realpath(a)), 'a');
   const moved = join(scratch,'a-moved');
   await rename(a,moved);
@@ -64,5 +73,5 @@ try {
   assert(!isAbsolute(relativeDepPath) && !relativeDepPath.startsWith('..' + sep) && relativeDepPath !== '..');
   console.log('Refs and project isolation after moving A out of its original path: passed.');
   console.log('Shared transitive file ID, offline frozen install, isolated versions, local package, blocked postinstall, audit: passed.');
-  console.log(JSON.stringify(audit,null,2));
+  console.log('Audited ' + audit.projects.length + ' projects. Hard-linked bytes: ' + audit.hardlinkReuseBytes);
 } finally { await rm(scratch,{recursive:true,force:true}); }

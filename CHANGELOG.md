@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find packages with multiple confirmed versions across pnpm projects and hide names, versions and paths in shared reference reports.
 - Check duplicate-byte budgets with the CLI or the read-only N27 GitHub Action.
 - Scan up to four directories concurrently, support cancellation in the audit API and add an offline throughput benchmark.
 - Reuse verified Windows application files on repeat installs and block concurrent setup in the same directory.

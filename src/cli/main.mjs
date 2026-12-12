@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { runAudit } from './audit.mjs';
 import { runDoctor } from './doctor.mjs';
 import { runPnpm } from '../engine/pnpm.mjs';
-import { printRefs, parseRefsArgs, refs } from '../refs/index.mjs';
+import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkModules, checkStandalone, info, lockfiles, regular, withProjectLock } from '../project.mjs';
 import { storeLocation } from '../store.mjs';
@@ -15,12 +15,7 @@ export async function main(argv = process.argv.slice(2)) {
   const [command = 'help', ...args] = argv;
   if (['help', '-h', '--help'].includes(command)) return void console.log(helpText(metadata.version, args[0] ?? process.env.N27_LANG));
   if (['-v', '--version'].includes(command) && !args.length) return void console.log(metadata.version);
-  if (command === 'refs') {
-    const { roots, filter, json } = parseRefsArgs(args);
-    const result = await refs(roots, filter);
-    console.log(json ? JSON.stringify(result, null, 2) : printRefs(result));
-    return;
-  }
+  if (command === 'refs') return runRefs(args);
   if (command === 'audit') return runAudit(args);
   if (command === 'doctor') return runDoctor(args);
   if (!['install', 'add', 'import', 'store'].includes(command)) throw new Error('Unknown command: ' + command);
