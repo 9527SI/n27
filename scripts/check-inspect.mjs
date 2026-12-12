@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyInspect } from './verify-inspect.mjs';
+import { text as labels } from '../src/audit/html-text.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -54,6 +55,22 @@ function bindings(ast) {
   return names;
 }
 
+// Keep the source dictionaries readable. The standalone build stores their
+// common keys once and reconstructs the same rows without renaming properties.
+function compactLabels() {
+  const keys = Object.keys(labels.en);
+  const rows = Object.entries(labels).map(([language, messages]) => {
+    assert.deepEqual(Object.keys(messages).sort(), [...keys].sort(), language);
+    return [language, keys.map(key => {
+      assert.equal(typeof messages[key], 'string');
+      return messages[key];
+    })];
+  });
+  return 'const keys = ' + JSON.stringify(keys) + ';\n' +
+    'export const text = Object.fromEntries(' + JSON.stringify(rows) + '.map(([lang, values]) => ' +
+    '[lang, Object.fromEntries(keys.map((key, i) => [key, values[i]]))]));';
+}
+
 function checkSource(code) {
   assert(!code.includes(root) && !code.includes(scratch));
   assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|skill|store|install)\b/, 'Full CLI examples leaked into Inspect');
@@ -82,9 +99,19 @@ try {
   const license = readFileSync(join(root, 'LICENSE'), 'utf8').trim().replaceAll('\r\n', '\n');
   const banner = '#!/usr/bin/env node\n/* N27 Inspect ' + version + '\n' + license + '\n*/\n';
   const entry = join(root, 'packaging', 'inspect', 'main.mjs');
+  const labelPath = fileURLToPath(new URL('../src/audit/html-text.mjs', import.meta.url));
   const build = async () => {
+    let packed = false;
     const bundle = await rollup({
       input: entry, external: [...permitted.keys()],
+      plugins: [{
+        name: 'pack-report-labels',
+        load(id) {
+          if (id !== labelPath) return null;
+          packed = true;
+          return compactLabels();
+        },
+      }],
       onwarn(warning) { throw new Error(warning.message); },
     });
     try {
@@ -96,6 +123,7 @@ try {
           '});',
         ].join('\n'),
       });
+      assert(packed, 'Expected the standalone label table');
       assert.equal(output.length, 1);
       const [chunk] = output;
       assert.equal(chunk.type, 'chunk');

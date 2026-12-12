@@ -4,10 +4,11 @@ import { bytes, linkSummary } from './audit.mjs';
 import { audit } from '../audit/index.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--top N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--top N | --top-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const bounds = new Map([
   ['--top', ['top', undefined, 100]],
+  ['--top-copies', ['topCopies', undefined, 100]],
   ['--max-depth', ['depth', 32, 128]],
   ['--max-projects', ['projects', 500, 5000]],
   ['--max-dirs', ['directories', 100000, 1000000]],
@@ -32,7 +33,7 @@ export function parseScanArgs(args) {
     if (bounds.has(arg)) {
       const [key, , max] = bounds.get(arg);
       const value = args[++i];
-      const target = key === 'top' ? options : limits;
+      const target = key === 'top' || key === 'topCopies' ? options : limits;
       if (key in target || !/^(0|[1-9]\d{0,6})$/.test(value) || Number(value) > max ||
           (key !== 'depth' && value === '0')) throw new Error('Invalid or repeated ' + arg + '.');
       target[key] = Number(value);
@@ -42,6 +43,9 @@ export function parseScanArgs(args) {
   }
   if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
   if (options.top && !options.measure && !options.duplicates) throw new Error('--top requires --measure or --duplicates.');
+  if (options.topCopies && (!options.duplicates || options.top)) {
+    throw new Error('--top-copies requires --duplicates and cannot be combined with --top.');
+  }
   for (const [key, value] of bounds.values()) if (value !== undefined) limits[key] ??= value;
   const root = resolve(path);
   const volume = dirname(root) === root;
@@ -76,16 +80,21 @@ function projectAt(path, device) {
 
 // Rank only after auditing the full selection. Removing a project before
 // measurement can misclassify links that connect two different projects.
-function rank(report, limit) {
+function rank(report, limit, copies) {
   const desc = (a, b) => Number(BigInt(b) - BigInt(a));
-  const rows = report.projects.filter(p => p.onlyHereLinks);
-  rows.sort((a, b) => desc(a.onlyHereLinks.withinScanBytes, b.onlyHereLinks.withinScanBytes) ||
-    desc(a.uniqueFileBytes, b.uniqueFileBytes));
+  const rows = report.projects.filter(p => copies ? p.extraCopyBytes && p.extraCopyBytes !== '0' : p.onlyHereLinks);
+  const score = p => copies ? p.extraCopyBytes : p.onlyHereLinks.withinScanBytes;
+  rows.sort((a, b) => desc(score(a), score(b)) || desc(a.uniqueFileBytes, b.uniqueFileBytes));
   report.ranking = {
-    by: 'onlyHereLinks.withinScanBytes', limit, discovered: report.projects.length,
+    by: copies ? 'extraCopyBytes' : 'onlyHereLinks.withinScanBytes', limit, discovered: report.projects.length,
     omitted: report.projects.length - Math.min(rows.length, limit),
     review: report.projects.filter(p => p.review).length,
   };
+  if (copies && report.totals) {
+    const assigned = rows.reduce((sum, p) => sum + BigInt(p.extraCopyBytes), 0n);
+    report.ranking.assignedBytes = String(assigned);
+    report.ranking.unassignedBytes = String(BigInt(report.totals.sameVolumeDuplicateBytes) - assigned);
+  }
   report.projects = rows.slice(0, limit);
 }
 
@@ -179,7 +188,8 @@ export async function scanProjects(options, { signal, progress } = {}) {
     };
     verify();
     const result = await audit(selected.map(item => item.path), {
-      linksOnly: !duplicates, projectSharing: true, linkScope: true, redact: true, signal, onProgress: progress,
+      linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
+      redact: true, signal, onProgress: progress,
     });
     verify();
     if (result.projects.length !== selected.length) throw new Error('Overlapping dependency directories.');
@@ -189,7 +199,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
       Object.assign(selected[i].row, { files: p.files, logicalBytes: p.logicalBytes, ...p.sharing });
     }
   }
-  if (options.top) rank(report, options.top);
+  if (options.top || options.topCopies) rank(report, options.top ?? options.topCopies, Boolean(options.topCopies));
   if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   return report;
 }
@@ -201,18 +211,23 @@ function format(report) {
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
   if (report.partial) lines.push('Partial scan. Check access and limits or select a smaller folder.');
-  if (ranking) lines.push('Showing ' + projects.length + ' installed projects by bytes linked only within one project. ' +
+  const copies = ranking?.by === 'extraCopyBytes';
+  if (ranking) lines.push('Showing ' + projects.length + ' installed projects by ' +
+    (copies ? 'independent extra copies. ' : 'bytes linked only within one project. ') +
     ranking.omitted + ' rows omitted · ' + ranking.review + ' flagged for review across all projects.');
   for (const row of projects) {
     const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
     const size = row.files === undefined ? '' : ' · ' + bytes(row.uniqueFileBytes) + ' by ID, ' + bytes(row.onlyHereBytes) + ' only here';
     lines.push(label + ' · ' + row.lockfile + ' · ' + row.state + (row.review ? ' · review' : '') + size);
+    if (copies) lines.push('  Extra copies: ' + bytes(row.extraCopyBytes));
     if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks));
   }
   if (totals) {
     lines.push('Unique node_modules file bytes across projects: ' + bytes(totals.uniqueFileBytes));
     lines.push('Shared across projects: ' + bytes(totals.sharedAcrossProjects.bytes));
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
+    if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +
+      ' · unassigned: ' + bytes(ranking.unassignedBytes) + '. One baseline per content group.');
     lines.push('Only here is relative to this selection. These byte counts do not predict free space.');
   }
   lines.push('No files changed. Review project requirements and backups before any cleanup.');

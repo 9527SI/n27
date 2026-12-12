@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.14" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.15" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -49,6 +49,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 
 **Where did the space go?** A single large compiler can pass a zero-duplicate check. [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies. Add `--redact` to hide names.
 
+- **Where are the extra copies?** [Rank projects by duplicate bytes](docs/audit.md#rank-independent-copies) with `n27 scan ./projects --duplicates --top-copies 10` (alpha.15+). Already shared file IDs add nothing to the project score.
 - **Large pnpm store?** [Look up just one package](docs/audit.md#look-up-a-package-in-a-large-store) with `n27 audit --lookup-store ../store --package typescript --redact ./web` (alpha.13+).
 - **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects), check how many bytes each project shares with the others. If only one checkout has a separate copy, [compare the projects with their store](docs/audit.md#store-matches-by-project) to find it (alpha.12+).
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.

@@ -197,6 +197,19 @@ try {
   assert.equal(separate.logicalBytes, measured.logicalBytes);
   assert.equal(separate.hardlinkReuseBytes, '0');
   assert.equal(separate.sameVolumeDuplicateBytes, measured.hardlinkReuseBytes);
+  // A full folder scan includes generated metadata as well as the compiler.
+  // It must rank the independent installation ahead of the two linked ones.
+  const rankedProjects = JSON.parse(run(original, [
+    cli, 'scan', work, '--duplicates', '--top-copies', '1', '--paths', '--json',
+  ]));
+  assert.equal(rankedProjects.partial, false);
+  assert.equal(rankedProjects.installed, 3);
+  assert.equal(rankedProjects.projects[0].path, 'independent');
+  assert(BigInt(rankedProjects.projects[0].extraCopyBytes) >= BigInt(separate.sameVolumeDuplicateBytes));
+  assert.equal(BigInt(rankedProjects.ranking.assignedBytes) + BigInt(rankedProjects.ranking.unassignedBytes),
+    BigInt(rankedProjects.totals.sameVolumeDuplicateBytes));
+  console.log('The independent project ranked first, including ' + separate.sameVolumeDuplicateBytes +
+    ' TypeScript bytes. All duplicate bytes accounted for.');
   // Check each project in isolation. No store or peer paths are passed.
   const linkScope = root => JSON.parse(run(root, [
     cli, 'audit', '--package', 'typescript', '--links-only', '--link-scope', '--redact', '--json',

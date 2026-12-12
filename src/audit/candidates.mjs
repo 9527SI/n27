@@ -1,6 +1,18 @@
 import { digestPrefix } from './digest.mjs';
 import { runQueue } from './queue.mjs';
 
+// Reserve one known ID per digest. Prefer a file with links outside its
+// project (-1), then the earliest project. A later digest can displace the
+// previous baseline, so arrival order never changes which project gets credit.
+// An unknown identity (undefined) cannot establish or replace the baseline.
+export function assignExtra(bytes, baseline, project, size) {
+  if (project === undefined) return baseline;
+  if (baseline === undefined) return project;
+  const extra = Math.max(baseline, project);
+  if (extra >= 0) bytes[extra] += size;
+  return Math.min(baseline, project);
+}
+
 function collect(index, key, file, groups) {
   const prior = index.get(key);
   if (!prior) index.set(key, file);

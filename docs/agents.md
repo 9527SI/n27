@@ -50,6 +50,8 @@ With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migrat
 
 For a long list, ask for the first ten projects to investigate. From alpha.14, `n27 scan ./work --measure --top 10 --json` ranks installed projects by the length of files with all hard links confined to that project. Check `partial` and `ranking.review` before drawing conclusions. Keep paths private. A high rank alone never justifies deletion.
 
+To prioritize duplicate contents with permission to read the dependency files, use [`n27 scan ./work --duplicates --top-copies 10 --json`](audit.md#rank-independent-copies) from alpha.15. A high score can help select a project for migration testing. Ask for both assigned and unassigned bytes, including the projects below the display limit.
+
 In alpha.14 and later, ask the agent to [separate files with outside links](audit.md#which-files-still-have-links-elsewhere). A project may be the only one using a tool in your selection while still sharing all its files with a store.
 
 A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.

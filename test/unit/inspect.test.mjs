@@ -20,6 +20,7 @@ test('Inspect advertises only the standalone read-only commands in every locale'
       assert(all.includes(invocation));
       assert(topic.includes(invocation));
       assert(topic.includes(messages[command]));
+      if (command === 'scan') assert.match(messages[command], /--top-copies/);
     }
     assert.doesNotMatch(all, /\.mjs (?:add|demo|install|lock|runtime|store|import|refs)\b/);
   }

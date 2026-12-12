@@ -323,7 +323,7 @@ n27 scan ./projects --duplicates --max-depth 4 --json
 - `onlyHereBytes` counts file lengths seen in just one selected project. Other links may exist outside the selection. Shared IDs count once in `totals.uniqueFileBytes`. Neither that number nor `sameVolumeDuplicateBytes` predicts how much deleting anything would free.
 - From alpha.14, [check for outside links by project](#which-files-still-have-links-elsewhere) in `onlyHereLinks` before ranking the results. The text report shows exact bytes and readable units.
 - From alpha.14, `n27 scan ./projects --measure --top 10` shows up to ten installed projects. Use `--top N` (1–100) with either measurement mode. It ranks by `onlyHereLinks.withinScanBytes`, then by `uniqueFileBytes`, largest first. Ties keep discovery order. Files with external or unknown links add nothing to the first score. The total includes every measured project, even those outside the list.
-- In JSON, `ranking.discovered` includes projects without an installed tree. `ranking.omitted` counts all hidden rows and `ranking.review` counts review flags across the inventory. The IDs stay in discovery order even in a ranked list. Omit `--top` to see every row. Use `--max-projects` to bound discovery work. Only discovery or access limits can make this report partial.
+- In JSON, `ranking.discovered` includes projects without an installed tree. `ranking.omitted` counts all hidden rows and `ranking.review` counts review flags across the inventory. The IDs stay in discovery order even in a ranked list. Omit both ranking options to see every row. Use `--max-projects` to bound discovery work. Only discovery or access limits can make this report partial.
 - `review` flags issues visible from metadata, including missing or mixed lockfiles, migration markers and linked dependency roots. A false value cannot prove that the project is standalone, safe to modify or reproducible. The scan finds package folders, including possible workspace members.
 - Paths are hidden unless you request `--paths` for a local review. This reveals paths relative to the chosen root. Project numbers describe the current result only. Recheck the path, lockfile, local changes and backup before taking any action. Keep names, paths and logs out of shared reports.
 - The search skips directory links, hidden folders starting with a dot, dependency and common output folders, system locations and other devices. For example, `node_modules`, `vendor`, `dist`, `build`, `coverage`, `out`, `target` and `AppData` are excluded during discovery. A volume scan also skips common system roots. Choose a specific project parent if its name would be skipped.
@@ -332,6 +332,28 @@ n27 scan ./projects --duplicates --max-depth 4 --json
 Only scan a whole volume when you intend to include it. Use a literal root and the separate `--volume` flag, for example `n27 scan D:\ --volume --progress` on Windows or `n27 scan / --volume --progress` on macOS or Linux. This can take a long time. Select other mounted filesystems separately by their physical mount directory. Pause concurrent file changes. Do not elevate permissions to enter restricted locations.
 
 For a specific project, use [audit](#measure-one-package) to identify large dependencies and [doctor](migration.md#check-before-installing) to review install constraints. No scan result authorizes deletion. Keep development tools in the working tree and try an [offline runtime](migration.md#prepare-an-offline-runtime) in a new directory when you need a smaller deployment.
+
+### Rank independent copies
+
+From alpha.15, find projects with extra copies of the same content even when the largest project contains only unique files.
+
+~~~sh
+n27 scan ./projects --duplicates --top-copies 10 --progress
+~~~
+
+This mode reads file contents. It reuses the duplicate scan's hashes. The scan groups distinct file IDs on the same device by size and SHA-256. For each group it reserves one known ID as a baseline. An ID shared across projects or linked outside its project takes priority as the baseline. Otherwise the first project in discovery order supplies it. This choice makes the count reproducible and does not identify an original file.
+
+| Files with identical contents on one volume | Bytes attributed to projects |
+| --- | --- |
+| Three independent 8 MiB files in A, B and C | 8 MiB each to B and C when A comes first |
+| A and B share an ID, C has an independent 8 MiB file | 8 MiB to C |
+| Two different 8 MiB files each have links outside the selection | None. All 8 MiB of extra copies stay unassigned |
+
+Only extra IDs with every link inside a single project add to its `extraCopyBytes`. Unknown IDs cannot act as a baseline or receive credit. Extra copies in the same project also count. The baseline and any additional hard links never count twice. If metadata is unavailable, inspect `totals.linkScope.unknown` before interpreting duplicate counts.
+
+- Pass `--top-copies N` (1–100) with `--duplicates` only. Use `--top` separately to rank by file sizes. Copy ranking omits zero scores, breaks ties by larger unique file size and keeps discovery order for exact ties.
+- `ranking.assignedBytes` includes results beyond the display limit. Add `ranking.unassignedBytes` to recover `totals.sameVolumeDuplicateBytes`. These fields require at least one measured project. Check `partial` and `ranking.review` even with an empty list.
+- A high score is a reason to check which package could share a store on a fresh installation. Files with separate IDs might already share disk blocks. Keep the existing files intact.
 
 ## Compare a folder of projects
 

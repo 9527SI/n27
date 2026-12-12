@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { auditHtml } from '../src/audit/html.mjs';
+import { text } from '../src/audit/html-text.mjs';
 
 // Both the release builder and the public download check run this fixture.
 // The caller owns and removes the temporary parent.
@@ -20,13 +22,13 @@ export function verifyInspect(parent, file, version, reference) {
     .filter(entry => entry.isFile())
     .map(entry => [entry.name, readFileSync(join(entry.parentPath, entry.name))]);
   const before = snapshot();
-  function run(args, status = 0) {
+  function run(args, status = 0, language = 'en') {
     // Exercise the release with filesystem reads enabled but without a write
     // or child-process grant. Doctor also checks workspace markers in ancestors.
     const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
     const execute = path => spawnSync(process.execPath, [permission, '--allow-fs-read=*', path, ...args], {
       cwd: project, timeout: 15000, windowsHide: true, encoding: 'utf8',
-      env: { ...process.env, N27_STORE_DIR: '', N27_LANG: 'en', npm_config_offline: 'true' },
+      env: { ...process.env, N27_STORE_DIR: '', N27_LANG: language, npm_config_offline: 'true' },
     });
     const result = execute(file);
     if (result.error) throw result.error;
@@ -51,9 +53,15 @@ export function verifyInspect(parent, file, version, reference) {
   assert.match(run(['help', 'audit', 'zh-CN']), /只读统计/);
   assert.match(run(['--help']), /N27 Inspect/);
   if (reference) {
-    const help = new Set(['en', 'zh-CN', 'zh-TW', 'ja', 'de', 'fr', 'es', 'ru']
-      .map(locale => run(['help', locale])));
+    const locales = Object.keys(text);
+    const help = new Set(locales.map(locale => run(['help', locale])));
     assert.equal(help.size, 8);
+    const args = ['audit', '--top', '1', '--link-scope', '--project-sharing', '--top-packages', '1'];
+    const report = JSON.parse(run([...args, '--redact', '--json']));
+    for (const language of locales) {
+      const actual = run([...args, '--html'], 0, language);
+      assert.equal(actual, auditHtml(report, { language }).trim(), 'Localized HTML differs for ' + language);
+    }
     run(['scan', '.', '--max-depth', '-1'], 1);
     run(['audit', '--redact', '--links-only']);
   }
@@ -67,6 +75,13 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 15) {
+    const result = JSON.parse(run(['scan', '.', '--duplicates', '--top-copies', '1', '--json']));
+    assert.equal(result.projects[0].extraCopyBytes, '4');
+    assert.equal(result.ranking.assignedBytes, '4');
+    assert.equal(result.ranking.unassignedBytes, '0');
+    run(['scan', '.', '--measure', '--top-copies', '1'], 1);
+  }
   if (revision >= 13) {
     const scan = JSON.parse(run(['scan', '.', '--json', '--measure']));
     assert.equal(scan.installed, 1);

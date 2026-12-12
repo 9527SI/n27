@@ -4,6 +4,7 @@ import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'n
 import { join, parse, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { assignExtra } from '../../src/audit/candidates.mjs';
 import { parseScanArgs, scanProjects } from '../../src/cli/scan.mjs';
 import { createScratch } from '../../src/scratch.mjs';
 
@@ -136,6 +137,113 @@ test('top projects rank by internal-only bytes and keep all IDs and totals from 
   assert.deepEqual(empty.projects, []);
   assert.equal(empty.ranking.omitted, 1);
   assert.equal(empty.totals, undefined);
+});
+
+test('extra copies favor shared IDs, ignore clean size, and include omitted rows in totals', async t => {
+  const { parent, add, run } = fixture(t);
+  add('a private missing', false);
+  const large = add('b private large');
+  const first = add('c private first');
+  const second = add('d private second');
+  const third = add('e private third');
+  const put = (p, name, data) => {
+    const path = join(p.modules, name);
+    writeFileSync(path, data, { flag: 'wx' });
+    return path;
+  };
+  put(large, 'unique', 'x'.repeat(2048));
+  // Three equal IDs. The earliest is the baseline. An additional name in
+  // the second project does not increase the attributed size.
+  put(first, 'one', 'abc');
+  linkSync(put(second, 'two', 'abc'), join(second.modules, 'alias'));
+  put(third, 'three', 'abc');
+  put(large, 'different', 'abc'.toUpperCase());
+  // Reserve the ID linked across two projects instead of an independent
+  // copy in an earlier project. The second outside-linked ID is unassigned.
+  put(first, 'independent', '1234567');
+  linkSync(put(second, 'shared', '1234567'), join(third.modules, 'shared'));
+  linkSync(put(large, 'external', '1234567'), join(parent, 'external-link'));
+  put(second, 'inside-a', 'defgh');
+  put(second, 'inside-b', 'defgh');
+  const args = [parent, '--duplicates', '--top-copies'];
+  const result = run(...args, '10', '--json', '--progress');
+  assert.equal(result.status, 0, result.stderr);
+  const full = JSON.parse(result.stdout);
+  assert.equal(full.totals.sameVolumeDuplicateBytes, '25');
+  assert.equal(full.totals.sharedAcrossProjects.bytes, '7');
+  assert.equal(full.totals.hardlinkReuseBytes, '10');
+  assert.deepEqual(full.ranking, {
+    by: 'extraCopyBytes', limit: 10, discovered: 5, omitted: 2, review: 5,
+    assignedBytes: '18', unassignedBytes: '7',
+  });
+  assert.deepEqual(full.projects.map(p => [p.id, p.extraCopyBytes]), [
+    ['project-4', '8'], ['project-3', '7'], ['project-5', '3'],
+  ]);
+  assert.match(result.stderr, /bytes read for hashing 43\b/);
+  const top = JSON.parse(run(...args, '1', '--json', '--paths').stdout);
+  assert.equal(top.projects[0].path, 'd private second');
+  assert.equal(top.ranking.omitted, 4);
+  assert.equal(top.ranking.assignedBytes, '18');
+  assert.deepEqual(top.totals, full.totals);
+  const text = run(...args, '1').stdout;
+  assert.match(text, /Extra copies: 8 B/);
+  assert.match(text, /unassigned: 7 B/);
+  assert.doesNotMatch(text, /project-[1235]\b/);
+  const limited = run(...args, '2', '--max-projects', '3', '--json');
+  assert.equal(limited.status, 2);
+  const partial = JSON.parse(limited.stdout);
+  assert.equal(partial.partial, true);
+  assert.deepEqual(partial.projects.map(p => [p.id, p.extraCopyBytes]), [['project-3', '7']]);
+  assert.equal(partial.ranking.unassignedBytes, '0');
+  assert.equal(partial.totals.sameVolumeDuplicateBytes, '7');
+  const ordinary = JSON.parse(run(parent, '--duplicates', '--json').stdout);
+  assert.deepEqual(ordinary.totals, full.totals);
+  assert(!ordinary.projects.some(row => 'extraCopyBytes' in row));
+});
+
+test('copy ranking retains the first ID in a tie and works for an empty selection', async t => {
+  const { parent, add, run } = fixture(t);
+  add('a missing', false);
+  const scan = () => scanProjects(parseScanArgs([parent, '--duplicates', '--top-copies', '10']));
+  const empty = await scan();
+  assert.equal(empty.ranking.omitted, 1);
+  assert.equal(empty.totals, undefined);
+  assert.equal(run(parent, '--duplicates', '--top-copies', '10').status, 0);
+  const payload = Buffer.alloc(1024 * 1024, 47);
+  for (const name of ['d', 'c', 'b']) {
+    const { modules } = add(name);
+    writeFileSync(join(modules, 'a'), payload);
+    if (name === 'd') payload[payload.length - 1]++;
+  }
+  const report = await scan();
+  assert.deepEqual(report.projects.map(p => p.id), ['project-3']);
+  assert.equal(report.ranking.assignedBytes, '1048576');
+  assert.equal(report.ranking.unassignedBytes, '0');
+});
+
+test('extra-copy attribution is independent of digest order and does not infer unknown IDs', () => {
+  const size = 9007199254740993n;
+  const count = (...ids) => {
+    const bytes = [0n, 0n, 0n];
+    let baseline;
+    for (const id of ids) baseline = assignExtra(bytes, baseline, id, size);
+    return bytes;
+  };
+  assert.deepEqual(count(undefined, 2, undefined), [0n, 0n, 0n]);
+  assert.deepEqual(count(2, 0, 1, 2), [0n, size, size * 2n]);
+  assert.deepEqual(count(1, 2, 2, 0), count(2, 0, 1, 2));
+  assert.deepEqual(count(1, undefined, 2, 0, -1, -1), [size, size, size]);
+  assert.deepEqual(count(-1, 2, -1, 0, 1), count(1, 0, 2, -1, -1));
+});
+
+test('ranking by copies requires explicit content comparison and a single bounded limit', () => {
+  for (const value of ['0', '-1', '101', '001', '1.5', '1e2', '']) {
+    assert.throws(() => parseScanArgs(['.', '--duplicates', '--top-copies', value]));
+  }
+  for (const extra of [[], ['--measure'], ['--duplicates', '--top', '1'], ['--duplicates', '--top-copies', '5']]) {
+    assert.throws(() => parseScanArgs(['.', '--top-copies', '2', ...extra]));
+  }
+  assert.equal(parseScanArgs(['--top-copies', '100', '.', '--duplicates']).topCopies, 100);
 });
 
 test('top is a bounded display option only for measurements', () => {
