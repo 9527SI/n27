@@ -31,7 +31,7 @@ try {
   assert.equal(pkg.filename, 'n27-' + metadata.version + '.tgz');
   assert.deepEqual(pkg.bundled, ['pnpm']);
   const files = new Set(pkg.files.map(f => f.path));
-  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
+  for (const path of ['bin/n27.mjs', 'src/cli/main.mjs', 'src/index.mjs', 'src/index.d.mts', 'node_modules/pnpm/bin/pnpm.cjs', 'node_modules/pnpm/LICENSE', 'LICENSE']) {
     assert(files.has(path), 'Missing ' + path);
   }
   for (const path of files) {
@@ -53,6 +53,14 @@ try {
   const report = JSON.parse(run(testApp, [entry, 'audit', '--json', '--links-only', '--redact']));
   assert.equal(report.projects[0].root, 'project-1');
   assert.equal(report.sameVolumeDuplicateBytes, null);
+  const consumerCheck = [
+    "import { audit, doctor } from 'n27'",
+    "const roots = ['../sample app']",
+    "if (doctor(roots).blocked) throw Error('Unexpected project blocker')",
+    "console.log(JSON.stringify(await audit(roots, { linksOnly: true, redact: true })))",
+  ].join(';');
+  const api = JSON.parse(run(consumer, ['--input-type=module', '-e', consumerCheck]));
+  assert.deepEqual(api, report);
   if (process.argv[2] === '--export') {
     const output = join(source, 'dist');
     mkdirSync(output, { recursive: true });

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { doctor } from '../../src/cli/doctor.mjs';
+import { doctor } from '../../src/doctor.mjs';
 import { storeLocation } from '../../src/store.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));

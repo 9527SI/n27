@@ -4,7 +4,7 @@ import {
   copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -70,6 +70,23 @@ try {
   }
   run(second, [cli, 'install', '--offline', '--frozen-lockfile']);
   assert.deepEqual(compile(second), before);
+  // Resolve the same declaration entry a package consumer would get.
+  const consumer = join(work, 'typed consumer');
+  const installed = join(consumer, 'node_modules', 'n27');
+  mkdirSync(join(installed, 'src'), { recursive: true });
+  for (const file of ['package.json', 'src/index.d.mts']) {
+    copyFileSync(join(dirname(cli), '..', file), join(installed, file));
+  }
+  writeFileSync(join(consumer, 'example.mts'), [
+    "import { audit, doctor, type AuditReport, type DoctorReport } from 'n27'",
+    "const roots = ['../original', '../offline copy'] as const",
+    "const status: DoctorReport = doctor(roots, { redact: true })",
+    "const result: AuditReport = await audit(roots, { top: 5 })",
+    "if (result.sameVolumeDuplicateBytes !== null) BigInt(result.sameVolumeDuplicateBytes)",
+    "// @ts-expect-error require explicit project arrays",
+    "doctor('.')",
+  ].join('\n'));
+  run(consumer, [join(second, compiler), '--strict', '--target', 'es2022', '--module', 'nodenext', '--noEmit', 'example.mts']);
   assert.deepEqual(readFileSync(join(second, 'pnpm-lock.yaml')), readFileSync(join(original, 'pnpm-lock.yaml')));
   const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
   assert.equal(report.projects.length, 2);

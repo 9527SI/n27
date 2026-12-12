@@ -64,6 +64,8 @@ npm run demo
 
 ## 常用命令
 
+源码版还提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自己的 CI 中直接调用 `audit()` 和 `doctor()`。
+
 | 需求 | 命令 |
 | --- | --- |
 | 比较指定目录下第一层已安装的项目（源码版） | `n27 audit --children ../projects --top 5` |

@@ -1,0 +1,53 @@
+# Node.js API
+
+The source build exports two read-only functions for ESM consumers. These exports are available on `main` for the next preview. The `0.1.0-alpha.3` download provides the CLI only.
+
+For a dependency-free scan from an N27 checkout, import from `./src/index.mjs`. For an application consuming a package built from current source, import from `n27`. Node.js 22 or newer is required.
+
+## Make a duplicate budget visible in CI
+
+~~~js
+import { audit } from 'n27'
+
+const report = await audit(['./web', './api'], { top: 5, redact: true })
+console.log(JSON.stringify(report, null, 2))
+
+const limit = 100n * 1024n * 1024n
+if (report.sameVolumeDuplicateBytes !== null &&
+    BigInt(report.sameVolumeDuplicateBytes) > limit) {
+  console.error('Separate copies exceed our 100 MiB review threshold')
+  process.exitCode = 1
+}
+~~~
+
+The 100 MiB threshold is an example. Baseline the same projects and filesystem before setting a budget. Equal contents across different file IDs may already share blocks through copy-on-write. See [audit semantics](audit.md).
+
+## API reference
+
+### `await audit(paths, options?)`
+
+Pass a nonempty array of project paths. Each project needs a physical `node_modules` directory. Duplicate roots count once. Overlapping roots through a dependency tree cause an error.
+
+| Option | Effect |
+| --- | --- |
+| `redact: true` | Replace project paths with numbered labels, omit file examples and hide paths in filesystem errors. |
+| `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
+| `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
+
+Returns a Promise of `AuditReport`. JSON byte counts are decimal strings. Input and filesystem errors reject the Promise.
+
+### `doctor(paths, options?)`
+
+~~~js
+import { doctor } from 'n27'
+
+const report = doctor(['./web', './api'], { redact: true })
+for (const project of report.projects) {
+  console.log(project.root, project.status, project.findings.map(f => f.code))
+}
+if (report.blocked) process.exitCode = 1
+~~~
+
+This synchronous function returns a `DoctorReport` with per-project checks and a count of filesystem volumes. Set `store` to an absolute directory to check it without changing the environment. Otherwise N27 uses `N27_STORE_DIR` if set. `redact` hides project paths. Unreadable projects are reported as blocked, allowing the remaining projects to be inspected. Invalid argument types throw.
+
+Both functions accept explicit project directories. They never invoke a package manager or change the process exit code. TypeScript consumers can import `AuditOptions`, `AuditReport`, `DuplicateGroup`, `DoctorOptions`, `DoctorReport`, `ProjectCheck` and `Finding` as types. See the [type declarations](../src/index.d.mts).

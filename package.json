@@ -4,6 +4,14 @@
   "private": true,
   "description": "Shared Node dependency storage with project-local resolution and a read-only disk audit",
   "type": "module",
+  "types": "./src/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "import": "./src/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "n27": "./bin/n27.mjs"
   },

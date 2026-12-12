@@ -69,6 +69,8 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 
 ## Commands
 
+Building a CI check? The [Node.js API](docs/api.md) on the source branch exports `audit()` and `doctor()` with TypeScript declarations.
+
 | Goal | Command |
 | --- | --- |
 | Compare projects one level below a folder (source build) | `n27 audit --children ../projects --top 5` |
