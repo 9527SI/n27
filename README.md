@@ -10,7 +10,7 @@
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**GitHub releases**](https://github.com/9527SI/n27/releases) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
+[**Download alpha.4**](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4) · [Audit your projects](#audit-your-projects) · [Measure sharing](#three-projects-one-lockfile) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
@@ -57,16 +57,18 @@ Add this step after installing your project's dependencies. The [N27 GitHub Acti
 ### Install from GitHub Releases
 
 > [!WARNING]
-> Use **alpha.4 or newer** for installs in existing checkouts. In alpha.3, a store or layout change can recreate `node_modules` and remove extra files in CI or when purge confirmation is disabled. Use the [source build](#run-from-source) for the fix. Read-only scans are unaffected.
+> **Upgrading from alpha.3?** Use alpha.4 before changing stores or layouts. The new version stops when pnpm requests a full rebuild of `node_modules`. [Upgrade guidance](docs/migration.md#changing-a-store-or-layout)
 
-Choose alpha.4 or later on [GitHub Releases](https://github.com/9527SI/n27/releases). Download the CLI archive and `SHA256SUMS` from the same release. [Check the digest](docs/releases.md#verify-a-download), then run the following from your download folder. The package includes pnpm.
+Download the [CLI for Windows, macOS and Linux](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-0.1.0-alpha.4.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/SHA256SUMS). [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder. The package includes pnpm.
 
 ~~~sh
 npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz
 n27 --version
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP guide](docs/install-windows.zh-CN.md#windows-quick-start) · [Release notes](CHANGELOG.md)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-windows-0.1.0-alpha.4.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4)
+
+**Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 
 ### Run from source
 

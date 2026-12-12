@@ -14,6 +14,16 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
+### [0.1.0-alpha.4](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4)
+
+| Download | SHA-256 |
+| --- | --- |
+| [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-0.1.0-alpha.4.tgz) | `84c46a97705db6af71a483b00b31e8ed59b317bd790a02abf3eab13038ba84c6` |
+| [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-windows-0.1.0-alpha.4.zip) | `c85bb04aca2447707029dd5f29bc696ce8cbc156f4caa0b61ff973cfa6f9f502` |
+| [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/SHA256SUMS) | `c1b0bba68674ce00167745eb52f165ddc6282243a54d315fdeb0c7f0edfb20ad` |
+
+Keep the verified download and the checksum file from the same release together. Stop if a digest differs.
+
 ## Try the package without changing global commands
 
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.

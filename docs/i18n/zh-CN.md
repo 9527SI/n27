@@ -41,16 +41,18 @@ node bin/n27.mjs audit --package typescript ../web ../api
 ### 直接安装 GitHub 预览版
 
 > [!WARNING]
-> 在已有依赖的项目中安装请使用 **alpha.4 或更新版本**。alpha.3 在 CI 环境或关闭清理确认时，切换仓库或布局可能重建 `node_modules` 并移除其中的额外文件。下方源码版已包含保护措施。只读扫描不受影响。
+> **从 alpha.3 升级的用户**，请先升级到 alpha.4 再切换仓库或布局。若 pnpm 请求重建整个 `node_modules`，新版会中止操作并保留原有目录。
 
-请在 [GitHub Releases](https://github.com/9527SI/n27/releases) 中选择 alpha.4 或更新版本，下载通用安装包和同版本的 `SHA256SUMS`，核对文件摘要后在下载目录执行以下命令。安装包中已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-0.1.0-alpha.4.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/SHA256SUMS)，[核对文件摘要](../releases.md#verify-a-download)后在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
 npm install -g --ignore-scripts ./n27-0.1.0-alpha.4.tgz
 n27 --version
 ~~~
 
-[Windows ZIP 解压即用](../install-windows.zh-CN.md) · [校验与局部安装](../releases.md) · [发布说明](../../CHANGELOG.md)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.4/n27-windows-0.1.0-alpha.4.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.4)
+
+**Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs --version`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 
 ### 从源码运行
 
