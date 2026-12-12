@@ -100,11 +100,11 @@ function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
 const initialLimit = 32;
 const commandOptions = {
   discover: 'scan ../projects --measure --progress --top 10',
-  duplicates: 'scan ../projects --duplicates --progress',
+  duplicates: 'scan ../projects --duplicates --progress --top-copies 10',
+  package: 'scan ../projects --measure --package typescript --progress',
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
   sizes: 'audit --links-only --largest-packages 5 --redact ../web ../api',
   scan: 'audit --top-packages 5 --redact ../web ../api',
-  package: 'audit --package typescript --redact ../web ../api',
   lookup: 'audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
   budget: 'audit --links-only --include-store ../store --max-combined-bytes ' + initialLimit * 1048576 + ' --redact ../web ../api',
@@ -233,6 +233,8 @@ export function page(t, locale, release, data) {
         <code><span class="codex">n27 skill install</span><span class="claude">n27 skill install --agent claude</span></code>
         <details><summary>2 · ${t.applySkill}</summary>
           <code><span class="codex">n27 skill install --apply</span><span class="claude">n27 skill install --agent claude --apply</span></code></details>
+        <details><summary>3 · ${t.statusSkill}</summary>
+          <code><span class="codex">n27 skill status</span><span class="claude">n27 skill status --agent claude</span></code></details>
       </div>
       <strong>${t.tryPrompt}</strong>
       <blockquote>${t.prompt}</blockquote>
@@ -282,7 +284,7 @@ export function page(t, locale, release, data) {
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
     <h2>${t.full}</h2>
     <p>${t.offline.replace('{cmd}', '<code>n27 demo</code>')}</p>
-    <p id="runtime">${t.runtime.replace('{cmd}', '<code>n27 runtime ../runtime</code>')}
+    <p id="runtime">${t.runtime.replace('{cmd}', '<code>n27 runtime ../runtime --report-size</code>')}
       <a href="${docs}/blob/main/docs/migration.md#prepare-an-offline-runtime">${t.runtimeGuide} ${arrow}</a></p>
     <p class="fine">${t.fullBody}</p></div>
     <div class="buttons"><a class="button" href="${guide}">${t.more} ${arrow}</a>

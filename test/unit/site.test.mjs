@@ -255,7 +255,7 @@ test('every suggested command is read-only and initially hides local names', () 
     assert(page.includes('id="cmd-installed" hidden>node n27-inspect-' + release.version + '.mjs doctor --installed --redact ../web ../api</code>'));
     assert(page.includes('backups --compare --redact ../web'));
     assert(page.includes('<code>n27 demo</code>'));
-    assert(page.includes('<code>n27 runtime ../runtime</code>'));
+    assert(page.includes('<code>n27 runtime ../runtime --report-size</code>'));
     assert(page.includes('audit --links-only --project-sharing --link-scope --redact'));
     assert(page.includes('audit --links-only --largest-packages 5 --redact'));
     assert(page.includes('data-command="sizes"'));
@@ -307,7 +307,8 @@ test('every suggested command is read-only and initially hides local names', () 
     }
     assert(page.includes('scan ../projects --measure --progress --top 10'));
     assert(page.includes('--report-reuse'));
-    assert(page.includes('scan ../projects --duplicates --progress'));
+    assert(page.includes('scan ../projects --duplicates --progress --top-copies 10'));
+    assert(page.includes('scan ../projects --measure --package typescript --progress'));
     assert(page.includes('audit --lookup-store ../store --package typescript'));
     assert(page.includes('audit --top-packages 5 --redact'));
     assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
@@ -367,11 +368,13 @@ test('both agent setup guides separate the preview and explicit installation fro
     assert(!inspector.includes('skill install'));
     const panel = page.split('id="agents"')[1].split('</section>')[0];
     assert(panel.includes('/blob/main/docs/' + prefix + 'agents.md'));
-    const [preview, apply] = panel.split('<details>');
+    const [preview, apply, status] = panel.split('<details>');
     assert(!preview.includes('--apply'));
     for (const variant of ['', ' --agent claude']) {
       assert(preview.includes('>n27 skill install' + variant + '</span>'));
       assert(apply.includes('>n27 skill install' + variant + ' --apply</span>'));
+      assert(status.includes('>n27 skill status' + variant + '</span>'));
+      assert(!status.includes('--apply'));
     }
   }
 });
