@@ -128,7 +128,10 @@ jobs:
         if: matrix.node == 24
         uses: ./
         with:
-          projects: ${{ steps.sample.outputs.dir }}/project
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
           package: lib
           link-scope: 'true'
           links-only: 'true'
@@ -140,7 +143,10 @@ jobs:
         if: matrix.node == 24
         uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
-          projects: ${{ steps.sample.outputs.dir }}/project
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
           package: lib
           link-scope: 'true'
           links-only: 'true'
@@ -152,7 +158,10 @@ jobs:
         if: matrix.node == 24
         uses: ./
         with:
-          projects: ${{ steps.sample.outputs.dir }}/project
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
           package: lib
           include-store: ${{ steps.sample.outputs.dir }}/copies
           compare-store: 'true'
@@ -162,7 +171,10 @@ jobs:
         if: matrix.node == 24
         uses: 9527SI/n27@1af3bf56f1671e2a90a0a7d69672cd254d26aead
         with:
-          projects: ${{ steps.sample.outputs.dir }}/project
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
           package: lib
           include-store: ${{ steps.sample.outputs.dir }}/copies
           compare-store: 'true'
@@ -214,9 +226,13 @@ jobs:
           throw new Error('Store and project measurements disagree');
           const copies = JSON.parse(process.env.LOCAL_COPIES);
           require('node:assert/strict').deepEqual(copies, JSON.parse(process.env.PUBLISHED_COPIES));
-          const match = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact',
+          const report = JSON.parse(execFileSync(process.execPath, ['bin/n27.mjs', 'audit', '--json', '--redact',
           '--package', 'lib', '--include-store', process.env.SAMPLE_DIR + '/copies', '--compare-store',
-          '--max-store-copy-bytes', '5', process.env.SAMPLE_DIR + '/project'])).store.separateCopies;
+          '--project-sharing', '--max-store-copy-bytes', '5', process.env.SAMPLE_DIR + '/project', process.env.SAMPLE_DIR + '/second']));
+          const match = report.store.separateCopies;
+          if (copies['project-shared-bytes'] !== '6' || report.projects[0].sharing.onlyHereStoreCopyBytes !== '5' ||
+          report.projects[1].sharing.onlyHereStoreCopyBytes !== '0' || report.sharedAcrossProjects.storeCopyBytes !== '0')
+          throw new Error('Project-specific store matches disagree');
           if (copies['store-copy-files'] !== '1' || copies['store-copy-bytes'] !== '5' || copies['over-budget'] !== 'false' ||
           String(match.files) !== copies['store-copy-files'] || match.bytes !== copies['store-copy-bytes'])
           throw new Error('Store content comparison disagrees with the CLI or expected counts');

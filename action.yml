@@ -26,7 +26,7 @@ inputs:
     required: false
     default: 'false'
   project-sharing:
-    description: Compare shared file IDs across the selected projects. Include numbered project rows in the summary.
+    description: Show file IDs shared across projects and numbered project totals. With include-store, also group store matches by project.
     required: false
     default: 'false'
   include-store:

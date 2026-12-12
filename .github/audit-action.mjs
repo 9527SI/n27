@@ -26,6 +26,31 @@ function directories(workspace, input, single = false) {
   });
 }
 
+function projectStoreRows(projects, common, shown) {
+  const compare = common.storeCopyBytes !== undefined;
+  const row = (label, size, shared, copies) =>
+    '| ' + label + ' | ' + size + ' | ' + shared + ' |' + (compare ? ' ' + copies + ' |' : '');
+  const lines = ['### Store matches by project', '',
+    row('Group', 'Unique bytes', 'Linked to store', 'Separate matches'),
+    row('---', '---:', '---:', '---:')];
+  // Each file ID belongs to one row, even when more than 50 projects share it.
+  let size = 0n, shared = 0n, copies = 0n;
+  for (const [i, { sharing: s }] of projects.entries()) {
+    if (i < shown) {
+      lines.push(row('project-' + (i + 1) + ' · Only here',
+        s.onlyHereBytes, s.onlyHereStoreSharedBytes, s.onlyHereStoreCopyBytes));
+    } else {
+      size += BigInt(s.onlyHereBytes);
+      shared += BigInt(s.onlyHereStoreSharedBytes);
+      if (compare) copies += BigInt(s.onlyHereStoreCopyBytes);
+    }
+  }
+  if (projects.length > shown) lines.push(row('Remaining projects · Only here', size, shared, copies));
+  lines.push(row('Shared across projects', common.bytes, common.storeSharedBytes, common.storeCopyBytes), '',
+    'Each file ID counts once. The last row includes all files seen in multiple projects.', '');
+  return lines;
+}
+
 function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
   const lines = [];
   if (sharedAcrossProjects) {
@@ -38,6 +63,7 @@ function summaryDetails({ projects, sharedAcrossProjects, linkScope, store }) {
         row.sharedBytes + ' | ' + row.onlyHereBytes + ' |'),
       '', 'The shared total counts each file ID once. Links outside these projects may exist.', '');
     if (projects.length > display.length) lines.push('Showing the first 50 projects. Totals include all projects.', '');
+    if (store) lines.push(...projectStoreRows(projects, sharedAcrossProjects, display.length));
   }
   if (linkScope) {
     lines.push('### Project hard links', '',

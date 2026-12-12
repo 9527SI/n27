@@ -176,6 +176,24 @@ test('project sharing lists only numbered projects and leaves global limits unch
   assert.match(limited.markdown, /first 50 projects/);
   assert.match(limited.out, /projects=51\n/);
   assert.match(limited.out, /project-shared-files=1\nproject-shared-bytes=6\n/);
+  const store = join(workspace, 'private store', 'v10');
+  const hash = createHash('sha512').update('sample').digest('hex');
+  const shard = join(store, 'files', hash.slice(0, 2));
+  mkdirSync(shard, { recursive: true });
+  mkdirSync(join(store, 'index'));
+  writeFileSync(join(shard, hash.slice(2)), 'sample');
+  const linked = join(store, 'files', 'linked');
+  writeFileSync(linked, '1234');
+  linkSync(linked, join(workspace, 'apps', 'private api', 'node_modules', 'private-link'));
+  const more = run({
+    INPUT_PROJECTS: many.join('\n'), 'INPUT_PROJECT-SHARING': 'true',
+    'INPUT_INCLUDE-STORE': 'private store', 'INPUT_COMPARE-STORE': 'true',
+  });
+  assert.equal(more.code, 0, more.stderr);
+  assert.doesNotMatch(more.markdown, /project-51|undefined/);
+  assert.match(more.markdown, /\| Remaining projects · Only here \| 10 \| 4 \| 6 \|/);
+  assert.match(more.markdown, /\| Shared across projects \| 6 \| 0 \| 6 \|/);
+  assert.match(more.out, /store-copy-bytes=12/);
 });
 
 test('the Action reports store overlap without extending project limits or exposing store paths', t => {
@@ -224,6 +242,32 @@ test('the Action reports store overlap without extending project limits or expos
   }
 });
 
+test('project rows separate store links and copies without counting shared files twice', t => {
+  const { workspace, run } = setup(t);
+  const name = 'private store';
+  const root = join(workspace, name, 'v10');
+  const address = createHash('sha512').update('sample').digest('hex');
+  const shard = join(root, 'files', address.slice(0, 2));
+  mkdirSync(shard, { recursive: true });
+  mkdirSync(join(root, 'index'));
+  linkSync(join(workspace, 'private web', 'node_modules', 'private.js'), join(shard, address.slice(2)));
+  const options = { 'INPUT_PROJECT-SHARING': 'true', 'INPUT_INCLUDE-STORE': name };
+  const links = run({ ...options, 'INPUT_LINKS-ONLY': 'true' });
+  assert.equal(links.code, 0, links.stderr);
+  assert.match(links.markdown, /Group \| Unique bytes \| Linked to store \|\n/);
+  assert.match(links.markdown, /\| project-2 · Only here \| 6 \| 0 \|\n/);
+  assert.match(links.markdown, /\| Shared across projects \| 6 \| 6 \|\n/);
+  assert.doesNotMatch(links.markdown, /Separate matches|Remaining projects|undefined/);
+  const compare = { ...options, 'INPUT_COMPARE-STORE': 'true', 'INPUT_MAX-STORE-COPY-BYTES': '5' };
+  const both = run(compare);
+  assert.equal(both.code, 2, both.stderr);
+  assert.match(both.out, /store-copy-bytes=6\nover-budget=true/);
+  assert.match(both.markdown, /\| project-1 · Only here \| 0 \| 0 \| 0 \|/);
+  assert.match(both.markdown, /\| project-2 · Only here \| 6 \| 0 \| 6 \|/);
+  assert.match(both.markdown, /\| Shared across projects \| 6 \| 6 \| 0 \|/);
+  assert.doesNotMatch(both.markdown, /Remaining projects|undefined|[a-f0-9]{40}/);
+});
+
 test('store copy limits require content comparison and count each separate project file once', t => {
   const { workspace, run } = setup(t);
   const name = 'private store';
@@ -241,6 +285,7 @@ test('store copy limits require content comparison and count each separate proje
   const report = run(compare);
   assert.equal(report.code, 0, report.stderr);
   assert.match(report.markdown, /Report only/);
+  assert.doesNotMatch(report.markdown, /Store matches by project/);
   const exact = run({ ...compare, 'INPUT_MAX-STORE-COPY-BYTES': '12' });
   assert.equal(exact.code, 0, exact.stderr);
   assert.match(exact.out, /duplicate-bytes=6\n/);
