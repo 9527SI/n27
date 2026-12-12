@@ -72,11 +72,11 @@ jobs:
       - name: Verify the public action pinned in the README
         id: published
         if: matrix.node == 24
-        uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+        uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
       - name: Check package filters in the published action
         id: published-engine
         if: matrix.node == 24
-        uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+        uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
         with:
           package: pnpm
           expect-folder: present
@@ -117,7 +117,7 @@ jobs:
       - name: Compare project sharing with the published action
         id: published-reuse
         if: matrix.node == 24
-        uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+        uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -144,7 +144,7 @@ jobs:
       - name: Check the same store with the public action
         id: published-shared
         if: matrix.node == 24
-        uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+        uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -172,7 +172,7 @@ jobs:
       - name: Compare separate project copies with the published action
         id: published-copies
         if: matrix.node == 24
-        uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+        uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
         with:
           projects: |
             ${{ steps.sample.outputs.dir }}/project
@@ -195,11 +195,25 @@ jobs:
           package: lib
           lookup-store: ${{ steps.sample.outputs.dir }}/copies
           max-store-copy-bytes: '6'
+      - name: Check the standalone Action as an external consumer
+        id: marketplace
+        if: matrix.node == 24
+        uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+        with:
+          projects: |
+            ${{ steps.sample.outputs.dir }}/project
+            ${{ steps.sample.outputs.dir }}/second
+          project-sharing: 'true'
+          link-scope: 'true'
+          package: lib
+          lookup-store: ${{ steps.sample.outputs.dir }}/copies
+          max-store-copy-bytes: '6'
       - name: Compare action outputs with a fresh CLI audit
         if: matrix.node == 24
         env:
           SAMPLE_DIR: ${{ steps.sample.outputs.dir }}
           TARGETED: ${{ toJSON(steps.lookup.outputs) }}
+          MARKETPLACE: ${{ toJSON(steps.marketplace.outputs) }}
           LOCAL_COPIES: ${{ toJSON(steps.copies.outputs) }}
           PUBLISHED_COPIES: ${{ toJSON(steps.published-copies.outputs) }}
           LOCAL_REUSE: ${{ toJSON(steps.reuse.outputs) }}
@@ -242,6 +256,7 @@ jobs:
           process.env.SHARED_BYTES !== '6' || process.env.COMBINED_BYTES !== '15')
           throw new Error('Store and project measurements disagree');
           const targeted = JSON.parse(process.env.TARGETED);
+          require('node:assert/strict').deepEqual(targeted, JSON.parse(process.env.MARKETPLACE));
           if (targeted['store-lookup-addresses'] !== '2' || targeted['store-lookup-files'] !== '1' ||
           targeted['store-copy-bytes'] !== '5' || targeted['store-unique-file-bytes'] ||
           targeted['combined-unique-file-bytes'] || targeted['over-budget'] !== 'false')

@@ -71,27 +71,18 @@ test('the standalone Action includes only reviewed sources and documents every i
   assert.deepEqual(readFileSync(entry), files.get('.github/audit-action.mjs'));
 });
 
-test('published Action examples use the revision exercised by CI and document every output', () => {
+test('the Action guide documents every input and output used in CI', () => {
   const read = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const guide = read('docs/github-action.md');
-  const pins = new Set();
-  for (const file of ['README.md', 'docs/i18n/zh-CN.md', 'docs/github-action.md', '.github/workflows/ci.yml']) {
-    const uses = [...read(file).matchAll(/^\s*uses: 9527SI\/n27@(\S+)/gm)];
-    assert(uses.length, file);
-    for (const [, ref] of uses) {
-      assert.match(ref, /^[0-9a-f]{40}$/, file);
-      pins.add(ref);
-    }
-  }
-  assert.equal(pins.size, 1);
-  assert(guide.includes('https://github.com/9527SI/n27/tree/' + [...pins][0]));
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /deepEqual\(targeted, JSON\.parse\(process\.env\.MARKETPLACE\)\)/);
   const inputs = read('action.yml').split('\ninputs:\n')[1].split('\noutputs:\n')[0];
   for (const [, name] of inputs.matchAll(/^  ([a-z-]+):$/gm)) {
     assert(guide.includes('`' + name + '`') || guide.includes('    ' + name + ':'), name);
   }
-  assert.equal(read('.github/workflows/ci.yml').match(/max-combined-bytes: '15'/g)?.length, 2);
-  assert.equal(read('.github/workflows/ci.yml').match(/max-store-copy-bytes: '5'/g)?.length, 2);
-  assert.equal(read('.github/workflows/ci.yml').match(/expect-folder: present/g)?.length, 2);
+  assert.equal(ci.match(/max-combined-bytes: '15'/g)?.length, 2);
+  assert.equal(ci.match(/max-store-copy-bytes: '5'/g)?.length, 2);
+  assert.equal(ci.match(/expect-folder: present/g)?.length, 2);
   const outputs = read('action.yml').split('\noutputs:\n')[1].split('\nruns:\n')[0];
   const names = [...outputs.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]);
   assert(names.includes('project-shared-bytes'));

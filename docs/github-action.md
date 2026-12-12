@@ -5,15 +5,17 @@ Add N27 **after your existing dependency install**. It scans the runner's local 
 ~~~yaml
 - name: Measure dependency storage
   id: disk
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
 ~~~
+
+The [standalone action](https://github.com/9527SI/n27-action/tree/21421c9ef82332b8bc5a29a41f222e081bd241c4) ships only the audit code. The examples below also show the equivalent step from the [N27 CLI repository](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f). Both use the same inputs, outputs and byte limits. Choose one source for your workflow.
 
 The default scans `./node_modules` in the checkout and reports the results without a size limit. To compare installed apps together, replace that step with the following.
 
 ~~~yaml
 - name: Check dependency duplication
   id: disk
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: |
       apps/web
@@ -30,7 +32,7 @@ Use `project-sharing` when your workflow installs two or more apps. This example
 ~~~yaml
 - name: Check sharing between projects
   id: sharing
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: |
       apps/web
@@ -53,7 +55,7 @@ If your install already uses a store **inside the checkout**, pass its relative 
 ~~~yaml
 - name: Measure project and store together
   id: shared
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: apps/web
     links-only: 'true'
@@ -69,7 +71,19 @@ If your install already uses a store **inside the checkout**, pass its relative 
 
 ## Look up a package without walking the store
 
-In the current source, `lookup-store` accepts a checkout-relative pnpm 10 store or its `v10` directory. Combine it with `package` and `expect-folder: present` to check a specific installed dependency. It can also be used with `project-sharing` and `max-store-copy-bytes`. Omit `include-store`, `compare-store`, `max-combined-bytes` and `links-only`.
+`lookup-store` accepts a checkout-relative pnpm 10 store or its `v10` directory. Combine it with `package` and `expect-folder: present` to check a specific installed dependency. It can also be used with `project-sharing` and `max-store-copy-bytes`. Omit `include-store`, `compare-store`, `max-combined-bytes` and `links-only`.
+
+If your checkout uses `.pnpm-store` and expects TypeScript files to share the same file IDs as the store, start with this check. Remove the limit for a report without enforcement.
+
+~~~yaml
+- name: Check TypeScript for separate copies
+  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
+  with:
+    package: typescript
+    expect-folder: present
+    lookup-store: .pnpm-store
+    max-store-copy-bytes: '0'
+~~~
 
 A targeted lookup reads eligible project files, checks only the expected same-volume content addresses and verifies matches. It skips other store paths, empty files and metadata. A missing match cannot prove sharing. No store size is reported in this mode. [Compare with a full scan](audit.md#look-up-a-package-in-a-large-store).
 
@@ -79,7 +93,7 @@ Set `compare-store` to `'true'` to [check contents](audit.md#find-separate-copie
 
 ~~~yaml
 - name: Flag separate copies of TypeScript in a hard-link install
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: apps/web
     package: typescript
@@ -97,7 +111,7 @@ If one job installs multiple projects against the same store, combine `project-s
 
 ~~~yaml
 - name: Find separate compiler copies
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: |
       apps/web
@@ -120,7 +134,7 @@ If you compile TypeScript during the build, your final deployment may need only 
 ~~~yaml
 - name: Check the runtime for compiler files
   id: compiler
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: runtime
     package: typescript
@@ -149,7 +163,7 @@ For example, two copies of the compiler in `web` should not conceal a missing co
 
 ~~~yaml
 - name: Require TypeScript in both build projects
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27@b3b1df9fac18d92e553afc8bb6c776cb61048e5f
   with:
     projects: |
       apps/web
@@ -199,7 +213,7 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - The action prints counts and generic errors. GitHub may display workflow inputs, including `projects`, `package`, `include-store` and `lookup-store`. Avoid confidential names, secrets and personal paths. On public runs the totals are public too.
-- Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store`, N27 may also read files with no same-size peer in the project to look up SHA-512 addresses in the store. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/2c3e3e394baeb6765d9bc548e95a5e3dd90a5420) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- Use trusted checkouts on isolated runners. Pause concurrent installers. Content checks use SHA-256. With `compare-store` or `lookup-store`, N27 may also read files with no same-size peer in the project to look up SHA-512 addresses in the store. It never uploads those contents or hashes.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/b3b1df9fac18d92e553afc8bb6c776cb61048e5f) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

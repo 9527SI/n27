@@ -65,7 +65,7 @@ Run the [N27 GitHub Action](docs/github-action.md) after your existing install. 
 
 ~~~yaml
 - name: Measure node_modules
-  uses: 9527SI/n27@2c3e3e394baeb6765d9bc548e95a5e3dd90a5420
+  uses: 9527SI/n27-action@21421c9ef82332b8bc5a29a41f222e081bd241c4
 ~~~
 
 Start with the report, then set `max-duplicate-bytes` based on a typical run. GitHub may log inputs. Use non-sensitive, checkout-relative paths.
