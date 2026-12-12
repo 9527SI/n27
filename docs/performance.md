@@ -128,6 +128,8 @@ The combined difference was **23,658,739 bytes (22.56 MiB)**. The last row adds 
 npm run bench -- 3
 ~~~
 
-Each round generates a lockfile against a fresh store, installs frozen against another empty store, installs offline in a second project from the populated store, and audits both projects. The fixture pins the packages. It checks runtime results and verifies the lockfiles. Times include subprocess startup. OS, antivirus, DNS and network caches may affect them.
+Each round uses the public CLI with a fresh metadata cache. `n27 lock` resolves the fixture in one store. Before timing installation, the benchmark verifies the original manifest, the absence of `node_modules` and the absence of the separate install store. The first frozen install populates that store. The second uses it offline. The benchmark runs both apps, verifies their lockfiles and audits both projects. Times include subprocess startup. Filesystem caching, antivirus, DNS and network conditions can affect them.
 
-[Earlier Windows timing sample](../bench/windows-baseline.md) · [Audit fields](audit.md)
+Starting in alpha.10 the benchmark checks the separation between lock generation and installation. Earlier measurements may include package installation in the resolution phase. Compare timings from the same benchmark version.
+
+[Windows timing samples](../bench/windows-baseline.md) · [Audit fields](audit.md)

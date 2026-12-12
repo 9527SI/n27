@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
-import { runPnpm } from '../src/engine/pnpm.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
 const rounds = Number(process.argv[2] ?? '3');
@@ -20,7 +19,7 @@ const fixture = { name:'n27-bench-fixture', private:true, dependencies:{
 const manifest = JSON.stringify(fixture);
 const measurements = [];
 function run(args, cwd, env) {
-  const p = spawnSync(process.execPath, args, { cwd, env:{...process.env,...env}, encoding:'utf8', timeout:90000 });
+  const p = spawnSync(process.execPath, args, { cwd, env:{...process.env,...env}, encoding:'utf8', timeout:90000, windowsHide:true });
   if (p.error) throw p.error;
   assert.equal(p.status, 0, p.stdout + p.stderr);
   return p.stdout.trim();
@@ -30,16 +29,23 @@ function timed(fn) {
   return { value: fn(), ms: Math.round(performance.now() - start) };
 }
 try {
+  const settings = join(work, 'empty.npmrc');
+  await writeFile(settings, '', { flag: 'wx' });
   for (let i=1; i<=rounds; i++) {
     const base = join(work, String(i));
     const resolved = join(base,'resolved'), cold = join(base,'cold'), warm = join(base,'warm');
-    const env = { CI:'true', npm_config_registry:'https://registry.npmjs.org/', N27_STORE_DIR:join(base,'install-store') };
+    const env = {
+      CI: 'true', npm_config_registry: 'https://registry.npmjs.org/', N27_STORE_DIR: join(base, 'install-store'),
+      npm_config_userconfig: settings, npm_config_cache: join(base, 'npm-cache'), npm_config_cache_dir: join(base, 'metadata'),
+    };
     for (const p of [resolved,cold,warm]) {
       await mkdir(p,{recursive:true});
       await writeFile(join(p,'package.json'), manifest);
     }
-    const resolve = timed(() => runPnpm(['install','--lockfile-only','--ignore-scripts','--config.side-effects-cache=false'],
-      resolved, {env:{...env,N27_STORE_DIR:join(base,'resolution-store')},stdio:'pipe'}));
+    const resolve = timed(() => run([cli, 'lock'], resolved, { ...env, N27_STORE_DIR: join(base, 'resolution-store') }));
+    await assert.rejects(lstat(join(resolved, 'node_modules')), { code: 'ENOENT' });
+    assert.equal(await readFile(join(resolved, 'package.json'), 'utf8'), manifest);
+    await assert.rejects(lstat(env.N27_STORE_DIR), { code: 'ENOENT' });
     const lock = await readFile(join(resolved,'pnpm-lock.yaml'),'utf8');
     for (const p of [cold,warm]) await writeFile(join(p,'pnpm-lock.yaml'), lock);
     const first = timed(() => run([cli,'install','--frozen-lockfile'],cold,env));
@@ -48,7 +54,7 @@ try {
       assert.equal(run(['-p',"require('is-odd')(3) + ':' + require('is-number/package.json').version"],p,env),'true:7.0.0');
       assert.equal(await readFile(join(p,'pnpm-lock.yaml'),'utf8'),lock);
     }
-    const audit = timed(() => JSON.parse(run([cli,'audit','--json',cold,warm],cold,env)));
+    const audit = timed(() => JSON.parse(run([cli,'audit','--json','--redact',cold,warm],cold,env)));
     measurements.push({round:i,resolveMs:resolve.ms,coldFrozenMs:first.ms,
       offlineWarmMs:second.ms,auditMs:audit.ms,hardlinkReuseBytes:audit.value.hardlinkReuseBytes});
   }
