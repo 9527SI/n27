@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/audit/index.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const args = process.argv.slice(2);
@@ -13,8 +13,7 @@ const compareStore = args.includes('--include-store');
 if (args.length !== Number(detail) + Number(compareStore)) {
   throw new Error('Usage: npm run bench:sharing -- [--detail] [--include-store]');
 }
-const tmp = realpathSync(tmpdir());
-const work = mkdtempSync(join(tmp, 'n27-sharing-'));
+const { path: work, cleanup } = createScratch('n27-sharing-');
 const store = join(work, 'store');
 const dependencies = { typescript: '5.9.3', 'is-odd': '3.0.1', 'is-number': '7.0.0' };
 const manifest = JSON.stringify({ name: 'sharing-fixture', private: true, dependencies });
@@ -88,6 +87,5 @@ try {
   }
   console.log(JSON.stringify(result, null, 2));
 } finally {
-  assert.match(relative(tmp, realpathSync(work)), /^n27-sharing-[a-z0-9]+$/i);
-  rmSync(work, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../src/index.mjs';
 import { walk } from '../src/audit/walk.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
-const tmp = realpathSync(tmpdir());
-const root = mkdtempSync(join(tmp, 'n27-runtime-'));
+const { path: root, cleanup } = createScratch('n27-runtime-');
 const spec = {
   name: 'runtime-fixture', private: true,
   dependencies: { 'is-odd': '3.0.1' },
@@ -92,6 +89,5 @@ try {
     development, production, combinedDifferenceBytes: String(difference),
   }, null, 2));
 } finally {
-  assert.match(relative(tmp, realpathSync(root)), /^n27-runtime-[a-z0-9]+$/i);
-  rmSync(root, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

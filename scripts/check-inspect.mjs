@@ -1,22 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
-} from 'node:fs';
+import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyInspect } from './verify-inspect.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const { version } = JSON.parse(readFileSync(join(root, 'package.json')));
 assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/);
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run with npm run test:inspect.');
-const temp = realpathSync(tmpdir());
-const scratch = mkdtempSync(join(temp, 'n27-inspect-'));
+const { path: scratch, cleanup } = createScratch('n27-inspect-');
 const builder = join(scratch, 'builder');
 const name = 'n27-inspect-' + version + '.mjs';
 const file = join(scratch, name);
@@ -90,6 +87,5 @@ try {
   }
   console.log(name + ' ' + bytes.byteLength + ' bytes sha256:' + digest);
 } finally {
-  assert.match(relative(temp, realpathSync(scratch)), /^n27-inspect-[a-z0-9]+$/i);
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

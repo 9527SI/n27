@@ -2,10 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
-  realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
+  existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,17 +11,14 @@ import { migrationPlan, migrateNpm } from '../../src/migration/npm.mjs';
 import { runLock } from '../../src/cli/lock.mjs';
 import { splitImportMethod } from '../../src/cli/import-method.mjs';
 import { withProjectLock } from '../../src/operation-lock.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const version = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).dependencies.pnpm;
 
 function fixture(t) {
-  const temp = realpathSync(tmpdir());
-  const dir = mkdtempSync(join(temp, 'n27-protection-'));
-  t.after(() => {
-    assert.match(relative(temp, realpathSync(dir)), /^n27-protection-[a-z0-9]+$/i);
-    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
-  });
+  const { path: dir, cleanup } = createScratch('n27-protection-');
+  t.after(cleanup);
   const root = join(dir, 'app');
   mkdirSync(root);
   const path = (...args) => join(root, ...args);

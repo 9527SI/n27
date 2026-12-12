@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync,
-  rmSync, symlinkSync, writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -12,16 +8,13 @@ import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { checkStandalone } from '../../src/project.mjs';
 import { doctor } from '../../src/doctor.mjs';
 import { storeLocation } from '../../src/store.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 
 function fixture(t) {
-  const temp = realpathSync(tmpdir());
-  const base = mkdtempSync(join(temp, 'n27-preflight-'));
-  t.after(() => {
-    assert.match(relative(temp, realpathSync(base)), /^n27-preflight-[a-z0-9]+$/i);
-    rmSync(base, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: base, cleanup } = createScratch('n27-preflight-');
+  t.after(cleanup);
   function project(name, pkg = {}) {
     const root = join(base, name);
     mkdirSync(root);

@@ -1,23 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { link, mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { audit } from 'n27';
 import { LinkScope, ProjectSharing } from '../../src/audit/links.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const row = (files, bytes) => ({ files, bytes: String(bytes) });
 
 async function fixture(t) {
-  const tmp = await realpath(tmpdir());
-  const base = await mkdtemp(join(tmp, 'n27-link-scope-'));
-  t.after(async () => {
-    assert.match(relative(tmp, await realpath(base)), /^n27-link-scope-[a-z0-9]+$/i);
-    await rm(base, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: base, cleanup } = createScratch('n27-link-scope-');
+  t.after(cleanup);
   const paths = ['first', 'second'].map(name => join(base, name));
   const [a, b] = paths.map(path => join(path, 'node_modules', 'private-pkg'));
   const other = join(paths[0], 'node_modules', 'other');

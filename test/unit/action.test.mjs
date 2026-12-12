@@ -1,21 +1,17 @@
 import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createScratch } from '../../src/scratch.mjs';
 
 const action = fileURLToPath(new URL('../../.github/audit-action.mjs', import.meta.url));
 
 function setup(t) {
-  const tmp = realpathSync(tmpdir());
-  const dir = mkdtempSync(join(tmp, 'n27-workflow-'));
-  t.after(() => {
-    assert.match(relative(tmp, realpathSync(dir)), /^n27-workflow-[a-z0-9]+$/i);
-    rmSync(dir, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: dir, cleanup } = createScratch('n27-workflow-');
+  t.after(cleanup);
   const workspace = join(dir, 'checkout');
   const first = join(workspace, 'private web', 'node_modules');
   const second = join(workspace, 'apps', 'private api', 'node_modules');

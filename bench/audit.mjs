@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import { linkSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { linkSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { audit } from '../src/audit/index.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const groups = Number(process.argv[2] ?? 256);
 if (!Number.isInteger(groups) || groups < 1 || groups > 2048 || process.argv.length > 3) {
   throw new Error('Usage: npm run bench:audit -- [1-2048]');
 }
-const tmp = realpathSync(tmpdir());
-const base = mkdtempSync(join(tmp, 'n27-audit-bench-'));
+const { path: base, cleanup } = createScratch('n27-audit-bench-');
 const roots = ['web', 'api', 'worker'].map(name => join(base, name));
 const modes = {
   linksOnly: { linksOnly: true },
@@ -86,6 +85,5 @@ try {
     hardlinkReuseBytes: 2 * bytes, duplicateBytes: 2 * bytes, measurements,
   }, null, 2));
 } finally {
-  assert.match(relative(tmp, realpathSync(base)), /^n27-audit-bench-[a-z0-9]+$/i);
-  rmSync(base, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

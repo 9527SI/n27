@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, posix, relative } from 'node:path';
+import { constants, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkReinstall } from './check-reinstall.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const source = fileURLToPath(new URL('../', import.meta.url));
 const metadata = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run this check with npm run test:package.');
-const temp = realpathSync(tmpdir());
-const scratch = mkdtempSync(join(temp, 'n27-package-'));
+const { path: scratch, cleanup } = createScratch('n27-package-');
 const consumer = join(scratch, 'consumer');
 const testApp = join(scratch, 'sample app');
 function run(cwd, args) {
@@ -86,6 +85,5 @@ try {
   }
   console.log(pkg.filename + ' installed and ran offline with bundled pnpm ' + bundled.version + '.');
 } finally {
-  assert.match(relative(temp, realpathSync(scratch)), /^n27-package-[a-z0-9]+$/i);
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { fixtureRegistry } from './fixture-registry.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const execute = promisify(execFile);
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
-const temp = await realpath(tmpdir());
-const scratch = await mkdtemp(join(temp, 'n27-smoke-'));
+const { path: scratch, cleanup } = createScratch('n27-smoke-');
 const env = {
   ...process.env, CI: 'true', N27_STORE_DIR: join(scratch, 'store'),
   npm_config_cache: join(scratch, 'cache'), npm_config_cache_dir: join(scratch, 'cache-pnpm'),
@@ -228,6 +227,5 @@ try {
   console.log('Audited ' + audit.projects.length + ' projects. Hard-linked bytes: ' + audit.hardlinkReuseBytes);
 } finally {
   await source?.close();
-  assert.match(relative(temp, await realpath(scratch)), /^n27-smoke-[a-z0-9]+$/i);
-  await rm(scratch, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

@@ -1,24 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, mkdtemp, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { link, mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { audit } from 'n27';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const kind = process.platform === 'win32' ? 'junction' : 'dir';
 
 async function fixture(t) {
-  const temp = await realpath(tmpdir());
-  const base = await mkdtemp(join(temp, 'n27-store-audit-'));
-  t.after(async () => {
-    assert.match(relative(temp, await realpath(base)), /^n27-store-audit-[a-z0-9]+$/i);
-    await rm(base, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: base, cleanup } = createScratch('n27-store-audit-');
+  t.after(cleanup);
   const roots = ['web', 'api'].map(name => join(base, name));
   const [a, b] = roots.map(root => join(root, 'node_modules', 'private-pkg'));
   const store = join(base, 'private store');

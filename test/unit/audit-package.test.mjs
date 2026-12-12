@@ -1,23 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { link, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from 'n27';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
 import { PackageFootprints, PackageTotals } from '../../src/audit/packages.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 
 async function fixture(t) {
-  const tmp = await realpath(tmpdir());
-  const root = await mkdtemp(join(tmp, 'n27-package-scan-'));
-  t.after(async () => {
-    assert.match(relative(tmp, await realpath(root)), /^n27-package-scan-[a-z0-9]+$/i);
-    await rm(root, { recursive: true, force: true, maxRetries: 3 });
-  });
+  const { path: root, cleanup } = createScratch('n27-package-scan-');
+  t.after(cleanup);
   const projects = ['web', 'api'].map(name => join(root, name));
   const [a, b] = projects.map(dir => join(dir, 'node_modules'));
   const npm = join(a, 'typescript');

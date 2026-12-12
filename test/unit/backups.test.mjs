@@ -1,26 +1,21 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync,
-  symlinkSync, writeFileSync,
+  existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { migrateNpm, migrationPlan } from '../../src/migration/npm.mjs';
 import { inspectBackups } from '../../src/migration/backups.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const kind = process.platform === 'win32' ? 'junction' : 'dir';
 
 function fixture(t) {
-  const tmp = realpathSync(tmpdir());
-  const temp = mkdtempSync(join(tmp, 'n27-backup-test-'));
-  t.after(() => {
-    assert.match(relative(tmp, realpathSync(temp)), /^n27-backup-test-[a-z0-9]+$/i);
-    rmSync(temp, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: temp, cleanup } = createScratch('n27-backup-test-');
+  t.after(cleanup);
   const root = join(temp, 'private-project');
   mkdirSync(root);
   const run = (...args) => spawnSync(process.execPath, [cli, 'backups', '--redact', ...args], {

@@ -1,21 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative, isAbsolute, sep } from 'node:path';
+import { link, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseRefsArgs, printRefs, refs } from '../../src/refs/index.mjs';
 import { shortPaths } from '../../scripts/fixture-windows.mjs';
 import { manifestLimit } from '../../src/project.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 async function installation(t) {
-  const tmp = await realpath(tmpdir());
-  const root = await mkdtemp(join(tmp, 'n27-refs-fixture-'));
-  t.after(async () => {
-    assert.match(relative(tmp, await realpath(root)), /^n27-refs-fixture-[a-z0-9]+$/i);
-    await rm(root, { recursive: true, maxRetries: 3 });
-  });
+  const { path: root, cleanup } = createScratch('n27-refs-fixture-');
+  t.after(cleanup);
   const modules = join(root, 'node_modules');
   await mkdir(modules);
   await writeFile(join(modules, '.modules.yaml'), 'layoutVersion: 5\n');
@@ -197,12 +193,8 @@ test('why bounds deep and wide examples, retains the root and tail, and never pr
 });
 
 test('refs rechecks cached manifest names and versions for aliases and redacts private labels', async t => {
-  const tmp = await realpath(tmpdir());
-  const root = await mkdtemp(join(tmp, 'n27-private-'));
-  t.after(async () => {
-    assert.match(relative(tmp, await realpath(root)), /^n27-private-[a-z0-9]+$/i);
-    await rm(root, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: root, cleanup } = createScratch('n27-private-');
+  t.after(cleanup);
   const modules = join(root, 'node_modules');
   const a = join(modules, 'a'), b = join(modules, 'b');
   for (const dir of [a, b]) await mkdir(dir, { recursive: true });
@@ -243,11 +235,8 @@ test('refs rechecks cached manifest names and versions for aliases and redacts p
   assert.doesNotMatch(failure.stdout + failure.stderr, /private/);
 });
 test('refs verifies local manifests and marks unavailable entries as unverified', async t=> {
-  const tmp = await realpath(tmpdir());
-  const root = await mkdtemp(join(tmp,'n27-refs-test-'));
-  const r = relative(tmp, root);
-  assert(r.startsWith('n27-refs-test-') && !isAbsolute(r) && !r.includes(sep));
-  t.after(()=>rm(root,{recursive:true,force:true,maxRetries:3}));
+  const { path: root, cleanup } = createScratch('n27-refs-test-');
+  t.after(cleanup);
   const modules = join(root,'node_modules');
   await mkdir(modules);
   const list = async path => [{path, dependencies:{example:{from:'example',version:'1.0.0',path:join(modules,'example'),

@@ -1,19 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listInstalled } from '../src/engine/pnpm.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run this integration check with npm run test:typescript.');
-const tmp = realpathSync(tmpdir());
-const work = mkdtempSync(join(tmp, 'n27-typescript-'));
+const { path: work, cleanup } = createScratch('n27-typescript-');
 const original = join(work, 'original');
 const second = join(work, 'offline copy');
 const fixture = {
@@ -273,6 +270,5 @@ try {
     ' compiled identical JavaScript before migration, after migration and in an offline copy.');
   console.log('Shared hard-linked bytes across the two installations: ' + report.hardlinkReuseBytes);
 } finally {
-  assert.match(relative(tmp, realpathSync(work)), /^n27-typescript-[a-z0-9]+$/i);
-  rmSync(work, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { audit } from '../src/index.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
-const tmp = realpathSync(tmpdir());
-const work = mkdtempSync(join(tmp, 'n27-large-'));
+const { path: work, cleanup } = createScratch('n27-large-');
 const count = 8, size = 2 * 1024 * 1024;
 const modes = ['distinct', 'copies', 'mixed'];
 const times = Object.fromEntries(modes.map(mode => [mode, []]));
@@ -46,6 +45,5 @@ try {
   for (const [mode, values] of Object.entries(times)) medianMs[mode] = [...values].sort((a, b) => a - b)[4];
   console.log(JSON.stringify({ node: process.version, platform: process.platform, count, size, medianMs, times }, null, 2));
 } finally {
-  assert.match(relative(tmp, realpathSync(work)), /^n27-large-[a-z0-9]+$/i);
-  rmSync(work, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

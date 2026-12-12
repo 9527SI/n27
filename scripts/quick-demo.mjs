@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createScratch } from '../src/scratch.mjs';
 
 const n27 = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
-const tmp = await realpath(tmpdir());
-const demo = await mkdtemp(join(tmp, 'n27-quick-demo-'));
-const rel = relative(tmp, await realpath(demo));
-assert(rel.startsWith('n27-quick-demo-') && !isAbsolute(rel) && !rel.includes(sep));
+const { path: demo, cleanup } = createScratch('n27-quick-demo-');
 const a = join(demo, 'app-a'), b = join(demo, 'app-b');
 const env = { ...process.env, N27_STORE_DIR: join(demo, 'store'),
   npm_config_registry: 'https://registry.npmjs.org/' };
@@ -42,5 +39,5 @@ try {
   console.log('Logical: ' + audit.logicalBytes + ' B');
   console.log('Already hard-linked within the scan: ' + audit.hardlinkReuseBytes + ' B');
 } finally {
-  await rm(demo, { recursive:true, force:true, maxRetries:4, retryDelay:200 });
+  cleanup();
 }

@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
-  rmSync, symlinkSync, unlinkSync, writeFileSync,
+  existsSync, linkSync, mkdirSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
-import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { copyTree, sameTree } from '../../packaging/copy-tree.mjs';
 import { parseCommand, renderCommand } from '../../packaging/windows-command.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 test('Windows setup accepts only its own complete unedited entry point', () => {
   const id = '0.1.0-alpha.4-A3x0b4';
@@ -20,12 +19,8 @@ test('Windows setup accepts only its own complete unedited entry point', () => {
 });
 
 test('bundle copy preserves Unicode paths, rejects junctions and never overwrites files', t => {
-  const temp = realpathSync(tmpdir());
-  const base = mkdtempSync(join(temp, 'n27-copy-'));
-  t.after(() => {
-    assert.match(relative(temp, realpathSync(base)), /^n27-copy-[a-z0-9]+$/i);
-    rmSync(base, { recursive: true, force: true, maxRetries: 3 });
-  });
+  const { path: base, cleanup } = createScratch('n27-copy-');
+  t.after(cleanup);
   const source = join(base, '源码');
   const target = join(base, 'Portable 示例');
   mkdirSync(source);
@@ -45,12 +40,8 @@ test('bundle copy preserves Unicode paths, rejects junctions and never overwrite
 });
 
 test('bundle reuse compares every byte and requires a complete independent tree', t => {
-  const temp = realpathSync(tmpdir());
-  const base = mkdtempSync(join(temp, 'n27-compare-'));
-  t.after(() => {
-    assert.match(relative(temp, realpathSync(base)), /^n27-compare-[a-z0-9]+$/i);
-    rmSync(base, { recursive: true, force: true, maxRetries: 3 });
-  });
+  const { path: base, cleanup } = createScratch('n27-compare-');
+  t.after(cleanup);
   const source = join(base, 'source'), target = join(base, 'target');
   const file = join(source, 'engine.js'), copy = join(target, 'engine.js');
   const data = Buffer.alloc(256 * 1024 + 1, 0x27);

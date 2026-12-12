@@ -2,26 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { link, lstat, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { link, lstat, mkdir, rmdir, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { audit } from '../../src/audit/index.mjs';
 import { screenLargeFiles } from '../../src/audit/candidates.mjs';
 import { digest, digestPrefix } from '../../src/audit/digest.mjs';
 import { parseAuditArgs, printAudit } from '../../src/cli/audit.mjs';
 import { checkBudgets } from '../../src/audit/budget.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const cliAudit = (...args) => spawnSync(process.execPath, [cli, 'audit', ...args], { encoding: 'utf8' });
 
 async function setup(t) {
-  const temp = await realpath(tmpdir());
-  const dir = await mkdtemp(join(temp, 'n27-scan-'));
-  t.after(async () => {
-    assert.match(relative(temp, await realpath(dir)), /^n27-scan-[a-z0-9]+$/i);
-    await rm(dir, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: dir, cleanup } = createScratch('n27-scan-');
+  t.after(cleanup);
   const roots = ['alpha-private', 'beta-private'].map(s => join(dir, s));
   const [a, b] = roots.map(s => join(s, 'node_modules'));
   for (const d of [a, b]) await mkdir(d, { recursive: true });
@@ -89,7 +85,7 @@ test('rejects overlapping roots and linked node_modules, deduplicates project al
   const alias = join(dir, 'alias');
   await symlink(roots[0], alias, kind);
   assert.equal((await audit([roots[0], alias])).projects.length, 1);
-  await rm(b, { recursive: true });
+  await rmdir(b);
   await symlink(a, b, kind);
   await assert.rejects(audit([roots[1]]), /physical node_modules/);
 });

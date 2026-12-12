@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { link, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { link, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { auditHtml } from '../../src/audit/html.mjs';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
 import { topics } from '../../src/cli/help-topics.mjs';
 import { text } from '../../src/audit/html-text.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const poison = 'test-private"><script>untrusted()</script>';
@@ -133,12 +133,8 @@ test('HTML forces redaction, respects -- and rejects conflicting output requests
 });
 
 test('CLI generates a private HTML report without writes, even on budget overrun', async t => {
-  const temp = await realpath(tmpdir());
-  const root = await mkdtemp(join(temp, 'n27-html-'));
-  t.after(async () => {
-    assert.match(relative(temp, await realpath(root)), /^n27-html-[a-z0-9]+$/i);
-    await rm(root, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: root, cleanup } = createScratch('n27-html-');
+  t.after(cleanup);
   const folder = join(root, 'node_modules', 'private-module');
   await mkdir(folder, { recursive: true });
   for (const path of ['private-one', 'private-two']) await writeFile(join(folder, path), 'xSECRET');

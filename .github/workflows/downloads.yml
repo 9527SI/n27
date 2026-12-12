@@ -18,6 +18,7 @@ on:
       - scripts/download-asset.mjs
       - scripts/check-reinstall.mjs
       - scripts/verify-inspect.mjs
+      - src/scratch.mjs
 
 permissions:
   contents: read

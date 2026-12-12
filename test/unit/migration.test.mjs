@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, realpathSync, rmSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { migrationPlan, migrateNpm, askMigration } from '../../src/migration/npm.mjs';
 import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, truncateSync } from 'node:fs';
 import { readChunks, regular } from '../../src/project.mjs';
+import { createScratch } from '../../src/scratch.mjs';
+
 function fixture(t) {
- const tmp=realpathSync(tmpdir());
- const d=mkdtempSync(join(tmp,'n27-migrate-test-'));
- assert.match(relative(tmp,realpathSync(d)),/^n27-migrate-test-[A-Za-z0-9]+$/);
- t.after(()=>rmSync(d,{force:true,recursive:true,maxRetries:3}));
+ const { path: d, cleanup } = createScratch('n27-migrate-test-');
+ t.after(cleanup);
  const manifest=join(d,'package.json'), lock=join(d,'package-lock.json'), modules=join(d,'node_modules');
  const pkg={name:'fixture',packageManager:'npm@11.0.0'};
  const original=JSON.stringify(pkg);

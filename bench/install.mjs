@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, realpath, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { runPnpm } from '../src/engine/pnpm.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const rounds = Number(process.argv[2] ?? '3');
 if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10 || process.argv.length > 3) {
@@ -13,10 +13,7 @@ if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10 || process.argv.lengt
   process.exit(2);
 }
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
-const root = await realpath(tmpdir());
-const work = await mkdtemp(join(root, 'n27-bench-'));
-const cleanRel = relative(root, await realpath(work));
-assert(cleanRel.startsWith('n27-bench-') && !isAbsolute(cleanRel) && !cleanRel.includes(sep));
+const { path: work, cleanup } = createScratch('n27-bench-');
 const fixture = { name:'n27-bench-fixture', private:true, dependencies:{
   'is-odd':'3.0.1', 'is-number':'7.0.0', 'picocolors':'1.1.1'
 }};
@@ -62,5 +59,5 @@ try {
   console.log(JSON.stringify({platform:process.platform,arch:process.arch,node:process.version,
     fixture:fixture.dependencies,measurements,medianMs},null,2));
 } finally {
-  await rm(work,{recursive:true,force:true,maxRetries:4,retryDelay:200});
+  cleanup();
 }

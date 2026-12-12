@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fetchAsset } from './download-asset.mjs';
 import assert from 'node:assert/strict';
 import { checkReinstall } from './check-reinstall.mjs';
 import { verifyInspect } from './verify-inspect.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 const [version = process.env.N27_RELEASE_VERSION, expected = process.env.N27_RELEASE_CHECKSUM] = process.argv.slice(2);
 if (!/^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$/.test(version) || !/^[a-f0-9]{64}$/.test(expected)) {
@@ -16,8 +16,7 @@ const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run with npm run test:downloads.');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
-const temp = realpathSync(tmpdir());
-const scratch = mkdtempSync(join(temp, 'n27-download-'));
+const { path: scratch, cleanup } = createScratch('n27-download-');
 const sample = join(scratch, 'sample project');
 const tgz = 'n27-' + version + '.tgz';
 const zip = 'n27-windows-' + version + '.zip';
@@ -86,6 +85,5 @@ try {
   }
   console.log('Verified the public release downloads and offline installation on ' + process.platform + '.');
 } finally {
-  assert.match(relative(temp, realpathSync(scratch)), /^n27-download-[a-z0-9]+$/i);
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }

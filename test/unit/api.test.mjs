@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { audit, backups, doctor } from 'n27';
+import { createScratch } from '../../src/scratch.mjs';
 
 test('public API accepts explicit arrays and leaves its inputs unchanged', async t => {
-  const tmp = await realpath(tmpdir());
-  const root = await mkdtemp(join(tmp, 'n27-public-'));
-  t.after(async () => {
-    assert.match(relative(tmp, await realpath(root)), /^n27-public-[a-z0-9]+$/i);
-    await rm(root, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: root, cleanup } = createScratch('n27-public-');
+  t.after(cleanup);
   const modules = join(root, 'node_modules');
   await mkdir(modules);
   await writeFile(join(root, 'package.json'), '{}');

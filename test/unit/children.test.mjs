@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
-} from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { childProjects } from '../../src/cli/children.mjs';
+import { createScratch } from '../../src/scratch.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
 const cliRun = (...args) => spawnSync(process.execPath, [cli, ...args], {
@@ -15,12 +14,8 @@ const cliRun = (...args) => spawnSync(process.execPath, [cli, ...args], {
 });
 
 test('shallow discovery only selects visible physical child projects in stable order', t => {
-  const tmp = realpathSync(tmpdir());
-  const parent = mkdtempSync(join(tmp, 'n27-children-'));
-  t.after(() => {
-    assert.match(relative(tmp, realpathSync(parent)), /^n27-children-[a-z0-9]+$/i);
-    rmSync(parent, { recursive: true, force: true, maxRetries: 4 });
-  });
+  const { path: parent, cleanup } = createScratch('n27-children-');
+  t.after(cleanup);
   function project(name, installed = true) {
     const root = join(parent, name);
     mkdirSync(root, { recursive: true });

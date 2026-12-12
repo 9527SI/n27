@@ -1,20 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  constants, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync,
-  realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
+  constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkReinstall } from './check-reinstall.mjs';
 import { parseCommand } from '../packaging/windows-command.mjs';
+import { createScratch } from '../src/scratch.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on Windows.');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const tmp = realpathSync(tmpdir());
-const scratch = mkdtempSync(join(tmp, 'n27-windows-'));
+const { path: scratch, cleanup } = createScratch('n27-windows-');
 const dest = join(scratch, 'Portable 示例');
 const buildRoot = join(scratch, 'Build 测试');
 const bundle = join(buildRoot, 'n27-windows-' + version);
@@ -124,6 +122,5 @@ try {
   }
   console.log('Portable Windows launcher, bundled engine and conflict protection passed.');
 } finally {
-  assert.match(relative(tmp, realpathSync(scratch)), /^n27-windows-[a-z0-9]+$/i);
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 4 });
+  cleanup();
 }
