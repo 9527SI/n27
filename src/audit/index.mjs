@@ -52,6 +52,7 @@ async function compareContents(groups, roots, { top, signal, packages, copies, p
     for (const { file, bucket } of work) {
       stop.throwIfAborted();
       const key = copies ? await copies.project(file, buffer, stop) : await digest(file, buffer, stop, { progress });
+      if (key === null) continue;
       const { seen } = bucket;
       if (copyTotals) {
         if (seen.has(key)) duplicate += file.size;
@@ -159,7 +160,7 @@ export function validateStoreComparison({ compareStore, includeStore, lookupStor
 }
 
 export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
-  projectSharing = false, projectCopies = false, scanEntry, redact = false, signal, onProgress,
+  projectSharing = false, projectCopies = false, scanEntry, scanError, redact = false, signal, onProgress,
   includeStore, lookupStore, compareStore = false, package: packageName } = {}) {
   if (projectCopies && (top || topPackages || linksOnly || !linkScope || !projectSharing)) {
     throw new Error('Project copy ranking requires a full scan with project sharing and link scope.');
@@ -188,6 +189,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
+    const unavailable = scanError ? error => scanError(error, project) : undefined;
     const matchedFolders = await walk(join(root, 'node_modules'), (path, s, owner) => {
       projectBytes += s.size;
       files++;
@@ -213,6 +215,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       if (!linksOnly && s.size) {
         const { dev, ino, size, mtimeNs, ctimeNs } = s;
         const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
+        if (unavailable) file.unavailable = unavailable;
         if (packages) file.owner = owner;
         if (copyTotals && ino && s.nlink > 0n) file.copyProject = key ? -1 : project;
         candidates.add(file);
@@ -228,7 +231,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       }
     }, signal, {
       packageName, rankPackages: topPackages || largestPackages, progress,
-      accept: scanEntry ? stat => scanEntry(stat, project) : undefined,
+      unavailable, accept: scanEntry ? stat => scanEntry(stat, project) : undefined,
     });
     logical += projectBytes;
     projects.push({

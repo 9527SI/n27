@@ -7,6 +7,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { join, parse, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { audit } from '../../src/audit/index.mjs';
 import { assignExtra } from '../../src/audit/candidates.mjs';
 import { parseScanArgs, scanProjects } from '../../src/cli/scan.mjs';
 import { createScratch } from '../../src/scratch.mjs';
@@ -279,6 +280,101 @@ test('discovery does not follow a linked root, project or dependency folder', as
   assert.equal(run(join(parent, 'private alias'), '--measure').status, 1);
   assert.equal(run(join(parent, 'private missing')).status, 1);
   assert.equal(readFileSync(join(outside, 'node_modules', 'secret'), 'utf8'), 'secret');
+});
+
+test('inaccessible dependencies yield partial scans without relaxing explicit audits', async t => {
+  const { parent, add } = fixture(t);
+  const a = add('a private');
+  const b = add('b private');
+  for (const { dir } of [a, b]) writeFileSync(join(dir, 'package-lock.json'), '{}');
+  const denied = join(a.modules, 'denied');
+  const locked = join(a.modules, 'locked');
+  const deniedStat = join(a.modules, 'metadata');
+  const unopened = join(a.modules, 'folder');
+  const deniedDir = join(a.modules, 'directory');
+  const large = join(a.modules, 'large');
+  for (const file of [denied, locked, deniedStat, join(a.modules, 'ok'), join(b.modules, 'ok')]) {
+    writeFileSync(file, 'same');
+  }
+  for (const folder of [unopened, deniedDir]) {
+    mkdirSync(folder);
+    writeFileSync(join(folder, 'private'), 'same');
+  }
+  for (const file of [large, join(b.modules, 'large')]) writeFileSync(file, Buffer.alloc(1024 * 1024));
+  const fail = code => { throw Object.assign(new Error('private access error'), { code }); };
+  const { open, opendir, lstat } = fs;
+  let code = 'EACCES';
+  t.mock.method(fs, 'lstat', async (path, options) => {
+    if ([deniedStat, deniedDir].includes(path)) fail(code);
+    return lstat(path, options);
+  });
+  t.mock.method(fs, 'opendir', async (path, options) => {
+    if (path === unopened) fail('EPERM');
+    return opendir(path, options);
+  });
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    if (path === locked) fail('EBUSY');
+    if (path === denied || path === large) fail('EACCES');
+    return open(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    const scan = (...args) => scanProjects(parseScanArgs([parent, ...args]));
+    const fast = await scan('--measure');
+    assert.equal(fast.partial, true);
+    assert.equal(fast.skipped.unavailable, 3);
+    assert.deepEqual(fast.projects.map(p => p.files), [4, 2]);
+    const full = await scan('--duplicates');
+    assert.equal(full.partial, true);
+    assert.equal(full.skipped.unavailable, 6);
+    assert.equal(full.totals.uniqueFileBytes, fast.totals.uniqueFileBytes);
+    assert.deepEqual(full.projects.map(p => p.review), [true, false]);
+    assert.equal(full.totals.sameVolumeDuplicateBytes, '4');
+    assert.doesNotMatch(JSON.stringify(full), /private|denied|locked|metadata/);
+    const top = await scan('--duplicates', '--top-copies', '1');
+    assert.equal(top.partial, true);
+    assert.equal(top.ranking.assignedBytes, '4');
+    assert.equal(top.ranking.review, 1);
+    assert.deepEqual(top.projects.map(p => p.id), ['project-2']);
+    await assert.rejects(audit([a.dir]), /private access error/);
+    code = 'EIO';
+    await assert.rejects(scan('--measure'), { code: 'EIO' });
+    code = 'ENOENT';
+    await assert.rejects(scan('--duplicates'), { code: 'ENOENT' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('access errors from callbacks and changes after opening a file still abort measurement', async t => {
+  const { parent, add } = fixture(t);
+  const { modules } = add('private');
+  for (const name of ['one', 'two']) writeFileSync(join(modules, name), 'same');
+  const options = parseScanArgs([parent, '--duplicates']);
+  const denied = Object.assign(new Error('notification failed'), { code: 'EACCES' });
+  await assert.rejects(scanProjects(options, {
+    progress(event) { if (event.phase === 'comparing') throw denied; },
+  }), error => error === denied);
+  const { open } = fs;
+  let closed = false;
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const file = await open(path, ...args);
+    if (path === join(modules, 'one')) {
+      file.read = async () => { throw denied; };
+      const close = file.close.bind(file);
+      file.close = async () => { await close(); closed = true; };
+    }
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(scanProjects(options), error => error === denied);
+    assert.equal(closed, true);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });
 
 test('a dependency root on another device is inventoried but never measured', async t => {

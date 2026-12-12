@@ -24,7 +24,11 @@ export function digestPrefix(file, buffer, signal, progress) {
 async function hashBytes(file, buffer, length, signal, address, progress) {
   signal?.throwIfAborted();
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
-  const handle = await open(file.path, flags);
+  // Only folder scans may skip an unavailable open. Once the file is
+  // open, any snapshot mismatch, read error or cancellation stays fatal.
+  const task = open(file.path, flags);
+  const handle = await (file.unavailable ? task.catch(file.unavailable) : task);
+  if (!handle) return null;
   try {
     checkSnapshot(file, await handle.stat(stats));
     const hash = createHash('sha256');

@@ -6,19 +6,23 @@ import { runQueue } from './queue.mjs';
 const stats = { bigint: true };
 
 // Drain in-flight filesystem operations before rejecting, including on abort.
-async function settle(tasks) {
+async function settle(tasks, unavailable) {
   const results = await Promise.allSettled(tasks);
-  const error = results.find(r => r.status === 'rejected');
-  if (error) throw error.reason;
-  return results.map(r => r.value);
+  return results.map(result => {
+    if (result.status === 'fulfilled') return result.value;
+    if (!unavailable) throw result.reason;
+    return unavailable(result.reason);
+  });
 }
 
 // Keep at most four handles open and 16 pending file stats per directory.
-export async function walk(root, visit, signal, { packageName, rankPackages, progress, accept } = {}) {
+export async function walk(root, visit, signal, { packageName, rankPackages, progress, accept, unavailable } = {}) {
   let matchedFolders = 0;
+  const inspect = task => unavailable ? task.catch(unavailable) : task;
   async function scan(directory, stop, enqueue) {
     stop.throwIfAborted();
-    const current = await lstat(directory, stats);
+    const current = await inspect(lstat(directory, stats));
+    if (!current) return;
     if (current.isSymbolicLink() || !current.isDirectory()) {
       throw new Error('Not a physical directory: ' + directory);
     }
@@ -30,11 +34,11 @@ export async function walk(root, visit, signal, { packageName, rankPackages, pro
     if (packageName && includeFiles && owner.atRoot) matchedFolders++;
     const batch = [];
     async function flush() {
-      const entries = await settle(batch.map(path => lstat(path, stats)));
+      const entries = await settle(batch.map(path => lstat(path, stats)), unavailable);
       stop.throwIfAborted();
       let files = 0;
       for (const [i, s] of entries.entries()) {
-        if (s.isSymbolicLink()) continue;
+        if (!s || s.isSymbolicLink()) continue;
         if (s.isDirectory()) enqueue(batch[i]);
         else if (s.isFile() && (!accept || accept(s))) {
           files++;
@@ -46,7 +50,9 @@ export async function walk(root, visit, signal, { packageName, rankPackages, pro
       const tick = progress?.files(files);
       if (tick) await tick;
     }
-    for await (const entry of await opendir(directory)) {
+    const handle = await inspect(opendir(directory));
+    if (!handle) return;
+    for await (const entry of handle) {
       stop.throwIfAborted();
       if (entry.isDirectory()) enqueue(join(directory, entry.name));
       else if (includeFiles && entry.isFile()) batch.push(join(directory, entry.name));

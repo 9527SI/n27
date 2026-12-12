@@ -81,7 +81,8 @@ export async function screenLargeFiles(groups, buffers, signal, progress) {
   await runQueue(buffers, async (buffer, stop) => {
     for (const { file, prefixes } of work) {
       stop.throwIfAborted();
-      collect(prefixes, await digestPrefix(file, buffer, stop, progress), file, groups);
+      const prefix = await digestPrefix(file, buffer, stop, progress);
+      if (prefix !== null) collect(prefixes, prefix, file, groups);
     }
   }, signal);
 }

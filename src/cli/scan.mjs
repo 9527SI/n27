@@ -199,14 +199,23 @@ export async function scanProjects(options, { signal, progress } = {}) {
       }
     };
     verify();
+    const incomplete = index => {
+      selected[index].row.review = true;
+      report.partial = true;
+    };
     const result = await audit(selected.map(item => item.path), {
       linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
       redact: true, signal, onProgress: progress,
       scanEntry(stat, index) {
         if (inScope(stat)) return true;
-        selected[index].row.review = true;
-        report.partial = true;
+        incomplete(index);
         return false;
+      },
+      scanError(error, index) {
+        signal?.throwIfAborted();
+        if (!['EACCES', 'EPERM', 'EBUSY'].includes(error.code)) throw error;
+        skipped.unavailable++;
+        incomplete(index);
       },
     });
     verify();

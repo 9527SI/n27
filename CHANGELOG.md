@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve partial folder scan results when individual dependency entries cannot be opened. Mark impacted projects for review, exit 2 and keep explicit audits strict.
+
 - Keep dependency scans on the selected device. Stop at repeated directory IDs and mark incomplete measurements for review. Release visited discovery paths as the inventory advances.
 
 - Rank projects by independent duplicate bytes with `scan --duplicates --top-copies 10`. Preserve the full inventory totals and report unassigned bytes from shared or uncertain file IDs separately.
