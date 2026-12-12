@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show usage and examples for each command in eight languages, including outside a project directory.
+- Retry interrupted release verification in bounded HTTPS ranges and check the full file digest before installation.
 - Measure one package with `audit --package` or the Node.js API. Count physical package folders across npm and pnpm trees, including nested dependencies and scoped names.
 
 ## 0.1.0-alpha.4
