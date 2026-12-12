@@ -24,6 +24,9 @@ The tag includes the Inspect digest. For archives, use the [complete checksum ta
 | Download | SHA-256 |
 | --- | --- |
 | [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.15/n27-inspect-0.1.0-alpha.15.mjs) | `bbc5873334055afa37394de4a92066f97c9ef051332c009715e07d30c61fca9d` |
+| [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.15/n27-0.1.0-alpha.15.tgz) | `34a6782c24283d5d20b2c0526b0df30cfda31fa900aa8a186b9bafa35863144f` |
+| [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.15/n27-windows-0.1.0-alpha.15.zip) | `6e9dc6756fd01bccea4634c8a25ee0a9b7df9101f9f25abfc1b942f1bf693696` |
+| [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.15/SHA256SUMS) | `0bf5bf95e65167c0159f17f17a2380a8906be0f50bfcefc7a5614b4b8ecf71eb` |
 
 ### [0.1.0-alpha.14](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.14)
 
