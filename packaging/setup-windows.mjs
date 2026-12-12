@@ -1,4 +1,5 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import { copyTree } from './copy-tree.mjs';
 import { spawnSync } from 'node:child_process';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,9 +46,12 @@ if(existsSync(shim)||existsSync(config)) {
 const exe=fileURLToPath(new URL('./n27-launcher.exe',import.meta.url));
 if(!existsSync(exe)) throw new Error('N27 launcher missing from bundle.');
 const release=mkdtempSync(join(releases,pkg.version+'-'));
-for (const name of readdirSync(source)) cpSync(join(source,name),join(release,name),{recursive:true,errorOnExist:true,force:false});
+for (const name of readdirSync(source)) copyTree(join(source,name),join(release,name));
+for (const file of ['bin/n27.mjs', 'node_modules/pnpm/bin/pnpm.cjs']) {
+  if (!lstatSync(join(release,file)).isFile()) throw new Error('Incomplete installation: '+file);
+}
 const prepared=mkdtempSync(join(bin,'.n27-'));
-cpSync(exe,join(prepared,'n27.exe'),{force:false,errorOnExist:true});
+copyTree(exe,join(prepared,'n27.exe'));
 writeFileSync(join(prepared,'n27.conf'),[magic,process.execPath,join(release,'bin','n27.mjs')].join('\n')+'\n',{flag:'wx'});
 renameSync(join(prepared,'n27.exe'),shim);
 renameSync(join(prepared,'n27.conf'),config);

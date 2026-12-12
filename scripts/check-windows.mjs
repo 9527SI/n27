@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,8 @@ const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const tmp = realpathSync(tmpdir());
 const scratch = mkdtempSync(join(tmp, 'n27-windows-'));
 const dest = join(scratch, 'Portable 示例');
-const bundle = join(scratch, 'n27-windows-' + version);
+const buildRoot = join(scratch, 'Build 测试');
+const bundle = join(buildRoot, 'n27-windows-' + version);
 const setup = [join(bundle, 'setup.mjs'), '--no-path', '--dir', dest];
 const exe = join(dest, 'bin', 'n27.exe');
 
@@ -26,7 +27,7 @@ function run(bin, args, success = true) {
 }
 
 try {
-  run(process.execPath, [join(root, 'scripts', 'build-windows.mjs'), scratch]);
+  run(process.execPath, [join(root, 'scripts', 'build-windows.mjs'), buildRoot]);
   const conflict = join(scratch, 'conflict');
   const config = join(conflict, 'bin', 'n27-launcher.conf');
   mkdirSync(join(conflict, 'bin'), { recursive: true });
@@ -34,6 +35,10 @@ try {
   assert.match(run(process.execPath, [...setup.slice(0, -1), conflict], false), /unmanaged/);
   assert.equal(readFileSync(config, 'utf8'), 'unrelated');
   run(process.execPath, setup);
+  const [, runtime, entry] = readFileSync(join(dest, 'bin', 'n27-launcher.conf'), 'utf8').split('\n');
+  assert.equal(runtime, process.execPath);
+  assert(statSync(entry).isFile());
+  assert.equal(run(runtime, [entry, '--version']), version);
   assert.equal(run(exe, ['--version']), version);
   assert.match(run(exe, ['help', 'zh-CN']), /生命周期/);
   const project = join(scratch, 'app & demo');

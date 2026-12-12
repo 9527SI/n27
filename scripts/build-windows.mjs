@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyTree } from '../packaging/copy-tree.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -21,11 +22,12 @@ mkdirSync(out);
 const app=join(out,'app');
 mkdirSync(join(app,'node_modules'),{recursive:true});
 for (const name of ['package.json','bin','src','n27.cmd','LICENSE']) {
-  cpSync(join(root,name),join(app,name),{recursive:true,errorOnExist:true,force:false});
+  copyTree(join(root,name),join(app,name));
 }
-cpSync(pnpmRoot,join(app,'node_modules','pnpm'),{recursive:true,errorOnExist:true,force:false});
-cpSync(join(root,'packaging','setup-windows.mjs'),join(out,'setup.mjs'),{errorOnExist:true,force:false});
-cpSync(join(root,'docs','install-windows.zh-CN.md'),join(out,'INSTALL.zh-CN.md'),{errorOnExist:true,force:false});
+copyTree(pnpmRoot,join(app,'node_modules','pnpm'));
+copyTree(join(root,'packaging','setup-windows.mjs'),join(out,'setup.mjs'));
+copyTree(join(root,'packaging','copy-tree.mjs'),join(out,'copy-tree.mjs'));
+copyTree(join(root,'docs','install-windows.zh-CN.md'),join(out,'INSTALL.zh-CN.md'));
 writeFileSync(join(out,'NOTICE.txt'),'N27 ships the pinned pnpm CLI as an embedded runtime dependency. See app/node_modules/pnpm/LICENSE and app/LICENSE. Node.js 22+ is required. No global pnpm or npm command is required to install N27 from this package.\n');
 const build=spawnSync(compiler,['/nologo','/target:exe','/platform:anycpu','/optimize+','/out:'+join(out,'n27-launcher.exe'),join(root,'packaging','windows-launcher.cs')],{stdio:'inherit'});
 if(build.error||build.status!==0) throw new Error('Launcher build failed.');

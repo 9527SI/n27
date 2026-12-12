@@ -37,7 +37,7 @@ jobs:
         if: matrix.node == 24
         run: npm run demo
       - name: Check portable Windows installation
-        if: runner.os == 'Windows' && matrix.node == 24
+        if: runner.os == 'Windows'
         run: npm run test:windows
       - name: Check tracked files are unchanged
         run: git diff --exit-code HEAD
