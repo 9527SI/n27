@@ -110,6 +110,14 @@ export function verifyInspect(parent, file, version, reference) {
     run(['audit', '--links-only', '--max-package-bytes', '7', '--redact'], 2);
     run(['audit', '--max-package-duplicate-bytes', '3', '--redact'], 2);
     run([...caps, '--links-only'], 1);
+    const folder = run(['scan', '.', '--duplicates', '--top-copies', '1', '--top-packages', '1', '--html']);
+    assert.match(folder, /<h1>Folder scan<\/h1>/);
+    assert.match(folder, /Assigned · 4 B/);
+    assert.doesNotMatch(folder, /<script|\shref=|\ssrc=|undefined/);
+    const summary = run(['scan', '.', '--measure', '--summary', '--html'], 0, 'zh-CN');
+    assert.match(summary, /项目目录扫描/);
+    assert.doesNotMatch(summary, /project-1/);
+    run(['scan', '.', '--html', '--paths'], 1);
   }
   if (revision >= 16) {
     verifyImports(file, project);

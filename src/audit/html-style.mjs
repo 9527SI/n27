@@ -46,6 +46,8 @@ small{font-size:.83rem;font-weight:500;display:inline-block;color:#bccde5;margin
 .groups>p:not(.empty){color:var(--muted);font-size:.9rem;padding:0 24px 18px}
 .scroll+p:not(.empty){padding-top:16px;border-top:1px solid var(--line)}
 .groups strong{color:var(--ink)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));padding:0 24px 18px;gap:12px}
+.counts dt{font-size:.9rem}
 .field{display:none}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;text-align:right}
@@ -72,6 +74,7 @@ footer p{margin-top:8px}
   section{border-radius:14px}.caption{padding:16px}.empty{padding:0 16px 16px}
 }
 @media screen and (max-width:600px){
+  .counts{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:16px;overflow-wrap:anywhere}
   .groups>p:not(.empty){padding-inline:16px}
   .breakdown thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .breakdown tr{display:block;border-top:1px solid var(--line);padding-bottom:10px}

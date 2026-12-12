@@ -2,9 +2,9 @@ import { appendPackageRanks, appendStoreLookup, bytes, linkSummary, storeSizes }
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
 
-const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json']);
+const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
 
 export function parseScanArgs(args) {
   const options = {};
@@ -33,6 +33,9 @@ export function parseScanArgs(args) {
     else throw new Error('Usage: ' + scanUsage);
   }
   if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
+  if (options.html && (options.json || options.paths || options.packageNames)) {
+    throw new Error('Use --html without --json, --paths or --package-names.');
+  }
   return resolveScan(path, options, limits);
 }
 
@@ -99,6 +102,9 @@ export async function runScan(args) {
     const store = options.lookupStore ? ' Use an existing pnpm 10 store on the same volume.' : '';
     throw new Error('Scan failed.' + store + ' Check physical folders and access. Pause installers and retry.');
   }
-  console.log(options.json ? JSON.stringify(report, null, 2) : format(report));
+  if (options.html) {
+    const { scanHtml } = await import('../audit/scan-html.mjs');
+    console.log(scanHtml(report, process.env.N27_LANG));
+  } else console.log(options.json ? JSON.stringify(report, null, 2) : format(report));
   if (report.partial) process.exitCode = 2;
 }

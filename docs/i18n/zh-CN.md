@@ -65,6 +65,16 @@ node .\bin\n27.mjs audit --html --top 10 ..\web ..\api |
   Out-File -FilePath .\n27-audit.html -Encoding utf8 -NoClobber
 ~~~
 
+从 alpha.17 起，也可以[给整个项目目录生成一份离线报告](../audit.md#save-a-folder-report)。下面只读取文件元数据，最多列出十个项目。换用 `--duplicates --top-copies 10` 可以比对内容，按独立重复副本排序。
+
+~~~powershell
+$env:N27_LANG = 'zh-CN'
+n27 scan ..\projects --measure --top 10 --html |
+  Out-File -FilePath .\n27-folder.html -Encoding utf8 -NoClobber
+~~~
+
+先看“扫描范围”。如果报告提示扫描不完整，命令会返回退出码 2。加 `--summary` 替代 `--top 10` 可省略项目明细。报告隐藏路径和包名，分享前仍要检查大小、数量和锁文件类型。
+
 扫描只读，不会修改、移动或清理文件。重复内容也可能需要独立写入，不能据此删除。[审计字段与示例](../audit.md)
 
 ## 三个项目，同一份锁文件

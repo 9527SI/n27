@@ -15,7 +15,7 @@ const shield = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 
 // Only localized constants, positions and numerical counters reach the markup.
 // Never serialize the input object, even for local use or in hidden attributes.
-function integer(value) {
+export function integer(value) {
   const n = BigInt(value);
   if (n < 0n) throw new RangeError('Expected a nonnegative audit counter.');
   return n;
@@ -33,7 +33,7 @@ function compact(n) {
   return (hundredths / 100n) + (fraction ? '.' + fraction : '') + ' ' + units[index];
 }
 
-function bytes(value) {
+export function bytes(value) {
   const n = integer(value);
   if (n < 1024n) return n + ' B';
   return `<span class="auto">${compact(n)}</span><span class="exact">${n} B</span>`;
@@ -52,13 +52,13 @@ function bar(value, total, key = '') {
   return `<i class="${key}" style="width:${percent}%"></i>`;
 }
 
-const stat = (title, value) => `<div><dt>${title}</dt><dd>${value}</dd></div>`;
-const meter = (label, part, total) => `<th scope="row">${label}<div aria-hidden="true" class="meter">${bar(part, total)}</div></th>`;
-const table = (id, headers, rows) => `<div class="scroll">
+export const stat = (title, value) => `<div><dt>${title}</dt><dd>${value}</dd></div>`;
+export const meter = (label, part, total) => `<th scope="row">${label}<div aria-hidden="true" class="meter">${bar(part, total)}</div></th>`;
+export const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
 
-function storeTable(report, t, files) {
+export function storeTable(report, t, files) {
   if (report.storeLookup) {
     const { sharedFiles, sharedBytes, separateCopies } = report.storeLookup;
     const rows = [[t.shared, sharedFiles, sharedBytes], [t.separateCopies, separateCopies.files, separateCopies.bytes]]
@@ -105,7 +105,7 @@ function projectLinkTable(projects, t) {
     ${table('links-by-project', [t.project, t.onlyHere, t.withinScan, t.alsoOutside, t.unknown], rows)}</section>`;
 }
 
-function scopeTable(scope, t, total) {
+export function scopeTable(scope, t, total) {
   if (!scope) return '';
   const rows = ['withinScan', 'alsoOutside', 'unknown'].map(key => {
     const { files, bytes: count } = scope[key];
@@ -115,7 +115,7 @@ function scopeTable(scope, t, total) {
     <p>${t.scopeDetail}</p>${table('link-scope', [t.scope, t.copies, t.size], rows)}</section>`;
 }
 
-const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
+export const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
 
 function projectStoreTable(report, projects, t, unique) {
   const common = report.sharedAcrossProjects;
@@ -132,7 +132,7 @@ function projectStoreTable(report, projects, t, unique) {
     ${table('store-by-project', headers, rows)}</section>`;
 }
 
-function footprintTable(report, t, unique) {
+export function footprintTable(report, t, unique) {
   if (!report.largestPackages) return '';
   const headers = [t.rank, t.copies, t.ids];
   const hasStore = report.store || report.storeLookup;
@@ -154,7 +154,7 @@ function footprintTable(report, t, unique) {
     ${rows.length ? table('largest-packages', headers, rows) : `<p class="empty">${t.empty}</p>`}</section>`;
 }
 
-function packageTable(report, t, extra) {
+export function packageTable(report, t, extra) {
   if (!report.topPackages) return '';
   const rows = report.topPackages.map((p, i) => `<tr>${meter('#' + (i + 1), p.duplicateBytes, extra)}
     <td>${integer(p.duplicateGroups)}</td><td>${integer(p.extraFiles)}</td><td>${bytes(p.duplicateBytes)}</td></tr>`);
@@ -179,13 +179,61 @@ function folderStatus(t, report, rule) {
   <span>${t.mismatches}  ${result.count}${result.count ? ' (' + result.examples + ')' : ''}</span></div>`;
 }
 
+export function page(code, title, mode, content, { measured = true, store = false } = {}) {
+  const t = text[code];
+  return `<!doctype html>
+<html lang="${code}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · N27</title>
+<style>${style}</style>
+</head>
+<body><main>
+<header><div class="brand">${mark}N27<span>${t.brand}</span></div><div class="privacy">${shield}${t.privacy}</div></header>
+${measured ? `<input type="radio" class="sr" name="unit" id="auto" checked>
+<input type="radio" class="sr" name="unit" id="bytes">` : ''}
+<div class="title">
+  <h1>${title}</h1>
+  <div class="right">${mode}
+    ${measured ? `<div class="toggle" role="group" aria-label="${t.units}"><label for="auto">${t.auto}</label><label for="bytes">${t.exact}</label></div>` : ''}
+  </div>
+</div>
+${content}
+<footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${store ? t.storeWarning : t.warning}</p></footer>
+</main></body>
+</html>`;
+}
+
+export function overview(t, report, stats) {
+  const logical = integer(report.logicalBytes);
+  const unique = integer(report.uniqueFileBytes);
+  const reused = integer(report.hardlinkReuseBytes);
+  const quick = report.sameVolumeDuplicateBytes === null;
+  const extra = quick ? 0n : integer(report.sameVolumeDuplicateBytes);
+  const parts = [
+    ['base', quick ? t.ids : t.base, unique - extra],
+    ['reuse', t.reuse, reused],
+  ];
+  if (!quick) parts.push(['extra', t.duplicates, extra]);
+  return `<section class="hero" aria-label="${t.total}">
+  <div class="row"><dl class="total">${stat(t.total, bytes(logical))}</dl>
+    <dl class="stats">${stats}</dl>
+  </div>
+  <div class="track" aria-hidden="true">${parts.map(([key, , n]) => bar(n, logical, key)).join('')}</div>
+  <dl class="legend">${parts.map(([key, name, n]) =>
+    stat(`<i class="dot ${key}"></i>${name}`, `${bytes(n)}<small>${percentage(n, logical)}</small>`)).join('')}</dl>
+  ${logical ? '' : `<p>${t.empty}</p>`}${quick ? `<p>${t.skipped}</p>` : ''}
+</section>`;
+}
+
 export function auditHtml(report, options = {}) {
   const { language, limit, uniqueLimit, combinedLimit, storeCopyLimit, expectFolder } = options;
   const code = selectLocale(language, Object.keys(text));
   const t = text[code];
   const logical = integer(report.logicalBytes);
   const unique = integer(report.uniqueFileBytes);
-  const reused = integer(report.hardlinkReuseBytes);
   const quick = report.sameVolumeDuplicateBytes === null;
   const filtered = report.matchedFolders !== undefined;
   const extra = quick ? 0n : integer(report.sameVolumeDuplicateBytes);
@@ -194,12 +242,6 @@ export function auditHtml(report, options = {}) {
   const projects = report.projects.map((p, i) => ({ p, number: i + 1, size: integer(p.logicalBytes) }));
   projects.sort((a, b) => a.size > b.size ? -1 : a.size < b.size ? 1 : a.number - b.number);
   const files = projects.reduce((sum, { p }) => sum + integer(p.files), 0n);
-  const parts = [
-    ['base', quick ? t.ids : t.base, unique - extra],
-    ['reuse', t.reuse, reused],
-  ];
-  if (!quick) parts.push(['extra', t.duplicates, extra]);
-
   const projectTable = table('projects', [t.project, ...(filtered ? [t.folders] : []), t.paths, t.total],
     projects.map(({ p, number, size }) => `<tr>${meter('project-' + number, size, logical)}
       ${filtered ? `<td>${integer(p.matchedFolders)}</td>` : ''}<td>${integer(p.files)}</td><td>${bytes(size)}</td></tr>`));
@@ -209,34 +251,8 @@ export function auditHtml(report, options = {}) {
       <td>${bytes(g.fileBytes)}</td><td>${integer(g.copies)}</td><td>${bytes(g.duplicateBytes)}</td></tr>`)) :
     `<p class="empty">${t.none}</p>`;
 
-  return `<!doctype html>
-<html lang="${code}">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t.title} · N27</title>
-<style>${style}</style>
-</head>
-<body><main>
-<header><div class="brand">${mark}N27<span>${t.brand}</span></div><div class="privacy">${shield}${t.privacy}</div></header>
-<input type="radio" class="sr" name="unit" id="auto" checked>
-<input type="radio" class="sr" name="unit" id="bytes">
-<div class="title">
-  <h1>${t.title}</h1>
-  <div class="right">${quick ? t.quick : t.full}
-    <div class="toggle" role="group" aria-label="${t.units}"><label for="auto">${t.auto}</label><label for="bytes">${t.exact}</label></div>
-  </div>
-</div>
-<section class="hero" aria-label="${t.total}">
-  <div class="row"><dl class="total">${stat(t.total, bytes(logical))}</dl>
-    <dl class="stats">${stat(t.projects, projects.length)}${filtered ? stat(t.folders, integer(report.matchedFolders)) : ''}${stat(t.paths, files)}</dl>
-  </div>
-  <div class="track" aria-hidden="true">${parts.map(([key, , n]) => bar(n, logical, key)).join('')}</div>
-  <dl class="legend">${parts.map(([key, name, n]) =>
-    stat(`<i class="dot ${key}"></i>${name}`, `${bytes(n)}<small>${percentage(n, logical)}</small>`)).join('')}</dl>
-  ${logical ? '' : `<p>${t.empty}</p>`}${quick ? `<p>${t.skipped}</p>` : ''}
-</section>
+  const stats = `${stat(t.projects, projects.length)}${filtered ? stat(t.folders, integer(report.matchedFolders)) : ''}${stat(t.paths, files)}`;
+  return page(code, t.title, quick ? t.quick : t.full, `${overview(t, report, stats)}
 ${folderStatus(t, report, expectFolder)}
 ${budgetStatus(t, t.limit, limit, budgets.duplicate)}
 ${budgetStatus(t, t.uniqueLimit, uniqueLimit, budgets.unique)}
@@ -253,8 +269,5 @@ ${storeTable(report, t, files)}
 ${projectStoreTable(report, projects, t, unique)}
 ${footprintTable(report, t, unique)}
 ${quick ? '' : packageTable(report, t, extra)}
-${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}
-<footer><details><summary>${t.meaning}</summary><p>${t.detail}</p></details><p>${report.store ? t.storeWarning : t.warning}</p></footer>
-</main></body>
-</html>`;
+${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}`, { store: Boolean(report.store) });
 }

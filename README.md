@@ -152,6 +152,7 @@ Use `node /path/to/n27/bin/n27.mjs` from a target project. For the short `n27` c
 | [Find projects with separate store copies](docs/audit.md#find-project-copies-already-in-a-store) in a folder (alpha.17+) | `n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5` |
 | Compare one installed package | `n27 audit --package typescript ./web ./api` |
 | Print a shareable offline report | `n27 audit --html --top 5 ./web ./api` |
+| [Review a folder in your browser](docs/audit.md#save-a-folder-report) without names or paths (alpha.17+) | `n27 scan ./projects --measure --top 10 --html` |
 | Measure the retained npm dependencies | `n27 backups --measure --redact` |
 | Count active and saved dependencies together, with shared files counted once | `n27 backups --compare --redact` |
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |

@@ -100,7 +100,6 @@ function summarize(report) {
   }
   const discovered = report.projects.length;
   report.summary = { discovered, missing, skippedInstalls: discovered - report.installed - missing, review, lockfiles };
-  report.projects = [];
 }
 
 // Rank only after auditing the full selection. Removing a project before
@@ -293,7 +292,9 @@ export async function scanProjects(options, { signal, progress } = {}) {
       }
     }
   }
-  if (options.summary) summarize(report);
+  // HTML needs the full coverage counters even when the table is ranked.
+  if (options.summary || options.html) summarize(report);
+  if (options.summary) report.projects = [];
   if (options.top) rank(report, options.top, 'onlyHereLinks.withinScanBytes');
   if (options.topCopies) rank(report, options.topCopies, 'extraCopyBytes');
   if (options.topStoreCopies) rank(report, options.topStoreCopies, 'onlyHereStoreCopyBytes');

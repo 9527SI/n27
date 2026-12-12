@@ -47,6 +47,29 @@ Open the result locally. Switch between readable sizes and exact bytes with the 
 - HTML always omits paths, package names and examples. Counts, sizes and any budget remain visible. Review these before sharing. Use `--json` separately for automation.
 - Check the exit code before opening the result. Redirection may create an empty file if the scan fails. A budget overrun still produces a complete report with exit code 2.
 
+### Save a folder report
+
+From alpha.17, use `scan --html` for projects under one folder. A first pass with `--measure` reads file metadata. Add `--summary` to omit individual projects. To compare file contents, replace `--measure` with `--duplicates`. For example, these commands show up to ten projects with independent copies and five package totals.
+
+**Bash or zsh**
+
+~~~sh
+(set -C; n27 scan ../projects --duplicates --top-copies 10 --top-packages 5 --html > n27-folder.html)
+~~~
+
+**PowerShell**
+
+~~~powershell
+n27 scan ../projects --duplicates --top-copies 10 --top-packages 5 --html |
+  Out-File -FilePath .\n27-folder.html -Encoding utf8 -NoClobber
+~~~
+
+Read **Coverage** first. Counts include all discovered projects, even when a ranking omits rows. If N27 reports a partial scan and exits with code 2, review the limits and inaccessible folders before comparing totals. Missing installations and skipped dependency folders have no measured size. A review flag is a prompt to investigate.
+
+Project numbers follow discovery order. Bars show the share of each project's file-ID bytes in the last column. The default column counts files whose names are all in that project. [Extra copies](#rank-independent-copies) and [separate store matches](#find-project-copies-already-in-a-store) have different meanings. Assigned and unassigned bytes cover the full selection, including rows below the cutoff.
+
+HTML omits paths and package names, including the argument to `--package`. It rejects `--paths`, `--package-names` and `--json`. Review sizes, counts and lockfile types before sharing. For a private inspection, repeat the same scan locally with `--paths` in place of `--html`. The numbers can change if the folder changes.
+
 ## Find the largest packages
 
 One copy of a build tool can take more space than all your runtime dependencies combined. To spot it in a deployment copy, use this metadata-only scan in alpha.9 or newer. The command below runs from the source checkout.

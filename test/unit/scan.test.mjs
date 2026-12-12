@@ -9,6 +9,8 @@ import { join, parse, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { scan } from '../../src/index.mjs';
+import { text } from '../../src/audit/html-text.mjs';
+import { scanHtml } from '../../src/audit/scan-html.mjs';
 import { audit } from '../../src/audit/index.mjs';
 import { assignExtra } from '../../src/audit/candidates.mjs';
 import { parseScanArgs } from '../../src/cli/scan.mjs';
@@ -234,6 +236,92 @@ test('a package scan isolates nested npm and pnpm files without exposing the req
     t.mock.restoreAll();
     syncBuiltinESMExports();
   }
+});
+
+test('offline folder reports cover discovery, rankings and incomplete selections in every language', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('a-private');
+  const b = add('b-private');
+  add('c-private', false);
+  writeFileSync(join(a.dir, 'package-lock.json'), '{}');
+  writeFileSync(join(b.dir, 'pnpm-lock.yaml'), '');
+  const contents = Buffer.alloc(2048, 88);
+  for (const { modules } of [a, b]) {
+    mkdirSync(join(modules, 'private-lib'));
+    writeFileSync(join(modules, 'private-lib', 'secret'), contents);
+  }
+  const read = async (...args) => scanProjects(parseScanArgs([parent, '--html', ...args]));
+  const ranked = await read('--duplicates', '--top-copies', '1', '--largest-packages', '1', '--top-packages', '1');
+  const partial = await read('--measure', '--max-projects', '1');
+  const summary = await read('--summary', '--measure');
+  const inventory = await read();
+  assert.equal(ranked.summary.discovered, 3);
+  assert.equal(ranked.summary.missing, 1);
+  assert.equal(ranked.summary.review, 1);
+  assert.equal(ranked.projects[0].id, 'project-2');
+  const poison = 'private"><script>alert(1)</script>';
+  ranked.projects[0].path = ranked.projects[0].lockfile = poison;
+  ranked.totals.topPackages[0].name = ranked.totals.largestPackages[0].name = poison;
+  for (const [language, t] of Object.entries(text)) {
+    const html = scanHtml(ranked, language);
+    assert(html.includes('<html lang="' + language + '">'));
+    for (const key of ['scanTitle', 'full', 'projectDetails', 'coverage', 'installed', 'review', 'lockfiles', 'omitted',
+      'assigned', 'unassigned', 'baseline', 'packages', 'largestPackages', 'scope']) {
+      assert(html.includes(t[key]), key);
+    }
+    assert(html.includes(t.omitted + ' · 2'));
+    assert.match(html, /project-2/);
+    assert.doesNotMatch(html, /project-[13]/);
+    const limited = scanHtml(partial, language);
+    assert(limited.includes(t.partial) && limited.includes('--max-projects'));
+    assert(limited.includes(t.quick) && limited.includes(t.localLinks));
+    const totals = scanHtml(summary, language);
+    assert.doesNotMatch(totals, /project-\d|id="projects"/);
+    const list = scanHtml(inventory, language);
+    assert(list.includes(t.inventory) && list.includes('project-3') && list.includes('npm 1 · pnpm 1'));
+    assert.doesNotMatch(list, /id="bytes"|id="link-scope"/);
+    for (const page of [html, limited, totals, list]) {
+      assert.match(page, /default-src 'none'/);
+      assert.doesNotMatch(page, /private|secret|undefined|NaN|Infinity|<script|\shref=|\ssrc=|https?:/i);
+    }
+  }
+  const output = run(parent, '--html', '--measure', '--max-projects', '1', '--progress');
+  assert.equal(output.status, 2);
+  assert.match(output.stdout, /^<!doctype html>[^]+class="status over"/);
+  assert.match(output.stderr, /\[discovery\]/);
+  assert.equal(readFileSync(join(a.modules, 'private-lib', 'secret')).length, contents.length);
+  for (const option of ['--html', '--json', '--paths', '--package-names']) {
+    assert.throws(() => parseScanArgs([parent, '--measure', '--largest-packages', '1', '--html', option]));
+  }
+});
+
+test('folder HTML preserves project IDs and shows only verified store matches without paths', async t => {
+  const { parent, add, run } = fixture(t);
+  const data = 'private-dependency';
+  const hash = createHash('sha512').update(data).digest('hex');
+  const store = join(parent, 'private-store', 'v10');
+  const dir = join(store, 'files', hash.slice(0, 2));
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(join(store, 'index'));
+  const file = join(dir, hash.slice(2));
+  writeFileSync(file, data);
+  const a = add('a-private'), b = add('b-private');
+  for (const { modules } of [a, b]) mkdirSync(join(modules, 'private-lib'));
+  linkSync(file, join(a.modules, 'private-lib', 'a'));
+  writeFileSync(join(b.modules, 'private-lib', 'b'), data);
+  const args = [parent, '--html', '--duplicates', '--lookup-store', store, '--top-store-copies', '1', '--package', 'private-lib'];
+  const report = await scanProjects(parseScanArgs(args));
+  const html = scanHtml(report, 'en');
+  assert(html.includes(text.en.lookup) && html.includes(text.en.storeCopies) && html.includes(text.en.folders));
+  assert(html.includes('Assigned · ' + data.length + ' B'));
+  assert.match(html, /project-2/);
+  assert.doesNotMatch(html, /private|project-1|undefined|[a-f0-9]{48}/);
+  const cli = run(...args);
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.match(cli.stdout, /id="store-lookup"/);
+  const none = run(...args.slice(0, -1), 'absent');
+  assert.equal(none.status, 0, none.stderr);
+  assert.doesNotMatch(none.stdout, /project-\d|undefined|NaN/);
 });
 
 test('folder scans rank packages and projects in one pass with separate privacy controls', async t => {
