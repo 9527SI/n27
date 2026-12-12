@@ -16,13 +16,24 @@ async function settle(tasks) {
 }
 
 // Keep at most four handles open and 16 pending file stats per directory.
-async function walk(root, visit, signal) {
+async function walk(root, visit, signal, packageName) {
   const pending = [root];
+  const packageParts = packageName?.split('/');
+  let matchedFolders = 0;
   async function scan(directory) {
     signal?.throwIfAborted();
     const current = await lstat(directory, stats);
     if (current.isSymbolicLink() || !current.isDirectory()) {
       throw new Error('Not a physical node_modules directory: ' + directory);
+    }
+    let includeFiles = true;
+    if (packageParts) {
+      // A nested node_modules starts a new ownership boundary. pnpm's
+      // virtual store also has this shape below its version directories.
+      const parts = relative(root, directory).split(sep);
+      const offset = parts.lastIndexOf('node_modules') + 1;
+      includeFiles = packageParts.every((name, i) => parts[offset + i] === name);
+      if (includeFiles && parts.length === offset + packageParts.length) matchedFolders++;
     }
     const batch = [];
     async function flush() {
@@ -38,12 +49,13 @@ async function walk(root, visit, signal) {
     for await (const entry of await opendir(directory)) {
       signal?.throwIfAborted();
       if (entry.isDirectory()) pending.push(join(directory, entry.name));
-      else if (entry.isFile()) batch.push(join(directory, entry.name));
+      else if (includeFiles && entry.isFile()) batch.push(join(directory, entry.name));
       if (batch.length === 16) await flush();
     }
     if (batch.length) await flush();
   }
   while (pending.length) await settle(pending.splice(-4).map(scan));
+  return matchedFolders;
 }
 
 function checkSnapshot(file, stat) {
@@ -162,7 +174,7 @@ async function projectRoots(paths, signal) {
   return roots;
 }
 
-export async function audit(paths, { top = 0, linksOnly = false, redact = false, signal } = {}) {
+export async function audit(paths, { top = 0, linksOnly = false, redact = false, signal, package: packageName } = {}) {
   if (!Number.isInteger(top) || top < 0 || top > 100 || (linksOnly && top)) {
     throw new Error('Use a top count from 1 to 100 with a full audit.');
   }
@@ -171,7 +183,7 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
   let logical = 0n, unique = 0n;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
-    await walk(join(root, 'node_modules'), (path, s) => {
+    const matchedFolders = await walk(join(root, 'node_modules'), (path, s) => {
       projectBytes += s.size;
       files++;
       const key = s.nlink > 1n ? identity(s, path) : null;
@@ -192,9 +204,12 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
       const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
       if (key) nodes.set(key, top ? file : null);
       buckets.get(group).push(file);
-    }, signal);
+    }, signal, packageName);
     logical += projectBytes;
-    projects.push({ root: redact ? 'project-' + (project + 1) : root, files, logicalBytes: String(projectBytes) });
+    projects.push({
+      root: redact ? 'project-' + (project + 1) : root,
+      files, logicalBytes: String(projectBytes), ...(packageName && { matchedFolders }),
+    });
   }
   nodes.clear();
   const { duplicate, leaders } = linksOnly ? {} : await compareContents(buckets, roots, top, signal);
@@ -206,6 +221,7 @@ export async function audit(paths, { top = 0, linksOnly = false, redact = false,
     hardlinkReuseBytes: String(logical - unique),
     sameVolumeDuplicateBytes: linksOnly ? null : String(duplicate),
   };
+  if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);
   if (top) report.topDuplicates = leaders.map(({ size, bytes, copies, example }) => ({
     fileBytes: String(size), duplicateBytes: String(bytes), copies, ...(!redact && { example }),
   }));

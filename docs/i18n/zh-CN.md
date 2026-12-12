@@ -1,7 +1,7 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.4"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.5"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -15,9 +15,11 @@ N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。�
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
 - `Already hard-linked` 表示在这些项目里，已经通过硬链接复用的字节数。
+- 源码版的 [`--package`](../audit.md#measure-one-package) 可只看指定包。例如 TypeScript 在三个项目里有三个实际目录，文件可能已通过硬链接复用。目录数和磁盘中的独立文件数需要分开看。
 - `Identical content` 表示同一卷上，文件内容相同、文件 ID 不同的额外副本大小。`--top 5` 会列出重复字节最多的五组文件，每组给出一个路径示例。
 - 只想快速查看硬链接时，把 `--top 5` 换成 `--links-only`，即可跳过文件内容读取。分享报告前加 `--redact` 可以隐藏项目路径和文件名。
 

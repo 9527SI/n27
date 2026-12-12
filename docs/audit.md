@@ -8,6 +8,21 @@ node bin/n27.mjs audit --links-only ../web ../api
 node bin/n27.mjs audit --json --redact ../web ../api
 ~~~
 
+## Measure one package
+
+In the source build, add `--package` to focus on one exact package directory name.
+
+~~~sh
+node bin/n27.mjs audit --package typescript --top 5 ../web ../api
+node bin/n27.mjs audit --package @types/node --children ../projects --redact --json
+~~~
+
+The scanner counts files under matching physical package folders in npm trees and pnpm virtual stores. It crosses into nested `node_modules` to look for other instances, counting a nested dependency only if it also matches. Entry links do not add copies. The filter requires an exact, case-sensitive directory name. It accepts scopes and rejects version ranges, globs and paths.
+
+The JSON result includes `matchedFolders` for each project and for the full scan. A zero means no matching physical directory was found. The totals, rankings and duplicate budget all use the filtered files. The report omits the input name, and `--redact` also removes example paths.
+
+This measures directories, without reading manifests for identity. Three folders can hold three versions, three copies of one version or three views sharing hard-linked files. Aliases can appear under a different physical name. Use [refs](references.md) for installed pnpm version and dependency information.
+
 ## Compare a folder of projects
 
 ~~~sh

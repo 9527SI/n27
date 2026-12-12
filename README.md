@@ -3,7 +3,7 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.4" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.5" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
@@ -22,10 +22,12 @@ The scanner runs on **Node.js 22+** with zero installed dependencies. Replace th
 git clone https://github.com/9527SI/n27.git
 cd n27
 node bin/n27.mjs audit --top 5 ../web ../api
+node bin/n27.mjs audit --package typescript ../web ../api
 ~~~
 
 - **Already hard-linked** counts bytes shared across the paths you selected.
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
+- **One package at a time** — the [source build](docs/audit.md#measure-one-package) can count matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.
 - **Want a faster check?** Add `--links-only` in place of `--top 5` to skip reading file contents. Add `--redact` to hide project and file paths before sharing a report.
 
 The scan never installs, rewrites or deletes dependencies. Two files with equal contents can still need independent writes. [How the counters work](docs/audit.md)

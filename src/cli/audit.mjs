@@ -1,12 +1,13 @@
 import { audit } from '../audit/index.mjs';
 import { exceedsBudget, parseBudget } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
+import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json] [--redact] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json] [--redact] [--package NAME] [--links-only | --top N] [--max-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
-  let limit;
+  let limit, packageName;
   let json = false, linksOnly = false, redact = false, children = false, top = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -14,6 +15,10 @@ export function parseAuditArgs(args) {
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--package') {
+      if (packageName || !isPackageName(args[i + 1])) throw new Error('Pass one exact package name to --package.');
+      packageName = args[++i];
+    }
     else if (arg === '--max-duplicate-bytes') {
       if (limit !== undefined) throw new Error('Pass --max-duplicate-bytes only once.');
       limit = parseBudget(args[++i]);
@@ -30,7 +35,7 @@ export function parseAuditArgs(args) {
   if (linksOnly && top) throw new Error('--top requires a full audit. Omit --links-only.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top, limit };
+  return { paths: paths.length ? paths : [process.cwd()], children, json, linksOnly, redact, top, limit, package: packageName };
 }
 
 function bytes(value) {
@@ -51,7 +56,9 @@ const label = s => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '\ufffd');
 export function printAudit(report) {
   const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
     (p.root === 'project-' + (i + 1) ? '' : '  ' + label(p.root)) +
+    (p.matchedFolders === undefined ? '' : '  matching folders: ' + p.matchedFolders) +
     '  ' + p.files + ' files  ' + bytes(p.logicalBytes));
+  if (report.matchedFolders !== undefined) lines.push('Matching physical package folders: ' + report.matchedFolders);
   lines.push('Logical: ' + bytes(report.logicalBytes) + ' | unique file IDs: ' + bytes(report.uniqueFileBytes));
   lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
   if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');

@@ -2,9 +2,9 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { listInstalled } from '../engine/pnpm.mjs';
 import { checkModules } from '../project.mjs';
+import { isPackageName } from '../package-name.mjs';
 
 export const refsUsage = 'n27 refs [--json] [--redact] [--package NAME] [--multiple-versions] [--children] [project ...]';
-const packageName = /^(?:@[a-z0-9~][a-z0-9._~-]*\/)?[a-z0-9~][a-z0-9._~-]*$/i;
 const safeVersion = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,149}$/;
 const sections = ['dependencies', 'devDependencies', 'optionalDependencies', 'unsavedDependencies'];
 const within = (parent, child) => {
@@ -26,7 +26,7 @@ export function parseRefsArgs(argv) {
       break;
     }
     else if (arg === '--package') {
-      if (filter || !packageName.test(argv[i + 1] ?? '')) throw new Error('Pass one exact package name to --package.');
+      if (filter || !isPackageName(argv[i + 1])) throw new Error('Pass one exact package name to --package.');
       filter = argv[++i];
     } else if (arg.startsWith('-')) {
       throw new Error('Usage: ' + refsUsage);
@@ -78,7 +78,7 @@ export async function refs(inputs, filter = null, probe = listInstalled, { redac
       const { key, node, kind } = stack.pop();
       for (const [name, child] of deps(node)) stack.push({ key:name, node:child, kind:'transitive' });
       const name = node?.from ?? key;
-      if (typeof name !== 'string' || !packageName.test(name)) {
+      if (!isPackageName(name)) {
         warnings.add(project + ': unsupported dependency entry was omitted.');
         continue;
       }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Measure one package with `audit --package` or the Node.js API. Count physical package folders across npm and pnpm trees, including nested dependencies and scoped names.
+
 ## 0.1.0-alpha.4
 
 - Block automatic pnpm directory recreation on store or layout changes, including in CI. Upgrade from alpha.3 before using a different store with an existing checkout.

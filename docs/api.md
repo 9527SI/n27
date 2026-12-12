@@ -34,6 +34,7 @@ Pass a nonempty array of project paths. Each project needs a physical `node_modu
 | `linksOnly: true` | Skip content reads. The duplicate-byte field is `null`. |
 | `top: 5` | Include up to five duplicate groups. Use an integer from 1 to 100. Requires a full scan. |
 | `signal: AbortSignal.timeout(30000)` | Stop the scan after 30 seconds or supply your own controller's signal. |
+| `package: 'typescript'` | Source build. Limit files to an exact [package folder name](audit.md#measure-one-package) and include `matchedFolders` per project and in the totals. |
 
 Returns a Promise of `AuditReport`. JSON byte counts are decimal strings. Input and filesystem errors reject the Promise.
 

@@ -52,6 +52,12 @@ try {
   writeFileSync(join(original, 'index.ts'), 'function twice(n: number): number { return n * 2; }\nconsole.log(twice(21));\n');
   run(original, [npm, 'install', '--no-fund', '--no-audit', '--ignore-scripts']);
   const before = compile(original, 'baseline');
+  const auditTypeScript = (...roots) => JSON.parse(run(original, [
+    cli, 'audit', '--package', 'typescript', '--redact', '--json', ...roots,
+  ]));
+  const fromNpm = auditTypeScript(original);
+  assert.equal(fromNpm.matchedFolders, 1);
+  assert(BigInt(fromNpm.logicalBytes) > 0n);
   const npmLock = readFileSync(join(original, 'package-lock.json'));
   const preflight = JSON.parse(run(original, [cli, 'doctor', '--json', '--redact']));
   assert.equal(preflight.projects[0].migration, true);
@@ -81,7 +87,8 @@ try {
     "import { audit, doctor, type AuditReport, type DoctorReport } from 'n27'",
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true })",
-    "const result: AuditReport = await audit(roots, { top: 5, signal: new AbortController().signal })",
+    "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
+    "const folders: number | undefined = result.matchedFolders",
     "if (result.sameVolumeDuplicateBytes !== null) BigInt(result.sameVolumeDuplicateBytes)",
     "// @ts-expect-error require explicit project arrays",
     "doctor('.')",
@@ -90,6 +97,12 @@ try {
   assert.deepEqual(readFileSync(join(second, 'pnpm-lock.yaml')), readFileSync(join(original, 'pnpm-lock.yaml')));
   const report = JSON.parse(run(second, [cli, 'audit', '--links-only', '--json', '--redact', original, second]));
   assert.equal(report.projects.length, 2);
+  const measured = auditTypeScript(original, second);
+  assert.equal(measured.matchedFolders, 2);
+  assert.deepEqual(measured.projects.map(p => p.matchedFolders), [1, 1]);
+  assert.equal(measured.projects[0].files, measured.projects[1].files);
+  assert.equal(measured.projects[0].logicalBytes, measured.projects[1].logicalBytes);
+  console.log('TypeScript package folders found before and after migration: 1 npm, 2 pnpm.');
   console.log('TypeScript ' + fixture.devDependencies.typescript +
     ' compiled identical JavaScript before migration, after migration and in an offline copy.');
   console.log('Shared hard-linked bytes across the two installations: ' + report.hardlinkReuseBytes);

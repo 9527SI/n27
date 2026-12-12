@@ -35,6 +35,18 @@ Windows x64, NTFS, Node.js 26.13.0, pnpm 10.34.10. Each group had 459 file paths
 
 The difference by unique file ID was **47,299,858 bytes (45.11 MiB)**. The logical totals differ slightly because generated files can include paths and configuration. Physical free space also depends on allocation, external stores, compression and copy-on-write behavior. N27 leaves the default import method on auto unless configured. Results depend on filesystem support and project overlap.
 
+### TypeScript alone
+
+The source benchmark also measures [only the TypeScript directories](audit.md#measure-one-package). Each group had three physical package folders containing 396 file paths and 70,875,198 logical bytes.
+
+| TypeScript files | Copy | Hard link |
+| --- | ---: | ---: |
+| Bytes by unique file ID | 70,875,198 | 23,625,066 |
+| Bytes already shared | 0 | 47,250,132 |
+| Equal content in separate files | 47,250,132 | 0 |
+
+These rows describe a subset of the full result. Do not add the two tables together.
+
 ## Install timing
 
 ~~~sh

@@ -2,6 +2,8 @@
 export type ByteCount = string;
 
 export interface AuditOptions {
+  /** Count files under an exact package directory name, including scopes. */
+  package?: string;
   /** Replace project paths and omit example paths and filesystem error details. */
   redact?: boolean;
   /** Skip reading file contents. Cannot be combined with top. */
@@ -20,7 +22,9 @@ export interface DuplicateGroup {
 }
 
 export interface AuditReport {
-  projects: Array<{ root: string; files: number; logicalBytes: ByteCount }>;
+  projects: Array<{ root: string; files: number; logicalBytes: ByteCount; matchedFolders?: number }>;
+  /** Physical package directories in the scan. Only present for a package filter. */
+  matchedFolders?: number;
   logicalBytes: ByteCount;
   uniqueFileBytes: ByteCount;
   hardlinkReuseBytes: ByteCount;

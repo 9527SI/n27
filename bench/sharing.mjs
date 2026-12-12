@@ -38,10 +38,18 @@ try {
   for (const method of ['copy', 'hardlink']) {
     const roots = [1, 2, 3].map(n => install(method + n, method, true));
     const { projects, ...report } = await audit(roots, { redact: true });
-    result[method] = { ...report, files: projects.reduce((total, p) => total + p.files, 0) };
+    const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
+    assert.equal(typescript.matchedFolders, roots.length);
+    result[method] = {
+      ...report, files: projects.reduce((total, p) => total + p.files, 0),
+      typescript: { ...typescript, files: selected.reduce((total, p) => total + p.files, 0) },
+    };
   }
   assert.equal(result.copy.files, result.hardlink.files);
   assert.equal(result.copy.hardlinkReuseBytes, '0');
+  assert.equal(result.copy.typescript.files, result.hardlink.typescript.files);
+  assert.equal(result.copy.typescript.logicalBytes, result.hardlink.typescript.logicalBytes);
+  assert(BigInt(result.hardlink.typescript.hardlinkReuseBytes) > 0n);
   assert(BigInt(result.hardlink.hardlinkReuseBytes) > 0n, 'A volume that supports hard links is required.');
   result.uniqueFileDifferenceBytes = String(BigInt(result.copy.uniqueFileBytes) - BigInt(result.hardlink.uniqueFileBytes));
   console.log(JSON.stringify(result, null, 2));
