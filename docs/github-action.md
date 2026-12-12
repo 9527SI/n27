@@ -48,6 +48,6 @@ Read outputs with expressions such as `${{ steps.disk.outputs.duplicate-bytes }}
 - The action needs no repository write permission. If your job checks out private source, grant the checkout step only the access it needs.
 - N27 emits counts and generic errors. GitHub may display your workflow inputs, so keep secrets and personal paths out of `projects`. On public runs the totals are public too.
 - Use trusted checkouts on isolated runners. Pause concurrent installers. The scan reads candidate file contents for SHA-256 comparison. It never uploads those contents or hashes.
-- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/324f39fd0c6ff8805d1828745159afaa66efa08c) before use. The [CI workflow](../.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
+- For a reproducible result, review the [pinned action](https://github.com/9527SI/n27/tree/324f39fd0c6ff8805d1828745159afaa66efa08c) before use. The [CI workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/ci.yml) compares Action outputs with the CLI on all three operating systems.
 
 [Counter definitions](audit.md) · [Node.js API](api.md) · [Back to N27](../README.md)

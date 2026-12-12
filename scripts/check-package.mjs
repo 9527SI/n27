@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkReinstall } from './check-reinstall.mjs';
 
@@ -45,6 +45,17 @@ try {
   writeFileSync(join(testApp, 'package.json'), '{"name":"n27-test-app","private":true}');
   run(consumer, [npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', join(scratch, pkg.filename)]);
   const installation = join(consumer, 'node_modules', 'n27');
+  // A link may exist in the checkout but be absent from the published tarball.
+  for (const name of files) {
+    if (!/^(?:docs\/.*|README|CHANGELOG|CONTRIBUTING|SECURITY)\.md$/.test(name)) continue;
+    const body = readFileSync(join(installation, name), 'utf8');
+    for (const [, url] of body.matchAll(/(?:\]\(|src=")([^\s)"]+)/g)) {
+      if (url.includes('://') || url.startsWith('#')) continue;
+      const target = posix.join(posix.dirname(name), url.split('#')[0]);
+      const available = files.has(target) || pkg.files.some(f => f.path.startsWith(target + '/'));
+      assert(available, name + ' links to a missing package file: ' + target);
+    }
+  }
   const entry = join(installation, 'bin', 'n27.mjs');
   const bundled = JSON.parse(readFileSync(join(installation, 'node_modules', 'pnpm', 'package.json'), 'utf8'));
   assert.equal(bundled.version, metadata.dependencies.pnpm);
