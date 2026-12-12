@@ -62,6 +62,8 @@ n27 scan ./work --duplicates --progress --json
 
 **Exclude subfolders from the start.** With alpha.18+, try “Check only ./work. Leave out ./work/archive and ./work/team/drafts in every scan. Summarize installed dependencies without paths.” The agent should add [`--exclude archive --exclude team/drafts`](audit.md#exclude-project-folders) to the first inventory and every follow-up. If a folder cannot be verified, the scan stops.
 
+**Set a read allowance.** With alpha.19+, try “Compare TypeScript across ./work. Allow at most 64 MiB of file content reads. If that's too little, stop.” One command can do it with [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](audit.md#limit-content-reads). The allowance applies to one invocation. The skill tells the agent to stop on exhaustion and avoid retries that would reset the counter.
+
 The report measures installed dependencies. Other files in the parent folder are outside its totals. Use [scan options](audit.md#find-projects-under-a-folder) for limits, partial results, an explicitly selected drive or local path display. Project numbers are specific to a scan. For large pnpm stores, [look up one package](audit.md#look-up-a-package-in-a-large-store) without walking the store.
 
 With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migration.md#verify-reuse-after-installing) to `n27 install` or `n27 add`. You can see how many bytes are hard-linked to the selected store and how many match separate store files. The check reads dependency contents, so leave it off when you need a fast install.
@@ -104,6 +106,6 @@ n27 skill update --apply
 n27 skill status
 ~~~
 
-Add `--agent claude` to each command for Claude Code. The updater recognizes unmodified alpha.13–15 instructions. From alpha.17 it also recognizes alpha.16. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
+Add `--agent claude` to each command for Claude Code. The alpha.19 updater recognizes unmodified alpha.13–18 instructions. Alpha.18 accepts originals through alpha.17. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
 
 Repeating setup with identical files leaves them intact. If you moved the CLI, customized the skill or found a conflict, review the files and preserve a private copy outside skill discovery before setting up again. Do not write through links. To disable the skill, move just its folder out of the agent’s skills directory. Your projects and stores stay in place.

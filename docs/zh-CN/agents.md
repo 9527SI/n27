@@ -62,7 +62,9 @@ n27 scan ./work --duplicates --progress --json
 
 **从第一次检查就排除指定目录。** 使用 alpha.18 或更新版本时，可以说“只检查 ./work，始终跳过 ./work/archive 和 ./work/team/drafts。汇总依赖用量，不显示路径。”助手需要在初次扫描和每次复查时都加上 [`--exclude archive --exclude team/drafts`](../audit.md#exclude-project-folders)。如果无法核实要跳过的目录，扫描会停止。
 
-总数只覆盖选中的依赖目录。默认用编号代替路径，编号只对当次结果有效。需要在本机识别项目时加 `--paths`，避免把输出发到公开渠道。只在明确需要整盘检查时使用盘根和 `--volume`，例如 Windows 上的 `n27 scan D:\ --volume --progress`。遇到访问限制或扫描上限会报告部分结果并返回退出码 2。[了解跳过规则和扫描上限](../audit.md#find-projects-under-a-folder)
+**给内容比对设上限。** 从 alpha.19 起，可以说“只比对 ./work 下各项目里的 TypeScript，最多读取 64 MiB 文件内容，额度不够就停。”助手可运行一次 [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](../audit.md#limit-content-reads)。所有项目和指定仓库共用这次上限。额度不足时退出码为 1，不生成报告，助手不应自动重试。每次新命令都会重新计数。
+
+总数只覆盖选中的依赖目录。默认用编号代替路径，编号只对当次结果有效。需要在本机识别项目时加 `--paths`，避免把输出发到公开渠道。只在明确需要整盘检查时使用盘根和 `--volume`，例如 Windows 上的 `n27 scan D:\ --volume --progress`。遇到可跳过的访问限制或项目发现上限时，会报告部分结果并返回退出码 2。[了解跳过规则和扫描上限](../audit.md#find-projects-under-a-folder)
 
 从 alpha.15 起，依赖目录内遇到挂载到其他设备的目录、重复目录编号，或因权限和占用无法打开的条目时，扫描会保留已验证的结果，并标记受影响的项目。退出码 2 表示这批结果不完整。某个文件的长度可能已知，但无法读取它的内容。此时不能根据重复量为零就判断没有副本。请检查 `skipped` 和 `partial`，改用范围更小、可以正常访问的目录。
 
@@ -106,6 +108,6 @@ n27 skill update --apply
 n27 skill status
 ~~~
 
-使用 Claude Code 时，给每条命令加上 `--agent claude`。更新器识别 alpha.13 至 alpha.15 的原版指令，从 alpha.17 起也识别 alpha.16。更新前会核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
+使用 Claude Code 时，给每条命令加上 `--agent claude`。alpha.19 的更新器可以识别 alpha.13 至 alpha.18 的原版指令，alpha.18 则可识别到 alpha.17。更新前会核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
 
 相同内容重复安装不会写入文件。如果移动过 CLI、定制过技能或遇到冲突，请先核对文件，将原技能单独备份到助手扫描范围外的私有目录，再重新安装。不要通过链接写入。只想停用时，移走这个技能目录即可，无需改动项目或仓库。

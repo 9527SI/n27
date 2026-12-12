@@ -150,10 +150,12 @@ const legacy = readFileSync(new URL('../fixtures/skill-alpha13.md', import.meta.
 
 test('only an explicit update moves a recognized original out of skill discovery', t => {
   const prior = readFileSync(new URL('../fixtures/skill-alpha16.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-  const last = readFileSync(new URL('../fixtures/skill-alpha17.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const earlier = readFileSync(new URL('../fixtures/skill-alpha17.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const last = readFileSync(new URL('../fixtures/skill-alpha18.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   for (const [agent, scope, text] of [
     ['codex', '.agents', legacy], ['claude', '.claude', legacy.replaceAll('\n', '\r\n')],
     ['claude', '.claude', prior], ['codex', '.agents', prior.replaceAll('\n', '\r\n')],
+    ['codex', '.agents', earlier], ['claude', '.claude', earlier.replaceAll('\n', '\r\n')],
     ['codex', '.agents', last], ['claude', '.claude', last.replaceAll('\n', '\r\n')],
   ]) {
     const { home } = fixture(t);
@@ -204,7 +206,7 @@ test('only an explicit update moves a recognized original out of skill discovery
 
 test('skill updates preserve edits, linked files and unrecognized layouts', t => {
   const update = ['update', '--apply'];
-  for (const change of ['missing', 'incomplete', 'edited', 'launcher', 'metadata', 'extra', 'linked', 'redirected']) {
+  for (const change of ['missing', 'incomplete', 'edited', 'edited18', 'launcher', 'metadata', 'extra', 'linked', 'redirected']) {
     const { home, target, outside } = fixture(t);
     const file = join(target, 'SKILL.md');
     if (change === 'incomplete') mkdirSync(target, { recursive: true });
@@ -212,6 +214,10 @@ test('skill updates preserve edits, linked files and unrecognized layouts', t =>
     else if (change !== 'missing') {
       installSkill(apply, home);
       writeFileSync(file, change === 'edited' ? 'X' + legacy.slice(1) : legacy);
+      if (change === 'edited18') {
+        const text = readFileSync(new URL('../fixtures/skill-alpha18.md', import.meta.url), 'utf8');
+        writeFileSync(file, 'X' + text.slice(1));
+      }
       if (change === 'linked') linkSync(file, join(outside, 'private'));
       if (change === 'launcher') writeFileSync(join(target, 'scripts', 'n27.mjs'), 'private');
       if (change === 'metadata') writeFileSync(join(target, 'agents', 'openai.yaml'), 'private');
