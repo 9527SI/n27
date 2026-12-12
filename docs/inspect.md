@@ -50,6 +50,8 @@ npm run test:inspect
 
 The check installs the [build dependencies](https://github.com/9527SI/n27/blob/main/packaging/inspect/package-lock.json) in a temporary directory with install scripts and optional dependencies disabled. It bundles only the read-only entry and selected modules, validates imports, builds twice, compares the bytes and exercises the result without file-write or child-process grants under [Node's permission model](https://nodejs.org/api/permissions.html). These checks help catch regressions. They cannot establish the trustworthiness of an arbitrary file.
 
-To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits do not install the bundler.
+To keep a verified build, append `-- --export`. The script writes to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
+
+From alpha.11, Inspect keeps the original identifier names and the MIT notice. After Rollup selects the modules, [Terser](https://terser.org/docs/options/) formats the result with both compression transforms and name mangling disabled. The builder checks the JavaScript before and after formatting. See the [readable source](https://github.com/9527SI/n27/tree/main/src) to review how the audit works.
 
 [Audit guide](audit.md) · [Preflight checks](migration.md#check-before-installing) · [Back to N27](../README.md)

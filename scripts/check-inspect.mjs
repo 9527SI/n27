@@ -19,9 +19,15 @@ const name = 'n27-inspect-' + version + '.mjs';
 const file = join(scratch, name);
 const permitted = new Set(['node:fs', 'node:fs/promises', 'node:crypto', 'node:path']);
 
+function checkSource(code) {
+  assert(!code.includes(root) && !code.includes(scratch));
+  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|store|install)\b/, 'Full CLI examples leaked into Inspect');
+  assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
+}
+
 try {
-  // Keep the build-only dependency out of both the project install and the
-  // output. Only the isolated builder can resolve it.
+  // Keep the build-only tools out of both the project install and the
+  // output. Only the isolated builder can resolve them.
   mkdirSync(builder);
   for (const manifest of ['package.json', 'package-lock.json']) {
     copyFileSync(join(root, 'packaging', 'inspect', manifest), join(builder, manifest), constants.COPYFILE_EXCL);
@@ -33,9 +39,12 @@ try {
     env: { ...process.env, npm_config_registry: 'https://registry.npmjs.org/' },
   });
   if (install.error) throw install.error;
-  assert.equal(install.status, 0, 'Could not install the locked Inspect build dependency.');
-  const { rollup } = createRequire(join(builder, 'package.json'))('@rollup/wasm-node');
+  assert.equal(install.status, 0, 'Could not install the locked Inspect build tools.');
+  const fromBuilder = createRequire(join(builder, 'package.json'));
+  const { rollup } = fromBuilder('@rollup/wasm-node');
+  const { minify } = fromBuilder('terser');
   const license = readFileSync(join(root, 'LICENSE'), 'utf8').trim().replaceAll('\r\n', '\n');
+  const banner = '#!/usr/bin/env node\n/* N27 Inspect ' + version + '\n' + license + '\n*/\n';
   const entry = join(root, 'packaging', 'inspect', 'main.mjs');
   const build = async () => {
     const bundle = await rollup({
@@ -45,7 +54,6 @@ try {
     try {
       const { output } = await bundle.generate({
         format: 'es', inlineDynamicImports: true,
-        banner: '#!/usr/bin/env node\n/* N27 Inspect ' + version + '\n' + license + '\n*/',
         footer: [
           'main(' + JSON.stringify(version) + ', process.argv.slice(2)).catch(error => {',
           "  console.error('n27-inspect: ' + error.message); process.exitCode = 1;",
@@ -62,7 +70,15 @@ try {
         assert.match(path, /^(?:packaging\/inspect\/main\.mjs|src\/(?:audit\/[a-z-]+|cli\/(?:audit|backups|children|doctor|inspect-topics)|migration\/(?:backups|plan)|doctor|layout|locale|modules|package-name|project|store)\.mjs)$/, path);
       }
       for (const item of chunk.imports) assert(permitted.has(item), item);
-      return chunk.code.replaceAll('\r\n', '\n');
+      const source = chunk.code.replaceAll('\r\n', '\n');
+      checkSource(source);
+      // Only reformat. Keep identifiers and disable optimizer rewrites.
+      const compact = await minify(source, {
+        module: true, ecma: 2022, compress: false, mangle: false,
+        format: { comments: false, max_line_len: 140 },
+      });
+      assert(compact.code && Buffer.byteLength(compact.code) < Buffer.byteLength(source));
+      return banner + compact.code + '\n';
     } finally { await bundle.close(); }
   };
   const code = await build();
@@ -75,9 +91,8 @@ try {
     assert.equal(digest, release.inspect, 'Inspect digest differs from the release metadata');
   }
   assert(bytes.byteLength < 128 * 1024, 'Inspect must remain smaller than 128 KiB.');
-  assert(!code.includes(root) && !code.includes(scratch));
-  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|store|install)\b/, 'Full CLI examples leaked into Inspect');
-  assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
+  assert(code.startsWith('#!/usr/bin/env node\n') && code.includes(license));
+  checkSource(code);
   writeFileSync(file, bytes, { flag: 'wx' });
   verifyInspect(scratch, file, version);
   if (process.argv[2] === '--export') {

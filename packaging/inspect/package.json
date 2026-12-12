@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@rollup/wasm-node": "4.70.2"
+    "@rollup/wasm-node": "4.70.2",
+    "terser": "5.51.4"
   }
 }
