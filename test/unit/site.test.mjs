@@ -157,8 +157,11 @@ test('the store comparison counts each shared ID once across the table, reports 
   for (const group of [copy, hardlink]) {
     const s = group.store;
     assert.deepEqual(Object.keys(s).sort(), [
-      'combinedUniqueFileBytes', 'files', 'logicalBytes', 'sharedBytes', 'sharedFiles', 'uniqueFileBytes',
+      'combinedUniqueFileBytes', 'files', 'logicalBytes', 'separateCopies', 'sharedBytes', 'sharedFiles', 'uniqueFileBytes',
     ]);
+    assert.deepEqual(Object.keys(s.separateCopies).sort(), ['bytes', 'files']);
+    assert(s.separateCopies.files + s.sharedFiles <= group.files);
+    assert(BigInt(s.separateCopies.bytes) + BigInt(s.sharedBytes) <= BigInt(group.uniqueFileBytes));
     assert(s.sharedFiles <= s.files && s.sharedFiles <= group.files);
     assert(BigInt(s.sharedBytes) <= BigInt(s.uniqueFileBytes));
     assert.equal(BigInt(group.uniqueFileBytes) + BigInt(s.uniqueFileBytes) - BigInt(s.sharedBytes),
@@ -182,6 +185,10 @@ test('the store comparison counts each shared ID once across the table, reports 
         for (const n of Object.values(row)) assert(sharing.includes(n + ' B'));
       }
       assert(report.includes('id="store-summary"'));
+      const copies = data[mode].store.separateCopies;
+      assert(report.includes(copies.bytes + ' B'));
+      assert(page.includes('>' + bytes(copies.bytes) + '</td>'));
+      assert(guide.includes(bytes(copies.bytes)));
       assert(report.includes('id="largest-packages"'));
       const sizes = report.split('id="largest-packages"')[1].split('</section>')[0];
       for (const row of data[mode].largestPackages) {
@@ -202,7 +209,7 @@ test('every suggested command is read-only and initially hides local names', () 
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
-    assert.equal(suggestions.length, 8);
+    assert.equal(suggestions.length, 10);
     const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
     assert.equal(options.length, suggestions.length);
     for (const [, id, value] of options) {
@@ -212,6 +219,7 @@ test('every suggested command is read-only and initially hides local names', () 
     }
     assert(page.includes('backups --compare --redact ../web'));
     assert(page.includes('<code>n27 demo</code>'));
+    assert(page.includes('<code>n27 runtime ../runtime</code>'));
     assert(page.includes('audit --links-only --project-sharing --link-scope --redact'));
     assert(page.includes('audit --links-only --largest-packages 5 --redact'));
     assert(page.includes('data-command="sizes"'));
@@ -227,6 +235,14 @@ test('every suggested command is read-only and initially hides local names', () 
         assert.deepEqual(parts.slice(3), ['--compare', '--redact', '../web']);
         continue;
       }
+      if (parts.includes('--expect-folder')) {
+        const check = parseAuditArgs(parts.slice(3));
+        assert.deepEqual(check.paths, ['../runtime']);
+        assert(check.linksOnly && check.redact);
+        assert.equal(check.package, 'typescript');
+        assert.equal(check.expectFolder, 'absent');
+        continue;
+      }
       assert.deepEqual(parts.slice(-2), ['../web', '../api']);
       if (parts[2] === 'audit') {
         const parsed = parseAuditArgs(parts.slice(3));
@@ -234,7 +250,8 @@ test('every suggested command is read-only and initially hides local names', () 
         assert(parsed.redact);
         if (parsed.includeStore) {
           assert.equal(parsed.includeStore, '../store');
-          assert(parsed.linksOnly);
+          assert.equal(parsed.linksOnly, !parsed.compareStore);
+          if (parsed.compareStore) assert(parsed.progress);
         }
       }
     }
@@ -253,12 +270,36 @@ test('the combined budget starts between the two measured totals and covers both
     const slider = page.match(/<input id="limit-mib" [^>]*min="(\d+)" max="(\d+)" value="(\d+)"/);
     const [min, max, initial] = slider.slice(1).map(n => BigInt(n) * 1048576n);
     assert.equal(initial, args.combinedLimit);
-    assert.deepEqual([...page.matchAll(/data-bytes="(\d+)"/g)].map(m => m[1]),
+    const combined = page.split('data-budget="budget"')[1].split('data-budget="matches"')[0];
+    assert.deepEqual([...combined.matchAll(/data-bytes="(\d+)"/g)].map(m => m[1]),
       [data.copy, data.hardlink].map(group => group.store.combinedUniqueFileBytes));
     for (const [combinedLimit, expected] of [[min, [true, true]], [initial, [true, false]], [max, [false, false]]]) {
       assert.deepEqual([data.copy, data.hardlink].map(group => checkBudgets(group, { combinedLimit }).over), expected);
     }
     const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(ids.length, new Set(ids).size);
+  }
+});
+
+test('the copy limit uses verified content matches independently of total size', () => {
+  assert.equal(data.hardlink.store.separateCopies.bytes, '0');
+  assert(BigInt(data.copy.store.separateCopies.bytes) > 0n);
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const command = page.match(/<code id="cmd-matches" hidden>([^<]+)<\/code>/)[1];
+    const args = parseAuditArgs(command.split(' ').slice(3));
+    assert(args.compareStore && args.progress && args.redact && !args.linksOnly);
+    assert.equal(args.includeStore, '../store');
+    assert.equal(args.storeCopyLimit, 0n);
+    assert.equal(args.combinedLimit, undefined);
+    const limit = page.split('data-budget="matches"')[1].split('<div class="terminal">')[0];
+    assert.match(limit, /id="copy-limit-mib".*min="0" max="128" value="0"/);
+    const groups = [data.copy, data.hardlink];
+    assert.deepEqual([...limit.matchAll(/data-bytes="(\d+)"/g)].map(m => m[1]),
+      groups.map(group => group.store.separateCopies.bytes));
+    for (const [value, expected] of [[0, [true, false]], [128, [false, false]]]) {
+      const storeCopyLimit = BigInt(value) * 1048576n;
+      assert.deepEqual(groups.map(group => checkBudgets(group, { storeCopyLimit }).over), expected);
+    }
   }
 });

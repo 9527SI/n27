@@ -55,7 +55,11 @@
       "uniqueFileBytes": "23677591",
       "sharedFiles": 0,
       "sharedBytes": "0",
-      "combinedUniqueFileBytes": "94660369"
+      "combinedUniqueFileBytes": "94660369",
+      "separateCopies": {
+        "files": 432,
+        "bytes": "70950453"
+      }
     },
     "topPackages": [
       {
@@ -181,7 +185,11 @@
       "uniqueFileBytes": "23677591",
       "sharedFiles": 144,
       "sharedBytes": "23650151",
-      "combinedUniqueFileBytes": "23710360"
+      "combinedUniqueFileBytes": "23710360",
+      "separateCopies": {
+        "files": 0,
+        "bytes": "0"
+      }
     },
     "topPackages": [],
     "otherPackageDuplicateBytes": "0",

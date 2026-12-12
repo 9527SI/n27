@@ -58,6 +58,7 @@ function results(t, data, combined) {
     [t.storeSize, a.store.uniqueFileBytes, b.store.uniqueFileBytes],
     [t.overlap, a.store.sharedBytes, b.store.sharedBytes],
     [t.combined, copyTotal, linkedTotal, true],
+    [t.matching, a.store.separateCopies.bytes, b.store.separateCopies.bytes],
   ] : [
     [t.pathsLabel, a.files, b.files],
     [t.logical, a.logicalBytes, b.logicalBytes],
@@ -83,6 +84,18 @@ function results(t, data, combined) {
   </div>`;
 }
 
+function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
+  return `<div class="limit" id="${id}" data-budget="${command}" hidden>
+    <label for="${id}-mib">${label} <strong>${initial} MiB</strong></label>
+    <input id="${id}-mib" type="range" aria-describedby="hint-${command}" min="${min}" max="128" value="${initial}" step="1" autocomplete="off">
+    <small>${t.example} · <a href="#benchmark">${t.demo} ${arrow}</a></small>
+    <div class="verdicts" aria-live="polite" data-pass="${t.pass}" data-over="${t.over}">
+      ${[data.copy, data.hardlink].map(({store}, i) => `<span>${i ? t.linked : t.copies} · ${format(bytesFor(store))} MiB
+        <b data-bytes="${bytesFor(store)}"></b></span>`).join('')}
+    </div>
+  </div>`;
+}
+
 const initialLimit = 32;
 const commandOptions = {
   quick: 'audit --links-only --project-sharing --link-scope --redact ../web ../api',
@@ -91,6 +104,8 @@ const commandOptions = {
   package: 'audit --package typescript --redact ../web ../api',
   store: 'audit --links-only --include-store ../store --redact ../web ../api',
   budget: 'audit --links-only --include-store ../store --max-combined-bytes ' + initialLimit * 1048576 + ' --redact ../web ../api',
+  matches: 'audit --include-store ../store --compare-store --progress --max-store-copy-bytes 0 --redact ../web ../api',
+  deployment: 'audit --links-only --package typescript --expect-folder absent --redact ../runtime',
   preflight: 'doctor --redact ../web ../api',
   backups: 'backups --compare --redact ../web',
 };
@@ -178,15 +193,8 @@ export function page(t, locale, release, data) {
       <div class="options" role="group" aria-label="${t.command}">
         ${commandEntries.map(([id],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}">${t[id]}</button>`).join('')}
       </div>
-      <div class="limit" id="limit" hidden>
-        <label for="limit-mib">${t.limitLabel} <strong id="limit-value">${initialLimit} MiB</strong></label>
-        <input id="limit-mib" type="range" aria-describedby="hint-budget" min="1" max="128" value="${initialLimit}" step="1" autocomplete="off">
-        <small>${t.example} · <a href="#benchmark">${t.demo} ${arrow}</a></small>
-        <div class="verdicts" aria-live="polite" data-pass="${t.pass}" data-over="${t.over}">
-          ${[data.copy, data.hardlink].map(({store}, i) => `<span>${i ? t.linked : t.copies} · ${format(store.combinedUniqueFileBytes)} MiB
-            <b data-bytes="${store.combinedUniqueFileBytes}"></b></span>`).join('')}
-        </div>
-      </div>
+      ${budgetControl(t, data, 'budget', 'limit', t.limitLabel, 1, initialLimit, store => store.combinedUniqueFileBytes)}
+      ${budgetControl(t, data, 'matches', 'copy-limit', t.copyLimit, 0, 0, store => store.separateCopies.bytes)}
       <div class="terminal">
         <div><span class="term-icon" aria-hidden="true">&gt;_</span> <span>${t.command}</span>
           <button type="button" id="copy" data-done="${t.copied}" data-fail="${t.failed}">${copy}<span aria-live="polite">${t.copy}</span></button></div>
@@ -225,6 +233,8 @@ export function page(t, locale, release, data) {
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
     <h2>${t.full}</h2>
     <p>${t.offline.replace('{cmd}', '<code>n27 demo</code>')}</p>
+    <p id="runtime">${t.runtime.replace('{cmd}', '<code>n27 runtime ../runtime</code>')}
+      <a href="${docs}/blob/main/docs/migration.md#prepare-an-offline-runtime">${t.runtimeGuide} ${arrow}</a></p>
     <p class="fine">${t.fullBody}</p></div>
     <div class="buttons"><a class="button" href="${guide}">${t.more} ${arrow}</a>
     <a class="simple" href="${tag}">${t.release} ${arrow}</a></div>

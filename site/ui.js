@@ -14,11 +14,27 @@ const original = label.textContent;
 let reset;
 const redact = document.querySelector('#redact');
 const scope = document.querySelector('#scope');
-const limitPanel = document.querySelector('#limit');
-const slider = document.querySelector('#limit-mib');
-const limitValue = document.querySelector('#limit-value');
-const verdicts = document.querySelector('.verdicts');
-const totals = verdicts.querySelectorAll('[data-bytes]');
+const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
+  const slider = panel.querySelector('input');
+  const label = panel.querySelector('strong');
+  const verdicts = panel.querySelector('.verdicts');
+  const totals = verdicts.querySelectorAll('[data-bytes]');
+  return {
+    panel, slider,
+    update() {
+      const mib = slider.valueAsNumber;
+      const bytes = mib * 1048576;
+      label.textContent = mib + ' MiB';
+      slider.setAttribute('aria-valuetext', label.textContent);
+      for (const total of totals) {
+        const over = Number(total.dataset.bytes) > bytes;
+        total.dataset.over = String(over);
+        total.textContent = over ? verdicts.dataset.over : verdicts.dataset.pass;
+      }
+      return ['cmd-' + panel.dataset.budget, bytes];
+    },
+  };
+});
 const examples = [...document.querySelectorAll('.terminal code')].map(code => [code, code.textContent]);
 function clearCopyStatus() {
   clearTimeout(reset);
@@ -26,22 +42,15 @@ function clearCopyStatus() {
 }
 function updateCommands() {
   clearCopyStatus();
-  const mib = slider.valueAsNumber;
-  const bytes = mib * 1048576;
-  limitValue.textContent = mib + ' MiB';
-  slider.setAttribute('aria-valuetext', limitValue.textContent);
-  for (const total of totals) {
-    const over = Number(total.dataset.bytes) > bytes;
-    total.dataset.over = String(over);
-    total.textContent = over ? verdicts.dataset.over : verdicts.dataset.pass;
-  }
+  const limits = new Map(budgets.map(budget => budget.update()));
   for (const [code, example] of examples) {
-    const command = example.replace(/--max-combined-bytes [0-9]+/, '--max-combined-bytes ' + bytes);
+    const command = limits.has(code.id) ?
+      example.replace(/(--max-(?:combined|store-copy)-bytes) [0-9]+/, '$1 ' + limits.get(code.id)) : example;
     code.textContent = redact.checked ? command : command.replace(' --redact ', ' ');
   }
   scope.textContent = redact.checked ? scope.dataset.hidden : scope.dataset.visible;
 }
-slider.addEventListener('input', updateCommands);
+for (const { slider } of budgets) slider.addEventListener('input', updateCommands);
 redact.disabled = false;
 redact.addEventListener('change', updateCommands);
 window.addEventListener('pageshow', () => {
@@ -51,7 +60,7 @@ window.addEventListener('pageshow', () => {
 for (const button of choices) {
   button.addEventListener('click', () => {
     clearCopyStatus();
-    limitPanel.hidden = button.dataset.command !== 'budget';
+    for (const { panel } of budgets) panel.hidden = panel.dataset.budget !== button.dataset.command;
     for (const option of choices) {
       const chosen = button === option;
       option.setAttribute('aria-pressed', String(chosen));

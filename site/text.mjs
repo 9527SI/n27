@@ -87,7 +87,15 @@ export const text = {
     "extra": "Extra copies on the same volume",
     "size": "Size by unique file ID",
     "pathsLabel": "File paths",
-    "first": "Three projects"
+    "first": "Three projects",
+    "matches": "Store copies",
+    "deployment": "Deployment",
+    "copyLimit": "Separate copies of store files",
+    "matching": "Of which separate copies",
+    "matchesHint": "Set the limit to zero to catch even one nonempty copy. Replace ../store with a pnpm 10 store on the same volume. This scan reads file contents and reports progress.",
+    "deploymentHint": "Check that the runtime has no TypeScript package folders, including transitive ones. Exit code 2 means at least one was found.",
+    "runtime": "Already built your app? Use {cmd} in a standalone project with a pnpm 10 lockfile and cached registry packages. Add your compiled files and test in the new folder.",
+    "runtimeGuide": "Offline runtime guide"
   },
   "zh": {
     "language": "English",
@@ -177,6 +185,14 @@ export const text = {
     "extra": "同卷独立重复副本",
     "size": "按文件 ID 去重",
     "pathsLabel": "文件路径数",
-    "first": "三个项目"
+    "first": "三个项目",
+    "matches": "仓库副本",
+    "deployment": "部署检查",
+    "copyLimit": "与仓库内容相同的独立副本上限",
+    "matching": "其中与仓库内容相同的副本",
+    "matchesHint": "设为 0 即可发现哪怕一个非空副本。把 ../store 换成同卷的 pnpm 10 仓库路径。扫描会读取文件内容并显示进度。",
+    "deploymentHint": "检查运行目录是否还安装了 TypeScript，包括间接依赖。发现匹配的包目录时返回退出码 2。",
+    "runtime": "已构建应用？在有 pnpm 10 锁文件、注册表依赖已缓存的独立项目里执行 {cmd}，把构建产物放进新目录并运行测试。",
+    "runtimeGuide": "离线生成运行目录的条件"
   }
 };

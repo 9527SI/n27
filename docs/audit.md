@@ -226,7 +226,7 @@ This optional check leaves project totals and the file-ID measurement unchanged.
 
 ### Set a limit on separate copies
 
-When a project should hard-link its TypeScript files to the store, use a zero limit to catch a switch to copies.
+When a project should hard-link its TypeScript files to the store, use a zero limit to catch a switch to copies. [Try the limit on three measured projects](https://9527si.github.io/n27/#matches). The slider uses local sample data and converts MiB to a byte limit for the command.
 
 ~~~sh
 node bin/n27.mjs audit --package typescript --expect-folder present --include-store ../store --compare-store --max-store-copy-bytes 0 --json --redact ../web
