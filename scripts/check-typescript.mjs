@@ -148,7 +148,11 @@ try {
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
     "const combined: bigint = BigInt(full.store?.combinedUniqueFileBytes ?? 0)",
-    "const verified = await audit(roots, { includeStore: '../pnpm-store', compareStore: true, largestPackages: 3 })",
+    "const verified = await audit(roots, { includeStore: '../pnpm-store', compareStore: true, largestPackages: 3, projectSharing: true })",
+    "const sharedWithStore: bigint = BigInt(verified.sharedAcrossProjects?.storeSharedBytes ?? 0)",
+    "const commonCopies: bigint = BigInt(verified.sharedAcrossProjects?.storeCopyBytes ?? 0)",
+    "const privateMatch: bigint = BigInt(verified.projects[0]?.sharing?.onlyHereStoreCopyBytes ?? 0)",
+    "const privateShared: bigint = BigInt(verified.projects[0]?.sharing?.onlyHereStoreSharedBytes ?? 0)",
     "const copied: bigint = BigInt(verified.largestPackages?.[0]?.storeCopyBytes ?? 0)",
     "const rest: bigint = BigInt(verified.otherPackageStoreCopyBytes ?? 0) + BigInt(verified.unattributedStoreCopyBytes ?? 0)",
     "const copies: bigint = BigInt(verified.store?.separateCopies?.bytes ?? 0)",
@@ -238,6 +242,13 @@ try {
   assert.equal(independentCopies.bytes, independent.uniqueFileBytes);
   assert.equal(independentCopies.files, independent.projects[0].files);
   assert.deepEqual(compare(original, isolated, second).separateCopies, independentCopies);
+  const mixed = JSON.parse(run(original, [
+    cli, 'audit', '--package', 'typescript', '--project-sharing', '--compare-store', '--include-store',
+    join(work, 'pnpm-store'), '--redact', '--json', original, isolated, second,
+  ]));
+  assert.equal(mixed.sharedAcrossProjects.storeSharedBytes, shared.uniqueFileBytes);
+  assert.equal(mixed.sharedAcrossProjects.storeCopyBytes, '0');
+  assert.deepEqual(mixed.projects.map(p => p.sharing.onlyHereStoreCopyBytes), ['0', independentCopies.bytes, '0']);
   console.log('Separate TypeScript files matching the store by content: ' + independentCopies.files +
     ' files, ' + independentCopies.bytes + ' bytes.');
   const sizes = [cli, 'audit', '--links-only', '--largest-packages', '1', '--json', '--include-store', join(work, 'pnpm-store')];

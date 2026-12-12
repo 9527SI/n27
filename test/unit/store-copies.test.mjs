@@ -132,6 +132,10 @@ test('each matching project file ID counts once and linked IDs never count as se
     assert.equal(check.sameVolumeDuplicateBytes, '15');
     assert.deepEqual(check, {
       ...baseline, store: { ...baseline.store, separateCopies: check.store.separateCopies },
+      projects: baseline.projects.map(p => ({
+        ...p, sharing: { ...p.sharing, onlyHereStoreCopyBytes: '5' },
+      })),
+      sharedAcrossProjects: { bytes: '10', files: 2, storeSharedBytes: '5', storeCopyBytes: '5' },
       largestPackages: [
         { ...baseline.largestPackages[0], storeCopyBytes: '10' },
         { ...baseline.largestPackages[1], storeCopyBytes: '5' },
@@ -281,4 +285,56 @@ test('store copies split by physical owner, cutoff and ambiguous aliases without
   const redacted = run('--redact');
   assert.equal(redacted.status, 0);
   assert.doesNotMatch(redacted.stdout, /private|n27-blob-check|@scope|\.unknown/);
+});
+
+test('project and store groups remain additive across three projects, aliased names and repeated roots', async t => {
+  const { projects, a, b, blob, store, options } = await setup(t);
+  const third = join(projects[0], '..', 'third');
+  const c = join(third, 'node_modules', 'other');
+  await mkdir(c, { recursive: true });
+  const common = await blob('common');
+  for (const folder of [a, b, c]) await link(common, join(folder, 'common'));
+  await link(common, join(store, 'index', 'alias'));
+  await blob('twice');
+  await writeFile(join(a, 'twice'), 'twice');
+  await link(join(a, 'twice'), join(c, 'twice'));
+  await link(join(a, 'twice'), join(c, 'extra-alias'));
+  const unique = await blob('one');
+  await link(unique, join(b, 'one'));
+  await blob('both');
+  await writeFile(join(b, 'both'), 'both');
+  await link(join(b, 'both'), join(b, '..', '.unknown'));
+  await writeFile(join(c, 'unmatched'), 'xx');
+  const input = [...projects, third];
+  for (const order of [[0, 1, 2], [2, 0, 1], [1, 2, 0]]) {
+    const paths = order.map(i => input[i]);
+    const report = await audit([...paths, paths[0]], { ...options, projectSharing: true, largestPackages: 2 });
+    assert.equal(report.store.sharedBytes, '9');
+    assert.equal(report.store.separateCopies.bytes, '9');
+    assert.deepEqual(report.sharedAcrossProjects, { bytes: '11', files: 2, storeSharedBytes: '6', storeCopyBytes: '5' });
+    const rows = [['0', '0', '0'], ['7', '3', '4'], ['2', '0', '0']];
+    assert.deepEqual(report.projects.map(({ sharing: p }) =>
+      [p.onlyHereBytes, p.onlyHereStoreSharedBytes, p.onlyHereStoreCopyBytes]), order.map(i => rows[i]));
+    // Neither the two-project copy nor the single-project aliases have a
+    // single package owner. This must not erase the project attribution.
+    assert.equal(report.unattributedStoreCopyBytes, '9');
+    assert.equal(report.unattributedStoreSharedBytes, '6');
+    assert.equal(report.uniqueFileBytes, '20');
+    assert.doesNotMatch(JSON.stringify(report), /private|n27-blob-check|\.unknown/);
+  }
+  const args = [cli, 'audit', '--include-store', store, '--project-sharing', '--compare-store', '--redact'];
+  const run = (...extra) => {
+    const result = spawnSync(process.execPath, [...args, ...extra, ...input], {
+      encoding: 'utf8', windowsHide: true, env: { ...process.env, N27_LANG: 'en' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /private-pkg|n27-blob-check|\.unknown|undefined/);
+    return result.stdout;
+  };
+  const text = run();
+  assert.match(text, /project-2 only: 7 B.*also in store: 3 B.*separate store copies: 4 B/);
+  assert.match(text, /Shared across projects: 11 B.*also in store: 6 B.*separate store copies: 5 B/);
+  const html = run('--html').split('id="store-by-project"')[1].split('</section>')[0];
+  assert.match(html, /project-2 · Only here[^]+7\sB[^]+3\sB[^]+4\sB/);
+  assert.match(html, /Shared across projects[^]+11\sB[^]+6\sB[^]+5\sB/);
 });

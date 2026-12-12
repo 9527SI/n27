@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Identify which projects have separate copies of store files. Combine `--project-sharing` with `--include-store` for file ID matches and add `--compare-store` for content matches. Count files shared across projects in a single row.
+
 - Reduce the standalone Inspect download by shortening local names. Check the emitted module imports and compare its JSON, HTML and help output with the unminified build.
 
 - Show verified separate store copies for each entry in `audit --largest-packages` when used with `--include-store` and `--compare-store`. Reuse file hashes and report the totals below the cutoff and with ambiguous names.

@@ -155,6 +155,31 @@ Add the global shared bytes to the sum of all `onlyHereBytes` to recover `unique
 
 Only the chosen files participate. One project alone always reports zero bytes shared across projects, even with [a shared store](#include-a-shared-store). Files with an unknown identity are counted separately. Use [`--link-scope`](#check-for-links-outside-a-scan) to check for other links. None of these figures predict how much space deleting a project would free.
 
+### Store matches by project
+
+From alpha.12, add `--include-store PATH` to see which projects share file IDs with the store. Add `--compare-store` to see separate matches as well.
+
+~~~sh
+node bin/n27.mjs audit --project-sharing --include-store ../store --compare-store --redact ../web ../api ../worker
+~~~
+
+Suppose two projects link to the same 4 KiB store file. The third project has its own copy of those bytes. The store breakdown counts each project file ID in **one row**.
+
+| Project file IDs | Total | Also in store by ID | Separate store copies |
+| --- | ---: | ---: | ---: |
+| Only in project-1 | 0 | 0 | 0 |
+| Only in project-2 | 0 | 0 | 0 |
+| Only in project-3 | 4 KiB | 0 | 4 KiB |
+| Shared across projects | 4 KiB | 4 KiB | 0 |
+
+The third project is the one to investigate. Compare import settings and volumes before trying a fresh install. Keep separate files for tools that modify dependencies.
+
+- Each project's `onlyHereStoreSharedBytes` and `onlyHereStoreCopyBytes` are subsets of its `onlyHereBytes`. “Only here” refers to the selected projects. A file may still have a link in the store.
+- `sharedAcrossProjects.storeSharedBytes` and `sharedAcrossProjects.storeCopyBytes` cover the IDs seen in multiple projects, including files shared by just two of the three.
+- The columns add up to `uniqueFileBytes`, `store.sharedBytes` and `store.separateCopies.bytes`. Omit `--compare-store` and use `--links-only` to skip the final column and all file content reads.
+
+[Open the numbered report](https://9527si.github.io/n27/copy.html#store-by-project) for the three-project benchmark.
+
 ## Check for links outside a scan
 
 From alpha.8, N27 supports `--link-scope`. Use it when you have one checkout and want to know whether any of its files have other hard links. These examples read file metadata only.

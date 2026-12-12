@@ -73,7 +73,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | `n27 install --import-method clone-or-copy` | Solicitar archivos independientes en una copia limpia del proyecto. |
 | `n27 audit --links-only ../web ../api` | Cuenta enlaces duros sin leer el contenido de los archivos. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Muestra los paquetes más grandes contando cada ID de archivo una vez. |
-| `n27 audit --links-only --project-sharing ../web ../api` | [Compara los archivos compartidos](../audit.md#compare-sharing-across-projects) y los bytes exclusivos de cada proyecto. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Compara los archivos compartidos](../audit.md#compare-sharing-across-projects) y los bytes exclusivos de cada proyecto. Desde alpha.12, sustituye `--links-only` por `--include-store ../store --compare-store` para localizar copias por proyecto. |
 | `n27 audit --links-only --link-scope ../web` | Detecta [enlaces físicos fuera de la selección](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Suma el proyecto y el almacén de pnpm](../audit.md#include-a-shared-store) sin contar dos veces los archivos compartidos. |
 | `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Limitar los proyectos y el almacén seleccionado a un total de 250 MiB. Desde alpha.10. |

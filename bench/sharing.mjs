@@ -59,6 +59,18 @@ try {
         BigInt(report.uniqueFileBytes));
       if (method === 'copy') assert.equal(common, 0n);
       else assert(common >= BigInt(typescript.uniqueFileBytes));
+      if (includeStore) {
+        const across = report.sharedAcrossProjects;
+        const sum = (key, initial) => projects.reduce((n, p) => n + BigInt(p.sharing[key]), BigInt(initial));
+        assert.equal(sum('onlyHereStoreSharedBytes', across.storeSharedBytes), BigInt(report.store.sharedBytes));
+        if (compareStore) {
+          assert.equal(sum('onlyHereStoreCopyBytes', across.storeCopyBytes), BigInt(report.store.separateCopies.bytes));
+          for (const p of projects) {
+            assert.equal(BigInt(p.sharing.onlyHereStoreCopyBytes) * BigInt(roots.length),
+              BigInt(report.store.separateCopies.bytes));
+          }
+        }
+      }
       const [largest] = report.largestPackages;
       assert.equal(largest.uniqueFileBytes, typescript.uniqueFileBytes);
       if (includeStore) {

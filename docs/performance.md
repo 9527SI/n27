@@ -91,6 +91,8 @@ The [content check](audit.md#find-separate-copies-of-store-files) measures how m
 | Bytes with an ID already shared with the store | 0 | 23,650,151 |
 | Other project bytes | 32,325 | 32,769 |
 
+In the [breakdown by project](audit.md#store-matches-by-project), each of the three independent installs contributes 23,650,151 matching bytes. In the hard-link group the same 144 files are shared by the projects and store. They contribute 23,650,151 bytes once in the shared row and zero separate copies.
+
 The [package breakdown](audit.md#store-matches-by-package) puts TypeScript first. It accounted for **70,875,198 of the 70,950,453 bytes** in the copy group. The next two rows account for 55,725 and 19,530 bytes. All three rows show zero separate matches in the hard-link group. The [sample report](https://9527si.github.io/n27/copy.html#largest-packages) hides names. A separate TypeScript scan confirms the first row.
 
 Why are the 70,950,453 matching bytes slightly larger than the combined difference of 70,950,009? The hard-link group has **444 more bytes** in other project files. The observed difference includes that change. A count of matching contents alone cannot predict disk space savings.

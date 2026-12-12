@@ -98,6 +98,10 @@ export interface ProjectSharing {
   sharedBytes: ByteCount;
   /** Seen only in this project within the selection. Links elsewhere may exist. */
   onlyHereBytes: ByteCount;
+  /** Part of onlyHereBytes already sharing file IDs with the explicit store. */
+  onlyHereStoreSharedBytes?: ByteCount;
+  /** Part of onlyHereBytes verified as separate store matches with compareStore. */
+  onlyHereStoreCopyBytes?: ByteCount;
 }
 
 export interface AuditReport {
@@ -109,7 +113,12 @@ export interface AuditReport {
     sharing?: ProjectSharing;
   }>;
   /** File IDs present in at least two selected projects. Each ID counts once overall. */
-  sharedAcrossProjects?: LinkCounts;
+  sharedAcrossProjects?: LinkCounts & {
+    /** Shared across projects and also present in the store by ID. */
+    storeSharedBytes?: ByteCount;
+    /** Shared across projects and verified as separate matches in the store. */
+    storeCopyBytes?: ByteCount;
+  };
   /** Physical package directories in the scan. Only present for a package filter. */
   matchedFolders?: number;
   logicalBytes: ByteCount;

@@ -79,6 +79,19 @@ for (const { root, sharing } of installs.projects) {
 }
 ~~~
 
+From alpha.12, use `projectSharing` with `includeStore` for a [breakdown by project](audit.md#store-matches-by-project). Each file ID counts in one group. For example, calculate how many bytes each project adds beyond the other selected projects and the store, counting by file ID.
+
+~~~js
+const withStore = await audit(['./web', './api'], {
+  projectSharing: true, includeStore: '../store', linksOnly: true, redact: true
+})
+for (const { root, sharing } of withStore.projects) {
+  console.log(root, BigInt(sharing.onlyHereBytes) - BigInt(sharing.onlyHereStoreSharedBytes))
+}
+~~~
+
+For a full content comparison, replace `linksOnly: true` with `compareStore: true`. Add `projects[].sharing.onlyHereStoreCopyBytes` across projects to `sharedAcrossProjects.storeCopyBytes` to recover the separate-copy total. This measurement does not predict how much free space a change will create.
+
 With `linkScope: true`, the report includes `linkScope.withinScan`, `linkScope.alsoOutside` and `linkScope.unknown`. Each row has `files` and `bytes`. The byte counts sum to `uniqueFileBytes`.
 
 ~~~js

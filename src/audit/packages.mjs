@@ -40,7 +40,7 @@ export class PackageFootprints {
       row.files--;
       row.bytes -= entry.size;
       entry.package = null;
-      if (entry.file?.attribution) entry.file.attribution = null;
+      if (entry.file?.attribution) entry.file.attribution.row = null;
     }
   }
 

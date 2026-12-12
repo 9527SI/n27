@@ -99,6 +99,9 @@ function bytes(value) {
 
 const label = s => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, '\ufffd');
 
+const storeSizes = (shared, copies) => shared === undefined ? '' :
+  '  also in store: ' + bytes(shared) + (copies === undefined ? '' : '  separate store copies: ' + bytes(copies));
+
 export function printAudit(report) {
   const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
     (p.root === 'project-' + (i + 1) ? '' : '  ' + label(p.root)) +
@@ -142,9 +145,16 @@ export function printAudit(report) {
     }
     lines.push('  The combined total includes the entire selected store, even packages outside the project filter.');
   }
+  const common = report.sharedAcrossProjects;
+  if (common?.storeSharedBytes !== undefined) {
+    lines.push('', 'Store matches by project (each file ID counts in one row)');
+    for (const [i, { sharing: s }] of report.projects.entries()) {
+      lines.push('  project-' + (i + 1) + ' only: ' + bytes(s.onlyHereBytes) +
+        storeSizes(s.onlyHereStoreSharedBytes, s.onlyHereStoreCopyBytes));
+    }
+    lines.push('  Shared across projects: ' + bytes(common.bytes) + storeSizes(common.storeSharedBytes, common.storeCopyBytes));
+  }
   if (report.largestPackages) {
-    const storeSizes = (shared, copies) => shared === undefined ? '' :
-      '  also in store: ' + bytes(shared) + (copies === undefined ? '' : '  separate store copies: ' + bytes(copies));
     lines.push('', 'Largest packages by unique file ID');
     for (const [index, row] of report.largestPackages.entries()) {
       lines.push('  ' + (row.name ? label(row.name) : '#' + (index + 1)) + '  ' + bytes(row.uniqueFileBytes) +

@@ -73,7 +73,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | `n27 install --import-method clone-or-copy` | Demander des fichiers indépendants dans une copie propre du projet. |
 | `n27 audit --links-only ../web ../api` | Compter les liens physiques sans lire le contenu des fichiers. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Repérer les paquets les plus lourds en comptant une fois chaque identifiant de fichier. |
-| `n27 audit --links-only --project-sharing ../web ../api` | [Comparer les fichiers partagés](../audit.md#compare-sharing-across-projects) et les octets propres à chaque projet. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Comparer les fichiers partagés](../audit.md#compare-sharing-across-projects) et les octets propres à chaque projet. Dès alpha.12, remplacez `--links-only` par `--include-store ../store --compare-store` pour repérer les copies par projet. |
 | `n27 audit --links-only --link-scope ../web` | Détecter les [liens physiques hors sélection](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Mesurer le projet et le magasin pnpm](../audit.md#include-a-shared-store) en comptant une seule fois les fichiers partagés. |
 | `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Limiter les projets et le magasin sélectionné à un total de 250 MiB. Dès alpha.10. |

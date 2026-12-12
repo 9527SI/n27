@@ -46,41 +46,54 @@ export class LinkScope {
 // Only the second distinct project needs to update the first one's totals.
 export class ProjectSharing {
   #rows;
-  #files = 0;
-  #bytes = 0n;
+  #common = { files: 0, bytes: 0n, storeShared: 0n, separate: 0n };
 
   constructor(count) {
-    this.#rows = Array.from({ length: count }, () => ({ unique: 0n, shared: 0n }));
+    this.#rows = Array.from({ length: count }, () => ({ unique: 0n, shared: 0n, storeShared: 0n, separate: 0n }));
   }
 
   first(project, size, entry) {
-    this.#rows[project].unique += size;
+    const row = this.#rows[project];
+    row.unique += size;
     if (entry) {
       entry.lastProject = project;
-      entry.shared = false;
+      entry.projectRow = row;
     }
+    return row;
   }
 
   again(project, entry) {
     if (entry.lastProject === project) return;
     const { size } = entry;
-    if (!entry.shared) {
-      entry.shared = true;
-      this.#rows[entry.lastProject].shared += size;
-      this.#bytes += size;
-      this.#files++;
+    if (entry.projectRow !== this.#common) {
+      entry.projectRow.shared += size;
+      this.#common.bytes += size;
+      this.#common.files++;
+      // Store results partition project IDs into disjoint groups. The
+      // second project moves this ID to the common group permanently.
+      entry.projectRow = this.#common;
+      if (entry.file?.attribution) entry.file.attribution.project = this.#common;
     }
     this.#rows[project].unique += size;
     this.#rows[project].shared += size;
     entry.lastProject = project;
   }
 
-  row(project) {
-    const { unique, shared } = this.#rows[project];
-    return { uniqueFileBytes: String(unique), sharedBytes: String(shared), onlyHereBytes: String(unique - shared) };
+  row(project, store) {
+    const { unique, shared, storeShared, separate } = this.#rows[project];
+    return {
+      uniqueFileBytes: String(unique), sharedBytes: String(shared), onlyHereBytes: String(unique - shared),
+      ...(store && { onlyHereStoreSharedBytes: String(storeShared) }),
+      ...(store?.separateCopies && { onlyHereStoreCopyBytes: String(separate) }),
+    };
   }
 
-  total() {
-    return { files: this.#files, bytes: String(this.#bytes) };
+  total(store) {
+    const { files, bytes, storeShared, separate } = this.#common;
+    return {
+      files, bytes: String(bytes),
+      ...(store && { storeSharedBytes: String(storeShared) }),
+      ...(store?.separateCopies && { storeCopyBytes: String(separate) }),
+    };
   }
 }

@@ -17,7 +17,9 @@
         "sharing": {
           "uniqueFileBytes": "23660926",
           "sharedBytes": "0",
-          "onlyHereBytes": "23660926"
+          "onlyHereBytes": "23660926",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "23650151"
         }
       },
       {
@@ -27,7 +29,9 @@
         "sharing": {
           "uniqueFileBytes": "23660926",
           "sharedBytes": "0",
-          "onlyHereBytes": "23660926"
+          "onlyHereBytes": "23660926",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "23650151"
         }
       },
       {
@@ -37,7 +41,9 @@
         "sharing": {
           "uniqueFileBytes": "23660926",
           "sharedBytes": "0",
-          "onlyHereBytes": "23660926"
+          "onlyHereBytes": "23660926",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "23650151"
         }
       }
     ],
@@ -47,7 +53,9 @@
     "sameVolumeDuplicateBytes": "47302682",
     "sharedAcrossProjects": {
       "files": 0,
-      "bytes": "0"
+      "bytes": "0",
+      "storeSharedBytes": "0",
+      "storeCopyBytes": "0"
     },
     "store": {
       "files": 148,
@@ -152,7 +160,9 @@
         "sharing": {
           "uniqueFileBytes": "23661074",
           "sharedBytes": "23650151",
-          "onlyHereBytes": "10923"
+          "onlyHereBytes": "10923",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "0"
         }
       },
       {
@@ -162,7 +172,9 @@
         "sharing": {
           "uniqueFileBytes": "23661074",
           "sharedBytes": "23650151",
-          "onlyHereBytes": "10923"
+          "onlyHereBytes": "10923",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "0"
         }
       },
       {
@@ -172,7 +184,9 @@
         "sharing": {
           "uniqueFileBytes": "23661074",
           "sharedBytes": "23650151",
-          "onlyHereBytes": "10923"
+          "onlyHereBytes": "10923",
+          "onlyHereStoreSharedBytes": "0",
+          "onlyHereStoreCopyBytes": "0"
         }
       }
     ],
@@ -182,7 +196,9 @@
     "sameVolumeDuplicateBytes": "2380",
     "sharedAcrossProjects": {
       "files": 144,
-      "bytes": "23650151"
+      "bytes": "23650151",
+      "storeSharedBytes": "23650151",
+      "storeCopyBytes": "0"
     },
     "store": {
       "files": 148,

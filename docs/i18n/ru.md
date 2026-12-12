@@ -73,7 +73,7 @@ Node выведет `true`, затем появится результат ан�
 | `n27 install --import-method clone-or-copy` | Использовать независимые файлы в чистой копии проекта. |
 | `n27 audit --links-only ../web ../api` | Подсчитать жёсткие ссылки без чтения содержимого файлов. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Показать самые крупные пакеты. Каждый ID файла учитывается один раз. |
-| `n27 audit --links-only --project-sharing ../web ../api` | [Сравнить общие файлы](../audit.md#compare-sharing-across-projects) и объём данных, встречающихся только в одном проекте. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Сравнить общие файлы](../audit.md#compare-sharing-across-projects) и объём данных, встречающихся только в одном проекте. С alpha.12 замените `--links-only` на `--include-store ../store --compare-store`, чтобы найти отдельные копии по проектам. |
 | `n27 audit --links-only --link-scope ../web` | Показать файлы с [жёсткими ссылками за пределами выборки](../audit.md#check-for-links-outside-a-scan). |
 | `n27 audit --links-only --include-store ../store ../web` | [Подсчитать размер проекта и хранилища pnpm](../audit.md#include-a-shared-store). Общие файлы учитываются один раз. |
 | `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Ограничить суммарный размер проектов и выбранного хранилища до 250 МиБ. Доступно с alpha.10. |

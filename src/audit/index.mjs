@@ -190,12 +190,13 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         const { dev, ino, size, mtimeNs, ctimeNs } = s;
         const file = { path, dev, ino, size, mtimeNs, ctimeNs, project };
         if (packages) file.owner = owner;
-        if (compareStore && row) file.attribution = { row, next: null };
         candidates.add(file);
         if (top || packages || compareStore) reference = file;
       }
+      const file = reference;
       if (scope) reference = scope.first(s, reference);
-      sharing?.first(project, s.size, reference);
+      const projectRow = sharing?.first(project, s.size, reference);
+      if (compareStore && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {
         if (footprints) reference.package = row;
         nodes.set(key, reference);
@@ -233,8 +234,8 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   };
   if (linkScope) report.linkScope = scope.report();
   if (sharing) {
-    report.sharedAcrossProjects = sharing.total();
-    for (const [index, project] of projects.entries()) project.sharing = sharing.row(index);
+    report.sharedAcrossProjects = sharing.total(store);
+    for (const [index, project] of projects.entries()) project.sharing = sharing.row(index, store);
   }
   if (store) report.store = store;
   if (packageName) report.matchedFolders = projects.reduce((sum, p) => sum + p.matchedFolders, 0);

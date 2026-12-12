@@ -46,7 +46,7 @@ export class StoreCopies {
     // A later alias can mark this ID shared while its read is pending.
     if (!file.inStore) {
       group.count++;
-      // Retain only package counters, never paths or entire snapshots.
+      // Retain only counter references, never paths or entire snapshots.
       // Equal contents can belong to separate IDs with different owners.
       if (file.attribution) {
         file.attribution.next = group.members;
@@ -62,7 +62,10 @@ export class StoreCopies {
   shared(file) {
     if (!file) return;
     file.inStore = true;
-    if (file.attribution) file.attribution.row = null;
+    if (file.attribution) {
+      file.attribution.row = null;
+      file.attribution.project = null;
+    }
     if (file.storeGroup) file.storeGroup.count--;
     else this.#singletons.delete(file.dev + ':' + file.size);
   }
@@ -99,6 +102,7 @@ export class StoreCopies {
           bytes += BigInt(group.count) * group.size;
           for (let item = group.members; item; item = item.next) {
             if (item.row) item.row.separate += group.size;
+            if (item.project) item.project.separate += group.size;
           }
           break;
         }

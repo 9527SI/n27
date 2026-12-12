@@ -36,7 +36,7 @@ node bin/n27.mjs audit --links-only --project-sharing --package typescript ../we
 
 **Where did the space go?** A single large compiler can pass a zero-duplicate check. [`--links-only --largest-packages 5`](docs/audit.md#find-the-largest-packages) ranks packages by size without reading their contents. [`--top-packages 5`](docs/audit.md#rank-packages) ranks extra copies. Add `--redact` to hide names.
 
-- **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects), check how many bytes each project shares with the others. Three projects linking the same 4 KiB file share 4 KiB and avoid two extra copies.
+- **Which projects share TypeScript?** With [`--project-sharing`](docs/audit.md#compare-sharing-across-projects), check how many bytes each project shares with the others. If only one checkout has a separate copy, [compare the projects with their store](docs/audit.md#store-matches-by-project) to find it (alpha.12+).
 - **Identical content** counts extra copies with different file IDs on the same volume. `--top 5` shows the largest groups and one example from each.
 - **Zero duplicates in a single project?** From alpha.11, [compare a package with the store](docs/audit.md#find-separate-copies-of-store-files). One TypeScript install had 132 files matching the store by content and none by file ID. [Try a copy limit](https://9527si.github.io/n27/#matches).
 - **One package at a time** — [Count](docs/audit.md#measure-one-package) matching physical folders and compare just their files. Try `--package typescript` or `--package @types/node`.

@@ -31,6 +31,8 @@ npm run --silent bench:sharing -- --detail
 
 [逐项目对比](../audit.md#compare-sharing-across-projects)时，复制组没有跨项目共用的文件 ID。硬链接组的三个项目共用 144 个文件，合计 23,650,151 字节。每个项目另有 10,923 字节只在自己这里出现。共享部分只算一次，加上三个项目各自的部分，正好是 23,682,920 字节。
 
+从 alpha.12 起，可以把项目间的共享量和仓库放在同一张表中看。运行 `n27 audit --project-sharing --include-store ../store --compare-store --redact ../web ../api ../tools`，将路径替换为自己的目录。复制组中，每个项目各有 23,650,151 字节与仓库内容一致。硬链接组的 144 个文件已在多个项目和仓库之间共用，只在[报告的共享行](https://9527si.github.io/n27/zh-CN/hardlink.html#store-by-project)中统计一次。
+
 ### 把共享仓库一起算进去
 
 ~~~sh

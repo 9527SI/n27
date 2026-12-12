@@ -73,7 +73,7 @@ npm run demo
 | `n27 install --import-method clone-or-copy` | 在乾淨的專案副本中使用獨立檔案。 |
 | `n27 audit --links-only ../web ../api` | 只統計硬連結，跳過檔案內容。 |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | 依大小列出前五個套件，每個檔案 ID 只計一次。 |
-| `n27 audit --links-only --project-sharing ../web ../api` | [比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 |
+| `n27 audit --links-only --project-sharing ../web ../api` | [比較各專案共用的檔案](../audit.md#compare-sharing-across-projects)及各自獨有的大小。 從 alpha.12 起，將 `--links-only` 換成 `--include-store ../store --compare-store`，即可依專案找出內容相同的獨立副本。 |
 | `n27 audit --links-only --link-scope ../web` | [檢查範圍外是否還有硬連結](../audit.md#check-for-links-outside-a-scan)。 |
 | `n27 audit --links-only --include-store ../store ../web` | [合計專案與 pnpm 儲存區的大小](../audit.md#include-a-shared-store)，共用檔案只計一次。 |
 | `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | 限制專案與指定儲存區的合計大小不超過 250 MiB。從 alpha.10 起提供。 |

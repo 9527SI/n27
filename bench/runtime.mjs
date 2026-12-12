@@ -56,7 +56,7 @@ async function stageRuntime(run, build, store, lock) {
     const runtime = report.projects[1].sharing;
     const extra = BigInt(report.store.combinedUniqueFileBytes) - BigInt(result.buildAndStoreBytes);
     assert.equal(report.store.uniqueFileBytes, baseline.store.uniqueFileBytes);
-    assert.equal(extra, BigInt(runtime.onlyHereBytes));
+    assert.equal(extra, BigInt(runtime.onlyHereBytes) - BigInt(runtime.onlyHereStoreSharedBytes));
     const inputs = ['package.json', 'pnpm-lock.yaml', '.gitignore', '.npmignore'];
     const inputBytes = inputs.reduce((n, file) => n + readFileSync(join(path, file)).length, 0);
     result[method] = {

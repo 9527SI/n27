@@ -96,13 +96,29 @@ function scopeTable(scope, t, total) {
     <p>${t.scopeDetail}</p>${table('link-scope', [t.scope, t.copies, t.size], rows)}</section>`;
 }
 
+const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
+
+function projectStoreTable(report, projects, t, unique) {
+  const common = report.sharedAcrossProjects;
+  if (common?.storeSharedBytes === undefined) return '';
+  const headers = [t.group, t.ids, t.shared];
+  const showCopies = common.storeCopyBytes !== undefined;
+  if (showCopies) headers.push(t.storeCopies);
+  const row = (label, size, shared, copies) => `<tr>${meter(label, size, unique)}${cell(t.ids, bytes(size))}
+    ${cell(t.shared, bytes(shared))}${showCopies ? cell(t.storeCopies, bytes(copies)) : ''}</tr>`;
+  const rows = projects.map(({ p: { sharing: s }, number }) =>
+    row('project-' + number + ' · ' + t.onlyHere, s.onlyHereBytes, s.onlyHereStoreSharedBytes, s.onlyHereStoreCopyBytes));
+  rows.push(row(t.projectSharing, common.bytes, common.storeSharedBytes, common.storeCopyBytes));
+  return `<section class="groups breakdown"><div class="row caption"><h2 id="store-by-project">${t.storeByProject}</h2></div>
+    ${table('store-by-project', headers, rows)}</section>`;
+}
+
 function footprintTable(report, t, unique) {
   if (!report.largestPackages) return '';
   const headers = [t.rank, t.copies, t.ids];
   if (report.store) headers.push(t.shared);
   const showCopies = report.otherPackageStoreCopyBytes !== undefined;
   if (showCopies) headers.push(t.storeCopies);
-  const cell = (label, value) => `<td><span class="field" aria-hidden="true">${label}</span>${value}</td>`;
   const row = (label, files, value, shared, copies) => `<tr>${meter(label, value, unique)}
     ${cell(t.copies, files)}${cell(t.ids, bytes(value))}${report.store ? cell(t.shared, bytes(shared)) : ''}
     ${showCopies ? cell(t.storeCopies, bytes(copies)) : ''}</tr>`;
@@ -114,7 +130,7 @@ function footprintTable(report, t, unique) {
   ]) {
     if (integer(value)) rows.push(row(label, '—', value, overlap, copies));
   }
-  return `<section class="groups"><div class="row caption"><h2 id="largest-packages">${t.largestPackages}</h2></div>
+  return `<section class="groups breakdown"><div class="row caption"><h2 id="largest-packages">${t.largestPackages}</h2></div>
     ${rows.length ? table('largest-packages', headers, rows) : `<p class="empty">${t.empty}</p>`}</section>`;
 }
 
@@ -211,6 +227,7 @@ ${budgetStatus(t, t.storeCopyLimit, storeCopyLimit, budgets.storeCopies)}
 ${sharingTable(report, projects, t)}
 ${scopeTable(report.linkScope, t, unique)}
 ${storeTable(report, t, files)}
+${projectStoreTable(report, projects, t, unique)}
 ${footprintTable(report, t, unique)}
 ${quick ? '' : packageTable(report, t, extra)}
 ${groups ? `<section class="groups"><div class="row caption"><h2 id="groups">${t.groups}</h2></div>${duplicateTable}</section>` : ''}

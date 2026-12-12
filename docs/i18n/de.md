@@ -73,7 +73,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | `n27 install --import-method clone-or-copy` | Für einen neuen Checkout unabhängige Dateien anfordern. |
 | `n27 audit --links-only ../web ../api` | Hardlinks zählen, ohne Dateiinhalte zu lesen. |
 | `n27 audit --links-only --largest-packages 5 ../web ../api` | Die größten Pakete ermitteln. Jede Datei-ID zählt einmal. |
-| `n27 audit --links-only --project-sharing ../web ../api` | [Gemeinsame Dateien](../audit.md#compare-sharing-across-projects) und die nur in einem Projekt erfassten Bytes vergleichen. |
+| `n27 audit --links-only --project-sharing ../web ../api` | [Gemeinsame Dateien](../audit.md#compare-sharing-across-projects) und die nur in einem Projekt erfassten Bytes vergleichen. Ab alpha.12 zeigt `--include-store ../store --compare-store` anstelle von `--links-only` auch die separaten Kopien pro Projekt. |
 | `n27 audit --links-only --link-scope ../web` | Dateien mit [Hardlinks außerhalb der Auswahl](../audit.md#check-for-links-outside-a-scan) erkennen. |
 | `n27 audit --links-only --include-store ../store ../web` | [Projekt und pnpm-Speicher zusammen messen](../audit.md#include-a-shared-store). Gemeinsame Dateien zählen nur einmal. |
 | `n27 audit --links-only --include-store ../store --max-combined-bytes 262144000 ../web` | Projekte und gewählten Store zusammen auf 250 MiB begrenzen. Ab alpha.10 verfügbar. |

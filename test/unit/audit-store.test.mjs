@@ -56,6 +56,8 @@ test('a store scan counts internal aliases and overlap with projects only once',
     const report = await audit(roots, { ...options, includeStore: input });
     assert.deepEqual(report, {
       ...baseline, store: expected,
+      projects: baseline.projects.map(p => ({ ...p, sharing: { ...p.sharing, onlyHereStoreSharedBytes: '0' } })),
+      sharedAcrossProjects: { ...baseline.sharedAcrossProjects, storeSharedBytes: '5' },
       largestPackages: [{ files: 2, uniqueFileBytes: '10', storeSharedBytes: '5' }],
       otherPackageStoreSharedBytes: '0', unattributedStoreSharedBytes: '0',
     });
@@ -67,7 +69,8 @@ test('a store scan counts internal aliases and overlap with projects only once',
   }
   const one = await audit([roots[0]], { linksOnly: true, includeStore: store, projectSharing: true });
   assert.equal(one.store.sharedBytes, '5');
-  assert.deepEqual(one.sharedAcrossProjects, { files: 0, bytes: '0' });
+  assert.deepEqual(one.sharedAcrossProjects, { files: 0, bytes: '0', storeSharedBytes: '0' });
+  assert.equal(one.projects[0].sharing.onlyHereStoreSharedBytes, '5');
   assert.equal(one.projects[0].sharing.onlyHereBytes, '10');
   const missing = await audit(roots, { package: 'absent', includeStore: store });
   assert.equal(missing.store.sharedBytes, '0');

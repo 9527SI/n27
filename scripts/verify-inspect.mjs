@@ -114,8 +114,10 @@ export function verifyInspect(parent, file, version, reference) {
       const sizes = JSON.parse(run([...args, '--redact', '--json']));
       assert.deepEqual(sizes.largestPackages, [{ files: 2, uniqueFileBytes: '8', storeSharedBytes: '4' }]);
       assert.equal(sizes.sameVolumeDuplicateBytes, null);
-      assert.deepEqual(sizes.sharedAcrossProjects, { files: 0, bytes: '0' });
-      assert.deepEqual(sizes.projects[0].sharing, { uniqueFileBytes: '8', sharedBytes: '0', onlyHereBytes: '8' });
+      assert.deepEqual(sizes.sharedAcrossProjects, { files: 0, bytes: '0', ...(revision >= 12 && { storeSharedBytes: '0' }) });
+      assert.deepEqual(sizes.projects[0].sharing, {
+        uniqueFileBytes: '8', sharedBytes: '0', onlyHereBytes: '8', ...(revision >= 12 && { onlyHereStoreSharedBytes: '4' }),
+      });
       const html = run([...args, '--html']);
       assert.match(html, /id="largest-packages"/);
       assert.match(html, /id="project-sharing"/);
@@ -137,14 +139,18 @@ export function verifyInspect(parent, file, version, reference) {
       const report = JSON.parse(run([...compare, '--json', '--redact']));
       assert.deepEqual(report.store.separateCopies, { files: 1, bytes: '4' });
       if (revision >= 12) {
-        const rank = [...compare, '--largest-packages', '1'];
+        const rank = [...compare, '--largest-packages', '1', '--project-sharing'];
         const result = JSON.parse(run([...rank, '--json', '--redact']));
         assert.deepEqual(result.largestPackages, [
           { files: 2, uniqueFileBytes: '8', storeSharedBytes: '4', storeCopyBytes: '4' },
         ]);
         assert.equal(result.otherPackageStoreCopyBytes, '0');
         assert.equal(result.unattributedStoreCopyBytes, '0');
-        assert.match(run([...rank, '--html']), /Store copies/);
+        assert.equal(result.sharedAcrossProjects.storeCopyBytes, '0');
+        assert.equal(result.projects[0].sharing.onlyHereStoreCopyBytes, '4');
+        const html = run([...rank, '--html']);
+        assert.match(html, /Store copies/);
+        assert.match(html, /Store matches by project/);
       }
       assert.match(run([...compare, '--html']), /Separate project copies/);
       const strict = [...compare, '--max-store-copy-bytes', '0'];
