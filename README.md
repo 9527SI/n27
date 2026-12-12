@@ -115,6 +115,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()` and `docto
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Install a standalone project | `n27 install` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
+| In the source build, [skip optional packages](docs/migration.md#optional-dependencies) in a fresh deployment copy. Test the application before shipping. | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |
 | Use a [file-ID budget](docs/audit.md#limit-total-file-size) to catch even one unexpected compiler in a deployment. | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` |
 | Reinstall from a warm store | `n27 install --offline --frozen-lockfile` |
 | Find [direct and transitive users](docs/references.md) of a package | `n27 refs --package is-number ./web ./api` |

@@ -93,6 +93,7 @@ try {
     "const roots = ['../original', '../offline copy'] as const",
     "const status: DoctorReport = doctor(roots, { redact: true, production: true })",
     "const mode: true | undefined = status.production",
+    "const reduced: true | undefined = doctor(roots, { production: true, omitOptional: true }).omitOptional",
     "const result: AuditReport = await audit(roots, { package: 'typescript', top: 5, signal: new AbortController().signal })",
     "const folders: number | undefined = result.matchedFolders",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",

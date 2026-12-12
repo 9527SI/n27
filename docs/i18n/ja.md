@@ -55,6 +55,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 | --- | --- |
 | `n27 install` | 現在のプロジェクトの依存をインストール。 |
 | `n27 doctor --prod` → `n27 install --prod` | 新しいデプロイ用コピーを確認し、pnpm ロックファイルを固定して開発用依存を省く。 |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | ソース版で[任意の依存関係を省く](../migration.md#optional-dependencies)。新しいデプロイ用コピーで動作を確認。 |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 以降では[ファイル ID ごとのサイズ制限](../audit.md#limit-total-file-size)でデプロイ先に残ったコンパイラを検出できます。 |
 | `n27 add is-odd@3.0.1 -E` | 依存パッケージを追加し、バージョンを固定。 |
 | `n27 audit --children ../projects` | 直下にあるインストール済みプロジェクトだけを監査。 |

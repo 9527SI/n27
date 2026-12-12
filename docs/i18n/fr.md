@@ -55,6 +55,7 @@ Exécutez ces commandes à la racine du projet cible. Pour activer la commande c
 | --- | --- |
 | `n27 install` | Installer les dépendances du projet courant. |
 | `n27 doctor --prod` → `n27 install --prod` | Vérifier une copie de déploiement vierge et omettre les dépendances de développement en conservant le fichier de verrouillage pnpm. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | La version du dépôt permet d’[omettre les paquets facultatifs](../migration.md#optional-dependencies). Testez l’application dans une copie vierge. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | À partir de la version alpha.7, une [limite par identifiant de fichier](../audit.md#limit-total-file-size) permet de détecter une seule copie du compilateur lors du déploiement. |
 | `n27 add is-odd@3.0.1 -E` | Ajouter une dépendance et fixer sa version. |
 | `n27 audit --children ../projects` | Analyser les projets installés dans les sous-dossiers directs. |

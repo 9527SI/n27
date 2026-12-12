@@ -190,6 +190,15 @@ test('production checks disclose only selection booleans and block implicit migr
   assert.doesNotMatch(JSON.stringify(result), /private|hidden|n27-preflight/);
   assert.deepEqual(result.projects[3].included, { dependencies: true, devDependencies: false, optionalDependencies: true });
   assert.equal(result.projects[2].included.devDependencies, true);
+  assert(!('omitOptional' in result));
+  const optional = doctor([npm, fresh, full, prod], { omitOptional: true, store, redact: true });
+  assert.equal(optional.omitOptional, true);
+  assert(!('production' in optional));
+  assert.deepEqual(optional.projects.flatMap(p => p.findings.map(f => f.code)), [
+    'optional-lock', 'optional-layout', 'optional-layout',
+  ]);
+  assert(optional.projects.every(p => !p.migration));
+  assert.doesNotMatch(JSON.stringify(optional), /private|hidden|n27-preflight/);
   assert.deepEqual(readdirSync(base, { recursive: true }).sort(), before);
 });
 

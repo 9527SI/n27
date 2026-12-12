@@ -4,6 +4,7 @@
 
 - Check for hard links beyond the selected paths with `audit --link-scope`. Break down bytes by unique file ID without searching other directories. Use the same option in the API, JSON and offline HTML reports.
 - Measure the overlap between projects and an explicit pnpm 10 store with `audit --include-store PATH` or the API's `includeStore` option. Count shared files once in the combined total. Project budgets, package rankings and default scan boundaries stay unchanged.
+- Skip optional dependencies in a fresh copy with `install --no-optional`, alone or alongside `--prod`. Require a frozen lockfile and refuse to trim an existing selection. Check eligibility with `doctor --no-optional` or `omitOptional: true` in the API.
 
 ## 0.1.0-alpha.7
 

@@ -3,6 +3,7 @@ import { checkModules, info, readSmall } from './project.mjs';
 import { versionedStore } from './store.mjs';
 
 export const productionLockMessage = 'A production install requires pnpm-lock.yaml. Prepare the lockfile separately and use a clean copy.';
+export const optionalLockMessage = 'Omitting optional dependencies requires pnpm-lock.yaml. Prepare the lockfile separately and use a clean copy.';
 
 const blocked = (code, message) => ({ issue: { severity: 'blocked', code, message } });
 const unknown = () => blocked('layout-unverified',
@@ -17,7 +18,7 @@ function knownSelection(included) {
 
 // The pinned pnpm writes JSON under the historical .yaml filename. Do not
 // execute project code, parse arbitrary YAML or visit paths from this file.
-export function inspectLayout(root, store, { production = false } = {}) {
+export function inspectLayout(root, store, { production = false, omitOptional = false } = {}) {
   checkModules(root);
   const modules = join(root, 'node_modules');
   const path = join(modules, '.modules.yaml');
@@ -50,6 +51,10 @@ export function inspectLayout(root, store, { production = false } = {}) {
   if (production && devDependencies) {
     return { included: selection, ...blocked('production-layout',
       'The existing install may contain development dependencies. Use --prod in a clean copy with its own node_modules.') };
+  }
+  if (omitOptional && optionalDependencies) {
+    return { included: selection, ...blocked('optional-layout',
+      'The existing install includes the optional dependency category. Use --no-optional in a clean copy with its own node_modules.') };
   }
   return { included: selection };
 }

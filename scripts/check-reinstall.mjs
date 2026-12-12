@@ -69,7 +69,7 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   prepare(runtime);
   const lock = read(root, 'pnpm-lock.yaml');
   write(runtime, 'pnpm-lock.yaml', lock);
-  write(runtime, '.npmrc', 'only=dev\ndev=true\n' + (checkLinks ? conflicting : 'lockfile-only=true\n'));
+  write(runtime, '.npmrc', 'only=dev\ndev=true\noptional=true\n' + (checkLinks ? conflicting : 'lockfile-only=true\n'));
   const doctor = ['doctor', '--prod', '--redact', '--json'];
   assert.equal(JSON.parse(run(runtime, doctor)).blocked, false);
   run(runtime, prod);
@@ -82,6 +82,25 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
   assert.equal(read(runtime, 'pnpm-lock.yaml'), lock);
   assert.match(run(runtime, ['add', '-D', 'file:./tools', '--offline'], 1), /excludes devDependencies/);
   console.log('The deployment copy skipped development packages and preserved its frozen lockfile.');
+
+  if (checkLinks && version !== '0.1.0-alpha.7') {
+    // The runtime used the normal optional selection. An explicit change
+    // must stop without touching any of the installed packages.
+    const filter = ['--prod', '--no-optional'];
+    assert.match(run(runtime, ['doctor', ...filter, '--redact', '--json'], 1), /optional-layout/);
+    assert.match(run(runtime, ['install', ...filter, '--offline'], 1), /optional-layout/);
+    assert.equal(read(runtime, 'node_modules/fixture/index.js'), 'module.exports = 42;');
+    assert.equal(read(runtime, 'pnpm-lock.yaml'), lock);
+    const reduced = join(dir, 'reduced runtime');
+    prepare(reduced);
+    write(reduced, 'pnpm-lock.yaml', lock);
+    write(reduced, '.npmrc', 'optional=true\n');
+    run(reduced, ['install', ...filter, '--offline']);
+    const status = JSON.parse(run(reduced, ['doctor', ...filter, '--redact', '--json']));
+    assert.deepEqual(status.projects[0].included, { dependencies: true, devDependencies: false, optionalDependencies: false });
+    assert.equal(createRequire(join(reduced, 'package.json'))('fixture'), 42);
+    assert.equal(read(reduced, 'pnpm-lock.yaml'), lock);
+  }
 
   if (!checkLinks) return;
   const imported = join(dir, 'npm project');

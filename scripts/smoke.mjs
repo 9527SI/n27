@@ -36,6 +36,56 @@ const modules = String.raw`
     odd: require('n27-fixture-odd')(3), file: nested.resolve('n27-fixture-number'), custom: tryLocal(),
   }));`;
 const readModules = async dir => JSON.parse(await run(dir, ['-e', modules]));
+
+async function checkOptionalSelection() {
+  // Version 6 is also a dependency of the optional package. Omitting its
+  // optional parent must leave the direct, required package available.
+  const spec = {
+    name: 'optional-sample', private: true,
+    dependencies: { 'n27-fixture-number': '6.0.0' },
+    devDependencies: { tools: 'npm:n27-fixture-number@7.0.0' },
+    optionalDependencies: { 'n27-fixture-odd': '3.0.1' },
+  };
+  const [seed, dev, prod] = ['seed', 'development', 'runtime'].map(d => join(scratch, 'optional', d));
+  for (const root of [seed, dev, prod]) {
+    await mkdir(root, { recursive: true });
+    await manifest(root, spec);
+    await writeFile(join(root, '.npmrc'), 'optional=true\n');
+  }
+  const locked = root => readFile(join(root, 'pnpm-lock.yaml'), 'utf8');
+  const measure = async root => JSON.parse(await run(root, [
+    cli, 'audit', '--package', 'n27-fixture-odd', '--links-only', '--json', '--redact',
+  ]));
+  await run(seed, [cli, 'install']);
+  const prior = source.requests();
+  const lock = await locked(seed);
+  assert.equal(await run(seed, ['-p', "require('n27-fixture-odd')(3)"]), 'true');
+  const before = await measure(seed);
+  assert(BigInt(before.uniqueFileBytes) > 0n);
+  for (const root of [dev, prod]) {
+    const flags = root === prod ? ['--prod', '--no-optional'] : ['--no-optional'];
+    await writeFile(join(root, 'pnpm-lock.yaml'), lock);
+    const check = async () => JSON.parse(await run(root, [cli, 'doctor', ...flags, '--redact', '--json']));
+    assert.equal((await check()).omitOptional, true);
+    await run(root, [cli, 'install', '--offline', ...flags]);
+    // Reinstall with no filter flags and an .npmrc that enables optionals.
+    await run(root, [cli, 'install', '--offline', '--frozen-lockfile']);
+    assert.deepEqual((await check()).projects[0].included,
+      { dependencies: true, devDependencies: root === dev, optionalDependencies: false });
+    assert.equal((await measure(root)).matchedFolders, 0);
+    assert.equal(await run(root, ['-p', "require('n27-fixture-number')(42)"]), 'true');
+    if (root === dev) assert.equal(await run(root, ['-p', "require('tools/package.json').version"]), '7.0.0');
+    else await assert.rejects(stat(join(root, 'node_modules', 'tools')), { code: 'ENOENT' });
+    await assert.rejects(run(root, [cli, 'add', '-O', 'n27-fixture-odd@3.0.1', '--offline']), /excludes optionalDependencies/);
+    assert.equal(await locked(root), lock);
+    assert.equal(await readFile(join(root, 'package.json'), 'utf8'), JSON.stringify(spec));
+    assert.equal(await readFile(join(root, '.npmrc'), 'utf8'), 'optional=true\n');
+  }
+  assert.deepEqual(await measure(seed), before);
+  assert.equal(source.requests(), prior, 'An offline dependency selection contacted the registry');
+  console.log('Optional package omitted from both frozen copies. A shared required dependency still ran.');
+}
+
 let source;
 try {
   await writeFile(env.npm_config_userconfig, '');
@@ -108,6 +158,7 @@ try {
   assert.equal(multiple.projects.length, 3);
   assert.equal(multiple.packages.length, 2);
   assert(multiple.packages.every(p => p.name === multiple.packages[0].name));
+  await checkOptionalSelection();
   assert.equal(relative(scratch, await realpath(a)), 'a');
   await rename(a, join(scratch, 'a-moved'));
   const after = await readModules(b);

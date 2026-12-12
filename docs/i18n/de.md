@@ -55,6 +55,7 @@ Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-
 | --- | --- |
 | `n27 install` | Abhängigkeiten des aktuellen Projekts installieren. |
 | `n27 doctor --prod` → `n27 install --prod` | Eine neue Bereitstellungskopie prüfen und mit fester pnpm-Lockdatei ohne Entwicklungsabhängigkeiten installieren. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | Mit dem Quellcode [optionale Pakete auslassen](../migration.md#optional-dependencies). Teste die Anwendung in einer neuen Bereitstellungskopie. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Ab alpha.7 erkennt das [Größenlimit nach Datei-ID](../audit.md#limit-total-file-size) bereits eine installierte Compilerkopie im Zielordner. |
 | `n27 add is-odd@3.0.1 -E` | Eine Abhängigkeit hinzufügen und die Version festlegen. |
 | `n27 audit --children ../projects` | Direkte Unterordner mit installierten Projekten schreibgeschützt prüfen. |

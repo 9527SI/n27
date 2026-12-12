@@ -32,6 +32,8 @@ The source build checks the layout recorded by the bundled pnpm before an instal
 | `layout-unverified` | N27 cannot verify the prior selection. Metadata may lack required fields, use another format or exceed 8 MiB. Preserve this installation and test in a fresh copy. |
 | `production-lock` | A production install requires an existing `pnpm-lock.yaml`. Run the regular build and any migration separately. |
 | `production-layout` | This installation includes development dependencies. Prepare a separate deployment directory. |
+| `optional-lock` | Skipping optional dependencies requires an existing `pnpm-lock.yaml`. |
+| `optional-layout` | The current installation includes the optional category. Keep it intact and use a new copy. |
 | `invalid-store` | Use a dedicated absolute path outside dependency trees, Git internals and migration backups. Check the versioned directory and its data directories for unexpected links. |
 | `migration-backup` | Keep this copy intact. Run the installer from the project or a separate clean checkout. |
 
@@ -49,6 +51,24 @@ n27 install --prod
 The source build passes a frozen lockfile to [pnpm](https://pnpm.io/10.x/cli/install#--prod--p) and omits development dependencies. A dependency also required at runtime can still be installed transitively. Optional packages follow the project's configuration. Use `--offline` with a populated store. Test the deployed program, including any native modules that might require installation scripts.
 
 In the [TypeScript integration check](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs), the build uses TypeScript 5.9.3 as its only development dependency. The compiled JavaScript runs in a fresh production directory without the compiler. The build checkout and shared store still contain TypeScript.
+
+### Optional dependencies
+
+The source build supports [pnpm's `--no-optional` selection](https://pnpm.io/10.x/cli/install#--no-optional). Try it only if your application can run without those packages. Some packages distribute platform-specific binaries as optional dependencies. Test startup and the features that use them on each target platform.
+
+Use a fresh deployment copy with the same manifest, lockfile and application files as above. These commands skip development and optional dependencies.
+
+~~~sh
+n27 doctor --prod --no-optional --redact
+n27 install --prod --no-optional
+n27 audit --links-only --redact .
+~~~
+
+To test a development copy, leave off `--prod`. Add `--offline` when the required packages are available locally. A package required through another dependency can still be installed.
+
+- N27 requires a frozen pnpm lockfile. Run the initial install or npm migration separately. The command does not change the project's dependency declarations.
+- N27 stops if the existing dependency selection includes optional packages, even if this platform did not install any. An ordinary reinstall preserves a recognized selection. Keep passing the flags for fresh copies, including projects with no installed packages.
+- Compare the same package with `audit --package NAME --links-only` in each copy. The shared store can retain files after an installation skips them.
 
 ### Reinstalling without changing the dependency selection
 

@@ -55,6 +55,7 @@ npm run demo
 | --- | --- |
 | `n27 install` | 安裝目前專案的相依套件。 |
 | `n27 doctor --prod` → `n27 install --prod` | 檢查全新部署副本，依照現有 pnpm 鎖定檔略過開發相依套件。 |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | 用原始碼版在全新部署副本中[略過選用相依套件](../migration.md#optional-dependencies)。上線前請測試應用程式。 |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | alpha.7 起支援[依檔案 ID 設定上限](../audit.md#limit-total-file-size)，可發現部署副本中多出的單份編譯器。 |
 | `n27 add is-odd@3.0.1 -E` | 新增套件並固定直接相依的版本。 |
 | `n27 audit --children ../projects` | 唯讀檢查指定目錄下一層已安裝的專案。 |

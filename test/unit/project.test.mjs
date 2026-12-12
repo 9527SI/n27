@@ -105,6 +105,12 @@ test('a full install resists implicit dependency pruning on reinstall and add', 
   const before = files.map(x.read);
   x.write('node_modules/local-note', 'preserve');
   const lock = x.read('pnpm-lock.yaml');
+  const denied = x.run('install', '--no-optional', '--offline');
+  assert.equal(denied.status, 1);
+  assert.match(denied.stderr, /optional-layout/);
+  assert.deepEqual(files.map(x.read), before);
+  assert.equal(x.read('pnpm-lock.yaml'), lock);
+  assert.equal(x.read('node_modules/local-note'), 'preserve');
   const check = result => {
     assert.equal(result.status, 0, result.stderr + result.stdout);
     assert.deepEqual(files.map(x.read), before);
@@ -191,7 +197,8 @@ test('production mode requires a pnpm lock and never migrates or trims a develop
   mkdirSync(x.path('node_modules'));
   x.write('node_modules/untouched', 'original');
   const before = readdirSync(x.root);
-  for (const flags of [['--prod'], ['--prod', '--migrate'], ['--prod', '--prod']]) {
+  for (const flags of [['--prod'], ['--prod', '--migrate'], ['--prod', '--prod'],
+    ['--no-optional'], ['--no-optional', '--migrate'], ['--no-optional', '--no-optional'], ['--prod', '--no-optional']]) {
     const result = x.run('install', ...flags);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /pnpm-lock\.yaml|separately|only once/);

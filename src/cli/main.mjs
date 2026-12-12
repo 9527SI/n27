@@ -8,7 +8,7 @@ import { runRefs } from './refs.mjs';
 import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
 import { checkStandalone, info, lockfiles, readManifest } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
-import { inspectLayout, productionLockMessage } from '../layout.mjs';
+import { inspectLayout, productionLockMessage, optionalLockMessage } from '../layout.mjs';
 import { storeLocation } from '../store.mjs';
 import { hasHelp, helpText } from './help.mjs';
 import { splitImportMethod } from './import-method.mjs';
@@ -41,16 +41,19 @@ export async function main(argv = process.argv.slice(2)) {
   checkStandalone(root, pkg);
   const { volume } = storeLocation(root);
   const { args, method } = command === 'import' ? { args: input } : splitImportMethod(input, volume);
-  if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate', '--prod'].includes(x))) {
-    throw new Error('Use n27 add <package> to add a dependency.');
+  if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate', '--prod', '--no-optional'].includes(x))) {
+    throw new Error('Unexpected install argument. See n27 help install or use n27 add <package> to add a dependency.');
   }
   const { hasPnpmLock, npmLocks, foreign } = lockfiles(root);
   if (foreign.length || npmLocks.length > 1) throw new Error('Conflicting or unsupported lockfiles. Use a clean standalone copy.');
   const production = command === 'install' && args.includes('--prod');
-  if (production) {
-    if (args.indexOf('--prod') !== args.lastIndexOf('--prod')) throw new Error('Pass --prod only once.');
-    if (args.includes('--migrate')) throw new Error('Run npm migration separately before using --prod in a clean copy.');
-    if (!hasPnpmLock) throw new Error(productionLockMessage);
+  const omitOptional = command === 'install' && args.includes('--no-optional');
+  if (production || omitOptional) {
+    for (const flag of ['--prod', '--no-optional']) {
+      if (args.indexOf(flag) !== args.lastIndexOf(flag)) throw new Error('Pass ' + flag + ' only once.');
+    }
+    if (args.includes('--migrate')) throw new Error('Run npm migration separately before using --prod or --no-optional in a clean copy.');
+    if (!hasPnpmLock) throw new Error(production ? productionLockMessage : optionalLockMessage);
     if (!args.includes('--frozen-lockfile')) args.push('--frozen-lockfile');
   }
   if (command === 'import') {
@@ -95,7 +98,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
   process.exitCode = withProjectLock(root, () => {
-    const { issue, included } = inspectLayout(root, process.env.N27_STORE_DIR, { production });
+    const { issue, included } = inspectLayout(root, process.env.N27_STORE_DIR, { production, omitOptional });
     if (issue) throw new Error(issue.code + ' — ' + issue.message);
     if (command === 'add' && included) {
       const kind = args.includes('-D') ? 'devDependencies' : args.includes('-O') ? 'optionalDependencies' : 'dependencies';

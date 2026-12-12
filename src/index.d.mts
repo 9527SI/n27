@@ -85,6 +85,8 @@ export interface DoctorOptions {
   redact?: boolean;
   /** Check eligibility for a frozen install without development dependencies. */
   production?: boolean;
+  /** Check eligibility for a frozen install without optional dependencies. */
+  omitOptional?: boolean;
   /** An absolute store path. Defaults to N27_STORE_DIR when present. */
   store?: string;
 }
@@ -112,6 +114,8 @@ export interface ProjectCheck {
 export interface DoctorReport {
   /** Only present for a production preflight. */
   production?: true;
+  /** Only present when checking a selection without optional dependencies. */
+  omitOptional?: true;
   projects: ProjectCheck[];
   volumeCount: number;
   blocked: boolean;

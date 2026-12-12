@@ -55,6 +55,7 @@ Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto,
 | --- | --- |
 | `n27 install` | Instala las dependencias del proyecto actual. |
 | `n27 doctor --prod` → `n27 install --prod` | Comprobar una copia limpia para el despliegue y omitir las dependencias de desarrollo sin cambiar el archivo de bloqueo de pnpm. |
+| `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` | La versión del repositorio permite [omitir paquetes opcionales](../migration.md#optional-dependencies). Prueba la aplicación en una copia limpia. |
 | `n27 audit --links-only --package typescript --max-unique-file-bytes 0 ./runtime` | Desde alpha.7 puedes detectar una sola copia del compilador en el despliegue con un [límite por ID de archivo](../audit.md#limit-total-file-size). |
 | `n27 add is-odd@3.0.1 -E` | Añade una dependencia y fija su versión. |
 | `n27 audit --children ../projects` | Analiza los proyectos instalados en las subcarpetas inmediatas. |
