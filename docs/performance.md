@@ -128,6 +128,17 @@ The [TypeScript integration test](https://github.com/9527SI/n27/blob/main/script
 
 A mixed test in the same script uses two hard-linked installs of the compiler and one `clone-or-copy` install. The store breakdown counts 23,625,066 bytes once in the shared group. All 132 separate matches belong to the independent project. No other project contributes separate TypeScript matches.
 
+### Read each shared compiler file once
+
+Run `npm run test:typescript` to reproduce the mixed installation with TypeScript 5.9.3. The test reads the hash byte count from `--progress` and checks the full store comparison and the targeted lookup independently. Both found the same 132 separate matches on Windows with Node.js 24.23.0.
+
+| Bytes read for hashing | Full comparison | Targeted lookup |
+| --- | ---: | ---: |
+| Reading the matching store files again | 70,875,198 | 70,875,198 |
+| Reusing verified file IDs in alpha.17 | 47,250,132 | 47,250,132 |
+
+The two methods each read **one third fewer bytes** in this case. A project file already supplied the full digest. N27 verifies that the store entry still has the same device, file ID, size and timestamps at the matching content address. A separate store file still requires a content check. These counts measure bytes supplied to the hash functions. Filesystem caches and storage layout affect physical I/O and elapsed time.
+
 ### TypeScript alone
 
 The source benchmark also measures [only the TypeScript directories](audit.md#measure-one-package). Each group had three physical package folders containing 396 file paths and 70,875,198 logical bytes.

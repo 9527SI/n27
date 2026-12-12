@@ -72,11 +72,8 @@ async function lookupFiles(root, directories, copies, visit, signal, progress) {
         if (!stat) continue;
         if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Expected a regular pnpm content file.');
         if (stat.dev !== device) continue;
-        visit(path, stat, group);
-        if (stat.ino && stat.size === group.size) {
-          const { dev, ino, size, mtimeNs, ctimeNs } = stat;
-          group.candidates.push({ path, dev, ino, size, mtimeNs, ctimeNs });
-        }
+        const hashedGroup = visit(path, stat, group);
+        copies.addCandidate(group, path, stat, hashedGroup);
         const tick = progress?.files(1);
         if (tick) await tick;
       }
@@ -90,6 +87,7 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
   function visit(_, stat, group) {
     const { size } = stat;
+    let hashedGroup;
     files++;
     logical += size;
     const key = linkKey(stat);
@@ -102,7 +100,7 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
         nodes.set(key, entry);
       } else {
         countAlias(prior, stat);
-        if (prior.inStore) return;
+        if (prior.inStore) return prior.file?.storeGroup;
         // First store path for a file already observed in a project. Leave
         // the project's link-scope totals unchanged.
         prior.inStore = true;
@@ -113,9 +111,11 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
         // belongs to a package, but still contributes to the shared total.
         if (prior.package) prior.package.shared += size;
         if (prior.projectRow) prior.projectRow.storeShared += size;
+        hashedGroup = prior.file?.storeGroup;
       }
     }
     unique += size;
+    return hashedGroup;
   }
   if (lookupDirectories) {
     const addresses = await lookupFiles(folders[0], lookupDirectories, copies, visit, signal, progress);
@@ -127,8 +127,8 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
     if (copies && folder === folders[0]) {
       await walk(folder, (path, stat, _, stop) => {
         // Mark file IDs shared before considering a same-size match.
-        visit(path, stat);
-        return copies.candidate(folder, path, stat, stop);
+        const hashedGroup = visit(path, stat);
+        return copies.candidate(folder, path, stat, stop, hashedGroup);
       }, signal, { progress, accept });
     } else await walk(folder, visit, signal, { progress, accept });
   }

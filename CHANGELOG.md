@@ -2,8 +2,8 @@
 
 ## Unreleased
 
+- Reuse a complete project digest when the matching pnpm store entry is a verified hard link. Both store comparison modes read one third fewer bytes in the mixed TypeScript example.
 - Set per-package limits on file size and duplicate bytes in CLI audits, Inspect and the GitHub Action. Keep totals for ambiguous ownership separate, and apply global budgets independently.
-
 - Find separate project files that match an explicit local pnpm 10 store with `scan --duplicates --lookup-store PATH`. Rank projects by verified matching bytes with `--top-store-copies N`. The folder scan skips the store during discovery and looks up content addresses without listing the full store.
 
 ## 0.1.0-alpha.16

@@ -24,13 +24,18 @@ const fixture = {
 const compiler = join('node_modules', 'typescript', 'bin', 'tsc');
 
 let env;
-function run(cwd, args) {
+function run(cwd, args, checkProgress) {
   const result = spawnSync(process.execPath, args, {
     cwd, windowsHide: true, encoding: 'utf8', timeout: 120000,
     env,
   });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  if (checkProgress) {
+    const summary = result.stderr.match(/\[complete\].*bytes read for hashing (\d+)/);
+    assert(summary, 'Expected a final hash byte count.');
+    checkProgress(BigInt(summary[1]));
+  }
   return result.stdout.trim();
 }
 
@@ -340,22 +345,30 @@ try {
   assert.equal(independentCopies.bytes, independent.uniqueFileBytes);
   assert.equal(independentCopies.files, independent.projects[0].files);
   assert.deepEqual(compare(original, isolated, second).separateCopies, independentCopies);
+  const hashReads = [];
+  const recordBytes = bytes => hashReads.push(bytes);
   const mixed = JSON.parse(run(original, [
     cli, 'audit', '--package', 'typescript', '--project-sharing', '--compare-store', '--include-store',
-    join(work, 'pnpm-store'), '--redact', '--json', original, isolated, second,
-  ]));
+    join(work, 'pnpm-store'), '--redact', '--json', '--progress', original, isolated, second,
+  ], recordBytes));
   assert.equal(mixed.sharedAcrossProjects.storeSharedBytes, shared.uniqueFileBytes);
   assert.equal(mixed.sharedAcrossProjects.storeCopyBytes, '0');
   assert.deepEqual(mixed.projects.map(p => p.sharing.onlyHereStoreCopyBytes), ['0', independentCopies.bytes, '0']);
   const selective = JSON.parse(run(original, [
     cli, 'audit', '--package', 'typescript', '--project-sharing', '--lookup-store',
-    join(work, 'pnpm-store'), '--redact', '--json', original, isolated, second,
-  ]));
+    join(work, 'pnpm-store'), '--redact', '--json', '--progress', original, isolated, second,
+  ], recordBytes));
   assert.equal(selective.store, undefined);
   assert.deepEqual(selective.storeLookup.separateCopies, independentCopies);
   assert.deepEqual(selective.sharedAcrossProjects, mixed.sharedAcrossProjects);
   assert.deepEqual(selective.projects, mixed.projects);
   assert(selective.storeLookup.files < mixed.store.files);
+  // Two distinct installations by ID. The third project and every store
+  // file are aliases of an ID already hashed in the project pass.
+  const distinctBytes = BigInt(three.uniqueFileBytes);
+  assert.deepEqual(hashReads, [distinctBytes, distinctBytes]);
+  console.log('TypeScript bytes hashed for shared and independent installs: full ' +
+    hashReads[0] + ', lookup ' + hashReads[1] + '.');
   const inventory = JSON.parse(run(original, [
     cli, 'scan', work, '--package', 'typescript', '--duplicates', '--lookup-store', join(work, 'pnpm-store'),
     '--top-store-copies', '1', '--paths', '--json',

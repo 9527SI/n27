@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { relative, sep } from 'node:path';
-import { digest } from './digest.mjs';
+import { digest, recheckFile } from './digest.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 
 // Index the selected project contents, never the entire store. A pnpm 10
-// address is only a lookup hint. Re-read every potential match before
-// counting it. Keep sizes grouped by device, like the project audit.
+// address is only a lookup hint. Only full digests can establish matches.
+// Keep sizes grouped by device, like the project audit.
 export class StoreCopies {
   #groups = new Map();
   #singletons = new Map();
@@ -80,17 +80,25 @@ export class StoreCopies {
     else this.#singletons.delete(file.dev + ':' + file.size);
   }
 
-  candidate(root, path, stat, signal) {
+  // An alias is proof only if the device, ID and snapshot were checked by
+  // countAlias AND the project digest belongs to this exact address group.
+  // Prefer it to reading the other executable variant in either walk order.
+  addCandidate(group, path, stat, hashedGroup) {
+    if (!group || !stat.ino || group.size !== stat.size || group.alias) return;
+    const { dev, ino, size, mtimeNs, ctimeNs } = stat;
+    const file = { path, dev, ino, size, mtimeNs, ctimeNs };
+    if (group === hashedGroup) group.alias = file;
+    else group.candidates.push(file);
+  }
+
+  candidate(root, path, stat, signal, hashedGroup) {
     if (!stat.size || !stat.ino || !(this.#groups.size || this.#singletons.size)) return;
     const parts = relative(root, path).split(sep);
     if (parts.length !== 2 || !/^[a-f0-9]{2}$/.test(parts[0]) || !/^[a-f0-9]{126}(?:-exec)?$/.test(parts[1])) return;
-    const { dev, ino, size, mtimeNs, ctimeNs } = stat;
+    const { dev, size } = stat;
     const key = dev + ':' + parts[0] + parts[1].slice(0, 126);
     const single = this.#singletons.get(dev + ':' + size);
-    const match = () => {
-      const group = this.#groups.get(key);
-      if (group?.size === size) group.candidates.push({ path, dev, ino, size, mtimeNs, ctimeNs });
-    };
+    const match = () => this.addCandidate(this.#groups.get(key), path, stat, hashedGroup);
     if (!single) return match();
     if (single.inStore) return;
     single.pending ??= this.#read(single, signal);
@@ -106,15 +114,21 @@ export class StoreCopies {
       for (const group of groups) {
         stop.throwIfAborted();
         if (!group.count) continue;
-        for (const file of group.candidates) {
-          if (await digest(file, buffer, stop, { progress }) !== group.hash) continue;
-          files += group.count;
-          bytes += BigInt(group.count) * group.size;
-          for (let item = group.members; item; item = item.next) {
-            if (item.row) item.row.separate += group.size;
-            if (item.project) item.project.separate += group.size;
+        if (group.alias) await recheckFile(group.alias, stop);
+        else {
+          let matched = false;
+          for (const file of group.candidates) {
+            if (await digest(file, buffer, stop, { progress }) !== group.hash) continue;
+            matched = true;
+            break;
           }
-          break;
+          if (!matched) continue;
+        }
+        files += group.count;
+        bytes += BigInt(group.count) * group.size;
+        for (let item = group.members; item; item = item.next) {
+          if (item.row) item.row.separate += group.size;
+          if (item.project) item.project.separate += group.size;
         }
       }
     }

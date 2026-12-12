@@ -105,6 +105,57 @@ test('a targeted lookup rechecks snapshots and can abort before hashing store ca
   }), /changed during audit/);
 });
 
+test('a hashed project ID proves its canonical store alias even if another variant exists', async t => {
+  const { store, projects, a, b, blob, options } = await setup(t);
+  const data = Buffer.alloc(256 * 1024, 36);
+  await blob(data, { contents: Buffer.alloc(data.length, 42) });
+  const shared = await blob(data, { suffix: '-exec' });
+  await link(shared, join(a, 'linked'));
+  await link(shared, join(b, 'linked'));
+  await writeFile(join(b, 'copy'), data);
+  for (const settings of [options, { lookupStore: store }]) {
+    let read;
+    const report = await audit(projects, {
+      ...settings, projectSharing: true, largestPackages: 1, redact: true,
+      onProgress(e) { read = e.contentBytesRead; },
+    });
+    const result = report.store ?? report.storeLookup;
+    assert.equal(result.sharedBytes, String(data.length));
+    assert.deepEqual(result.separateCopies, { files: 1, bytes: String(data.length) });
+    assert.equal(report.sharedAcrossProjects.storeSharedBytes, String(data.length));
+    assert.equal(report.projects[1].sharing.onlyHereStoreCopyBytes, String(data.length));
+    assert.equal(report.largestPackages[0].storeCopyBytes, String(data.length));
+    assert.equal(read, String(data.length * 2));
+  }
+});
+
+test('the digest of a shared ID cannot verify a different content address', async t => {
+  const { store, projects, a, b, blob, options } = await setup(t);
+  const shared = await blob('match', { contents: 'other' });
+  await link(shared, join(a, 'linked'));
+  await writeFile(join(b, 'independent'), 'match');
+  for (const settings of [options, { lookupStore: store }]) {
+    const result = await audit(projects, settings);
+    assert.deepEqual((result.store ?? result.storeLookup).separateCopies, { files: 0, bytes: '0' });
+    assert.equal(result.sameVolumeDuplicateBytes, '0');
+  }
+});
+
+test('a store alias used as proof must still match its snapshot during verification', async t => {
+  for (const lookup of [false, true]) {
+    const { store, projects, a, b, blob, options } = await setup(t);
+    const shared = await blob('original');
+    await link(shared, join(a, 'linked'));
+    await writeFile(join(b, 'independent'), 'original');
+    await assert.rejects(audit(projects, {
+      ...(lookup ? { lookupStore: store } : { ...options, redact: false }),
+      async onProgress({ phase }) {
+        if (phase === 'verifying') await writeFile(shared, 'changed');
+      },
+    }), /changed during audit/);
+  }
+});
+
 test('a unique size skips project reads if already shared or absent from eligible store blobs', async t => {
   const { projects, a, blob, options } = await setup(t);
   const shared = await blob(Buffer.alloc(2 * 1024 * 1024, 37));

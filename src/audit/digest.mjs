@@ -11,6 +11,14 @@ function checkSnapshot(file, stat) {
   }
 }
 
+// A fully hashed project file can also appear at its store address. Check
+// that the store name still refers to the same unchanged file at report time.
+export async function recheckFile(file, signal) {
+  signal?.throwIfAborted();
+  checkSnapshot(file, await lstat(file.path, stats));
+  signal?.throwIfAborted();
+}
+
 export function digest(file, buffer, signal, { address, progress } = {}) {
   return hashBytes(file, buffer, file.size, signal, address, progress);
 }
