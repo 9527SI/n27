@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `--report-reuse` to `install` and `add` to measure verified file sharing with the selected pnpm store. A reporting error leaves the installation intact.
+
 - Rank installed projects with `scan --measure --top 10` or `scan --duplicates --top 10`. Keep all measured projects in the totals and exclude files linked elsewhere from the primary ranking.
 
 - Let the GitHub Action check selected pnpm content addresses with `lookup-store`. Report the number of addresses and matching store files, and keep whole-store size outputs empty in this mode. Combine `link-scope` with `project-sharing` for a per-project breakdown.

@@ -11,8 +11,8 @@ import { refsUsage } from '../refs/index.mjs';
 import { examples, topics } from './help-topics.mjs';
 
 const commands = {
-  install: 'n27 install [--prod] [--no-optional] [--frozen-lockfile] [--offline] [--import-method MODE] | n27 install --migrate [--import-method MODE]',
-  add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline] [--import-method MODE]',
+  install: 'n27 install [--prod] [--no-optional] [--frozen-lockfile] [--offline] [--import-method MODE] [--report-reuse] | n27 install --migrate [--import-method MODE] [--report-reuse]',
+  add: 'n27 add <package[@version]|./local-dir|./local.tgz> [-E] [-D|-O] [--offline] [--import-method MODE] [--report-reuse]',
   import: 'n27 import',
   lock: lockUsage,
   runtime: runtimeUsage,

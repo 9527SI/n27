@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { installSkill } from './skill.mjs';
+import { reportReuse } from './reuse.mjs';
 import { runScan } from './scan.mjs';
 import { runAudit } from './audit.mjs';
 import { runBackups } from './backups.mjs';
@@ -10,7 +11,7 @@ import { runRuntime } from './runtime.mjs';
 import { prepareWrite, runPnpm } from '../engine/pnpm.mjs';
 import { checkLocalPackages, verifyDirectPackages } from '../engine/verify.mjs';
 import { runRefs } from './refs.mjs';
-import { migrationPlan, migrateNpm, askMigration } from '../migration/npm.mjs';
+import { migrationPlan, migrateWithStore, askMigration } from '../migration/npm.mjs';
 import { writeInputs } from '../engine/write-guard.mjs';
 import { checkStandalone, info, readManifest } from '../project.mjs';
 import { withProjectLock } from '../operation-lock.mjs';
@@ -64,6 +65,12 @@ export async function main(argv = process.argv.slice(2)) {
   checkStandalone(root, pkg);
   const { volume } = storeLocation(root);
   const { args, method } = command === 'import' ? { args: input } : splitImportMethod(input, volume);
+  const report = command !== 'import' && args.includes('--report-reuse');
+  if (report) {
+    const i = args.indexOf('--report-reuse');
+    if (i !== args.lastIndexOf('--report-reuse')) throw new Error('Pass --report-reuse only once.');
+    args.splice(i, 1);
+  }
   if (command === 'install' && args.some(x => !['--frozen-lockfile', '--offline', '--migrate', '--prod', '--no-optional'].includes(x))) {
     throw new Error('Unexpected install argument. See n27 help install or use n27 add <package> to add a dependency.');
   }
@@ -106,9 +113,10 @@ export async function main(argv = process.argv.slice(2)) {
       console.log('Migration skipped; no files changed. / 已取消，未修改文件。');
       return;
     }
-    const backup = migrateNpm(plan, metadata.dependencies.pnpm, undefined, method);
+    const { backup, store } = migrateWithStore(plan, metadata.dependencies.pnpm, undefined, method);
     console.log('Migration complete. Review the lockfile, build and tests before committing.');
     console.log('Original npm lockfile retained. Migration backup (do not commit): ' + backup);
+    if (report) await reportReuse(root, store);
     return;
   }
   if (args.includes('--migrate')) throw new Error('Use --migrate only on first install with an npm lockfile.');
@@ -125,8 +133,10 @@ export async function main(argv = process.argv.slice(2)) {
       throw new Error('Usage: n27 add <package[@version]|./local-dir|./local.tgz> [-D|-O|-E]');
     }
   }
+  let selectedStore;
   process.exitCode = withProjectLock(root, (_, verifyMarker) => {
     const engine = prepareWrite(root, method);
+    selectedStore = engine.store;
     const { issue, included } = inspectLayout(root, engine.store, { production, omitOptional });
     if (issue) throw new Error(issue.code + ' — ' + issue.message);
     if (command === 'add' && included) {
@@ -141,4 +151,5 @@ export async function main(argv = process.argv.slice(2)) {
     if (status === 0) verifyDirectPackages(root, readManifest(root).pkg, engine.store, { production, omitOptional });
     return status;
   });
+  if (report && process.exitCode === 0) await reportReuse(root, selectedStore);
 }

@@ -149,6 +149,7 @@ N27 提供带 TypeScript 类型声明的 [Node.js 接口](../api.md)，可在自
 | 限制[项目与仓库的合计大小](../audit.md#limit-projects-and-store-together)不超过 250 MiB | `n27 audit --links-only --include-store ./store --max-combined-bytes 262144000 ./web` |
 | 比较一个已安装的包 | `n27 audit --package typescript ./web ./api` |
 | 输出离线报告 | `n27 audit --html --top 5 ./web ./api` |
+| 安装成功后[核对与 pnpm 仓库的共享量](../migration.md#verify-reuse-after-installing)（alpha.14+） | `n27 install --report-reuse` |
 | 测量备份中保留的旧依赖 | `n27 backups --measure --redact` |
 | 合计当前依赖与原备份，共享文件只算一次 | `n27 backups --compare --redact` |
 | 添加并固定依赖 | `n27 add is-odd@3.0.1 -E` |

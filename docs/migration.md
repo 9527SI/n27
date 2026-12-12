@@ -179,6 +179,29 @@ n27 audit --links-only . ../another-checkout
 
 The option does not rewrite your configuration or convert existing files in place. Use the same method on future installs and additions if you need consistent behavior. Test in a new checkout to change methods. Different file IDs can still share storage through copy-on-write. Compare like-for-like scans with the [controlled benchmark](performance.md#file-sharing).
 
+### Verify reuse after installing
+
+From alpha.14, add `--report-reuse` to `install` or `add` to measure what the installed tree actually shares with the store used for that operation. It also works after an approved migration. The flag does not select an import method, enable scripts or grant permission to migrate.
+
+~~~sh
+n27 install --report-reuse
+n27 add typescript@5.9.3 -D -E --report-reuse
+~~~
+
+The report counts each nonempty installed file ID once. The three rows add up to the installed total.
+
+| Row | How to read it |
+| --- | --- |
+| Linked to the store | A matching content address in the store refers to the same file ID. |
+| Separate files matching the store | A distinct file has verified matching content. It could be a copy-on-write clone. |
+| No verified store match | Includes generated files and metadata. It can also include files outside the supported store layout. |
+
+For example, in a test with TypeScript 5.9.3, the hard-link install shared 23,625,066 bytes across 132 package files. A fresh offline install with `clone-or-copy` put those bytes in the separate files row. Both compiled the same source to identical JavaScript. [Reproduce the comparison](https://github.com/9527SI/n27/blob/main/scripts/check-typescript.mjs).
+
+N27 reads eligible files and checks their [pnpm 10 content addresses](audit.md#look-up-a-package-in-a-large-store) on the same volume. It skips a full store scan. Omit the flag to skip this extra work. The summary omits paths and package names. Normal install messages can still contain both.
+
+The check runs after installation succeeds. If the check cannot finish, N27 warns without changing the install result. For a check that fails CI on excess copies, use [a separate audit with a byte limit](audit.md).
+
 ## Preview, then decide
 
 From alpha.7, N27 uses `lockfile-only=false`, `enable-modules-dir=true` and `symlink=true` for `install` and `add`. This leaves your configuration files unchanged. Use `n27 import` in a fresh copy to create only the pnpm lockfile.

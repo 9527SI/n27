@@ -77,7 +77,9 @@ try {
   const npmLock = readFileSync(join(original, 'package-lock.json'));
   const preflight = JSON.parse(run(original, [cli, 'doctor', '--json', '--redact']));
   assert.equal(preflight.projects[0].migration, true);
-  run(original, [cli, 'install', '--migrate', '--import-method', 'hardlink']);
+  const migrationOutput = run(original, [cli, 'install', '--migrate', '--import-method', 'hardlink', '--report-reuse']);
+  assert(migrationOutput.includes('Linked to the store: ' + fromNpm.logicalBytes + ' B'));
+  assert.match(migrationOutput, /Separate files matching the store: 0 B/);
   assert.deepEqual(readFileSync(join(original, 'package-lock.json')), npmLock);
   const backups = readdirSync(original).filter(name => name.startsWith('.n27-migration-'));
   assert.equal(backups.length, 1);
@@ -186,7 +188,9 @@ try {
   for (const file of ['index.ts', 'package.json', 'pnpm-lock.yaml']) {
     copyFileSync(join(original, file), join(isolated, file));
   }
-  run(isolated, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method', 'clone-or-copy']);
+  const offlineOutput = run(isolated, [cli, 'install', '--offline', '--frozen-lockfile', '--import-method', 'clone-or-copy', '--report-reuse']);
+  assert(offlineOutput.includes('Separate files matching the store: ' + fromNpm.logicalBytes + ' B'));
+  assert.match(offlineOutput, /Linked to the store: 0 B/);
   assert.deepEqual(compile(isolated), before);
   assert.equal(auditTypeScript(isolated).sameVolumeDuplicateBytes, '0');
   const separate = auditTypeScript(original, isolated);

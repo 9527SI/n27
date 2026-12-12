@@ -44,6 +44,8 @@ n27 scan ./work --duplicates --progress --json
 
 The report measures installed dependencies. Other files in the parent folder are outside its totals. Use [scan options](audit.md#find-projects-under-a-folder) for limits, partial results, an explicitly selected drive or local path display. Project numbers are specific to a scan. For large pnpm stores, [look up one package](audit.md#look-up-a-package-in-a-large-store) without walking the store.
 
+With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migration.md#verify-reuse-after-installing) to `n27 install` or `n27 add`. You can see how many bytes are hard-linked to the selected store and how many match separate store files. The check reads dependency contents, so leave it off when you need a fast install.
+
 ## Review before cleanup
 
 For a long list, ask for the first ten projects to investigate. From alpha.14, `n27 scan ./work --measure --top 10 --json` ranks installed projects by the length of files with all hard links confined to that project. Check `partial` and `ranking.review` before drawing conclusions. Keep paths private. A high rank alone never justifies deletion.

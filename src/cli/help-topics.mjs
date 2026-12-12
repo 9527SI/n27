@@ -4,8 +4,8 @@ export const examples = {
   ...checks,
   skill: ['n27 skill install', 'n27 skill install --agent codex --apply', 'n27 skill install --agent claude --apply'],
   refs: ['n27 refs --package is-number ./web ./api', 'n27 refs --why is-number ./web', 'n27 refs --multiple-versions --children --redact ../projects'],
-  install: ['n27 install', 'n27 install --prod', 'n27 install --prod --no-optional', 'n27 install --offline --frozen-lockfile', 'n27 install --import-method clone-or-copy'],
-  add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E --import-method auto'],
+  install: ['n27 install', 'n27 install --prod', 'n27 install --prod --no-optional', 'n27 install --offline --frozen-lockfile', 'n27 install --report-reuse', 'n27 install --import-method clone-or-copy'],
+  add: ['n27 add is-odd@3.0.1 -E', 'n27 add typescript@5.9.3 -D -E --import-method auto --report-reuse'],
   import: ['n27 doctor', 'n27 import'],
   lock: ['n27 lock', 'n27 install --prod'],
   runtime: ['n27 runtime ../runtime', 'n27 runtime ../service --no-optional --import-method hardlink'],
@@ -104,5 +104,21 @@ const engineTopics = {
   },
 };
 
-export const topics = Object.fromEntries(Object.entries(checkTopics).map(([lang, messages]) =>
-  [lang, { ...messages, ...engineTopics[lang] }]));
+const reuse = {
+  'en': 'Use --report-reuse to compare installed files with this store after a successful install.',
+  'zh-CN': '添加 --report-reuse，在安装成功后比对本次仓库中的文件，查看实际共享量。',
+  'zh-TW': '加上 --report-reuse，安裝成功後比對本次儲存區中的檔案，查看實際共用量。',
+  'ja': '--report-reuse を付けると、インストール完了後にストアとのファイル共有量を確認できます。',
+  'de': 'Mit --report-reuse nach der Installation prüfen, wie viele Bytes die Dateien mit dem Speicher teilen.',
+  'es': 'Usa --report-reuse para comprobar cuántos bytes se comparten con el almacén tras la instalación.',
+  'fr': 'Utilisez --report-reuse après une installation réussie pour mesurer les octets partagés avec le magasin.',
+  'ru': 'Параметр --report-reuse показывает объём файлов, общих с хранилищем, после успешной установки.',
+};
+
+export const topics = Object.fromEntries(Object.entries(checkTopics).map(([lang, messages]) => {
+  const engine = engineTopics[lang];
+  return [lang, { ...messages, ...engine,
+    install: engine.install + ' ' + reuse[lang],
+    add: engine.add + ' ' + reuse[lang],
+  }];
+}));

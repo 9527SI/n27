@@ -149,6 +149,7 @@ Building a CI check? The [Node.js API](docs/api.md) exports `audit()`, `doctor()
 | Add a pinned dependency | `n27 add is-odd@3.0.1 -E` |
 | Develop against a [local package](docs/migration.md#local-package-links) and reinstall offline | `n27 add ./lib --offline` |
 | Install a standalone project | `n27 install` |
+| [Check store reuse immediately after installation](docs/migration.md#verify-reuse-after-installing) (alpha.14+) | `n27 install --report-reuse` |
 | [Prepare runtime dependencies offline](docs/migration.md#prepare-an-offline-runtime) beside a build project (full CLI, alpha.11+). | `n27 runtime ../runtime` |
 | Check a deployment copy and omit development dependencies using its frozen pnpm lockfile. | `n27 doctor --prod` → `n27 install --prod` |
 | [Skip optional packages](docs/migration.md#optional-dependencies) in a fresh deployment copy. Test the application before shipping. | `n27 doctor --prod --no-optional` → `n27 install --prod --no-optional` |

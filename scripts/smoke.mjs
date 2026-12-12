@@ -184,7 +184,7 @@ try {
   // Check both explicit method precedence over project configuration and
   // the unchanged default when the caller omits the method.
   await run(a, [agent, 'doctor', '--redact']);
-  await run(a, [agent, 'install', '--import-method', 'hardlink']);
+  const firstReuse = await run(a, [agent, 'install', '--import-method', 'hardlink', '--report-reuse']);
   await run(a, [agent, 'doctor', '--installed', '--redact']);
   source.verify();
   const lock = await readFile(join(a, 'pnpm-lock.yaml'), 'utf8');
@@ -201,7 +201,7 @@ try {
   assert.match(demo, /硬链接/);
   assert.equal(source.requests(), requests, 'The demo contacted the project registry');
   assert.equal(await readFile(join(a, 'pnpm-lock.yaml'), 'utf8'), lock);
-  await run(c, [agent, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink']);
+  const secondReuse = await run(c, [agent, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink', '--report-reuse']);
   await run(c, [agent, 'doctor', '--installed', '--redact']);
   const agentReport = JSON.parse(await run(c, [
     agent, 'audit', '--lookup-store', env.N27_STORE_DIR, '--package', 'n27-fixture-odd',
@@ -209,12 +209,23 @@ try {
   ]));
   assert(BigInt(agentReport.sharedAcrossProjects.bytes) > 0n);
   assert.equal(agentReport.sharedAcrossProjects.bytes, agentReport.storeLookup.sharedBytes);
+  for (const [root, output] of [[a, firstReuse], [c, secondReuse]]) {
+    const tree = JSON.parse(await run(root, [
+      agent, 'audit', '--include-store', env.N27_STORE_DIR, '--links-only', '--redact', '--json',
+    ]));
+    assert(BigInt(tree.store.sharedBytes) >= BigInt(agentReport.storeLookup.sharedBytes));
+    const summary = output.slice(output.lastIndexOf('N27 reuse'));
+    assert(summary.includes('Linked to the store: ' + tree.store.sharedBytes + ' B'), summary);
+    assert.match(summary, /Separate files matching the store: 0 B/);
+    assert.doesNotMatch(summary, /n27-smoke-|n27-fixture|127\.0\.0\.1|https?:/);
+  }
   assert.equal(agentReport.storeLookup.separateCopies.bytes, '0');
   console.log('Agent launcher shared ' + agentReport.storeLookup.sharedBytes + ' package bytes without extra copies.');
   assert.equal(source.requests(), requests, 'An offline install contacted the registry');
   assert.equal(await readFile(join(c, 'pnpm-lock.yaml'), 'utf8'), lock);
   await run(b, [cli, 'install']);
-  await run(b, [cli, 'add', 'file:./custom', '--import-method', 'hardlink']);
+  const added = await run(b, [cli, 'add', 'file:./custom', '--import-method', 'hardlink', '--report-reuse']);
+  assert.match(added, /N27 reuse · \d+ B[^\n]* by file ID/);
   for (const p of [a, b, c]) assert.equal(await readFile(join(p, '.npmrc'), 'utf8'), config(p));
 
   const out = await Promise.all([a, b, c].map(readModules));

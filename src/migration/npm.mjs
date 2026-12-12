@@ -89,10 +89,15 @@ function pinManager({ pkg, current, managerRange }, version) {
   return Buffer.from(source.slice(0, end) + entry + source.slice(end));
 }
 
-export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
+export function migrateNpm(...args) {
+  return migrateWithStore(...args).backup;
+}
+
+export function migrateWithStore(plan, pnpmVersion, engine, importMethod) {
   return withProjectLock(plan.directory, (retainMarker, verifyMarker) => {
     const approved = revalidate(plan);
-    const run = engine ?? prepareWrite(approved.directory, importMethod).run;
+    const prepared = engine ? { run: engine } : prepareWrite(approved.directory, importMethod);
+    const { run, store } = prepared;
     // Resolving an implicit store involves another process. Recheck the
     // user's approved inputs before creating a backup or moving files.
     if (!engine && !process.env.N27_STORE_DIR) revalidate(approved);
@@ -171,8 +176,8 @@ export function migrateNpm(plan, pnpmVersion, engine, importMethod) {
       checkLock(lock, lockSha256);
       checkFile(manifest, replacement);
       regular(pnpmLock);
-      verifyDirectPackages(directory, pkg);
-      return backup;
+      verifyDirectPackages(directory, pkg, store);
+      return { backup, store };
     } catch (error) {
       try {
         verifyBackup();
