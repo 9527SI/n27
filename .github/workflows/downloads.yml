@@ -49,6 +49,6 @@ jobs:
           console.log(process.platform, process.arch, process.version)"
       - name: Download public packages, verify the pinned checksum file and install offline
         env:
-          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.16' }}
-          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'f02a4d1f346ce035766424532c48186a0ea1279c0f82d199361211cc8f9119c5' }}
+          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0-alpha.17' }}
+          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || '7e8860c8f0fff78080b665a13b5f66fe6fd7f9bd087379b8af736e995e3200f1' }}
         run: npm run test:downloads
