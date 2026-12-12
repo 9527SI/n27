@@ -94,6 +94,60 @@ test('metadata-only and duplicate scans distinguish shared file IDs from separat
   assert.equal(readFileSync(file, 'utf8'), 'same');
 });
 
+test('top projects rank by internal-only bytes and keep all IDs and totals from the full scan', async t => {
+  const { parent, add, run } = fixture(t);
+  add('a missing', false);
+  const a = add('b private');
+  const b = add('c private');
+  const c = add('d private');
+  const d = add('e private');
+  const file = join(a.modules, 'copy');
+  writeFileSync(file, '123456789');
+  linkSync(file, join(parent, 'external'));
+  writeFileSync(join(a.modules, 'shared'), 'shared');
+  linkSync(join(a.modules, 'shared'), join(b.modules, 'shared'));
+  for (const { modules } of [b, c, d]) writeFileSync(join(modules, 'small'), 'abc');
+  for (const mode of ['--measure', '--duplicates']) {
+    const full = JSON.parse(run(parent, mode, '--json').stdout);
+    const result = run(parent, mode, '--top', '2', '--json');
+    assert.equal(result.status, 0, result.stderr);
+    const view = JSON.parse(result.stdout);
+    assert.deepEqual(view.ranking, {
+      by: 'onlyHereLinks.withinScanBytes', limit: 2, discovered: 5, omitted: 3, review: 5,
+    });
+    assert.equal(view.installed, 4);
+    assert.equal(view.partial, false);
+    assert.deepEqual(view.projects, full.projects.slice(2, 4));
+    assert.deepEqual(view.totals, full.totals);
+    assert.equal(view.totals.uniqueFileBytes, '24');
+    assert.equal(view.totals.sharedAcrossProjects.bytes, '6');
+    assert.equal(view.totals.sameVolumeDuplicateBytes, mode === '--measure' ? null : '6');
+    assert.equal(view.projects[0].onlyHereLinks.withinScanBytes, '3');
+  }
+  const one = run(parent, '--top', '1', '--measure', '--paths');
+  assert.match(one.stdout, /5 projects · 4 installed/);
+  assert.match(one.stdout, /4 rows omitted · 5 flagged for review/);
+  assert.match(one.stdout, /project-3 "c private"/);
+  assert.doesNotMatch(one.stdout, /project-[1245] /);
+  const limited = run(parent, '--duplicates', '--max-projects', '3', '--top', '2', '--json');
+  assert.equal(limited.status, 2);
+  assert.equal(JSON.parse(limited.stdout).ranking.discovered, 3);
+  const empty = JSON.parse(run(join(parent, 'a missing'), '--measure', '--top', '100', '--json').stdout);
+  assert.deepEqual(empty.projects, []);
+  assert.equal(empty.ranking.omitted, 1);
+  assert.equal(empty.totals, undefined);
+});
+
+test('top is a bounded display option only for measurements', () => {
+  assert.throws(() => parseScanArgs(['.', '--top', '5']), /requires/);
+  for (const value of ['0', '101', '-1', '1e2', '01', '', '3.5']) {
+    assert.throws(() => parseScanArgs(['.', '--duplicates', '--top', value]));
+  }
+  assert.throws(() => parseScanArgs(['--measure', '.', '--top', '1', '--top', '1']));
+  assert.throws(() => parseScanArgs(['--measure', '.', '--top']));
+  assert.equal(parseScanArgs(['.', '--duplicates', '--top', '100']).top, 100);
+});
+
 test('discovery does not follow a linked root, project or dependency folder', async t => {
   const { parent, add, run, root } = fixture(t);
   const outside = join(root, 'private outside');

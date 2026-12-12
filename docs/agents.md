@@ -46,6 +46,8 @@ The report measures installed dependencies. Other files in the parent folder are
 
 ## Review before cleanup
 
+For a long list, ask for the first ten projects to investigate. From alpha.14, `n27 scan ./work --measure --top 10 --json` ranks installed projects by the length of files with all hard links confined to that project. Check `partial` and `ranking.review` before drawing conclusions. Keep paths private. A high rank alone never justifies deletion.
+
 In alpha.14 and later, ask the agent to [separate files with outside links](audit.md#which-files-still-have-links-elsewhere). A project may be the only one using a tool in your selection while still sharing all its files with a store.
 
 A duplicate is a lead for review. Equal contents can already share storage through copy-on-write, and hard links can extend outside the scan. A missing lockfile or an unbacked local patch can make a package hard to restore. Neither a clean preflight nor a backup status alone proves that deletion is safe.

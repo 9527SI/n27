@@ -130,6 +130,10 @@ export function verifyInspect(parent, file, version, reference) {
     const measured = JSON.parse(run(['audit', '--include-store', store, '--links-only', '--redact', '--json']));
     if (revision >= 14) {
       const scan = JSON.parse(run(['scan', '.', '--measure', '--json']));
+      const top = JSON.parse(run(['scan', '.', '--measure', '--top', '1', '--json']));
+      assert.equal(top.ranking.discovered, 1);
+      assert.deepEqual(top.projects, scan.projects);
+      assert.deepEqual(top.totals, scan.totals);
       assert.deepEqual(scan.projects[0].onlyHereLinks, { withinScanBytes: '4', alsoOutsideBytes: '4', unknownBytes: '0' });
       assert.match(run(['audit', '--links-only', '--project-sharing', '--link-scope', '--html']), /id="links-by-project"/);
     }

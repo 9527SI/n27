@@ -4,9 +4,10 @@ import { bytes, linkSummary } from './audit.mjs';
 import { audit } from '../audit/index.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--measure | --duplicates] [--top N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json]';
 
 const bounds = new Map([
+  ['--top', ['top', undefined, 100]],
   ['--max-depth', ['depth', 32, 128]],
   ['--max-projects', ['projects', 500, 5000]],
   ['--max-dirs', ['directories', 100000, 1000000]],
@@ -31,15 +32,17 @@ export function parseScanArgs(args) {
     if (bounds.has(arg)) {
       const [key, , max] = bounds.get(arg);
       const value = args[++i];
-      if (key in limits || !/^(0|[1-9]\d{0,6})$/.test(value) || Number(value) > max ||
+      const target = key === 'top' ? options : limits;
+      if (key in target || !/^(0|[1-9]\d{0,6})$/.test(value) || Number(value) > max ||
           (key !== 'depth' && value === '0')) throw new Error('Invalid or repeated ' + arg + '.');
-      limits[key] = Number(value);
+      target[key] = Number(value);
     } else if (switches.has(arg) && !options[arg.slice(2)]) options[arg.slice(2)] = true;
     else if (!arg.startsWith('-') && path === undefined && arg.trim() && !/[\x00-\x1f]/.test(arg)) path = arg;
     else throw new Error('Usage: ' + scanUsage);
   }
   if (!path || (options.measure && options.duplicates)) throw new Error('Usage: ' + scanUsage);
-  for (const [key, value] of bounds.values()) limits[key] ??= value;
+  if (options.top && !options.measure && !options.duplicates) throw new Error('--top requires --measure or --duplicates.');
+  for (const [key, value] of bounds.values()) if (value !== undefined) limits[key] ??= value;
   const root = resolve(path);
   const volume = dirname(root) === root;
   if (volume !== Boolean(options.volume) ||
@@ -69,6 +72,21 @@ function projectAt(path, device) {
   const lockfile = managers.size > 1 ? 'mixed' : managers.values().next().value ?? 'none';
   if (lockfile === 'none' || lockfile === 'mixed' || info(join(path, 'pnpm-workspace.yaml')) || info(join(path, '.n27-migration.lock'))) review = true;
   return { modules, lockfile, review, state: installed ? 'installed' : modules ? 'skipped' : 'missing' };
+}
+
+// Rank only after auditing the full selection. Removing a project before
+// measurement can misclassify links that connect two different projects.
+function rank(report, limit) {
+  const desc = (a, b) => Number(BigInt(b) - BigInt(a));
+  const rows = report.projects.filter(p => p.onlyHereLinks);
+  rows.sort((a, b) => desc(a.onlyHereLinks.withinScanBytes, b.onlyHereLinks.withinScanBytes) ||
+    desc(a.uniqueFileBytes, b.uniqueFileBytes));
+  report.ranking = {
+    by: 'onlyHereLinks.withinScanBytes', limit, discovered: report.projects.length,
+    omitted: report.projects.length - Math.min(rows.length, limit),
+    review: report.projects.filter(p => p.review).length,
+  };
+  report.projects = rows.slice(0, limit);
 }
 
 // The default pass uses names and metadata only. Do not parse a manifest,
@@ -171,17 +189,20 @@ export async function scanProjects(options, { signal, progress } = {}) {
       Object.assign(selected[i].row, { files: p.files, logicalBytes: p.logicalBytes, ...p.sharing });
     }
   }
+  if (options.top) rank(report, options.top);
   if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');
   return report;
 }
 
 function format(report) {
-  const { projects, totals, skipped } = report;
+  const { projects, totals, skipped, ranking } = report;
   const lines = ['N27 read-only project scan · ' + report.mode,
-    projects.length + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
+    (ranking?.discovered ?? projects.length) + ' projects · ' + report.installed + ' installed · ' + report.directories + ' directories',
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
   if (report.partial) lines.push('Partial scan. Check access and limits or select a smaller folder.');
+  if (ranking) lines.push('Showing ' + projects.length + ' installed projects by bytes linked only within one project. ' +
+    ranking.omitted + ' rows omitted · ' + ranking.review + ' flagged for review across all projects.');
   for (const row of projects) {
     const label = row.path === undefined ? row.id : row.id + ' ' + JSON.stringify(row.path);
     const size = row.files === undefined ? '' : ' · ' + bytes(row.uniqueFileBytes) + ' by ID, ' + bytes(row.onlyHereBytes) + ' only here';
