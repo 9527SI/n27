@@ -64,6 +64,7 @@ p { color: var(--grey); font-size: 1.11rem; line-height: 1.6; text-wrap: pretty;
 .button:hover { background: var(--green); color: white; }
 .button svg, .simple svg, .metadata svg, .report-links svg { flex-shrink: 0; }
 .intro small, .try small { display: block; color: var(--grey); margin-top: 16px; font-size: .9rem; }
+.intro small a { display: inline-block; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .lab {
   background: var(--ink);
   color: white;
@@ -116,7 +117,8 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .terminal button { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
 .terminal button:hover { background: #35516c; }
 .terminal code { display: block; font-size: .97rem; line-height: 1.8; color: #a1ffdc; text-wrap: balance; overflow-wrap: anywhere; user-select: all; }
-#inspect code span { display: inline-block; max-width: 100%; }\n#step { white-space: pre-wrap; text-wrap: wrap; }
+#inspect code span { display: inline-block; max-width: 100%; }
+#step { white-space: pre-wrap; text-wrap: wrap; }
 .terminal code[hidden] { display: none; }
 .redaction { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-top: 14px; font-size: .88rem; }
 .redaction label { display: inline-flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }

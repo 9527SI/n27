@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { auditHtml } from '../src/audit/html.mjs';
-import { page } from './page.mjs';
+import { homepage, page } from './page.mjs';
 import { text } from './text.mjs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
@@ -19,7 +19,8 @@ export function render() {
     ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1')],
     ['ui.js', read('ui.js')],
   ]);
-  for (const [key, locale, prefix] of [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']]) {
+  const homes = [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']];
+  for (const [key, locale, prefix] of homes) {
     // Strip template indentation before tags, preserving code and YAML spacing.
     const home = page(text[key], locale, release, sample, npm.version).replace(/^ +(?=<)/gm, '');
     files.set(prefix + 'index.html', home);
@@ -27,5 +28,11 @@ export function render() {
       files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }).replace(/^ +(?=<)/gm, ''));
     }
   }
+  files.set('sitemap.xml', [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...homes.map(([, , prefix]) => '  <url><loc>' + homepage + prefix + '</loc></url>'),
+    '</urlset>',
+  ].join('\n'));
   return files;
 }

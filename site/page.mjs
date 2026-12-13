@@ -1,5 +1,5 @@
 const docs = 'https://github.com/9527SI/n27';
-const homepage = 'https://9527si.github.io/n27/';
+export const homepage = 'https://9527si.github.io/n27/';
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
 const copy = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></svg>';
@@ -163,6 +163,7 @@ export function page(t, locale, release, data, packageVersion) {
 <link rel="icon" type="image/svg+xml" href="${prefix}mark.svg">
 <link rel="alternate" hreflang="en" href="${homepage}">
 <link rel="alternate" hreflang="zh-CN" href="${homepage}zh-CN/">
+<link rel="alternate" hreflang="x-default" href="${homepage}">
 <script src="${prefix}ui.js" defer></script>
 </head>
 <body>
@@ -178,7 +179,7 @@ export function page(t, locale, release, data, packageVersion) {
       <p>${t.body.replace('node_modules','<code>node_modules</code>')}</p>
       <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
         <a class="simple" href="#agents">${t.agents} ${arrow}</a></div>
-      <small>${t.note}</small>
+      <small>${t.note} <a href="#offline">${t.agentInstall}</a></small>
     </div>
     <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
       <div class="lab-head">
@@ -239,7 +240,7 @@ export function page(t, locale, release, data, packageVersion) {
       <div class="kicker">Codex / Claude Code</div>
       <h2>${t.agentTitle}</h2>
       <p>${t.agentLead}</p>
-      <div class="actions"><a class="button" href="${guide}">${t.agentInstall} ${arrow}</a>
+      <div class="actions"><a class="button" href="#offline">${t.agentInstall} ${arrow}</a>
         <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}agents.md">${t.agentGuide} ${arrow}</a></div>
       <p class="fine">${t.agentNote}</p>
     </div>
@@ -316,7 +317,7 @@ export function page(t, locale, release, data, packageVersion) {
     <a class="simple" href="${tag}">${t.release} ${arrow}</a></div>
   </section>
 </main>
-<footer class="shell">${brand}<a href="#ci">${t.actions}</a><a href="${docs}/issues/new/choose">${t.issue}</a><a href="${docs}/blob/main/LICENSE">${t.license}</a></footer>
+<footer class="shell">${brand}<a href="#ci">${t.actions}</a><a href="${docs}/issues/new/choose">${t.issue}</a><a href="${docs}/blob/main/LICENSE">${t.license}</a><a href="${prefix}sitemap.xml">${t.sitemap}</a></footer>
 </body>
 </html>`;
 }

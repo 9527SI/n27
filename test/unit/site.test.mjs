@@ -20,7 +20,7 @@ const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
   const pages = ['index.html', 'copy.html', 'hardlink.html'];
-  const expected = ['style.css', 'ui.js', 'mark.svg', ...pages, ...pages.map(p => 'zh-CN/' + p)];
+  const expected = ['style.css', 'ui.js', 'mark.svg', 'sitemap.xml', ...pages, ...pages.map(p => 'zh-CN/' + p)];
   assert.deepEqual([...files.keys()].sort(), expected.sort());
   assert.deepEqual(files, render());
   assert.deepEqual(Object.keys(text.en).sort(), Object.keys(text.zh).sort());
@@ -52,6 +52,36 @@ test('the site ships only a fixed set of small static assets, without private pa
     }
   }
   assert(size < 150 * 1024);
+});
+
+test('the sitemap lists only canonical homepages with reciprocal language links', () => {
+  const sitemap = files.get('sitemap.xml');
+  assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  const languages = { en: root, 'zh-CN': root + 'zh-CN/' };
+  assert.deepEqual(urls, Object.values(languages));
+  for (const [locale, url] of Object.entries(languages)) {
+    const home = files.get(url.slice(root.length) + 'index.html');
+    assert(home.includes('<html lang="' + locale + '">'));
+    assert(home.includes('<link rel="canonical" href="' + url + '">'));
+    const alternates = [...home.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
+    assert.deepEqual(alternates.map(([, lang, href]) => [lang, href]),
+      Object.entries({ ...languages, 'x-default': root }));
+    const link = home.match(/<a href="([^"]*sitemap\.xml)">/)[1];
+    assert.equal(new URL(link, url).href, root + 'sitemap.xml');
+  }
+});
+
+test('the introduction and agent setup lead directly to the pinned full CLI install', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    for (const section of ['class="intro"', 'id="agents"']) {
+      const block = page.split(section)[1].split('</section>')[0];
+      assert.match(block, /href="#offline">[^<]*npm/);
+    }
+    const install = page.split('id="offline"')[1].split('</section>')[0];
+    assert(install.includes(npmUrl) && install.includes(command) && install.includes('n27 demo'));
+  }
 });
 
 test('the download on both homepages agrees with the published checksum table', () => {
@@ -251,6 +281,8 @@ test('the store comparison counts each shared ID once across the table, reports 
 });
 
 test('both sites offer a Marketplace step pinned to the commit exercised in CI', () => {
+  const rule = files.get('style.css').match(/^#step\{([^}]+)\}/m);
+  assert.match(rule?.[1] ?? '', /white-space:\s*pre-wrap\b/);
   const ci = read('.github/workflows/ci.yml');
   const [pin] = ci.match(/uses: 9527SI\/n27-action@[a-f0-9]{40}\b/);
   for (const prefix of ['', 'zh-CN/']) {
