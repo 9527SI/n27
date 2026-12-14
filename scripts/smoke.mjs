@@ -17,7 +17,8 @@ async function run(cwd, args, settings = env) {
   return result.stdout.trim();
 }
 
-const [a, b, c, local] = ['a', 'b', 'c', 'b/custom'].map(d => join(scratch, d));
+const work = join(scratch, 'work');
+const [a, b, c, local] = ['a', 'b', 'c', 'b/custom'].map(d => join(work, d));
 const manifest = (dir, spec) => writeFile(join(dir, 'package.json'), JSON.stringify(spec));
 const modules = String.raw`
   const { createRequire } = require('node:module');
@@ -32,6 +33,40 @@ const modules = String.raw`
     odd: require('n27-fixture-odd')(3), file: nested.resolve('n27-fixture-number'), custom: tryLocal(),
   }));`;
 const readModules = async dir => JSON.parse(await run(dir, ['-e', modules]));
+
+async function installLauncher(agent, scope) {
+  await run(scratch, [cli, 'skill', 'install', '--agent', agent, '--apply']);
+  const status = await run(scratch, [cli, 'skill', 'status', '--agent', agent, '--json']);
+  assert.deepEqual(JSON.parse(status), { agent, status: 'ready' });
+  return join(env.HOME, scope, 'skills', 'n27', 'scripts', 'n27.mjs');
+}
+
+async function checkAgentScan(launcher, expected) {
+  // The archived runtime also has dependencies. Exclude it on both passes.
+  const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+  async function scan(...flags) {
+    const output = await run(scratch, [
+      permission, '--allow-fs-read=*', launcher, 'scan', './work', '--exclude', 'archive',
+      ...flags, '--summary', '--json',
+    ]);
+    assert.doesNotMatch(output, /n27-smoke-|n27-fixture|smoke-project|archive|127\.0\.0\.1|https?:/);
+    const report = JSON.parse(output);
+    assert.equal(report.partial, false);
+    // b/custom is a local package with a manifest and no installation.
+    assert.equal(report.summary.discovered, expected.projects.length + 1);
+    assert.equal(report.summary.missing, 1);
+    assert.equal(report.installed, expected.projects.length);
+    assert.deepEqual(report.projects, []);
+    return report;
+  }
+  const inventory = await scan();
+  assert.equal(inventory.mode, 'discover');
+  const report = await scan('--measure');
+  assert.equal(report.mode, 'measure');
+  assert.equal(report.totals.sameVolumeDuplicateBytes, null);
+  assert.equal(report.totals.uniqueFileBytes, expected.uniqueFileBytes);
+  assert.equal(report.totals.sharedAcrossProjects.bytes, expected.sharedAcrossProjects.bytes);
+}
 
 async function checkFirstLock() {
   // Empty store and metadata cache. Resolve both versions before a
@@ -160,10 +195,10 @@ try {
   // Only enable online resolution after the loopback registry is ready.
   env.npm_config_registry = source.registry;
   delete env.npm_config_offline;
-  // Exercise a new project and a frozen second install via a managed skill.
+  // Use the two managed launchers with one isolated home and store.
   assert.equal(await run(scratch, ['-p', 'require("node:os").homedir()']), env.HOME);
-  await run(scratch, [cli, 'skill', 'install', '--apply']);
-  const agent = join(env.HOME, '.agents', 'skills', 'n27', 'scripts', 'n27.mjs');
+  const codex = await installLauncher('codex', '.agents');
+  const claude = await installLauncher('claude', '.claude');
   await checkFirstLock();
   for (const p of [a, b, c, local]) await mkdir(p, { recursive: true });
   const config = p => 'package-import-method=' + (p === b ? 'hardlink' : 'copy') + '\n';
@@ -183,14 +218,14 @@ try {
 
   // Check both explicit method precedence over project configuration and
   // the unchanged default when the caller omits the method.
-  await run(a, [agent, 'doctor', '--redact']);
-  const firstReuse = await run(a, [agent, 'install', '--import-method', 'hardlink', '--report-reuse']);
-  await run(a, [agent, 'doctor', '--installed', '--redact']);
+  await run(a, [codex, 'doctor', '--redact']);
+  const firstReuse = await run(a, [codex, 'install', '--import-method', 'hardlink', '--report-reuse']);
+  await run(a, [codex, 'doctor', '--installed', '--redact']);
   source.verify();
   const lock = await readFile(join(a, 'pnpm-lock.yaml'), 'utf8');
   await writeFile(join(c, 'pnpm-lock.yaml'), lock);
   const requests = source.requests();
-  const stage = join(scratch, 'app-runtime');
+  const stage = join(work, 'archive');
   const sizes = await run(a, [cli, 'runtime', stage, '--import-method', 'hardlink', '--report-size']);
   const pair = JSON.parse(await run(a, [
     cli, 'audit', '--links-only', '--project-sharing', '--json', '--redact', a, stage,
@@ -204,20 +239,20 @@ try {
   assert.deepEqual([staged.nested, staged.root, staged.odd], ['6.0.0', '7.0.0', true]);
   assert.equal(await run(stage, ['-p', "require('@fixture/num/package.json').version"]), '6.0.0');
   assert.equal(source.requests(), requests, 'The runtime contacted the project registry');
-  const demo = await run(a, [cli, 'demo'], { ...env, N27_LANG: 'zh_CN' });
+  const demo = await run(a, [claude, 'demo'], { ...env, N27_LANG: 'zh_CN' });
   assert.match(demo, /离线演示/);
   assert.match(demo, /硬链接/);
   assert.equal(source.requests(), requests, 'The demo contacted the project registry');
   assert.equal(await readFile(join(a, 'pnpm-lock.yaml'), 'utf8'), lock);
-  const secondReuse = await run(c, [agent, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink', '--report-reuse']);
-  await run(c, [agent, 'doctor', '--installed', '--redact']);
+  const secondReuse = await run(c, [claude, 'install', '--offline', '--frozen-lockfile', '--import-method=hardlink', '--report-reuse']);
+  await run(c, [claude, 'doctor', '--installed', '--redact']);
   const agentReport = JSON.parse(await run(c, [
-    agent, 'audit', '--lookup-store', env.N27_STORE_DIR, '--package', 'n27-fixture-odd',
+    claude, 'audit', '--lookup-store', env.N27_STORE_DIR, '--package', 'n27-fixture-odd',
     '--redact', '--json', '--project-sharing', a, c,
   ]));
   assert(BigInt(agentReport.sharedAcrossProjects.bytes) > 0n);
   assert.equal(agentReport.sharedAcrossProjects.bytes, agentReport.storeLookup.sharedBytes);
-  for (const [root, output] of [[a, firstReuse], [c, secondReuse]]) {
+  for (const [agent, root, output] of [[codex, a, firstReuse], [claude, c, secondReuse]]) {
     const tree = JSON.parse(await run(root, [
       agent, 'audit', '--include-store', env.N27_STORE_DIR, '--links-only', '--redact', '--json',
     ]));
@@ -228,7 +263,7 @@ try {
     assert.doesNotMatch(summary, /n27-smoke-|n27-fixture|127\.0\.0\.1|https?:/);
   }
   assert.equal(agentReport.storeLookup.separateCopies.bytes, '0');
-  console.log('Agent launcher shared ' + agentReport.storeLookup.sharedBytes + ' package bytes without extra copies.');
+  console.log('Codex and Claude Code launchers shared ' + agentReport.storeLookup.sharedBytes + ' package bytes without extra copies.');
   assert.equal(source.requests(), requests, 'An offline install contacted the registry');
   assert.equal(await readFile(join(c, 'pnpm-lock.yaml'), 'utf8'), lock);
   await run(b, [cli, 'install']);
@@ -254,6 +289,10 @@ try {
     cli, 'audit', '--links-only', '--project-sharing', '--include-store', join(scratch, 'store'), '--json', '--redact', a, b, c,
   ]));
   assert.equal(measured.uniqueFileBytes, audit.uniqueFileBytes);
+  const beforeScans = source.requests();
+  for (const launcher of [codex, claude]) await checkAgentScan(launcher, measured);
+  assert.equal(source.requests(), beforeScans, 'A read-only scan contacted the registry');
+  console.log('Both read-only skill scans matched the three-project audit and excluded the archived runtime.');
   // Project-only counts must agree between the two scans. The second
   // scan also partitions file-ID matches with the explicitly selected store.
   const { storeSharedBytes, ...common } = measured.sharedAcrossProjects;
@@ -293,13 +332,13 @@ try {
   ], [{ section: 'dependencies', names: ['n27-fixture-number'], omitted: 0 }]]);
   const anonymous = await refs('--why', 'n27-fixture-number', '--redact', a);
   assert.doesNotMatch(JSON.stringify(anonymous), /fixture|n27-smoke|6\.0\.0|7\.0\.0/);
-  const multiple = await refs('--multiple-versions', '--redact', '--children', scratch);
+  const multiple = await refs('--multiple-versions', '--redact', '--children', work);
   assert.doesNotMatch(JSON.stringify(multiple), /n27-fixture|n27-smoke|6\.0\.0|7\.0\.0/);
   assert.equal(multiple.projects.length, 4); // a, b, c and the standalone runtime
   assert.equal(multiple.packages.length, 2);
   assert(multiple.packages.every(p => p.name === multiple.packages[0].name));
   await checkOptionalSelection();
-  assert.equal(relative(scratch, await realpath(a)), 'a');
+  assert.equal(relative(work, await realpath(a)), 'a');
   await rename(a, join(scratch, 'a-moved'));
   assert.deepEqual(await readModules(stage), staged, 'The runtime depended on the build directory');
   const checked = await run(stage, [cli, 'doctor', '--installed', '--json', '--redact', b, c, stage]);

@@ -6,7 +6,14 @@
 
 ## Set up once
 
-Use the [full CLI](releases.md) from alpha.13 or newer in a location you trust and intend to keep. Node.js 22+ is required. Inspect can scan but cannot install a skill. If working from reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and replace `n27` below with `node bin/n27.mjs`.
+Use Node.js 22+ and the [full CLI](releases.md) from alpha.13 or newer. If the `n27` command is free, install the pinned [npm preview](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) from a trusted directory.
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 --version
+~~~
+
+Expect `0.1.0-alpha.19` for this preview. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
 
 Pick one target. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
 
@@ -44,6 +51,23 @@ n27 skill status --agent claude --json
 
 The JSON report includes `agent` and `status`. Differences can include `launcher` (for example after moving the CLI), `instructions`, `metadata` or `layout` for missing or unexpected entries. Links and unreadable files can prevent verification. Invalid arguments exit 1. A match checks local files only. It cannot tell whether an agent has loaded the skill or whether a project shares dependencies.
 
+## Try the skill without a project
+
+After `ready`, open a new session and paste the line for your agent.
+
+> $n27 Run only the offline demo with this skill's launcher and `demo --json`. Show the runtime result and the difference in bytes by file ID. Skip my projects.
+
+> /n27 Run only the offline demo with this skill's launcher and `demo --json`. Show the runtime result and the difference in bytes by file ID. Skip my projects.
+
+Check that the agent used the installed `scripts/n27.mjs`. If it cannot find the skill, test that launcher directly in PowerShell or a POSIX shell. Run only the line for the target you installed.
+
+~~~sh
+node "$HOME/.agents/skills/n27/scripts/n27.mjs" demo --json
+node "$HOME/.claude/skills/n27/scripts/n27.mjs" demo --json
+~~~
+
+The [offline demo](quick-start.md) uses temporary apps and its own store. Look for `offline: true` and `runtimeResult: 42`. The field `uniqueFileDifferenceBytes` compares two copies with two hard-linked installs by file ID. Physical disk allocation can differ. A `null` difference means hard links were unavailable on the temporary volume.
+
 ## Two prompts to try
 
 > Create a small TypeScript app in a new folder. Use N27 for dependency sharing, run a test and tell me how you verified reuse.
@@ -60,7 +84,16 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
-**Exclude subfolders from the start.** With alpha.18+, try “Check only ./work. Leave out ./work/archive and ./work/team/drafts in every scan. Summarize installed dependencies without paths.” The agent should add [`--exclude archive --exclude team/drafts`](audit.md#exclude-project-folders) to the first inventory and every follow-up. If a folder cannot be verified, the scan stops.
+**Keep an archive out of the scan.** With alpha.18+ and an existing `./work/archive`, ask “Check only ./work. Skip archive on every pass. Use file metadata only. Hide names and report how many bytes are already shared across projects.”
+
+~~~sh
+n27 scan ./work --exclude archive --summary --json
+n27 scan ./work --exclude archive --measure --summary --json
+~~~
+
+Check `partial` and `skipped` on both passes. Compare `summary.discovered` with `installed` to spot projects without an installation. In the second report, `totals.sharedAcrossProjects.bytes` counts files shared across projects once. Those bytes are already shared. Keep [all exclusions](audit.md#exclude-project-folders) on every pass, for example `--exclude archive --exclude team/drafts`. An unverifiable exclusion stops the scan.
+
+To reproduce the launcher checks, run `npm run smoke` in a reviewed N27 checkout after setup. The [test](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs) uses a temporary home and a local registry. The Codex launcher installs the first app. The Claude Code launcher reuses its locked dependencies offline. Both scan with writes disabled and must match an explicit audit of the three installed apps while skipping a fourth. This tests the launchers. Agent discovery still depends on the host.
 
 **Set a read allowance.** With alpha.19+, try “Compare TypeScript across ./work. Allow at most 64 MiB of file content reads. If that's too little, stop.” One command can do it with [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](audit.md#limit-content-reads). The allowance applies to one invocation. The skill tells the agent to stop on exhaustion and avoid retries that would reset the counter.
 

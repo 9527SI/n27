@@ -34,7 +34,7 @@ n27 skill install
 n27 skill install --apply
 ~~~
 
-For Claude Code, add `--agent claude` to both commands. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
+For Claude Code, add `--agent claude` to both commands. [Try the skill with temporary apps](docs/agents.md#try-the-skill-without-a-project) before giving it a real project. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
 
 Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 

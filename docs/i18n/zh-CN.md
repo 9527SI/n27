@@ -29,7 +29,7 @@ n27 skill install
 n27 skill install --apply
 ~~~
 
-使用 Claude Code 时，给两条命令都加上 `--agent claude`。从 alpha.15 起，更新后可以用 `n27 skill status` [检查安装状态](../zh-CN/agents.md#检查安装状态)。如果有可用更新，执行 `n27 skill update` [预览变更](../zh-CN/agents.md#更新技能指令)。
+使用 Claude Code 时，给两条命令都加上 `--agent claude`。接入真实项目前，可以[先用临时项目验证技能](../zh-CN/agents.md#先用临时项目验证技能)。从 alpha.15 起，更新后可以用 `n27 skill status` [检查安装状态](../zh-CN/agents.md#检查安装状态)。如果有可用更新，执行 `n27 skill update` [预览变更](../zh-CN/agents.md#更新技能指令)。
 
 想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。如果想跳过已有的 `./projects/archive` 目录，给命令加上 [`--exclude archive`](../audit.md#exclude-project-folders)。两种扫描都不会删除文件。
 

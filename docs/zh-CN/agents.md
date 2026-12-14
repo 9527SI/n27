@@ -6,7 +6,14 @@
 
 ## 一次安装
 
-使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。请把 CLI 放在可信、打算长期保留的位置。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后把下方的 `n27` 换成 `node bin/n27.mjs`。
+使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 预览包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19)。
+
+~~~sh
+npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+n27 --version
+~~~
+
+这条安装命令对应的版本是 `0.1.0-alpha.19`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
 
 选择一种助手。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
 
@@ -44,6 +51,23 @@ n27 skill status --agent claude --json
 
 JSON 包含 `agent` 和 `status`。差异可能出在启动脚本（`launcher`，常见于移动 CLI 后）、技能说明（`instructions`）、元数据（`metadata`）或缺失及多余的条目（`layout`）。链接或读取权限问题可能导致检查无法完成。参数错误返回 1。此检查仅验证本机文件是否匹配，助手是否加载了技能、项目是否真正复用依赖还需分别验证。
 
+## 先用临时项目验证技能
+
+看到 `ready` 后，打开新会话，复制对应助手的那一句。
+
+> $n27 只用这个技能的启动脚本运行离线演示 `demo --json`。告诉我运行结果，以及按文件 ID 去重后两组相差多少字节。跳过我的项目。
+
+> /n27 只用这个技能的启动脚本运行离线演示 `demo --json`。告诉我运行结果，以及按文件 ID 去重后两组相差多少字节。跳过我的项目。
+
+确认助手调用了已安装的 `scripts/n27.mjs`。如果助手没有找到技能，可以在 PowerShell、macOS 或 Linux 终端直接测试启动脚本。第一行用于 Codex，第二行用于 Claude Code，只执行已安装的那一行。
+
+~~~sh
+node "$HOME/.agents/skills/n27/scripts/n27.mjs" demo --json
+node "$HOME/.claude/skills/n27/scripts/n27.mjs" demo --json
+~~~
+
+[离线演示](../quick-start.md)使用临时应用和独立仓库。确认结果里有 `offline: true` 和 `runtimeResult: 42`。`uniqueFileDifferenceBytes` 表示两个应用分别采用独立副本和硬链接时，按文件 ID 去重后的字节差。磁盘实际分配的空间可能不同。差值为 `null` 表示临时目录所在卷无法使用硬链接。
+
 ## 可以直接这样问
 
 > 在新目录里创建一个 TypeScript 小应用，使用 N27 复用依赖。跑一次测试，告诉我你是怎么确认复用生效的。
@@ -60,7 +84,16 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
-**从第一次检查就排除指定目录。** 使用 alpha.18 或更新版本时，可以说“只检查 ./work，始终跳过 ./work/archive 和 ./work/team/drafts。汇总依赖用量，不显示路径。”助手需要在初次扫描和每次复查时都加上 [`--exclude archive --exclude team/drafts`](../audit.md#exclude-project-folders)。如果无法核实要跳过的目录，扫描会停止。
+**从第一次检查就跳过归档目录。** 使用 alpha.18 或更新版本且已有 `./work/archive` 时，可以说“只检查 ./work，每次都跳过 archive。只读文件元数据，隐藏名称，告诉我各项目之间已经共享了多少字节。”
+
+~~~sh
+n27 scan ./work --exclude archive --summary --json
+n27 scan ./work --exclude archive --measure --summary --json
+~~~
+
+两次都要检查 `partial` 和 `skipped`。对比发现的项目数 `summary.discovered` 与已安装依赖的项目数 `installed`。第二份报告里的 `totals.sharedAcrossProjects.bytes` 只把跨项目共享的文件算一次。这部分已经共用，不能再算作可清理空间。每次都要保留[所有排除项](../audit.md#exclude-project-folders)，例如 `--exclude archive --exclude team/drafts`。无法核实要跳过的目录时，扫描会停止。
+
+想复现启动脚本的检查，可以在已核对并装好依赖的 N27 源码目录运行 `npm run smoke`。[测试](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs)使用临时主目录和本地测试源。Codex 启动脚本安装第一个应用，Claude Code 启动脚本按同一锁文件离线复用依赖。两个脚本都要在禁写环境中跳过归档应用，扫描结果须与单独指定三个已安装应用的审计一致。此测试覆盖启动脚本，助手能否自动发现技能还需在对应客户端确认。
 
 **给内容比对设上限。** 从 alpha.19 起，可以说“只比对 ./work 下各项目里的 TypeScript，最多读取 64 MiB 文件内容，额度不够就停。”助手可运行一次 [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](../audit.md#limit-content-reads)。所有项目和指定仓库共用这次上限。额度不足时退出码为 1，不生成报告，助手不应自动重试。每次新命令都会重新计数。
 
