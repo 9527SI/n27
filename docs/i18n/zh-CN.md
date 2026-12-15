@@ -99,7 +99,7 @@ n27 scan ..\projects --measure --top 10 --html |
 
 只看三个 `node_modules` 目录，按文件 ID 去重后，两组相差 **45.11 MiB**。把同一个 pnpm 仓库也算进去，复制组是 **90.28 MiB**，硬链接组是 **22.61 MiB**。硬链接组已有 144 个文件和仓库共用同一文件 ID。
 
-[切换两种统计范围](https://9527si.github.io/n27/zh-CN/#benchmark) · [在本机复现](../zh-CN/performance.md)。这些数字表示文件长度。实际可用空间还受磁盘分配、压缩、写时复制和依赖重合度影响。
+[切换两种统计范围](https://9527si.github.io/n27/zh-CN/#benchmark) · [在本机复现](../zh-CN/performance.md) · [查看文件系统分配量](../zh-CN/performance.md#文件系统分配了多少空间)。这些数字表示文件长度。实际可用空间还受磁盘分配、压缩、写时复制和依赖重合度影响。
 
 **哪些副本已经在 pnpm 仓库里？** 从 alpha.17 起，可以用 [`n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`](../audit.md#find-project-copies-already-in-a-store) 在同一卷上核对。即使单个项目内部没有重复文件，也可能存有与仓库内容相同的独立副本。同一份文件可能同时计入项目重复量和仓库匹配量。查看[去重后的合计](../audit.md#count-overlapping-copies-once)就能知道两项重叠了多少。
 

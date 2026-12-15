@@ -104,7 +104,7 @@ Start with the report, then set `max-duplicate-bytes` based on a typical run. Gi
 
 **What about the store?** The table covers three `node_modules` directories on one NTFS volume. Count the same pnpm store in each group and the totals become **90.28 MiB vs 22.61 MiB**. The hard-link group already accounts for 144 files in the store.
 
-[Switch between the two views](https://9527si.github.io/n27/#benchmark) · [Reproduce the experiment](docs/performance.md#including-the-store). These file lengths cannot predict free space. Allocation, compression, copy-on-write and dependency overlap all matter.
+[Switch between the two views](https://9527si.github.io/n27/#benchmark) · [Reproduce the experiment](docs/performance.md#including-the-store) · [Measure allocated file blocks](docs/performance.md#allocated-file-blocks). These file lengths cannot predict free space. Allocation, compression, copy-on-write and dependency overlap all matter.
 
 ## Installation
 

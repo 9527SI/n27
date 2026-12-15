@@ -105,6 +105,32 @@ This source benchmark adds the **same** temporary [pnpm store](audit.md#include-
 
 The difference grows to **70,950,009 bytes (67.66 MiB)** when both groups include the store. In the hard-link group, 144 files were already counted in the projects, so the store adds only 27,440 bytes. In the copy group it adds the full 23,677,591 bytes. These are two views of the same experiment. Do not add the differences together or interpret them as free space. A long-lived store can include unrelated packages.
 
+### Allocated file blocks
+
+How much space does the filesystem assign to those files? With the store included, NTFS reported **91.61 MiB for copies and 23.02 MiB for hard links**. The difference in allocated blocks was 68.59 MiB. The 67.66 MiB above measures the same files by length. Use one measure at a time.
+
+Run the source benchmark in a fresh N27 checkout on a local volume that supports hard links. The initial seed needs the public npm registry. All six measured installs run offline with scripts disabled.
+
+~~~sh
+npm ci --ignore-scripts
+npm run --silent bench:sharing -- --include-store --allocation
+~~~
+
+| Bytes on Windows x64, NTFS | Copy | Hard link |
+| --- | ---: | ---: |
+| Logical length, all 459 project and 148 store paths | 94,660,369 | 94,660,813 |
+| Length by file ID, including the store | 94,660,369 | 23,710,360 |
+| Allocated to three `node_modules` trees | 72,035,328 | 24,096,768 |
+| Allocated to the store | 24,027,136 | 24,027,136 |
+| Allocated to IDs in both, subtract once | 0 | 23,986,176 |
+| **Combined allocation** | **96,062,464** | **24,137,728** |
+
+For the hard-linked apps, counting the store adds only **40,960 bytes**. The other 23,986,176 bytes already appear in the three projects. Each group has an `allocation` object. Subtract `sharedBytes` from `projectsBytes + storeBytes` to get `combinedBytes`. The difference between groups is `combinedAllocationDifferenceBytes`.
+
+Two independent runs used the N27 alpha.19 CLI, Node.js 26.13.0, npm 11.20.0 and pnpm 10.34.10 with the [same three dependencies](#file-sharing). Both returned the table above and the same lockfile SHA-256 (`af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`). The benchmark checks every manifest and frozen lockfile after installation.
+
+The benchmark counts [file blocks](https://nodejs.org/api/fs.html#statsblocks) in 512-byte units on [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c), [Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) and [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html). Each device and file ID pair counts once per selection. Only regular files in the dependency trees and selected store data count. Directory entries, the seed installation and other caches are outside the totals. Compression, sparse files and shared copy-on-write blocks can change the relationship to physical storage. These figures cannot predict how much deleting a project would free.
+
 ### Separate copies in the store
 
 ~~~sh

@@ -63,6 +63,32 @@ node bin/n27.mjs audit --links-only --largest-packages 5 --include-store ../stor
 
 指定 pnpm 10 仓库根目录或其 `v10` 子目录。扫描只读取文件元数据。请先暂停安装和仓库维护。`--package typescript` 只筛选项目一侧，仓库里其他项目的依赖仍会计入仓库总量。项目预算只针对所选项目。详见[统计字段说明](../audit.md#include-a-shared-store)。
 
+### 文件系统分配了多少空间
+
+把共享仓库也算进去，NTFS 为复制组的文件分配了 **91.61 MiB**，硬链接组为 **23.02 MiB**，相差 **68.59 MiB**。上文的 67.66 MiB 按文件长度计算。两种口径覆盖同一批文件，不能相加。
+
+在支持硬链接的本地卷上，用一份全新的 N27 源码运行以下命令。初次准备依赖需要访问 npm 公共仓库，六个参与对比的项目均离线安装并禁用安装脚本。
+
+~~~sh
+npm ci --ignore-scripts
+npm run --silent bench:sharing -- --include-store --allocation
+~~~
+
+| Windows x64、NTFS，单位为字节 | 复制 | 硬链接 |
+| --- | ---: | ---: |
+| 459 条项目路径和 148 条仓库路径的逻辑大小 | 94,660,369 | 94,660,813 |
+| 项目与仓库按文件 ID 去重后的长度 | 94,660,369 | 23,710,360 |
+| 三个 `node_modules` 的分配量 | 72,035,328 | 24,096,768 |
+| 仓库的分配量 | 24,027,136 | 24,027,136 |
+| 两边共用的分配量，需扣除一次 | 0 | 23,986,176 |
+| **合计分配量** | **96,062,464** | **24,137,728** |
+
+硬链接组把仓库算进去后，只增加了 **40,960 字节**。其余 23,986,176 字节已计入三个项目。每组输出都有 `allocation` 字段，用 `projectsBytes + storeBytes` 减去 `sharedBytes` 即得 `combinedBytes`。两组之差见 `combinedAllocationDifferenceBytes`。
+
+两次独立实测使用 N27 alpha.19 CLI、Node.js 26.13.0、npm 11.20.0、pnpm 10.34.10 和[相同的三个依赖](#复制与硬链接)。两次结果均与上表一致，锁文件的 SHA-256 均为 `af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`。每个项目安装后都会核对清单和冻结的锁文件。
+
+在 [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c)、[Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) 和 [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html) 上，基准程序按每块 512 字节换算[文件分配块数](https://nodejs.org/api/fs.html#statsblocks)，在每个统计范围内按设备和文件 ID 去重。只统计依赖目录与选定仓库数据中的普通文件，排除目录项、初始项目和其他缓存。压缩、稀疏文件和写时复制共享的数据块都会影响实际物理占用。无法据此推算删除项目后能释放多少空间。
+
 ### 仓库里还有相同内容吗
 
 从 alpha.11 起，可以加 `--compare-store`。这个选项会读取筛选后的项目文件，并打开仓库里可能匹配的内容文件，逐一核对完整摘要。检查需要显式指定仓库，不能同时使用 `--links-only`。
