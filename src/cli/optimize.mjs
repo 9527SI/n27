@@ -3,9 +3,10 @@ import { relative, resolve } from 'node:path';
 import { prepare } from '../share/optimize.mjs';
 import { bytes } from './audit.mjs';
 
-export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
+export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--deep | --compress [--unique-only]] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
 const flags = new Map(Object.entries({
   '--preview': 'preview', '--apply': 'apply', '--accept-partial': 'acceptPartial', '--cross-version': 'crossVersion',
+  '--deep': 'deep', '--compress': 'compress', '--unique-only': 'uniqueOnly',
   '--native': 'native', '--allow-foreign-owner': 'allowForeignOwner', '--paths': 'paths',
   '--package-names': 'packageNames', '--json': 'json', '--progress': 'progress',
 }));
@@ -32,7 +33,9 @@ export function parseOptimize(args) {
   }
   if (!options.root || (options.preview && options.apply) || !!options.confirm !== !!options.apply ||
       (options.confirm && !/^[a-f0-9]{64}$/.test(options.confirm)) ||
-      (options.undo && (options.backup || options.minBytes || options.native || options.crossVersion))) invalid();
+      (options.uniqueOnly && !options.compress) ||
+      (options.compress && (options.deep || options.allowForeignOwner || options.crossVersion)) ||
+      (options.undo && (options.backup || options.minBytes || options.native || options.crossVersion || options.deep || options.uniqueOnly))) invalid();
   if (options.minBytes && (!/^[1-9][0-9]{0,7}$/.test(options.minBytes) || Number(options.minBytes) > 67108864)) invalid();
   options.minBytes = Number(options.minBytes ?? 4096);
   return options;
@@ -45,7 +48,7 @@ function size(value) {
 
 function format(r, backup, zh) {
   const msg = (en, cn) => zh ? cn : en;
-  const undo = r.operation === 'undo';
+  const undo = r.operation === 'undo' || r.operation === 'decompress';
   const output = [
     'N27 · ' + r.operation + ' · ' + (r.preview ? msg('Preview', '预览') : msg('Verified', '已验证')),
     msg('Discovered / installed / involved', '发现项目 / 实体安装 / 实际参与') +
@@ -54,6 +57,24 @@ function format(r, backup, zh) {
     msg('File paths / contents', '文件路径数 / 文件长度') + '   ' + r.files + ' / ' + size(r.bytes),
   ];
   if (r.partial) output.push(msg('Partial scan. Only available projects are included.', '扫描不完整，仅处理可访问的项目。'));
+  if (r.compression) {
+    output.push(r.uniqueOnly ? msg('Independent static files', '独立静态文件') : msg('Files in duplicate groups', '重复组内的文件'));
+    if (undo) {
+      output.push(msg('Already uncompressed', '已处于未压缩状态') + '   ' + r.stats.alreadyRestored,
+        msg('Estimated space for decompression', '解压预计需要空间') + '   ' + size(-BigInt(r.estimatedAllocationReduction)));
+    } else {
+      output.push(msg('Skipped hard-linked files / already compressed / no gain', '跳过硬链接 / 已压缩 / 无预期收益') + '   ' +
+        [r.stats.linked, r.stats.compressed, r.stats.noGain].join(' / '),
+        msg('Estimated allocation reduction', '预计分配量减少') + '   ' + size(r.estimatedAllocationReduction));
+    }
+    if (r.stats.access || r.stats.metadata) output.push(msg('Unreadable / unsupported metadata', '无法读取 / 不支持的元数据') +
+      '   ' + [r.stats.access, r.stats.metadata].join(' / '));
+    if (r.skippedNoGain || r.skippedWrites) output.push(msg('Reverted without gain / unable to write', '无收益已还原 / 无法写入') +
+      '   ' + [r.skippedNoGain, r.skippedWrites].join(' / '));
+  }
+  if (r.deep) output.push(msg('Nested / within one project / matching assets at other paths',
+    '涉及嵌套安装 / 同项目内 / 不同路径的相同资源') + '   ' +
+    [r.stats.nested, r.stats.withinProject, r.stats.relocatedAssets].join(' / '));
   for (const row of r.details ?? []) output.push('  ' + JSON.stringify(row.path) + '   ' + (row.skip ?? 'eligible'));
   for (const row of r.topPackages) if (row.name) output.push('  ' + row.name + '   ' + size(row.bytes));
   if (!undo) {
@@ -67,12 +88,17 @@ function format(r, backup, zh) {
   if (r.files && r.preview) {
     output.push(msg('Recovery folder', '恢复目录') + '   ' + JSON.stringify(relative(process.cwd(), backup) || '.'),
       msg('Plan ID', '计划编号') + '   ' + r.planId);
-    if (!undo) output.push(msg('Hard links share in-place edits. Stop installers and writers. Free space may vary.',
+    if (r.compression && undo) output.push(msg('Stop writers and leave free space for decompression. Keep the index.',
+      '请停止其他写入，预留解压所需空间并保留恢复索引。'));
+    else if (r.compression) output.push(msg('NTFS compression may use more CPU. Stop writers. Reverse with --compress --undo DIR.',
+      'NTFS 压缩可能增加 CPU 开销。请先停止其他写入。可用 --compress --undo DIR 解压。'));
+    else if (!undo) output.push(msg('Hard links share in-place edits. Stop installers and writers. Free space may vary.',
       '直接写入会影响全部硬链接。请先停止安装和写入。实际可用空间会有差异。'));
   } else if (!r.preview) {
-    output.push(msg('Verified replacements', '已校验替换') + '   ' + r.completed,
+    output.push((r.compression ? msg('Verified changes', '已校验变更') : msg('Verified replacements', '已校验替换')) + '   ' + r.completed,
       msg('Selected allocation before / after', '所选文件分配量，处理前 / 后') + '   ' + size(r.allocationBefore) + ' / ' + size(r.allocationAfter),
-      msg('Allocation reduction including new recovery data', '计入新增恢复数据后的分配量减少') + '   ' + size(r.netAllocationReduction),
+      undo ? msg('Allocation increase', '分配量增加') + '   ' + (r.netAllocationReduction === null ? '—' : size(-BigInt(r.netAllocationReduction))) :
+        msg('Allocation reduction including new recovery data', '计入新增恢复数据后的分配量减少') + '   ' + size(r.netAllocationReduction),
       msg('Observed change in volume free space', '观测到的卷可用空间变化') + '   ' + size(r.observedFreeChange),
       msg('Keep the recovery folder', '请保留恢复目录') + '   ' + JSON.stringify(backup));
   }
@@ -85,7 +111,8 @@ export async function runOptimize(args, input = process.stdin, output = process.
   const interactive = input.isTTY && output.isTTY && !options.json && !options.preview && !options.apply;
   const write = text => output.write(text + '\n');
   try {
-    const { summary, execute, backup } = await prepare(options, phase => {
+    const preparePlan = options.compress ? (await import('../share/compress.mjs')).prepareCompression : prepare;
+    const { summary, execute, backup } = await preparePlan(options, phase => {
       if (options.progress) console.error('[n27] ' + phase);
     });
     let result = summary;
@@ -102,7 +129,7 @@ export async function runOptimize(args, input = process.stdin, output = process.
     if (!interactive || result !== summary || !summary.files) {
       write(options.json ? JSON.stringify(result, null, 2) : format(result, backup, zh));
     }
-    if (summary.partial || summary.stats.drift) process.exitCode = 2;
+    if (result.partial || result.stats.drift) process.exitCode = 2;
   } catch (error) {
     if (error.code || error.path || error instanceof TypeError || error instanceof SyntaxError) {
       throw new Error('Optimize stopped. Check physical directories, permissions and lockfiles. Keep any recovery data.');

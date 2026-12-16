@@ -6,7 +6,7 @@ import { contains } from '../audit/store.mjs';
 import { info, localDirectory, physicalPath, sameEntry } from '../project.mjs';
 import { fileId, project, reserved, sha } from './projects.mjs';
 import { plan } from './plan.mjs';
-import { estimate, load, recoveryDir, selection } from './recovery.mjs';
+import { estimate, load, readSelection, recoveryDir, selection } from './recovery.mjs';
 import { apply } from './transaction.mjs';
 
 const generated = /^(?:tmp|temp|release|releases|artifacts|fixtures|__fixtures__|outputs|win-unpacked|resources\.app|testdata)$/i;
@@ -18,7 +18,7 @@ function reason(error) {
   return 'layoutOrLock';
 }
 
-function discover(root, inventory, options) {
+export function discover(root, inventory, options, makeProject = project) {
   const projects = [], rejected = {}, details = [];
   const modules = new Set();
   options.trusted = new Set((options.trustRepo ?? []).map(path => {
@@ -33,11 +33,11 @@ function discover(root, inventory, options) {
     const path = resolve(root, item.path);
     let skip;
     if (item.path.split(sep).some(p => generated.test(p))) skip = 'generated';
-    else if (item.lockfile === 'none' || item.lockfile === 'bun' || item.lockfile === 'pnpm') skip = 'layoutOrLock';
+    else if (item.lockfile === 'none' || (!options.compress && (item.lockfile === 'bun' || item.lockfile === 'pnpm'))) skip = 'layoutOrLock';
     else {
       try {
-        const p = project(path, projects.length, options);
-        if (!p.packages.size) skip = 'noRegistryPackages';
+        const p = makeProject(path, projects.length, options);
+        if (!options.compress && !p.packages.size) skip = 'noRegistryPackages';
         else if (modules.has(p.identity[1]) || p.device !== localDirectory(root).dev) skip = 'overlap';
         else {
           modules.add(p.identity[1]);
@@ -58,7 +58,7 @@ function fingerprint(projects, groups, options, inventory, recovery) {
   const add = row => h.update(JSON.stringify(row) + '\n');
   add(['n27-optimize-1', options.root, options.undo ? resolve(options.undo) : null, recovery,
     options.backup ? resolve(options.backup) : null, options.exclude, options.trustRepo, options.minBytes,
-    !!options.native, !!options.allowForeignOwner, !!options.crossVersion,
+    !!options.native, !!options.allowForeignOwner, !!options.crossVersion, !!options.deep,
     inventory.partial, inventory.skipped.unavailable, ...projects.map(p => [p.root, p.identity])]);
   for (const group of groups) {
     add(group.map(r => [r.token, fileId(r.stat), String(r.stat.ctimeNs), String(r.stat.mtimeNs),
@@ -97,7 +97,7 @@ function allocation(paths) {
   return total;
 }
 
-function verifyBackupLocation(path, inventory, root) {
+export function verifyBackupLocation(path, inventory, root) {
   const parent = dirname(path);
   localDirectory(parent);
   if (info(path) || reserved(path) || inventory.projects.some(row => contains(resolve(root, row.path), path))) {
@@ -117,12 +117,14 @@ export async function prepare(input, progress = () => {}) {
   const base = localDirectory(root);
   progress('discovery');
   const inventory = await scan(root, { paths: true, exclude: options.exclude });
+  const receipt = options.undo && readSelection(recoveryDir(options.undo, [], false), options);
   const { projects, rejected, details } = discover(root, inventory, options);
   if (!options.undo && projects.length > 64) throw new Error('More than 64 eligible projects. Select a smaller folder or exclude subfolders.');
   let chosen = projects, recovery, dir, expected;
   if (options.undo) {
     dir = recoveryDir(options.undo, projects, false);
-    ({ chosen, expected } = selection(dir, projects, options));
+    chosen = selection(projects, receipt.identities);
+    expected = receipt.expected;
     chosen.forEach((p, i) => { p.index = i; });
     recovery = load(dir, chosen, expected);
   }
@@ -142,7 +144,7 @@ export async function prepare(input, progress = () => {}) {
     discovered: inventory.projects.length, installed: inventory.installed, directories: inventory.directories,
     partial: inventory.partial, skipped: inventory.skipped, rejected,
     ...(options.paths && { details, unavailablePaths: inventory.unavailablePaths, backup }),
-    ...report, minBytes: options.minBytes, estimatedRecoveryBytes: recoveryBytes, estimatedNetBytes: net,
+    ...report, ...(options.deep && { deep: true }), minBytes: options.minBytes, estimatedRecoveryBytes: recoveryBytes, estimatedNetBytes: net,
     completed: 0,
   };
   if (!sameEntry(base, localDirectory(root))) throw new Error('Selected folder changed.');

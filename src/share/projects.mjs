@@ -25,7 +25,7 @@ export function packageName(key) {
   }
 }
 
-function gitGuard(root, options) {
+export function gitGuard(root, options) {
   let repo = root;
   while (!info(join(repo, '.git'))) {
     if (dirname(repo) === repo) return;
@@ -90,7 +90,41 @@ function yarnPackages(root, snapshots, mixed) {
   return entries;
 }
 
-function installedYarn(root, yarn) {
+// Classic records versions, not their hoisted positions. Walk only physical
+// packages whose installed parent and child each have registry evidence.
+function nestedYarn(root, yarn, installed) {
+  const queue = Object.keys(installed);
+  for (const parent of queue) {
+    const folder = join(root, parent);
+    if (info(join(folder, '.git')) || lifecycle(JSON.parse(readInstalledManifest(folder)))) continue;
+    const modules = join(folder, 'node_modules');
+    if (!info(modules)?.isDirectory() || info(join(modules, '.git'))) continue;
+    const names = [];
+    for (const name of readdirSync(modules).sort()) {
+      if (!safe(name)) continue;
+      if (!name.startsWith('@')) names.push(name);
+      else if (info(join(modules, name))?.isDirectory()) {
+        for (const child of readdirSync(join(modules, name)).sort()) {
+          if (safe(child)) names.push(name + '/' + child);
+        }
+      }
+    }
+    for (const name of names) {
+      const key = parent + '/node_modules/' + name;
+      const dir = join(root, key);
+      if (!packageName(key) || !info(dir)?.isDirectory() || !info(join(dir, 'package.json'))?.isFile() ||
+          info(join(dir, '.git')) || relative(dir, physicalPath(dir))) continue;
+      const data = JSON.parse(readInstalledManifest(dir));
+      const entry = yarn.get(JSON.stringify(['node_modules/' + name, data.version]));
+      if (!entry || data.name !== name || lifecycle(data)) continue;
+      installed[key] = entry;
+      queue.push(key);
+      if (queue.length > 100000) throw new Error('Too many nested packages.');
+    }
+  }
+}
+
+function installedYarn(root, yarn, deep) {
   const installed = Object.create(null);
   for (const entry of yarn.values()) {
     const key = entry.key;
@@ -104,6 +138,7 @@ function installedYarn(root, yarn) {
     const match = yarn.get(JSON.stringify([key, data.version]));
     if (match && data.name === packageName(key)) installed[key] = match;
   }
+  if (deep && info(join(root, 'node_modules', '.yarn-integrity'))) nestedYarn(root, yarn, installed);
   return installed;
 }
 
@@ -136,7 +171,7 @@ export function project(input, index, options = {}) {
   const yarn = classic && yarnPackages(root, snapshots, npm);
   const installed = npm && info(join(modules, '.package-lock.json')) ?
     loadLock(join(modules, '.package-lock.json'), snapshots) :
-    classic ? installedYarn(root, yarn) : loadLock(join(modules, '.package-lock.json'), snapshots);
+    classic ? installedYarn(root, yarn, options.deep) : loadLock(join(modules, '.package-lock.json'), snapshots);
   const packages = new Map();
   for (const [key, entry] of Object.entries(installed)) {
     const name = packageName(key);

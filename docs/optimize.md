@@ -39,6 +39,23 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 
 The estimate subtracts compressed file and index lengths from the selected copies' allocated blocks. Metadata, shared blocks, other I/O and recovery allocation can change the result. Missing block counts produce null. The final report measures the affected file IDs before and after sharing and accounts for the two new recovery files separately. Volume free space is a separate observation. Undo keeps the recovery data.
 
+## In development · deeper matching and Windows compression
+
+These options are in the development checkout. Check `n27 optimize --help` on your installed full CLI. The alpha.21 download lacks them. Preview each stage **after** measuring the previous one. Keep the same scan root, trust settings and exclusions. Use a different new, private recovery directory per stage.
+
+~~~sh
+n27 optimize ./projects --deep --backup ./links --preview --json
+n27 optimize ./projects --compress --backup ./copies --preview --json
+n27 optimize ./projects --compress --unique-only --backup ./singletons --preview --json
+n27 scan ./projects --measure --allocation --summary --json
+~~~
+
+- `--deep` extends hard-link matching within one project and to verified nested Yarn Classic packages. Identical maps, fonts, images and text assets with the same extension in the same package can match at different paths. Scripts still need the same relative path. Existing permission and package checks apply. Cross-version matching remains a separate choice.
+- `--compress` selects eligible files with equal SHA-256 across at least two physical file IDs. It changes the NTFS compression attribute of each independent copy. Files may retain different permissions. A hard-linked file counts as one comparison witness and is never compressed. Add `--unique-only` for a separate pass on files seen once in this eligible set. Already compressed files stay in the comparison. These passes are alternatives to hard links for some files. Share first, as compressed files are excluded from subsequent linking.
+- Use a local fixed Windows NTFS volume with 4 KiB clusters and PowerShell. Compression can increase CPU use. Test typical development tasks. This mode can include physical packages in workspace and pnpm layouts with a project lockfile. It checks installed package identity and limits writes to selected static file types. It skips links, extra data streams, manifests and lockfiles. The size range is 4,097 bytes to 128 MiB. Raise the minimum with `--min-bytes`. The optional `--native` includes selected SWC and Rollup platform libraries. GeoIP Lite data files qualify only for the duplicate pass.
+- An in-memory LZNT1 estimate filters out gains below one allocation unit. On apply, N27 verifies the file ID and digest, measures allocation and undoes a compression that saves no blocks. Inspect `skippedWrites`, `skippedNoGain` and the measured `netAllocationReduction`. Compression preserves logical lengths and duplicate hashes. Compare allocated blocks over the same scope and subtract the new recovery index allocation once.
+- The private compression index contains identity and content digests, with no copy of the file data. It can reverse the attribute on unchanged files. It cannot recover lost bytes. Reserve free space to decompress. Preview in reverse order with `--compress --undo ./singletons --preview`, then `--compress --undo ./copies --preview` and finally `--undo ./links --preview`. Keep all indexes and verify each result before continuing. Do not repeat file-selection flags on undo.
+
 ## Automation and undo
 
 ~~~sh

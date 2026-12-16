@@ -4,6 +4,10 @@ export const examples = {
   ...checks,
   optimize: ['n27 optimize ./projects', 'n27 optimize ./projects --preview --json',
     'n27 optimize ./projects --cross-version --min-bytes 1024 --preview',
+    'n27 optimize ./projects --deep --preview',
+    'n27 optimize ./projects --compress --preview',
+    'n27 optimize ./projects --compress --unique-only --preview',
+    'n27 optimize ./projects --compress --undo ./compression-receipt --preview',
     'n27 optimize ./projects --undo ./recovery --preview'],
   share: ['n27 share ./web ./api', 'n27 share --package typescript ./web ./api',
     'n27 share --apply --backup ./recovery ./web ./api', 'n27 share --undo ./recovery ./web ./api',
@@ -122,14 +126,14 @@ const reuse = {
 };
 
 const optimize = {
-  en: 'Find local npm and Yarn Classic installations. Review the estimate including recovery data. Type YES in a terminal to share or undo. Scripts require --apply --confirm with the preview plan ID. In-place edits affect every hard link. Stop writers first.',
-  'zh-CN': '自动发现本地 npm 和 Yarn Classic 安装，估算扣除恢复数据后的差额。在终端输入 YES 才共享或撤销。脚本需用 --apply --confirm 加预览返回的计划编号。直接写入会影响所有硬链接，请先停止写入。',
-  'zh-TW': '尋找本機 npm 和 Yarn Classic 安裝，估算扣除復原資料後的差額。在終端機輸入 YES 才共用或復原。指令碼須以 --apply --confirm 指定預覽編號。請先停止寫入，避免影響所有硬式連結。',
-  ja: 'npm と Yarn Classic を検出し、復元用データ込みの概算を表示します。端末で YES を入力して共有または復元します。スクリプトでは --apply --confirm とプレビュー ID が必要です。書き込みは全リンクに影響します。',
-  de: 'Findet npm und Yarn Classic und schätzt die Differenz samt Sicherung. Im Terminal mit YES bestätigen. Skripte benötigen --apply --confirm und die Vorschau-ID. Direkte Schreibzugriffe betreffen alle Hardlinks.',
-  es: 'Detecta npm y Yarn Classic y estima la diferencia con la copia de seguridad. Confirma con YES en la terminal. Los scripts requieren --apply --confirm y el ID de la vista previa. Las escrituras afectan a todos los enlaces.',
-  fr: 'Détecte npm et Yarn Classic et estime la différence avec la sauvegarde. Confirmez avec YES dans le terminal. Les scripts exigent --apply --confirm et l’identifiant de l’aperçu. Toute écriture touche tous les liens.',
-  ru: 'Находит установки npm и Yarn Classic и оценивает разницу с учётом резервных данных. В терминале подтвердите действие словом YES. Для скрипта укажите --apply --confirm и идентификатор плана. Запись затронет все жёсткие ссылки.',
+  en: 'Find local npm and Yarn Classic installations. Review the estimate including recovery data. Type YES in a terminal to share or undo. Scripts require --apply --confirm with the preview plan ID. In-place edits affect every hard link. Stop writers first. Use --deep for nested and within-project copies. On Windows NTFS, --compress targets duplicate groups. Add --unique-only for a separate pass on independent static files. Compression can cost CPU.',
+  'zh-CN': '自动发现本地 npm 和 Yarn Classic 安装，估算扣除恢复数据后的差额。在终端输入 YES 才共享或撤销。脚本需用 --apply --confirm 加预览返回的计划编号。直接写入会影响所有硬链接，请先停止写入。 --deep 包含嵌套和同项目副本。Windows NTFS 上的 --compress 处理重复组，另加 --unique-only 单独处理独立静态文件。压缩可能增加 CPU 开销。',
+  'zh-TW': '尋找本機 npm 和 Yarn Classic 安裝，估算扣除復原資料後的差額。在終端機輸入 YES 才共用或復原。指令碼須以 --apply --confirm 指定預覽編號。請先停止寫入，避免影響所有硬式連結。 --deep 包含巢狀與同專案副本。Windows NTFS 的 --compress 壓縮重複群組，加上 --unique-only 可另行處理獨立靜態檔案。壓縮可能增加 CPU 負擔。',
+  ja: 'npm と Yarn Classic を検出し、復元用データ込みの概算を表示します。端末で YES を入力して共有または復元します。スクリプトでは --apply --confirm とプレビュー ID が必要です。書き込みは全リンクに影響します。 --deep は入れ子と同一プロジェクト内のコピーも対象にします。Windows NTFS の --compress で重複ファイルを圧縮し、--unique-only を加えると独立した静的ファイルだけを処理します。CPU 負荷が増える場合があります。',
+  de: 'Findet npm und Yarn Classic und schätzt die Differenz samt Sicherung. Im Terminal mit YES bestätigen. Skripte benötigen --apply --confirm und die Vorschau-ID. Direkte Schreibzugriffe betreffen alle Hardlinks. --deep erfasst auch verschachtelte und projektinterne Kopien. Auf Windows NTFS komprimiert --compress Duplikatgruppen, mit --unique-only nur einzelne statische Dateien. Die CPU-Last kann steigen.',
+  es: 'Detecta npm y Yarn Classic y estima la diferencia con la copia de seguridad. Confirma con YES en la terminal. Los scripts requieren --apply --confirm y el ID de la vista previa. Las escrituras afectan a todos los enlaces. --deep incluye copias anidadas y del mismo proyecto. En Windows NTFS, --compress comprime grupos duplicados. Añade --unique-only para tratar por separado archivos estáticos únicos. Puede aumentar el uso de CPU.',
+  fr: 'Détecte npm et Yarn Classic et estime la différence avec la sauvegarde. Confirmez avec YES dans le terminal. Les scripts exigent --apply --confirm et l’identifiant de l’aperçu. Toute écriture touche tous les liens. --deep inclut les copies imbriquées et internes au projet. Sous Windows NTFS, --compress vise les doublons. Ajoutez --unique-only pour traiter séparément les fichiers statiques uniques. La charge processeur peut augmenter.',
+  ru: 'Находит установки npm и Yarn Classic и оценивает разницу с учётом резервных данных. В терминале подтвердите действие словом YES. Для скрипта укажите --apply --confirm и идентификатор плана. Запись затронет все жёсткие ссылки. --deep включает вложенные копии и повторы в одном проекте. В Windows NTFS параметр --compress сжимает группы дубликатов. Добавьте --unique-only для отдельной обработки уникальных статических файлов. Нагрузка на процессор может вырасти.',
 };
 
 const share = {

@@ -395,3 +395,139 @@ test('a writer racing with approval invalidates the file set and never loses edi
   assert.equal(readFileSync(files[1], 'utf8'), data.replace('42', '73'));
   assert.equal(readFileSync(files[0], 'utf8'), data);
 });
+
+test('deep optimization handles nested Yarn Classic copies inside one project and can undo them', options, async t => {
+  const { path, roots: [root], folders: [folder], files: [file], data, lock, backup } = fixture(t, 1);
+  const entry = JSON.parse(lock).packages['node_modules/@vendor/private-lib'];
+  const yarn = '# yarn lockfile v1\n\n"@vendor/private-lib@1.0.0":\n  version "1.0.0"\n  resolved "' +
+    entry.resolved + '"\n  integrity ' + entry.integrity + '\n';
+  fs.unlinkSync(join(root, 'package-lock.json'));
+  writeFileSync(join(root, 'yarn.lock'), yarn);
+  writeFileSync(join(root, 'node_modules/.yarn-integrity'),
+    JSON.stringify({ lockfileEntries: { '@vendor/private-lib@1.0.0': entry.resolved } }));
+  const nested = join(folder, 'node_modules/@vendor/private-lib');
+  mkdirSync(nested, { recursive: true });
+  writeFileSync(join(nested, 'package.json'), readFileSync(join(folder, 'package.json')));
+  const other = join(nested, 'index.js');
+  writeFileSync(other, data);
+  assert.equal((await preview(path)).summary.files, 0);
+  const p = await preview(path, '--deep', '--backup', backup);
+  assert.equal(p.summary.stats.withinProject, 1);
+  assert.equal(p.summary.stats.nested, 1);
+  assert.equal(p.execute(p.summary.planId).completed, 1);
+  assert.equal(id(file), id(other));
+  assert.equal((await preview(path, '--deep')).summary.files, 0);
+  const u = await preview(path, '--undo', backup);
+  assert.equal(u.summary.deep, true);
+  assert.equal(u.execute(u.summary.planId).completed, 1);
+  assert.notEqual(id(file), id(other));
+  assert.equal(readFileSync(other, 'utf8'), data);
+  assert.equal(readFileSync(join(root, 'yarn.lock'), 'utf8'), yarn);
+});
+
+test('deep mode can match relocated assets but keeps script paths and package identity', options, async t => {
+  const { path, folders, data, files } = fixture(t);
+  for (const [i, dir] of folders.entries()) {
+    fs.unlinkSync(files[i]);
+    writeFileSync(join(dir, 'file-' + i + '.js'), data);
+    writeFileSync(join(dir, 'file-' + i + '.js.map'), data);
+  }
+  assert.equal((await preview(path)).summary.files, 0);
+  const deep = await preview(path, '--deep');
+  assert.equal(deep.summary.files, 1);
+  assert.equal(deep.summary.stats.relocatedAssets, 1);
+  writeFileSync(join(folders[1], 'package.json'), JSON.stringify({ name: 'unrelated', version: '1.0.0' }));
+  assert.equal((await preview(path, '--deep')).summary.files, 0);
+});
+
+test('compression has its own selection and recovery flags', async t => {
+  for (const flags of [['--unique-only'], ['--compress', '--undo', 'receipt', '--unique-only'],
+    ['--compress', '--cross-version'], ['--compress', '--deep'], ['--compress', '--allow-foreign-owner']]) {
+    assert.throws(() => parseOptimize(['.', ...flags]));
+  }
+  if (process.platform !== 'win32') {
+    const { path } = fixture(t);
+    await assert.rejects(runOptimize([path, '--compress', '--preview']), /Windows NTFS/);
+  }
+});
+
+test('NTFS separates repeats from independent files, preserves IDs and reverses only its own changes',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { prepareCompression } = await import('../../src/share/compress.mjs');
+    const { path, files, folders, data, backup } = fixture(t);
+    const plan = (...flags) => prepareCompression(parseOptimize([path, '--compress', ...flags]));
+    const stats = p => statSync(p, { bigint: true });
+    const input = data.repeat(12);
+    const unique = join(folders[0], '另一个文件.js');
+    writeFileSync(unique, input + '\n');
+    for (const file of files) writeFileSync(file, input);
+    const external = join(path, 'untouched.js');
+    writeFileSync(external, input);
+    linkSync(external, join(folders[1], 'external.js'));
+    const alternate = join(folders[0], 'alternate.css');
+    writeFileSync(alternate, input);
+    writeFileSync(alternate + ':n27-test', 'must stay');
+    const untouched = [external, alternate, unique].map(p => stats(p).blocks);
+    const before = files.map(stats);
+    const first = await plan('--backup', backup);
+    assert.equal(first.summary.files, 2);
+    assert.equal(first.summary.stats.linked, 1);
+    assert.equal(first.summary.stats.metadata, 1);
+    assert.doesNotMatch(JSON.stringify(first.summary), /private|vendor|index\.js/);
+    assert.equal((await plan('--unique-only')).summary.files, 1);
+    assert.deepEqual(files.map(p => stats(p).blocks), before.map(s => s.blocks));
+    assert(!existsSync(backup));
+    const action = await plan('--backup', backup);
+    assert.equal(action.summary.planId, first.summary.planId);
+    const result = action.execute(first.summary.planId);
+    assert.equal(result.completed, 2);
+    assert(BigInt(result.allocationReduction) > 0n);
+    assert.equal(BigInt(result.netAllocationReduction) + BigInt(result.recoveryAllocation), BigInt(result.allocationReduction));
+    for (const [i, file] of files.entries()) {
+      const after = stats(file);
+      assert(after.blocks < before[i].blocks);
+      assert.equal(after.ino, before[i].ino);
+      assert.equal(after.mtimeNs, before[i].mtimeNs);
+      assert.equal(readFileSync(file, 'utf8'), input);
+    }
+    assert.equal((await plan()).summary.files, 0);
+    assert.deepEqual([external, alternate, unique].map(p => stats(p).blocks), untouched);
+    const index = join(backup, 'index.json');
+    const bytes = readFileSync(index, 'utf8');
+    assert.doesNotMatch(bytes, /private|vendor|index\.js/);
+    writeFileSync(index, bytes.replace('ntfs-1', 'ntfs-X'));
+    await assert.rejects(plan('--undo', backup), /Invalid compression index/);
+    writeFileSync(index, bytes);
+    const undo = await plan('--undo', backup);
+    assert.equal(undo.summary.files, 2);
+    const out = new PassThrough();
+    await runOptimize([path, '--compress', '--undo', backup, '--preview'], {}, out);
+    const text = out.read().toString();
+    assert.match(text, /Estimated space for decompression|解压预计需要空间/);
+    assert.doesNotMatch(text, /NTFS compression may use more CPU|NTFS 压缩可能增加/);
+    assert.equal(BigInt(undo.summary.estimatedAllocationReduction), -BigInt(result.allocationReduction));
+    assert.equal(undo.execute(undo.summary.planId).completed, 2);
+    assert.deepEqual(files.map(p => stats(p).blocks), before.map(s => s.blocks));
+    assert.deepEqual(files.map(id), before.map(s => s.ino));
+    assert.equal((await plan('--undo', backup)).summary.stats.alreadyRestored, 2);
+    assert.equal(readFileSync(alternate + ':n27-test', 'utf8'), 'must stay');
+  });
+
+test('NTFS rejects a stale plan and skips modified files during decompression',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { prepareCompression } = await import('../../src/share/compress.mjs');
+    const { path, files, data, backup } = fixture(t, 1);
+    const plan = (...flags) => prepareCompression(parseOptimize([path, '--compress', ...flags]));
+    const initial = await plan('--backup', backup, '--unique-only');
+    assert.equal(initial.summary.files, 1);
+    writeFileSync(files[0], data.repeat(20));
+    const fresh = await plan('--backup', backup, '--unique-only');
+    assert.throws(() => fresh.execute(initial.summary.planId), /Plan changed/);
+    assert(!existsSync(backup));
+    assert.equal(fresh.execute(fresh.summary.planId).completed, 1);
+    writeFileSync(files[0], 'do not overwrite');
+    const restore = await plan('--undo', backup);
+    assert.equal(restore.summary.stats.drift, 1);
+    assert.equal(restore.summary.files, 0);
+    assert.equal(readFileSync(files[0], 'utf8'), 'do not overwrite');
+  });

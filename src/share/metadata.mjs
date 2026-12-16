@@ -68,7 +68,7 @@ for p in json.load(sys.stdin.buffer):
 
 // Windows PowerShell can take over 20 seconds to start on Arm64.
 // Never search PATH or resolve a PowerShell executable in a project.
-function windowsShell() {
+export function windowsShell() {
   const pf = process.env.ProgramFiles;
   if (process.arch === 'arm64' && pf && isAbsolute(pf)) {
     const modern = join(pf, 'PowerShell', '7', 'pwsh.exe');

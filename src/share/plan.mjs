@@ -8,8 +8,15 @@ function add(map, key, row) {
   map.get(key).push(row);
 }
 
-function across(rows) {
-  return rows.length > 1 && rows.some(row => row.project !== rows[0].project);
+function eligible(rows, options) {
+  return rows.length > 1 && (options.deep || rows.some(row => row.project !== rows[0].project));
+}
+
+// Scripts keep their original package-relative path. Opt in separately
+// to matching identical non-executable assets at different paths.
+function matchPath(row, options) {
+  const suffix = options.deep && /\.(map|woff2?|ttf|svg|png|md|txt)$/i.exec(row.file);
+  return suffix ? ['asset', suffix[1].toLowerCase()] : row.file;
 }
 
 // Check before reading and again immediately before replacing a name.
@@ -40,7 +47,7 @@ function* commonPackages(projects, options, stats, saved) {
     }
   }
   for (const places of shared.values()) {
-    if (!across(places)) continue;
+    if (!options.deep && !eligible(places, options)) continue;
     stats.commonPackages++;
     const matches = new Map();
     for (const { project, key, pkg } of places) {
@@ -48,12 +55,12 @@ function* commonPackages(projects, options, stats, saved) {
         const { stat } = row;
         const identity = options.undo ? fileId(stat) : '';
         if (saved && !saved.has(identity)) continue;
-        add(matches, JSON.stringify([row.file, String(stat.size), String(stat.mode), String(stat.uid), String(stat.gid),
+        add(matches, JSON.stringify([matchPath(row, options), String(stat.size), String(stat.mode), String(stat.uid), String(stat.gid),
           identity, row.native ? pkg.id : '']), row);
       }
     }
     for (const rows of matches.values()) {
-      if (!across(rows)) continue;
+      if (!eligible(rows, options)) continue;
       // Refuse to split an unexpected link to a path outside this selection.
       if (options.undo && BigInt(rows.length) !== rows[0].stat.nlink) { stats.drift += rows.length; continue; }
       const byHash = new Map();
@@ -64,7 +71,7 @@ function* commonPackages(projects, options, stats, saved) {
         add(byHash, hash, row);
       }
       for (const same of byHash.values()) {
-        if (across(same)) yield same;
+        if (eligible(same, options)) yield same;
         else stats.differentContent += same.length;
       }
     }
@@ -106,7 +113,8 @@ export function plan(projects, options, saved) {
         } else stats.permissions++;
       }
       for (const same of parts.values()) {
-        if (!across(same) || (saved && same.length !== rows.length)) { stats.permissions += same.length; continue; }
+        if (!eligible(same, options) || (saved && same.length !== rows.length)) { stats.permissions += same.length; continue; }
+        if (same.length > 900) { stats.linkLimit = (stats.linkLimit ?? 0) + same.length; continue; }
         const group = saved ? recover(same, saved, stats) : same;
         if (group) groups.push(group);
       }
@@ -122,8 +130,18 @@ export function plan(projects, options, saved) {
   if (count) finish();
   const byPackage = new Map();
   let files = 0, bytes = 0n, allocated = 0n;
+  if (options.deep) Object.assign(stats, { withinProject: 0, nested: 0, relocatedAssets: 0 });
   const involved = new Set();
   for (const [first, ...others] of groups) {
+    if (options.deep) {
+      const owners = new Set([first.project]);
+      for (const row of others) {
+        if (owners.has(row.project)) stats.withinProject++;
+        if (first.key.includes('/node_modules/') || row.key.includes('/node_modules/')) stats.nested++;
+        if (row.file !== first.file) stats.relocatedAssets++;
+        owners.add(row.project);
+      }
+    }
     if (first.foreignOwner) stats.foreignOwner += others.length;
     if (first.native) stats.native += others.length;
     stats.crossVersion += others.filter(row => row.version !== first.version).length;

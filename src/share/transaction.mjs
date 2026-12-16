@@ -8,7 +8,7 @@ import { access, foreignOwner, metadata } from './metadata.mjs';
 import { sha } from './projects.mjs';
 import { load, save } from './recovery.mjs';
 
-function locked(projects, run, guards = []) {
+export function locked(projects, run, guards = []) {
   if (guards.length === projects.length) return run((quick = false) => {
     guards.forEach(verify => verify());
     projects.forEach(project => project.verify(quick));

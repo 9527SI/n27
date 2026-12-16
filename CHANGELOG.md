@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Preview nested and within-project sharing with `optimize --deep`. Undo reads the matching rules from the recovery index.
+- Estimate and verify Windows NTFS compression for remaining duplicate groups with `optimize --compress`. Use a separate `--unique-only` pass for independent static dependencies. Keep a separate [recovery index](docs/optimize.md) for each pass.
+- Update the agent skill to check installed capabilities, measure each pass separately and distinguish allocated blocks from duplicate file lengths.
+
 ## 0.1.0-alpha.21
 
 - Run `n27 optimize ./projects --preview` to discover trusted npm and Yarn Classic installs, compare files and estimate recovery costs. In an interactive terminal, review the selection and confirm with YES. Scripts must supply the preview's plan ID.

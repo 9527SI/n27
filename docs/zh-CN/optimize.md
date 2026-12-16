@@ -39,6 +39,23 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 
 预计差额使用候选副本的分配量减去压缩数据和索引的长度。最终结果按文件 ID 核对涉及文件的分配量，并单列新增恢复文件的分配量。卷可用空间的读数还会受并发写入、共享块和文件系统元数据影响。无法取得分配量时返回 null。
 
+## 开发中的深度共享和 Windows 压缩
+
+以下选项已在开发版实现，GitHub alpha.21 下载包尚未包含。先用 `n27 optimize --help` 确认支持。**每一轮完成并测量后再预览下一轮**。保持扫描范围、排除项和信任的仓库不变，每轮指定一个新的私有恢复目录。
+
+~~~sh
+n27 optimize ./projects --deep --backup ./links --preview --json
+n27 optimize ./projects --compress --backup ./copies --preview --json
+n27 optimize ./projects --compress --unique-only --backup ./singletons --preview --json
+n27 scan ./projects --measure --allocation --summary --json
+~~~
+
+- `--deep` 扩大硬链接匹配范围，覆盖单个项目内部的副本和经过验证的 Yarn Classic 嵌套安装。同包内部分扩展名相同、内容一致的映射文件、字体、图片和文本可跨路径匹配。脚本仍要求相对路径一致，权限与包身份检查仍然生效。跨版本匹配需要单独开启。
+- `--compress` 先找出至少两个独立文件 ID 的 SHA-256 相同的组，逐份设置 NTFS 压缩属性，每份文件保留原有权限。已有硬链接只作为一份比对样本，永远跳过写入。另加 `--unique-only` 单独处理候选集中仅出现一次的静态文件。已压缩的文件仍参与比对。建议先共享再压缩，后续共享会跳过已压缩的文件。
+- 需要本地固定 NTFS 磁盘、4 KiB 分配单元和 PowerShell。压缩可能增加 CPU 开销，建议体验日常开发任务。压缩支持有锁文件的工作区和 pnpm 安装下的实体包。核验已安装包的名称和版本字段，限制静态文件类型，跳过链接、额外数据流、包清单及锁文件。文件从 4,097 字节到 128 MiB，可用 `--min-bytes` 提高下限。加 `--native` 可纳入部分 SWC 和 Rollup 平台库。GeoIP Lite 数据仅限重复组。
+- 先在内存中用 LZNT1 估算，预计节省不足一个分配单元即跳过。执行时核对文件 ID 和哈希并测量实际分配量，未节省磁盘块的文件立即还原。检查无法写入数 `skippedWrites`、未获益数 `skippedNoGain` 及实测净减少量 `netAllocationReduction`。压缩会保留文件长度及重复哈希。比较同一范围的分配量差值时，只扣一次新恢复索引的占用。
+- 压缩恢复索引记录文件身份和内容摘要，只能为未变化的文件还原压缩属性，不能恢复已丢失的内容。提前预留解压空间，按相反顺序逐次预览和确认。先 `--compress --undo ./singletons --preview`，再 `--compress --undo ./copies --preview`，最后 `--undo ./links --preview`。保留所有索引并逐次复测，撤销时无需重复文件筛选参数。
+
 ## 自动化确认和撤销
 
 ~~~sh

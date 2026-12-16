@@ -48,7 +48,7 @@ function archive(projects, groups, options, fd) {
   const index = { format: 1, projects: identities(projects), minBytes: options.minBytes, package: options.package, groups: [] };
   if (options.optimize) index.optimize = {
     crossVersion: !!options.crossVersion, native: !!options.native, allowForeignOwner: !!options.allowForeignOwner,
-    roots: projects.map(p => relative(options.root, p.root)),
+    ...(options.deep && { deep: true }), roots: projects.map(p => relative(options.root, p.root)),
   };
   let offset = 0;
   const data = new Map();
@@ -96,24 +96,29 @@ export function save(dir, projects, groups, options) {
 
 // Match project identities against fresh discovery. Never open a path from
 // the receipt, including the informational project names or dependency paths.
-export function selection(dir, candidates, options) {
+export function readSelection(dir, options) {
   dir.verify();
   const bytes = readSmall(dir.index, BigInt(limit));
   const json = JSON.parse(bytes);
   const mode = json.optimize;
-  if (json.format !== 1 || !mode || !Array.isArray(json.projects) || json.projects.length < 2 ||
+  if (json.format !== 1 || !mode || !Array.isArray(json.projects) || json.projects.length < (mode.deep === true ? 1 : 2) ||
       json.projects.length > 64 || !Number.isSafeInteger(json.minBytes) || json.minBytes < 1 ||
       json.minBytes > 64 * 1024 * 1024 || json.package !== undefined) throw new Error('Invalid optimize recovery index.');
   if (mode.allowForeignOwner && !options.allowForeignOwner) throw new Error('Repeat --allow-foreign-owner to undo this selection.');
-  const map = new Map(candidates.map(p => [JSON.stringify(p.identity), p]));
-  const chosen = json.projects.map(id => map.get(JSON.stringify(id)));
-  if (chosen.some(p => !p) || new Set(chosen).size !== chosen.length) {
-    throw new Error('Missing or changed projects. Check exclusions, permissions, repository trust and lockfiles.');
-  }
+  options.deep = mode.deep === true;
   options.crossVersion = mode.crossVersion === true;
   options.native = mode.native === true;
   options.minBytes = json.minBytes;
-  return { chosen, expected: sha(bytes) };
+  return { identities: json.projects, expected: sha(bytes) };
+}
+
+export function selection(candidates, identities) {
+  const map = new Map(candidates.map(p => [JSON.stringify(p.identity), p]));
+  const chosen = identities.map(id => map.get(JSON.stringify(id)));
+  if (chosen.some(p => !p) || new Set(chosen).size !== chosen.length) {
+    throw new Error('Missing or changed projects. Check exclusions, permissions, repository trust and lockfiles.');
+  }
+  return chosen;
 }
 
 export function load(dir, projects, expected) {
