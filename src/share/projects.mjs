@@ -66,7 +66,7 @@ function loadLock(file, snapshots) {
 
 // Accept only unambiguous registry entries in Yarn Classic's text format.
 // Never interpret a descriptor or a URL as a filesystem path.
-function yarnPackages(root, snapshots, mixed) {
+export function yarnPackages(root, snapshots, mixed) {
   const lock = readLock(join(root, 'yarn.lock'), snapshots);
   if (!/^# yarn lockfile v1\r?$/m.test(lock)) throw new Error('Expected Yarn Classic.');
   const receipt = join(root, 'node_modules', '.yarn-integrity');

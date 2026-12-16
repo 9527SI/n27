@@ -531,3 +531,103 @@ test('NTFS rejects a stale plan and skips modified files during decompression',
     assert.equal(restore.summary.files, 0);
     assert.equal(readFileSync(files[0], 'utf8'), 'do not overwrite');
   });
+
+const personal = async (...args) => (await import('../../src/share/personal.mjs'))
+  .preparePersonal(parseOptimize(['--personal', ...args]));
+
+test('personal sharing is an explicit, separate Windows mode', async t => {
+  for (const invalid of [['--personal-store', 'store'], ['--personal', '--compress'], ['--personal', '--deep'],
+    ['--personal', '--cross-version'], ['--personal', '--allow-foreign-owner'], ['--personal', '--unique-only']]) {
+    assert.throws(() => parseOptimize(['.', ...invalid]));
+  }
+  if (process.platform !== 'win32') await assert.rejects(personal(fixture(t).path), /Windows NTFS/);
+});
+
+test('personal store creates one sealed object, reuses it, and undoes only approved paths',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { path, files, folders, data, backup } = fixture(t);
+    const store = join(path, 'private store');
+    const plan = (...flags) => personal(path, '--personal-store', store, ...flags);
+    const bytes = data.repeat(11);
+    for (const f of files) writeFileSync(f, bytes);
+    const src = join(path, 'source.js');
+    writeFileSync(src, bytes);
+    const external = join(folders[0], 'external.js');
+    linkSync(src, external);
+    const streamed = join(folders[1], 'streamed.js');
+    writeFileSync(streamed, bytes);
+    writeFileSync(streamed + ':n27-test', 'untouched');
+    const before = files.map(id);
+    const p = await plan('--backup', backup);
+    assert.equal(p.summary.files, 2);
+    assert.equal(p.summary.newObjects, 1);
+    const display = async (...args) => {
+      let text = '';
+      await runOptimize([path, '--personal', '--personal-store', store, '--preview', ...args],
+        new PassThrough(), { write(chunk) { text += chunk; } });
+      return text;
+    };
+    const description = await display('--backup', backup);
+    assert.match(description, /Estimated new store allocation|预计仓库新增占用/);
+    assert.match(description, /0 \/ 1 \/ 0/);
+    assert.ok(description.includes(p.summary.planId));
+    assert.equal(p.summary.stats.linked, 1);
+    assert.equal(p.summary.stats.special, 1);
+    assert.doesNotMatch(JSON.stringify(p.summary), /private|vendor|index\.js|S-1-5/);
+    assert(!existsSync(store) && !existsSync(backup));
+    assert.throws(() => p.execute('d'.repeat(64)), /Plan changed/);
+    const fresh = await plan('--backup', backup);
+    const r = fresh.execute(p.summary.planId);
+    assert.equal(r.completed, 2);
+    assert.equal(BigInt(r.allocationReduction), statSync(files[0], { bigint: true }).blocks * 512n);
+    assert.equal(r.allocationAfter, r.storeAllocationAfter);
+    assert.equal(id(files[0]), id(files[1]));
+    assert(!before.includes(id(files[0])));
+    assert.equal(id(src), id(external));
+    assert.notEqual(id(src), id(files[0]));
+    assert.equal(readFileSync(streamed + ':n27-test', 'utf8'), 'untouched');
+    assert.throws(() => writeFileSync(files[0], 'blocked'));
+    assert.equal(readFileSync(files[1], 'utf8'), bytes);
+    const [name] = readdirSync(store);
+    assert.match(name, /^sha256-[a-f0-9]{64}$/);
+    assert.equal(id(join(store, name)), id(files[0]));
+    assert.equal(statSync(files[0]).nlink, 3);
+    assert.doesNotMatch(readFileSync(join(backup, 'index.json'), 'utf8'), /private|vendor|index\.js|S-1-5/);
+    assert.equal((await plan()).summary.files, 0);
+    const next = join(folders[1], 'another.js');
+    writeFileSync(next, bytes);
+    const other = await plan('--backup', backup + '-2');
+    assert.equal(other.summary.stats.reusedObjects, 1);
+    assert.equal(other.execute(other.summary.planId).completed, 1);
+    assert.equal(id(next), id(files[0]));
+    const second = await plan('--undo', backup + '-2');
+    assert.equal(second.execute(second.summary.planId).completed, 1);
+    assert.notEqual(id(next), id(files[0]));
+    assert.equal(readFileSync(next, 'utf8'), bytes);
+    const first = await plan('--undo', backup);
+    assert.equal(first.summary.files, 2);
+    const undoText = await display('--undo', backup);
+    assert.match(undoText, /Verified objects|已核对仓库文件/);
+    assert.doesNotMatch(undoText, /Estimated new store allocation|预计仓库新增占用/);
+    assert.equal(first.execute(first.summary.planId).completed, 2);
+    assert.notEqual(id(files[0]), id(files[1]));
+    for (const f of files) assert.equal(readFileSync(f, 'utf8'), bytes);
+    assert.deepEqual(readdirSync(store), []);
+    assert.equal((await plan('--undo', backup)).summary.files, 0);
+  });
+
+test('personal sharing rejects unsafe stores and stale files without overwriting edits',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { path, files, roots, data, backup } = fixture(t);
+    const store = join(path, 'store');
+    await assert.rejects(personal(path, '--personal-store', join(roots[0], 'wrong')), /outside projects/);
+    const plan = () => personal(path, '--personal-store', store, '--backup', backup);
+    mkdirSync(store);
+    await assert.rejects(plan(), /private store/);
+    fs.rmdirSync(store);
+    const p = await plan();
+    writeFileSync(files[1], data + 'changed');
+    assert.throws(() => p.execute(p.summary.planId), /changed|stopped/i);
+    assert.equal(readFileSync(files[1], 'utf8'), data + 'changed');
+    assert.notEqual(id(files[0]), id(files[1]));
+  });

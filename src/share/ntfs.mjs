@@ -5,7 +5,7 @@ import { windowsShell } from './metadata.mjs';
 // No filenames in the script or command line. Each request addresses one
 // previously enumerated file. The handle denies writes, deletion and renames
 // from the first identity check through the final digest.
-const program = String.raw`
+export const ntfsCommon = String.raw`
 $ErrorActionPreference='Stop'
 [Console]::InputEncoding=[Text.UTF8Encoding]::new($false)
 Add-Type -TypeDefinition @'
@@ -14,6 +14,8 @@ using System.Text;
 using System.IO;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Security.AccessControl;
 using Microsoft.Win32.SafeHandles;
 
 public static class N27Ntfs {
@@ -110,6 +112,9 @@ public static class N27Ntfs {
     }
   }
 
+`;
+
+const program = ntfsCommon + String.raw`
   static long Allocation(SafeFileHandle h) {
     byte[] buf = new byte[16];
     if (!GetFileInformationByHandleEx(h, 8, buf, buf.Length)) throw new IOException();
@@ -168,7 +173,7 @@ public static class N27Ntfs {
 [N27Ntfs]::Run()
 `;
 
-const fileTime = ns => ns / 100n + 116444736000000000n;
+export const fileTime = ns => ns / 100n + 116444736000000000n;
 export function ntfsBatch(root, device, rows, action = 'inspect') {
   if (!rows.length) return [];
   const op = ['inspect', 'compress', 'decompress'].indexOf(action);
@@ -183,6 +188,10 @@ export function ntfsBatch(root, device, rows, action = 'inspect') {
     }
     lines.push([path, s.ino, s.nlink, s.size, fileTime(s.mtimeNs), fileTime(s.birthtimeNs), hash].join('\t'));
   }
+  return runNtfs(program, lines, rows.length);
+}
+
+export function runNtfs(program, lines, count) {
   const tool = windowsShell();
   const result = spawnSync(tool, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', program], {
     input: lines.join('\n') + '\n', encoding: 'utf8', windowsHide: true, timeout: 240000,
@@ -190,7 +199,7 @@ export function ntfsBatch(root, device, rows, action = 'inspect') {
     env: { ...process.env, PSModulePath: join(dirname(tool), 'Modules') },
   });
   const values = result.stdout?.trim().split(/\r?\n/);
-  if (result.status !== 0 || result.error || values?.length !== rows.length) {
+  if (result.status !== 0 || result.error || values?.length !== count) {
     throw new Error('NTFS verification failed. Check PowerShell, local NTFS and 4 KiB clusters. Keep any recovery data.');
   }
   return values;

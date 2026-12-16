@@ -112,7 +112,7 @@ function inspectSkill({ agent, scope }, home) {
   }
 }
 
-// Published alpha.13–21 instructions, with LF or CRLF. Never infer from
+// Known alpha.13–21 and development instructions, with LF or CRLF. Never infer from
 // the heading, a version field or the contents of the private launcher.
 const previous = [
   [4440n, 'b712c73dc978c1f2d115853f8d5042a8c6a5fa1a1b22f736e4e785f05690b7be'],
@@ -129,6 +129,8 @@ const previous = [
   [9626n, '0ddae68a7c70855bb62b0f2c8ce4406672c41f4300df0542d13a9824c8cf06f2'],
   [10028n, '0bc2ffbf3ef337db2412edab83178433969bc1eef78ef6ad9370a4baea8fdd00'],
   [10066n, '03f87391b5a98ad0afd3bb2fe7eb38da5e0ca6c31bbb4d5bdc0253815b52e5a6'],
+  [10855n, '660aa9422a570427432eaf0e03437e689ca9aa59fc7ad5af91569e477f3bf6bf'],
+  [10895n, '6a350ef8db15aefc9b2e1e17e30e69d8e43aab18121a26d452fcc336cad5e398'],
 ];
 
 function knownInstructions(path) {

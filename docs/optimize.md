@@ -39,6 +39,27 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 
 The estimate subtracts compressed file and index lengths from the selected copies' allocated blocks. Metadata, shared blocks, other I/O and recovery allocation can change the result. Missing block counts produce null. The final report measures the affected file IDs before and after sharing and accounts for the two new recovery files separately. Volume free space is a separate observation. Undo keeps the recovery data.
 
+## Personal sharing on Windows · development build
+
+Check `n27 optimize --help` in your local checkout. The published alpha.21 CLI lacks `--personal`. Choose a private development machine with a fixed, local NTFS drive, 4 KiB clusters and PowerShell. Use your ordinary Windows account. The process token must use your account as the default owner. Keep the installed package manager for CI and production.
+
+~~~sh
+n27 scan ./projects --measure --allocation --summary --json
+n27 optimize ./projects --personal --backup ./personal-index --preview --json
+n27 optimize ./projects --personal --backup ./personal-index --apply --confirm PLAN_ID --json
+n27 scan ./projects --measure --allocation --summary --json
+n27 optimize ./projects --personal --undo ./personal-index --preview --json
+~~~
+
+Review the exact plan, partial coverage and recovery location first. An interactive terminal can instead prompt for YES. As with standard sharing, keep writers stopped, verify each project and repeat trust and exclusion options. Use a new backup directory outside projects. A partial scripted operation requires `--accept-partial`. If the store cannot be created at the drive root, choose a new `--personal-store DIR` with a physical, writable parent on the same volume outside projects. Repeat this option on subsequent runs and undo.
+
+**This changes access to the selected dependency files.** The default location is `.n27-store-<Windows SID>` at the volume root. The store is private to the current user. N27 reads installed bytes and creates each new SHA-256 object under this account. It never takes ownership of an original. Different original owners and access lists can qualify. The process needs permission to read the source, create a sibling link and replace the destination. Denied or busy entries are skipped. Review `stats.access`, `stats.metadata`, `stats.special`, `rejected` and `skippedWrites`. Do not elevate to force inclusion.
+
+- Store objects allow reading, execution and replacement of individual names. The account cannot open the shared data for in-place writing under the new access rules. Changing object permissions later affects all links. Other accounts, services and tools that patch files can lose access. Exclude those projects or detach the links first.
+- The scan checks installed package names and registry versions against local lock metadata. It can match static files across package paths, versions and projects. It skips tracked trees, links, compressed files, extra streams, protected or denying access lists, known mutable locations, manifests and most install hooks. `--native` also permits selected platform binaries. Small independent files qualify if they occupy allocated blocks and sharing is expected to save space after indexing. Existing personal objects can serve one new copy. Existing links are left alone.
+- The preview counts a new object once. `allocationReduction` measures the change across affected file IDs, including their store objects. `netAllocationReduction` also subtracts the new index allocation. Do not add the size of those objects to a project scan again. Existing orphan objects outside a plan are excluded from these totals. The mode does not enable or remove compression.
+- Keep the store **and** the private index. The index records identities and timestamps. The store provides the unchanged content for undo. There is no second backup of the bytes. Undo verifies a fresh selection and skips changed objects or replaced paths. It restores independent copies with current local ownership and inherited permissions. It removes a verified object created by this plan only after detaching its last project link. Undo later plans first. Preserve both directories if interrupted. Separately protect any local dependency edits before sharing.
+
 ## In development · deeper matching and Windows compression
 
 These options are in the development checkout. Check `n27 optimize --help` on your installed full CLI. The alpha.21 download lacks them. Preview each stage **after** measuring the previous one. Keep the same scan root, trust settings and exclusions. Use a different new, private recovery directory per stage.

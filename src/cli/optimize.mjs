@@ -3,16 +3,16 @@ import { relative, resolve } from 'node:path';
 import { prepare } from '../share/optimize.mjs';
 import { bytes } from './audit.mjs';
 
-export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--deep | --compress [--unique-only]] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
+export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--deep | --personal [--personal-store DIR] | --compress [--unique-only]] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
 const flags = new Map(Object.entries({
   '--preview': 'preview', '--apply': 'apply', '--accept-partial': 'acceptPartial', '--cross-version': 'crossVersion',
-  '--deep': 'deep', '--compress': 'compress', '--unique-only': 'uniqueOnly',
+  '--deep': 'deep', '--personal': 'personal', '--compress': 'compress', '--unique-only': 'uniqueOnly',
   '--native': 'native', '--allow-foreign-owner': 'allowForeignOwner', '--paths': 'paths',
   '--package-names': 'packageNames', '--json': 'json', '--progress': 'progress',
 }));
 const values = new Map(Object.entries({
   '--exclude': 'exclude', '--trust-repo': 'trustRepo', '--min-bytes': 'minBytes',
-  '--backup': 'backup', '--undo': 'undo', '--confirm': 'confirm',
+  '--personal-store': 'personalStore', '--backup': 'backup', '--undo': 'undo', '--confirm': 'confirm',
 }));
 
 export function parseOptimize(args) {
@@ -33,11 +33,12 @@ export function parseOptimize(args) {
   }
   if (!options.root || (options.preview && options.apply) || !!options.confirm !== !!options.apply ||
       (options.confirm && !/^[a-f0-9]{64}$/.test(options.confirm)) ||
-      (options.uniqueOnly && !options.compress) ||
+      (options.uniqueOnly && !options.compress) || (options.personalStore && !options.personal) ||
+      (options.personal && (options.deep || options.compress || options.allowForeignOwner || options.crossVersion)) ||
       (options.compress && (options.deep || options.allowForeignOwner || options.crossVersion)) ||
       (options.undo && (options.backup || options.minBytes || options.native || options.crossVersion || options.deep || options.uniqueOnly))) invalid();
   if (options.minBytes && (!/^[1-9][0-9]{0,7}$/.test(options.minBytes) || Number(options.minBytes) > 67108864)) invalid();
-  options.minBytes = Number(options.minBytes ?? 4096);
+  options.minBytes = Number(options.minBytes ?? (options.personal ? 1 : 4096));
   return options;
 }
 
@@ -46,7 +47,7 @@ function size(value) {
   return BigInt(value) < 0n ? '-' + bytes(-BigInt(value)) : bytes(value);
 }
 
-function format(r, backup, zh) {
+function format(r, backup, zh, store) {
   const msg = (en, cn) => zh ? cn : en;
   const undo = r.operation === 'undo' || r.operation === 'decompress';
   const output = [
@@ -57,6 +58,23 @@ function format(r, backup, zh) {
     msg('File paths / contents', '文件路径数 / 文件长度') + '   ' + r.files + ' / ' + size(r.bytes),
   ];
   if (r.partial) output.push(msg('Partial scan. Only available projects are included.', '扫描不完整，仅处理可访问的项目。'));
+  if (r.personal) {
+    output.push(msg('Personal store', '个人共享仓库') + '   ' + JSON.stringify(store));
+    if (undo) output.push(msg('Verified objects / already independent', '已核对仓库文件 / 已独立的路径') +
+      '   ' + r.groups + ' / ' + r.stats.independent);
+    else output.push(msg('New / reused objects', '新建 / 复用的仓库文件') + '   ' + r.newObjects + ' / ' + r.stats.reusedObjects,
+      msg('Estimated new store allocation', '预计仓库新增占用') + '   ' + size(r.estimatedStoreAllocation),
+      msg('Access failures / already linked / compressed', '权限不足或占用 / 已链接 / 已压缩') + '   ' +
+      [r.stats.access, r.stats.linked, r.stats.compressed].join(' / '),
+      msg('Unsupported metadata / special files / no allocated blocks', '不支持的元数据 / 特殊文件 / 未独占磁盘块') +
+      '   ' + [r.stats.metadata, r.stats.special, r.stats.resident].join(' / '));
+    if (undo && r.stats.access) output.push(msg('Access failures', '权限不足或占用') + '   ' + r.stats.access);
+    output.push((undo ? msg('Estimated space for independent files', '拆分预计需要空间') : msg('Estimated allocation reduction', '预计分配量减少')) +
+      '   ' + size(undo ? -BigInt(r.estimatedAllocationReduction) : r.estimatedAllocationReduction));
+    if (!r.preview) output.push(msg('Selected store allocation before / after', '涉及的仓库文件占用，处理前 / 后') +
+      '   ' + size(r.storeAllocationBefore) + ' / ' + size(r.storeAllocationAfter));
+    if (r.skippedWrites) output.push(msg('Skipped writes', '跳过写入') + '   ' + r.skippedWrites);
+  }
   if (r.compression) {
     output.push(r.uniqueOnly ? msg('Independent static files', '独立静态文件') : msg('Files in duplicate groups', '重复组内的文件'));
     if (undo) {
@@ -88,7 +106,11 @@ function format(r, backup, zh) {
   if (r.files && r.preview) {
     output.push(msg('Recovery folder', '恢复目录') + '   ' + JSON.stringify(relative(process.cwd(), backup) || '.'),
       msg('Plan ID', '计划编号') + '   ' + r.planId);
-    if (r.compression && undo) output.push(msg('Stop writers and leave free space for decompression. Keep the index.',
+    if (r.personal) output.push(undo ?
+      msg('Independent copies inherit local permissions. Original owners are not restored.', '拆分后副本继承所在目录的权限，不恢复原所有者。') :
+      msg('Private files use your account and block in-place writes. Other accounts may lose access. Stop writers and keep the store and index.',
+        '共享文件使用当前账户的私有权限，禁止原地写入。其他账户可能失去访问权。请停止写入，保留仓库及索引。'));
+    else if (r.compression && undo) output.push(msg('Stop writers and leave free space for decompression. Keep the index.',
       '请停止其他写入，预留解压所需空间并保留恢复索引。'));
     else if (r.compression) output.push(msg('NTFS compression may use more CPU. Stop writers. Reverse with --compress --undo DIR.',
       'NTFS 压缩可能增加 CPU 开销。请先停止其他写入。可用 --compress --undo DIR 解压。'));
@@ -111,13 +133,14 @@ export async function runOptimize(args, input = process.stdin, output = process.
   const interactive = input.isTTY && output.isTTY && !options.json && !options.preview && !options.apply;
   const write = text => output.write(text + '\n');
   try {
-    const preparePlan = options.compress ? (await import('../share/compress.mjs')).prepareCompression : prepare;
-    const { summary, execute, backup } = await preparePlan(options, phase => {
+    const preparePlan = options.personal ? (await import('../share/personal.mjs')).preparePersonal :
+      options.compress ? (await import('../share/compress.mjs')).prepareCompression : prepare;
+    const { summary, execute, backup, store } = await preparePlan(options, phase => {
       if (options.progress) console.error('[n27] ' + phase);
     });
     let result = summary;
     if (interactive && summary.files) {
-      write(format(summary, backup, zh));
+      write(format(summary, backup, zh, store));
       const prompt = createInterface({ input, output });
       try {
         const answer = await prompt.question(zh ? '确认执行以上计划？输入 YES 继续，直接回车取消。 ' :
@@ -127,7 +150,7 @@ export async function runOptimize(args, input = process.stdin, output = process.
       } finally { prompt.close(); }
     } else if (options.apply) result = execute(options.confirm, options.acceptPartial);
     if (!interactive || result !== summary || !summary.files) {
-      write(options.json ? JSON.stringify(result, null, 2) : format(result, backup, zh));
+      write(options.json ? JSON.stringify(result, null, 2) : format(result, backup, zh, store));
     }
     if (result.partial || result.stats.drift) process.exitCode = 2;
   } catch (error) {

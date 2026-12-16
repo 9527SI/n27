@@ -26,7 +26,7 @@ const allocation = s => {
 
 // No new shared-write relationship. A standalone lock layout is unnecessary,
 // but require a manifest, a lock and the same Git boundaries as optimization.
-function compressionProject(root, index, options) {
+export function staticProject(root, index, options) {
   const modules = join(root, 'node_modules');
   const project = localDirectory(root), tree = localDirectory(modules);
   if (reserved(root) || tree.dev !== project.dev || !tree.ino || !project.ino ||
@@ -245,7 +245,7 @@ export async function prepareCompression(input, progress = () => {}) {
   const options = { ...input, root, optimize: true, compress: true, minBytes: Math.max(4097, input.minBytes ?? 4097) };
   progress('discovery');
   const inventory = await scan(root, { paths: true, exclude: options.exclude });
-  const { projects, rejected, details } = discover(root, inventory, options, compressionProject);
+  const { projects, rejected, details } = discover(root, inventory, options, staticProject);
   if (projects.length > 64) throw new Error('More than 64 eligible projects. Select a smaller folder or exclude subfolders.');
   const dir = options.undo && recoveryDir(options.undo, projects, false);
   const receipt = dir && readReceipt(dir, base, options);

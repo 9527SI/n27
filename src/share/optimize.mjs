@@ -33,11 +33,11 @@ export function discover(root, inventory, options, makeProject = project) {
     const path = resolve(root, item.path);
     let skip;
     if (item.path.split(sep).some(p => generated.test(p))) skip = 'generated';
-    else if (item.lockfile === 'none' || (!options.compress && (item.lockfile === 'bun' || item.lockfile === 'pnpm'))) skip = 'layoutOrLock';
+    else if (item.lockfile === 'none' || (!options.compress && !options.personal && (item.lockfile === 'bun' || item.lockfile === 'pnpm'))) skip = 'layoutOrLock';
     else {
       try {
         const p = makeProject(path, projects.length, options);
-        if (!options.compress && !p.packages.size) skip = 'noRegistryPackages';
+        if (!options.compress && !options.personal && !p.packages.size) skip = 'noRegistryPackages';
         else if (modules.has(p.identity[1]) || p.device !== localDirectory(root).dev) skip = 'overlap';
         else {
           modules.add(p.identity[1]);

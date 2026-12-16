@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in `optimize --personal` for single-user Windows NTFS development. Create private uncompressed content-addressed objects, reuse them across projects, block in-place edits and detach unchanged paths with a verified index. Review the [account and access implications](docs/optimize.md) before sharing.
+
 - Preview nested and within-project sharing with `optimize --deep`. Undo reads the matching rules from the recovery index.
 - Estimate and verify Windows NTFS compression for remaining duplicate groups with `optimize --compress`. Use a separate `--unique-only` pass for independent static dependencies. Keep a separate [recovery index](docs/optimize.md) for each pass.
 - Update the agent skill to check installed capabilities, measure each pass separately and distinguish allocated blocks from duplicate file lengths.
