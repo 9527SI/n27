@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { existsSync } from 'node:fs';
 
 // Node's Windows stat omits ACLs and named streams. Keep path data out of
@@ -11,11 +11,13 @@ $paths=ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
 # Match the default owner for a file created by this token. Elevated
 # processes can create files owned by a group instead of the user SID.
 $owner=[Security.Principal.WindowsIdentity]::GetCurrent().Owner
+$core=$PSVersionTable.PSEdition -eq 'Core'
 foreach($p in $paths) {
   try {
     $f=[IO.FileInfo]::new($p)
     if (($f.Attributes -band (-bnot 160)) -ne 0) { [Console]::WriteLine('-'); continue }
-    $security=[IO.File]::GetAccessControl($p)
+    $security=if ($core) { [IO.FileSystemAclExtensions]::GetAccessControl($f) }
+              else { [IO.File]::GetAccessControl($p) }
     $owned=$owner.Equals($security.GetOwner([Security.Principal.SecurityIdentifier]))
     if ($security.AreAccessRulesProtected -or
         $security.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier]).Count) {
@@ -64,12 +66,23 @@ for p in json.load(sys.stdin.buffer):
         print('-')
 `;
 
+// Windows PowerShell can take over 20 seconds to start on Arm64.
+// Never search PATH or resolve a PowerShell executable in a project.
+function windowsShell() {
+  const pf = process.env.ProgramFiles;
+  if (process.arch === 'arm64' && pf && isAbsolute(pf)) {
+    const modern = join(pf, 'PowerShell', '7', 'pwsh.exe');
+    if (existsSync(modern)) return modern;
+  }
+  return join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+}
+
 // Fail closed instead of dropping an ACL, an alternate stream or an xattr.
 // A system Python is only needed on POSIX for the apply/undo metadata check.
 export function metadata(paths, foreign = false) {
   if (!paths.length) return [];
   const win = process.platform === 'win32';
-  const tool = win ? join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') :
+  const tool = win ? windowsShell() :
     ['/usr/bin/python3', '/usr/local/bin/python3'].find(path => existsSync(path));
   if (!tool) throw new Error('Sharing requires system Python 3 to check extended attributes.');
   const args = win ? ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', windows] : ['-I', '-S', '-c', unix];

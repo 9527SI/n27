@@ -21,7 +21,7 @@ Select 2–64 trusted, physical npm project roots on one local volume. Use the s
 - N27 compares name, version, SHA-512 lock integrity, package-relative path, size, permissions and actual SHA-256 content. Lock metadata identifies a package. It does not authenticate locally installed bytes against the original tarball.
 - Candidates are regular, previously unlinked files in at least two projects. The selection covers common JavaScript, declaration, source map, CSS, text, JSON and static asset extensions. It excludes package manifests, CLI entries, native binaries, hidden directories and packages with detected install hooks. Use this only for immutable registry packages. Review custom tools and postinstall patches yourself.
 - The default size range is 4 KiB to 64 MiB. Set `--min-bytes 1024` for smaller candidates. That can increase processing time and recovery overhead. Add `--package-names` to identify the top packages locally. Names are hidden by default.
-- Windows uses system Windows PowerShell for owner, ACL and alternate stream checks. Files belonging to a different account, explicit or protected permissions, nonstandard attributes and extra streams are skipped. POSIX checks use system Python 3 and skip extended attributes or different ownership. Do not elevate or change ownership to force a match.
+- Windows uses system PowerShell for owner, ACL and alternate stream checks. Files with a different owner from the current process default, explicit or protected permissions, nonstandard attributes and extra streams are skipped. POSIX checks use system Python 3 and skip extended attributes or different ownership. Do not elevate or change ownership to force a match.
 
 ## Apply and verify
 
