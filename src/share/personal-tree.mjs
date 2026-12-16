@@ -109,7 +109,10 @@ export function collectPersonal(project, options, stats, prior, out) {
         continue;
       }
       if (!pkg || !e.isFile() || e.name.startsWith('.') || protectedName.test(e.name) || pkg.bin.has(path.toLowerCase())) continue;
-      const native = options.native && platform.test(pkg.name) && /\.(node|exe|dll|pak|bin)$/i.test(e.name);
+      const bundledTool = options.consolidate && !pkg.hooks && (
+        (pkg.name === 'app-builder-bin' && /^app-builder(?:_(?:amd64|arm64))?$/.test(e.name)) ||
+        (pkg.name === '7zip-bin' && /^7za(?:\.exe)?$/.test(e.name)));
+      const native = options.native && (bundledTool || (platform.test(pkg.name) && /\.(node|exe|dll|pak|bin)$/i.test(e.name)));
       if (!native && (pkg.hooks || !staticAsset.test(e.name))) continue;
       let stat;
       try { stat = info(path); } catch (err) {
@@ -118,7 +121,7 @@ export function collectPersonal(project, options, stats, prior, out) {
       }
       if (!stat?.isFile() || stat.dev !== project.device || !stat.ino || !stat.nlink ||
           stat.size < BigInt(options.minBytes) || stat.size > (native ? 256n : 128n) * 1024n * 1024n) continue;
-      if (!prior && stat.nlink !== 1n) { stats.linked++; continue; }
+      if (!prior && stat.nlink !== 1n && !options.consolidate) { stats.linked++; continue; }
       if (!prior && (!stat.blocks || stat.blocks < 8n)) { stats.resident++; continue; }
       const key = sha(JSON.stringify([project.identity[0], project.identity[1], fileId(parent), relative(project.modules, path)]));
       if (prior && !prior.has(key)) continue;

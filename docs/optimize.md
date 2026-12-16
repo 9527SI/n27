@@ -60,6 +60,21 @@ Review the exact plan, partial coverage and recovery location first. An interact
 - The preview counts a new object once. `allocationReduction` measures the change across affected file IDs, including their store objects. `netAllocationReduction` also subtracts the new index allocation. Do not add the size of those objects to a project scan again. Existing orphan objects outside a plan are excluded from these totals. The mode does not enable or remove compression.
 - Keep the store **and** the private index. The index records identities and timestamps. The store provides the unchanged content for undo. There is no second backup of the bytes. Undo verifies a fresh selection and skips changed objects or replaced paths. It restores independent copies with current local ownership and inherited permissions. It removes a verified object created by this plan only after detaching its last project link. Undo later plans first. Preserve both directories if interrupted. Separately protect any local dependency edits before sharing.
 
+### Consolidate existing hard links
+
+Use `--consolidate` only when you want to replace older hard-link relationships. Plain `--personal` still skips existing links. Use a new recovery directory. Repeat the same store, exclusions and scoped repository trust options throughout.
+
+~~~sh
+n27 optimize ./projects --personal --consolidate --backup ./migration --preview --json
+n27 optimize ./projects --personal --consolidate --backup ./migration --apply --confirm PLAN_ID --json
+n27 optimize ./projects --personal --undo ./migration --preview --json
+~~~
+
+1. Each file ID costs space once. All its names must be verified within eligible dependency trees. External names, exclusions, inaccessible paths and existing store links prevent adoption of a partial group. Link limits apply to whole groups. An isolated group with one ID and no matching store object stays in place.
+2. Review `linkedSources`, `linkedPaths` and `stats.outsideSelection`. The last count includes project paths already referencing the store. The planner reuses verified objects and requires expected savings above the estimated index cost. For selected static platform tools, add `--native` to both preview and apply.
+3. Stop writers. N27 stages all names for each family and retains a temporary link to the original during replacement. It attempts to roll back that family on a failed rename. After an abrupt interruption keep the store, index and any temporary names for review. Check `consolidatedSources`, `consolidatedPaths` and `skippedWrites` after applying.
+4. **Undo creates independent files with local permissions.** Original IDs and prior link relationships cannot be recreated. Older receipts cannot recognize migrated IDs. Keep all receipts and undo newest first. Allow additional free space for every detached path. Omit `--consolidate` and `--native` from undo. Never overwrite files based on paths in an old receipt.
+
 ## In development · deeper matching and Windows compression
 
 These options are in the development checkout. Check `n27 optimize --help` on your installed full CLI. The alpha.21 download lacks them. Preview each stage **after** measuring the previous one. Keep the same scan root, trust settings and exclusions. Use a different new, private recovery directory per stage.

@@ -631,3 +631,108 @@ test('personal sharing rejects unsafe stores and stale files without overwriting
     assert.equal(readFileSync(files[1], 'utf8'), data + 'changed');
     assert.notEqual(id(files[0]), id(files[1]));
   });
+
+test('consolidation never budgets a partial set of aliases', async () => {
+  const { closedRows, countSources, selectFamilies } = await import('../../src/share/personal-families.mjs');
+  for (const args of [['--consolidate'], ['--personal', '--consolidate', '--undo', 'r'],
+    ['--personal', '--consolidate', '--compress']]) assert.throws(() => parseOptimize(['.', ...args]));
+  const facts = { outsideSelection: 0, linkLimit: 0 };
+  const a = { key: 'a', stat: { dev: 1n, ino: 20n, nlink: 2n } };
+  const b = { ...a, key: 'b' };
+  const c = { key: 'c', stat: { dev: 1n, ino: 22n, nlink: 1n } };
+  assert.deepEqual(closedRows([a, c], facts), [c]);
+  assert.deepEqual(closedRows([a, a], facts), []);
+  assert.deepEqual(closedRows([a, { ...b, stat: { ...b.stat, nlink: 3n } }], facts), []);
+  assert.deepEqual(countSources(closedRows([a, b, c], facts)), [a, c]);
+  assert.deepEqual(selectFamilies([a, b, c], 2, facts), [c]);
+  assert.deepEqual(facts, { outsideSelection: 5, linkLimit: 2 });
+});
+
+test('consolidate merges whole local families, accounts by ID, reuses a protected store and separates by receipt',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { path, files, folders, backup, data } = fixture(t);
+    const store = join(path, 'objects');
+    const plan = (...args) => personal(path, '--personal-store', store, ...args);
+    const prep = await plan('--backup', backup);
+    assert.equal(prep.execute(prep.summary.planId).completed, 2);
+    const prior = id(files[0]);
+    const family = (name, text) => {
+      const pair = folders.map(dir => join(dir, name + '.js'));
+      writeFileSync(pair[0], text);
+      linkSync(...pair);
+      return pair;
+    };
+    const old = family('legacy', data);
+    const left = family('left', data + 'a');
+    const right = family('right', data + 'a');
+    const solo = family('only-one-id', data + 'b');
+    const other = family('linked-outside', data);
+    const external = join(path, 'user-source.js');
+    linkSync(other[0], external);
+    const untouched = [solo, other, [external]].flat().map(id);
+    const receipt = backup + '-2';
+    assert.equal((await plan()).summary.files, 0);
+    const p = await plan('--consolidate', '--backup', receipt);
+    assert.equal(p.summary.linkedSources, 3);
+    assert.equal(p.summary.linkedPaths, 6);
+    assert.equal(p.summary.files, 6);
+    assert.equal(p.summary.newObjects, 1);
+    assert.equal(p.summary.stats.reusedObjects, 1);
+    const allocation = f => statSync(f, { bigint: true }).blocks * 512n;
+    const initial = allocation(old[0]) + allocation(left[0]) + allocation(right[0]);
+    const r = p.execute(p.summary.planId);
+    assert.equal(r.completed, 6);
+    assert.equal(r.consolidatedSources, 3);
+    assert.equal(r.consolidatedPaths, 6);
+    assert.equal(BigInt(r.allocationReduction), initial - allocation(left[0]));
+    assert.equal(r.estimatedAllocationReduction, r.allocationReduction);
+    assert.equal(BigInt(r.netAllocationReduction), initial - allocation(left[0]) - BigInt(r.recoveryAllocation));
+    assert.ok(old.every(f => id(f) === prior));
+    assert.equal(new Set([...left, ...right].map(id)).size, 1);
+    assert.deepEqual([solo, other, [external]].flat().map(id), untouched);
+    assert.throws(() => writeFileSync(old[0], 'invalid'));
+    assert.equal((await plan('--consolidate')).summary.files, 0);
+    const undo = await plan('--undo', receipt);
+    assert.equal(undo.summary.consolidate, true);
+    assert.equal(undo.summary.stats.drift, 0);
+    assert.equal(undo.execute(undo.summary.planId).completed, 6);
+    for (const f of [...old, ...left, ...right]) assert.equal(statSync(f).nlink, 1);
+    assert.ok(files.every(f => id(f) === prior));
+    assert.equal(readdirSync(store).length, 1);
+    assert.equal((await plan('--undo', backup)).summary.files, 2);
+  });
+
+test('a failed second rename restores its whole family, and a late external name stops adoption',
+  { skip: process.platform !== 'win32' }, async t => {
+    const { path, files, folders, backup } = fixture(t);
+    const store = join(path, 'store');
+    const alias = join(folders[1], 'alias.js');
+    linkSync(files[0], alias);
+    const plan = (...args) => personal(path, '--personal-store', store, ...args);
+    const p = await plan('--consolidate', '--backup', backup);
+    assert.equal(p.summary.files, 3);
+    let count = 0;
+    const rename = fs.renameSync;
+    t.mock.method(fs, 'renameSync', (from, to) => {
+      if ([alias, files[0]].includes(to) && ++count === 2) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      return rename(from, to);
+    });
+    syncBuiltinESMExports();
+    let result;
+    try { result = p.execute(p.summary.planId); }
+    finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
+    assert.equal(result.skippedWrites, 2);
+    assert.equal(result.completed, 1);
+    assert.equal(id(alias), id(files[0]));
+    assert.equal(statSync(alias).nlink, 2);
+    assert.equal(result.allocationReduction, '0');
+    assert.equal((await plan('--undo', backup)).summary.stats.unchangedSources, 2);
+    const next = await plan('--consolidate', '--backup', backup + '-second');
+    assert.equal(next.summary.files, 2);
+    const extra = join(path, 'new-name.js');
+    linkSync(alias, extra);
+    assert.throws(() => next.execute(next.summary.planId), /changed|stopped/i);
+    assert.equal(statSync(extra).nlink, 3);
+    assert.equal(id(extra), id(alias));
+    for (const folder of folders) assert(!readdirSync(folder).some(name => name.startsWith('.n27-')));
+  });

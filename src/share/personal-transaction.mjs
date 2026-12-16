@@ -6,6 +6,7 @@ import { info, localDirectory, physicalPath, readDependency, sameEntry } from '.
 import { sha } from './projects.mjs';
 import { inspectFiles, storeSecurity } from './personal-platform.mjs';
 import { writeIndex } from './personal-index.mjs';
+import { completeFamily, families } from './personal-families.mjs';
 
 const denied = e => ['EACCES', 'EPERM', 'EBUSY', 'EMLINK'].includes(e.code);
 const changed = () => { throw new Error('Selected data or store changed. Keep the personal store and index.'); };
@@ -56,10 +57,78 @@ function removeOwn(path, stat, parent) {
   unlinkSync(path);
 }
 
+const sibling = row => join(dirname(row.path), '.n27-' + randomUUID() + '.tmp');
+
+// A complete family can have names in different packages and projects.
+// Keep one short-lived link to the old ID for rollback, and prepare every
+// destination before switching the first name. No original ACL is changed.
+function consolidateFamily(rows, group, links) {
+  if (!completeFamily(rows)) changed();
+  const first = rows[0], original = first.stat, target = group.anchor.stat;
+  const guard = { path: sibling(first), parent: first.parent, stat: original };
+  const pending = [], done = [];
+  let held = false;
+  const expected = BigInt(rows.length);
+  function checkOriginal(row, count) {
+    if (current(row, true).nlink !== count) changed();
+  }
+  function stage(source, stat, row) {
+    const temp = { path: sibling(row), stat, parent: row.parent };
+    if (!sameEntry(info(dirname(row.path)), row.parent) || physicalPath(dirname(row.path)) !== dirname(row.path)) changed();
+    linkSync(source, temp.path);
+    pending.push(temp);
+    current(temp, true);
+    return temp;
+  }
+  for (const row of rows) {
+    const s = current(row, true);
+    if (s.nlink !== expected || s.ctimeNs !== original.ctimeNs) changed();
+  }
+  content(first, group.hash, true);
+  if (current(group.anchor, true).nlink !== links) changed();
+  try {
+    linkSync(first.path, guard.path);
+    held = true;
+    checkOriginal(guard, expected + 1n);
+    const prepared = rows.map(row => stage(group.path, target, row));
+    for (const [i, row] of rows.entries()) {
+      const temp = prepared[i];
+      checkOriginal(row, expected + 1n - BigInt(i));
+      if (current(temp, true).nlink !== links + expected || !sameEntry(info(group.path), target)) changed();
+      renameSync(temp.path, row.path);
+      temp.used = true;
+      done.push(row);
+      row.result = current({ ...row, stat: target }, true);
+    }
+    checkOriginal(guard, 1n);
+    content(guard, group.hash, true);
+    if (current(group.anchor, true).nlink !== links + expected) changed();
+    removeOwn(guard.path, original, guard.parent);
+    held = false;
+  } catch (error) {
+    // Roll back only names that still identify the staged store object.
+    // Never replace a concurrent edit while recovering a failed family.
+    for (const row of done.reverse()) {
+      current({ ...row, stat: target }, true);
+      current(guard, true);
+      const temp = stage(guard.path, original, row);
+      current({ ...row, stat: target }, true);
+      renameSync(temp.path, row.path);
+      temp.used = true;
+      delete row.result;
+      current(row, true);
+    }
+    throw error;
+  } finally {
+    for (const temp of pending) if (!temp.used) removeOwn(temp.path, temp.stat, temp.parent);
+    if (held) removeOwn(guard.path, original, guard.parent);
+  }
+}
+
 // A temporary name is always a sibling of its destination. Renaming it over
 // the original keeps the dependency available even when staging fails.
 function replace(row, group, undo, bytes) {
-  const tmp = join(dirname(row.path), '.n27-' + randomUUID() + '.tmp');
+  const tmp = sibling(row);
   let staged;
   try {
     if (undo) {
@@ -120,7 +189,7 @@ function prepareObjects(o, groups, check, progress) {
     if (g.fresh) {
       let data;
       for (const row of g.rows) {
-        try { data = content(row, g.hash); break; }
+        try { data = content(row, g.hash, row.stat.nlink > 1n); break; }
         catch (err) { if (!denied(err)) throw err; }
       }
       if (!data) { g.skip = true; continue; }
@@ -145,9 +214,11 @@ function measure(groups, after) {
       stored += bytes;
       total += bytes;
     }
+    const counted = new Set();
     for (const row of g.rows) {
       const s = after ? row.result ?? row.stat : row.stat;
-      if (!sameEntry(g.anchor?.stat, s)) total += allocation(s);
+      if (!sameEntry(g.anchor?.stat, s) && !counted.has(s.ino)) total += allocation(s);
+      counted.add(s.ino);
     }
   }
   return { total, stored };
@@ -156,6 +227,7 @@ function measure(groups, after) {
 export function applyPersonal(o, projects, selected, dir, receipt, checkRoot, progress) {
   const undo = !!receipt;
   let completed = 0, skippedWrites = 0, removed = 0;
+  let consolidatedSources = 0, consolidatedPaths = 0;
   const identity = storeSecurity(o, !o.storeIdentity);
   if (o.storeIdentity && o.storeIdentity !== identity) changed();
   const storeStat = localDirectory(o.store);
@@ -175,6 +247,10 @@ export function applyPersonal(o, projects, selected, dir, receipt, checkRoot, pr
     const groups = [];
     for (const g of selected) {
       const rows = g.rows.filter(r => !unavailable.has(r.project));
+      if (!undo && o.consolidate && rows.length !== g.rows.length) {
+        skippedWrites += g.rows.length;
+        continue;
+      }
       if (rows.length < (!undo && g.fresh ? 2 : 1)) { skippedWrites += g.rows.length; continue; }
       skippedWrites += g.rows.length - rows.length;
       groups.push({ ...g, rows, undo });
@@ -200,17 +276,27 @@ export function applyPersonal(o, projects, selected, dir, receipt, checkRoot, pr
         const bytes = content(g.anchor, g.hash, true);
         if (info(g.path).nlink !== links) changed();
         let success = 0;
-        for (const row of g.rows) {
+        const batches = !undo && o.consolidate ? families(g.rows) : g.rows.map(row => [row]);
+        for (const batch of batches) {
+          const row = batch[0];
           try {
-            row.result = replace(row, g, undo, bytes);
+            if (batch.length > 1) {
+              consolidateFamily(batch, g, links);
+              consolidatedSources++;
+              consolidatedPaths += batch.length;
+            } else {
+              if (!undo && row.stat.nlink !== 1n) changed();
+              row.result = replace(row, g, undo, bytes);
+            }
           } catch (err) {
-            if (!denied(err) || !sameEntry(info(row.path), row.stat)) throw err;
-            skippedWrites++;
+            if (!denied(err) || !batch.every(r => sameEntry(info(r.path), r.stat)) ||
+                (batch.length > 1 && current(row, true).nlink !== row.stat.nlink)) throw err;
+            skippedWrites += batch.length;
             continue;
           }
-          success++;
-          completed++;
-          links += undo ? -1n : 1n;
+          success += batch.length;
+          completed += batch.length;
+          links += undo ? -1n : BigInt(batch.length);
         }
         if (current(g.anchor, true).nlink !== links) changed();
         if (links === 1n && (undo ? g.remove && success > 0 : g.fresh && !success)) {
@@ -228,6 +314,7 @@ export function applyPersonal(o, projects, selected, dir, receipt, checkRoot, pr
     const overhead = undo ? 0n : allocation(receipt.stat);
     progress('verified ' + completed + ' paths');
     return { completed, skippedWrites, removedObjects: removed, indexSha256: receipt.hash,
+      ...(o.consolidate && !undo && { consolidatedSources, consolidatedPaths }),
       recoveryBytes: String(undo ? 0n : receipt.stat.size), recoveryAllocation: String(overhead),
       storeAllocationBefore: String(before.stored), storeAllocationAfter: String(after.stored),
       allocationBefore: String(before.total), allocationAfter: String(after.total),

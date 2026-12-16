@@ -3,10 +3,10 @@ import { relative, resolve } from 'node:path';
 import { prepare } from '../share/optimize.mjs';
 import { bytes } from './audit.mjs';
 
-export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--deep | --personal [--personal-store DIR] | --compress [--unique-only]] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
+export const optimizeUsage = 'n27 optimize <folder> [--exclude DIR]... [--min-bytes N] [--deep | --personal [--consolidate] [--personal-store DIR] | --compress [--unique-only]] [--cross-version] [--native] [--allow-foreign-owner] [--trust-repo DIR]... [--backup DIR | --undo DIR] [--preview | --apply --confirm ID] [--accept-partial] [--paths] [--package-names] [--json] [--progress]';
 const flags = new Map(Object.entries({
   '--preview': 'preview', '--apply': 'apply', '--accept-partial': 'acceptPartial', '--cross-version': 'crossVersion',
-  '--deep': 'deep', '--personal': 'personal', '--compress': 'compress', '--unique-only': 'uniqueOnly',
+  '--deep': 'deep', '--personal': 'personal', '--consolidate': 'consolidate', '--compress': 'compress', '--unique-only': 'uniqueOnly',
   '--native': 'native', '--allow-foreign-owner': 'allowForeignOwner', '--paths': 'paths',
   '--package-names': 'packageNames', '--json': 'json', '--progress': 'progress',
 }));
@@ -34,6 +34,7 @@ export function parseOptimize(args) {
   if (!options.root || (options.preview && options.apply) || !!options.confirm !== !!options.apply ||
       (options.confirm && !/^[a-f0-9]{64}$/.test(options.confirm)) ||
       (options.uniqueOnly && !options.compress) || (options.personalStore && !options.personal) ||
+      (options.consolidate && (!options.personal || options.undo)) ||
       (options.personal && (options.deep || options.compress || options.allowForeignOwner || options.crossVersion)) ||
       (options.compress && (options.deep || options.allowForeignOwner || options.crossVersion)) ||
       (options.undo && (options.backup || options.minBytes || options.native || options.crossVersion || options.deep || options.uniqueOnly))) invalid();
@@ -60,6 +61,16 @@ function format(r, backup, zh, store) {
   if (r.partial) output.push(msg('Partial scan. Only available projects are included.', '扫描不完整，仅处理可访问的项目。'));
   if (r.personal) {
     output.push(msg('Personal store', '个人共享仓库') + '   ' + JSON.stringify(store));
+    if (r.consolidate && !undo) {
+      output.push(msg('Source file IDs / linked IDs / linked paths', '源文件 ID / 旧硬链接 ID / 旧链接路径') +
+        '   ' + [r.sourceFiles, r.linkedSources, r.linkedPaths].join(' / '),
+        msg('Paths in incomplete families (including store links)', '链接未全部入选的路径（含已入库）') + '   ' + r.stats.outsideSelection);
+      if (!r.preview) output.push(msg('Consolidated IDs / paths', '已迁入的旧硬链接 ID / 路径') +
+        '   ' + r.consolidatedSources + ' / ' + r.consolidatedPaths);
+    }
+    if (r.consolidate && r.files) output.push(msg(
+      'Keep the new index. Undo makes independent copies. Old link groups and file IDs cannot be restored.',
+      '请保留新索引。撤销会拆成独立副本，无法恢复原硬链接关系和文件 ID。'));
     if (undo) output.push(msg('Verified objects / already independent', '已核对仓库文件 / 已独立的路径') +
       '   ' + r.groups + ' / ' + r.stats.independent);
     else output.push(msg('New / reused objects', '新建 / 复用的仓库文件') + '   ' + r.newObjects + ' / ' + r.stats.reusedObjects,

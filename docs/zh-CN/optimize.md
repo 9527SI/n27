@@ -60,6 +60,21 @@ n27 optimize ./projects --personal --undo ./personal-index --preview --json
 - 预估时每个新对象只计一份。实测 `allocationReduction` 按受影响文件 ID 计量，已计入仓库对象。`netAllocationReduction` 再扣除本次恢复索引。项目扫描已经包含有项目链接的对象，不能重复加上仓库占用。仓库中未参与本次计划的孤立对象不在统计范围内。个人模式不启用或解除压缩。
 - 同时保留**仓库和私有索引**。索引记录身份及时间信息，仓库提供撤销所需的原内容，没有额外的数据副本。撤销会重新扫描和校验，跳过已变化的对象或替换过的路径。拆分后文件归当前账户所有并继承所在目录的权限，不恢复旧所有者。仅当本轮创建的仓库对象已经拆完全部项目链接且校验无误，才会移除该对象。按先后相反的顺序撤销。若中断请保留仓库及恢复目录。有本地修改的依赖应提前单独备份。
 
+### 把旧硬链接并入个人仓库
+
+只有明确要接管旧链接时才加 `--consolidate`。普通 `--personal` 继续跳过已有硬链接。请使用新恢复目录，如有自定义仓库、路径排除或单次 Git 信任选项，每条命令都需要带上相同设置。
+
+~~~sh
+n27 optimize ./projects --personal --consolidate --backup ./migration --preview --json
+n27 optimize ./projects --personal --consolidate --backup ./migration --apply --confirm PLAN_ID --json
+n27 optimize ./projects --personal --undo ./migration --preview --json
+~~~
+
+1. 同一磁盘上的一个文件 ID 只占一份空间。只有所有名称都可在入选的依赖树里核验，才迁移整组。外部、被排除、未通过检查或已入库的链接均不拆分。路径总数受限时保留整组。若同一内容只有一个文件 ID 且仓库没有对应内容，保留现状。
+2. 查看 `linkedSources`、`linkedPaths` 和 `stats.outsideSelection`。最后一项也包含已入库文件在项目中的名称。优先复用经验证的仓库对象，仅在预计足以抵扣新增索引时才迁移。需要纳入部分静态原生工具时，在预览与执行中都加 `--native`。
+3. 保持安装器、更新工具和开发服务停止写入。每组先准备所有临时链接，替换期间保留一个指向原文件的临时名称。普通写入失败时尝试恢复该组。进程被强行中断时需保留仓库、索引及临时文件，检查后再预览撤销。用 `consolidatedSources`、`consolidatedPaths` 和 `skippedWrites` 核对实际结果。
+4. **旧文件 ID 和旧链接关系无法还原。** 迁移后旧收据不能再识别已迁移的文件 ID。保留所有收据，从最新的开始撤销。新索引按路径拆成独立文件，继承本地目录权限，可能需要比此次节省量更大的空间。撤销时不加 `--consolidate` 或 `--native`。不要按旧收据的路径强制覆盖文件。
+
 ## 开发中的深度共享和 Windows 压缩
 
 以下选项已在开发版实现，GitHub alpha.21 下载包尚未包含。先用 `n27 optimize --help` 确认支持。**每一轮完成并测量后再预览下一轮**。保持扫描范围、排除项和信任的仓库不变，每轮指定一个新的私有恢复目录。

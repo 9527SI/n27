@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Consolidate complete in-scope hard-link groups into the personal NTFS store with `optimize --personal --consolidate`. Count distinct IDs, skip incomplete groups and keep a new index for detaching to independent files.
+
 - Add opt-in `optimize --personal` for single-user Windows NTFS development. Create private uncompressed content-addressed objects, reuse them across projects, block in-place edits and detach unchanged paths with a verified index. Review the [account and access implications](docs/optimize.md) before sharing.
 
 - Preview nested and within-project sharing with `optimize --deep`. Undo reads the matching rules from the recovery index.
