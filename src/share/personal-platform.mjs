@@ -119,7 +119,12 @@ const program = ntfsCommon + String.raw`
     CheckVolume(header[0], volume);
     using (var identity = WindowsIdentity.GetCurrent()) {
       user = identity.User;
-      if (user == null || identity.Owner != user) throw new IOException();
+      if (user == null) throw new IOException();
+      if (identity.Owner != user) {
+        if (header[2] != "user") throw new IOException();
+        Console.WriteLine("owner-mismatch");
+        return;
+      }
     }
     string op = header[2];
     if (op == "user") { Console.WriteLine(user.Value); return; }
@@ -146,6 +151,9 @@ function header(root, device, op, user) {
 
 export function account(root, device) {
   const [sid] = runNtfs(program, [header(root, device, 'user')], 1);
+  if (sid === 'owner-mismatch') {
+    throw new Error('Personal sharing requires your account as the default owner. Retry in a non-elevated terminal.');
+  }
   if (!/^S-1-[0-9-]{5,160}$/.test(sid)) throw new Error('Cannot determine the current Windows account.');
   return sid;
 }

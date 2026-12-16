@@ -11,7 +11,7 @@ import { parseOptimize, runOptimize } from '../../src/cli/optimize.mjs';
 import { prepare } from '../../src/share/optimize.mjs';
 import { PassThrough } from 'node:stream';
 import { packageName } from '../../src/share/projects.mjs';
-import { metadata } from '../../src/share/metadata.mjs';
+import { metadata, windowsShell } from '../../src/share/metadata.mjs';
 import { audit, scan } from '../../src/index.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -535,6 +535,31 @@ test('NTFS rejects a stale plan and skips modified files during decompression',
 const personal = async (...args) => (await import('../../src/share/personal.mjs'))
   .preparePersonal(parseOptimize(['--personal', ...args]));
 
+// Check the token independently of N27. Elevated Windows runners can assign
+// new objects to the Administrators group, which must prevent personal sharing.
+function personalTestOptions() {
+  if (process.platform !== 'win32') return { skip: 'Windows only' };
+  const result = spawnSync(windowsShell(), ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+    '$ErrorActionPreference = "Stop"; $id = [Security.Principal.WindowsIdentity]::GetCurrent(); ' +
+    'if (!$id.User -or !$id.Owner) { exit 1 }; if ($id.User.Value -ne $id.Owner.Value) { exit 2 }; exit 0'],
+  { windowsHide: true, timeout: 120000 });
+  assert.ifError(result.error);
+  assert([0, 2].includes(result.status), 'Could not verify the Windows default owner');
+  return { skip: result.status === 2 && 'The token default owner differs from the user' };
+}
+const personalOptions = personalTestOptions();
+
+test('a different Windows default owner blocks personal sharing before any changes',
+  { skip: process.platform !== 'win32' || !personalOptions.skip }, async t => {
+    const { path, files, backup } = fixture(t);
+    const store = join(path, 'private store');
+    const before = files.map(id);
+    await assert.rejects(personal(path, '--personal-store', store, '--backup', backup), /account as the default owner/);
+    assert.deepEqual(files.map(id), before);
+    assert(!existsSync(store));
+    assert(!existsSync(backup));
+  });
+
 test('personal sharing is an explicit, separate Windows mode', async t => {
   for (const invalid of [['--personal-store', 'store'], ['--personal', '--compress'], ['--personal', '--deep'],
     ['--personal', '--cross-version'], ['--personal', '--allow-foreign-owner'], ['--personal', '--unique-only']]) {
@@ -544,7 +569,7 @@ test('personal sharing is an explicit, separate Windows mode', async t => {
 });
 
 test('personal store creates one sealed object, reuses it, and undoes only approved paths',
-  { skip: process.platform !== 'win32' }, async t => {
+  personalOptions, async t => {
     const { path, files, folders, data, backup } = fixture(t);
     const store = join(path, 'private store');
     const plan = (...flags) => personal(path, '--personal-store', store, ...flags);
@@ -617,7 +642,7 @@ test('personal store creates one sealed object, reuses it, and undoes only appro
   });
 
 test('personal sharing rejects unsafe stores and stale files without overwriting edits',
-  { skip: process.platform !== 'win32' }, async t => {
+  personalOptions, async t => {
     const { path, files, roots, data, backup } = fixture(t);
     const store = join(path, 'store');
     await assert.rejects(personal(path, '--personal-store', join(roots[0], 'wrong')), /outside projects/);
@@ -649,7 +674,7 @@ test('consolidation never budgets a partial set of aliases', async () => {
 });
 
 test('consolidate merges whole local families, accounts by ID, reuses a protected store and separates by receipt',
-  { skip: process.platform !== 'win32' }, async t => {
+  personalOptions, async t => {
     const { path, files, folders, backup, data } = fixture(t);
     const store = join(path, 'objects');
     const plan = (...args) => personal(path, '--personal-store', store, ...args);
@@ -703,7 +728,7 @@ test('consolidate merges whole local families, accounts by ID, reuses a protecte
   });
 
 test('a failed second rename restores its whole family, and a late external name stops adoption',
-  { skip: process.platform !== 'win32' }, async t => {
+  personalOptions, async t => {
     const { path, files, folders, backup } = fixture(t);
     const store = join(path, 'store');
     const alias = join(folders[1], 'alias.js');
