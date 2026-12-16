@@ -33,7 +33,7 @@ n27 skill install --apply
 
 想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。如果想跳过已有的 `./projects/archive` 目录，给命令加上 [`--exclude archive`](../audit.md#exclude-project-folders)。两种扫描都不会删除文件。
 
-想先限制读取量？在比对内容时加上 [`--max-read-bytes 67108864`](../audit.md#limit-content-reads)，项目和仓库共用 64 MiB 的哈希读取上限。下一次读取会超限时，命令会停止，不输出报告。
+想先限制读取量？在[项目重复排名示例](https://9527si.github.io/n27/zh-CN/#duplicates)中勾选**哈希读取上限 64 MiB**，或给内容比对命令加上 [`--max-read-bytes 67108864`](../audit.md#limit-content-reads)。每次运行时，项目和仓库共用这份额度。下一次读取会超限时，命令会停止，不输出报告。
 
 ## 查找重复依赖，无需安装
 

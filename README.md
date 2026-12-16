@@ -38,7 +38,7 @@ For Claude Code, add `--agent claude` to both commands. [Try the skill with temp
 
 Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 
-To limit hashing to 64 MiB across the projects and store, add [`--max-read-bytes 67108864`](docs/audit.md#limit-content-reads) to a content comparison. If the next read would exceed the limit, N27 stops without printing a report.
+To limit hashing to 64 MiB across the projects and store, select **Limit hashing to 64 MiB** in the [duplicate scan example](https://9527si.github.io/n27/#duplicates) or add [`--max-read-bytes 67108864`](docs/audit.md#limit-content-reads). If the next read would exceed the limit, N27 stops without printing a report.
 
 ## Audit your projects
 

@@ -1,6 +1,6 @@
 const docs = 'https://github.com/9527SI/n27';
 export const homepage = 'https://9527si.github.io/n27/';
-const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+const arrow = '<svg aria-hidden="true" width="16" height="16"><use href="#arrow"/></svg>';
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
 const copy = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></svg>';
 
@@ -15,6 +15,7 @@ const file = (x, linked) => `<g transform="translate(${x} 167)">
 function diagram(t) {
   return `<svg class="scheme" role="img" viewBox="0 0 540 255" aria-label="${t.first} · TypeScript 5.9.3">
     <defs>
+      <symbol id="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
       <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
         <circle cx="7" cy="7" r="1" fill="#a3b7d8" opacity=".17"/>
       </pattern>
@@ -98,6 +99,7 @@ function budgetControl(t, data, command, id, label, min, initial, bytesFor) {
 }
 
 const initialLimit = 32;
+const hashLimitMiB = 64;
 const commandOptions = {
   discover: 'scan ../projects --measure --progress --top 10 --largest-packages 5',
   duplicates: 'scan ../projects --duplicates --progress --top-copies 10 --top-packages 5',
@@ -119,6 +121,11 @@ const commandOptions = {
 
 function supportsHtml(args) {
   return /^(scan|audit) /.test(args) && !args.includes(' --json');
+}
+
+function hashesFiles(args) {
+  return args.startsWith('scan ') ? args.includes(' --duplicates') :
+    args.startsWith('audit ') && !args.includes(' --links-only');
 }
 
 // Keep private scan switches out of the copyable examples until requested.
@@ -214,7 +221,7 @@ export function page(t, locale, release, data, packageVersion) {
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
-        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}>${t[id]}</button>`).join('')}
+        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}${hashesFiles(args) ? ' data-hash' : ''}>${t[id]}</button>`).join('')}
       </div>
       ${budgetControl(t, data, 'budget', 'limit', t.limitLabel, 1, initialLimit, store => store.combinedUniqueFileBytes)}
       ${budgetControl(t, data, 'matches', 'copy-limit', t.copyLimit, 0, 0, store => store.separateCopies.bytes)}
@@ -226,9 +233,11 @@ export function page(t, locale, release, data, packageVersion) {
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
         <label><input id="exclude" type="checkbox" autocomplete="off" disabled>${t.exclude}</label>
+        <label><input id="limit-reads" type="checkbox" autocomplete="off" value="--max-read-bytes ${hashLimitMiB * 1048576}" disabled>${t.limitReads} ${hashLimitMiB} MiB</label>
         <label><input id="html" type="checkbox" autocomplete="off" disabled>${t.offlineHtml}</label>
         <a hidden id="save" href="${docs}/blob/main/docs/audit.md#offline-html-report">${t.save}</a>
         <a hidden id="excluded" href="${docs}/blob/main/docs/audit.md#exclude-project-folders">${t.excluded}</a>
+        <a hidden id="read-note" href="${docs}/blob/main/docs/audit.md#limit-content-reads">${t.readNote}</a>
         <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>

@@ -399,6 +399,34 @@ test('every suggested command is read-only and initially hides local names', () 
   }
 });
 
+test('the optional read limit works only on examples that hash files, including redacted HTML', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const input = page.match(/<input id="limit-reads" type="checkbox" autocomplete="off" value="([^"]+)" disabled>([^<]+)<\/label>/);
+    assert(input);
+    assert.equal(input[1], '--max-read-bytes 67108864');
+    assert.equal(input[2], (prefix ? text.zh : text.en).limitReads + ' 64 MiB');
+    assert(page.includes('hidden id="read-note" href="https://github.com/9527SI/n27/blob/main/docs/audit.md#limit-content-reads"'));
+    const capped = [...page.matchAll(/data-command="([a-z]+)"[^>]* data-hash>/g)].map(m => m[1]);
+    assert.deepEqual(capped.sort(), ['duplicates', 'lookup', 'matches', 'scan', 'storecopies']);
+    for (const id of capped) {
+      const example = page.split('<code id="cmd-' + id + '"')[1].split('</code>')[0].split('>')[1];
+      const [kind, ...args] = example.split(' ').slice(2);
+      const scan = kind === 'scan';
+      const parse = scan ? parseScanArgs : parseAuditArgs;
+      const variants = [[], ['--html']];
+      if (scan) variants.push(['--exclude', 'archive'], ['--html', '--exclude', 'archive']);
+      for (const flags of variants) {
+        const original = parse([...args, ...flags]);
+        assert.equal(original.maxReadBytes, undefined);
+        assert(scan ? original.duplicates && !original.paths : original.redact && !original.linksOnly);
+        const limited = parse([...args, ...flags, ...input[1].split(' ')]);
+        assert.deepEqual(limited, { ...original, maxReadBytes: 64n * 1024n * 1024n });
+      }
+    }
+  }
+});
+
 test('the combined budget starts between the two measured totals and covers both extremes', () => {
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
