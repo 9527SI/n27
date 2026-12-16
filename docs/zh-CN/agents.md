@@ -6,7 +6,7 @@
 
 ## 一次安装
 
-要使用已有项目的自动优化，请先安装[GitHub alpha.20 完整版](../releases.md#verify-a-download)。版本更新后运行 `n27 skill status --agent codex --json`。若识别到官方旧版说明，用 `n27 skill update` 预览，确认后加 `--apply` 备份并更新。新项目可以在本地使用 n27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
+要使用已有项目的自动优化，请先安装[GitHub alpha.21 完整版](../releases.md#verify-a-download)。版本更新后运行 `n27 skill status --agent codex --json`。若识别到官方旧版说明，用 `n27 skill update` 预览，确认后加 `--apply` 备份并更新。新项目可以在本地使用 n27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
 
 使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 预览包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19)。
 

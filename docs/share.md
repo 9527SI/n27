@@ -2,7 +2,7 @@
 
 [简体中文](zh-CN/share.md) · [Read a disk audit](audit.md)
 
-Available in the full GitHub alpha.20 CLI. The npm alpha.19 release predates this command. For automatic discovery and an interactive preview, see [optimize](optimize.md). Replace `n27` below with `node bin/n27.mjs` when running from source. N27 Inspect stays read-only.
+Available in the full GitHub alpha.21 CLI. The npm alpha.19 release predates this command. For automatic discovery and an interactive preview, see [optimize](optimize.md). Replace `n27` below with `node bin/n27.mjs` when running from source. N27 Inspect stays read-only.
 
 ## Measure and preview
 

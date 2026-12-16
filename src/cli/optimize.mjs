@@ -61,8 +61,8 @@ function format(r, backup, zh) {
       msg('Estimated recovery length', '预计恢复文件长度') + '   ' + size(r.estimatedRecoveryBytes),
       msg('Estimated difference after recovery data', '扣除恢复数据的估算差额') + '   ' + size(r.estimatedNetBytes));
   }
-  if (r.stats.foreignOwner) output.push(msg('Undo creates copies owned by the current Windows account.',
-    '撤销时，其他账户的文件会生成归当前 Windows 账户所有的独立副本。'));
+  if (r.stats.foreignOwner) output.push(msg('Undo assigns new copies the default owner of the current Windows process.',
+    '撤销时，独立副本将使用当前 Windows 进程的默认所有者。'));
   if (r.stats.drift) output.push(msg('Changed or external links skipped', '跳过变化或外部链接') + '   ' + r.stats.drift);
   if (r.files && r.preview) {
     output.push(msg('Recovery folder', '恢复目录') + '   ' + JSON.stringify(relative(process.cwd(), backup) || '.'),

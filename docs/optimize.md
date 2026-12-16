@@ -2,7 +2,7 @@
 
 [简体中文](zh-CN/optimize.md) · [Explicit npm pairs](share.md) · [Read an audit](audit.md)
 
-Use the full **GitHub alpha.20 CLI** with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only. The npm alpha.19 build predates this command.
+Use the full **GitHub alpha.21 CLI** with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only. The npm alpha.19 build predates this command.
 
 ~~~sh
 n27 demo --share
@@ -33,7 +33,7 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 | `--cross-version` | Also compare different versions of the same package at the same package-relative path. Require identical content and compatible metadata. |
 | `--native` | Include matched .node files up to 128 MiB for SWC and Rollup platform packages. Exact version and integrity are still required. Close applications using them. |
 | `--min-bytes N` | Default 4096. Lower values add more small files and recovery overhead. Most file types are capped at 64 MiB. |
-| `--allow-foreign-owner` | Windows only. Compare inherited permissions, owner, group and attributes even for files owned by an older account. No ownership changes during sharing. Undo creates independent copies owned by the current account and checks that access rules still match. Repeat this flag for undo. |
+| `--allow-foreign-owner` | Windows only. Compare inherited permissions, owner, group and attributes even for files owned by an older account. No ownership changes during sharing. Undo creates independent copies with the default owner of the current Windows process and checks that access rules still match. Repeat this flag for undo. |
 | `--paths`, `--package-names` | Reveal relative project paths and local backup location, or package names. Keep output private. |
 | `--progress` | Emit stages on stderr. The JSON report stays on stdout. |
 

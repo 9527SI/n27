@@ -11,6 +11,7 @@ import { parseOptimize, runOptimize } from '../../src/cli/optimize.mjs';
 import { prepare } from '../../src/share/optimize.mjs';
 import { PassThrough } from 'node:stream';
 import { packageName } from '../../src/share/projects.mjs';
+import { metadata } from '../../src/share/metadata.mjs';
 import { audit, scan } from '../../src/index.mjs';
 
 const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
@@ -43,6 +44,25 @@ function fixture(t, count = 2) {
   }
   return { path, roots, files, folders, data, lock, backup: join(path, 'recovery') };
 }
+
+test('an extra data stream disqualifies a Windows file even with an owner opt-in',
+  { skip: process.platform !== 'win32' }, t => {
+    const { files, roots } = fixture(t);
+    writeFileSync(files[1] + ':n27-test', 'local metadata');
+    const [plain, streamed] = metadata(files, true);
+    assert(plain);
+    assert.equal(streamed, null);
+    assert.equal(run(...roots).files, 0);
+    assert.equal(readFileSync(files[1] + ':n27-test', 'utf8'), 'local metadata');
+  });
+
+test('macOS refuses files with extended attributes or a custom ACL',
+  { skip: process.platform !== 'darwin' }, t => {
+    const { files } = fixture(t, 3);
+    assert.equal(spawnSync('/usr/bin/xattr', ['-w', 'org.n27.test', 'yes', files[1]]).status, 0);
+    assert.equal(spawnSync('/bin/chmod', ['+a', 'everyone deny execute', files[2]]).status, 0);
+    assert.deepEqual(metadata(files), ['plain', null, null]);
+  });
 
 test('requires explicit projects, backup and apply, and validates nested package keys', () => {
   for (const args of [[], ['one'], ['--apply', 'a', 'b'], ['--backup', 'x', 'a', 'b'],

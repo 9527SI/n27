@@ -2,7 +2,7 @@
 
 [English](../optimize.md) · [手动选择 npm 项目](share.md) · [测量磁盘占用](../audit.md)
 
-使用 Node.js 22 或更新版本，下载并[校验 GitHub alpha.20 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。npm 上的 alpha.19 尚未提供此命令。
+使用 Node.js 22 或更新版本，下载并[校验 GitHub alpha.21 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。npm 上的 alpha.19 尚未提供此命令。
 
 ~~~sh
 n27 demo --share
@@ -33,7 +33,7 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 | `--cross-version` | 同一包的不同版本也可比较。要求包内相对路径相同，内容和权限一致。 |
 | `--native` | 包含 SWC 和 Rollup 平台包中不超过 128 MiB 的 .node 文件，仍要求版本和完整性记录完全一致。先关闭使用它们的程序。 |
 | `--min-bytes N` | 默认 4096 字节，常规文件上限 64 MiB。调低阈值可覆盖更多小文件，也会增加恢复开销。 |
-| `--allow-foreign-owner` | Windows 下允许旧账户所有的文件参与。共享时要求原所有者、组、权限和属性一致。撤销时独立副本归当前账户，仍会检查访问规则。撤销需重复此选项。 |
+| `--allow-foreign-owner` | Windows 下允许旧账户所有的文件参与。共享时要求原所有者、组、权限和属性一致。撤销时独立副本将使用当前 Windows 进程的默认所有者，仍会检查访问规则。撤销需重复此选项。 |
 | `--paths` 和 `--package-names` | 在本地查看路径、恢复目录和包名。输出请勿公开。 |
 | `--progress` | 进度写入标准错误，保持 JSON 输出可解析。 |
 

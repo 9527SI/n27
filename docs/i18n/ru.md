@@ -1,4 +1,4 @@
-﻿<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
+<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · **Русский**
 
@@ -8,11 +8,11 @@
 
 N27 уменьшает число дубликатов файлов зависимостей между проектами Node на одном томе. У каждого проекта свои версии и собственный файл блокировки.
 
-Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.20/n27-inspect-0.1.0-alpha.20.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
+Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.20.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.20.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Какой пакет занимает больше всего места? Проверьте всю папку с помощью [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder). Добавьте `--package-names`, чтобы увидеть имена пакетов на своём компьютере.
@@ -71,7 +71,7 @@ Node выведет `true`, затем появится результат ан�
 
 ## Команды
 
-В полной версии GitHub alpha.20 команда `n27 optimize ./projects --preview` оценивает экономию с учётом резервной копии. Автономная демонстрация — `n27 demo --share`. [Руководство](../optimize.md)
+В полной версии GitHub alpha.21 команда `n27 optimize ./projects --preview` оценивает экономию с учётом резервной копии. Автономная демонстрация — `n27 demo --share`. [Руководство](../optimize.md)
 
 Эти команды запускаются в корне целевого проекта. Короткую команду можно подключить заранее через `npm link --ignore-scripts` в папке исходного кода N27.
 
@@ -129,4 +129,4 @@ N27 использует pnpm для установки. На одном том�
 
 ## Версия и лицензия
 
-Исходный код `0.1.0-alpha.20` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+Исходный код `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

@@ -6,7 +6,7 @@
 
 ## Set up once
 
-For local folder optimization, install the [GitHub alpha.20 CLI archive](releases.md#verify-a-download) first. Run `n27 skill status --agent codex --json` after updates. If the original instructions are recognized, preview `n27 skill update` and add `--apply` to preserve a backup and update. A new project can use N27 locally while retaining a normal npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
+For local folder optimization, install the [GitHub alpha.21 CLI archive](releases.md#verify-a-download) first. Run `n27 skill status --agent codex --json` after updates. If the original instructions are recognized, preview `n27 skill update` and add `--apply` to preserve a backup and update. A new project can use N27 locally while retaining a normal npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
 
 Use Node.js 22+ and the [full CLI](releases.md) from alpha.13 or newer. If the `n27` command is free, install the pinned [npm preview](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) from a trusted directory.
 

@@ -2,7 +2,7 @@
 
 [English](../share.md) · [使用说明](../i18n/zh-CN.md)
 
-此功能在 GitHub alpha.20 完整版中提供。npm alpha.19 尚不支持，独立的 Inspect 工具只读。要自动发现项目并在终端确认，请看[优化已有项目](optimize.md)。从源码目录运行时，把下方的 `n27` 换成 `node bin/n27.mjs`。
+此功能在 GitHub alpha.21 完整版中提供。npm alpha.19 尚不支持，独立的 Inspect 工具只读。要自动发现项目并在终端确认，请看[优化已有项目](optimize.md)。从源码目录运行时，把下方的 `n27` 换成 `node bin/n27.mjs`。
 
 ## 先测量，再预览
 

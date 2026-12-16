@@ -1,4 +1,4 @@
-﻿<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
+<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
 
 [English](../../README.md) · [简体中文](zh-CN.md) · **繁體中文** · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -8,11 +8,11 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.20/n27-inspect-0.1.0-alpha.20.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.20.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.20.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 想知道哪些套件佔用最多空間？用 [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) 一次檢查整個資料夾。預設隱藏套件名稱，只在需要於本機查看時加上 `--package-names`。
@@ -71,7 +71,7 @@ npm run demo
 
 ## 常用指令
 
-使用 GitHub alpha.20 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md)
+使用 GitHub alpha.21 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md)
 
 下列指令在目標專案根目錄執行。可先在 N27 原始碼目錄執行 `npm link --ignore-scripts`，或依手動示範直接使用 Node 入口。
 
@@ -129,4 +129,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.20` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+原始碼版 `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

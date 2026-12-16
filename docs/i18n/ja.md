@@ -1,4 +1,4 @@
-﻿<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
+<p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="300"></p>
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · **日本語** · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
@@ -8,11 +8,11 @@
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.20/n27-inspect-0.1.0-alpha.20.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.20.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.20.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 容量の大きいパッケージを探すには、[`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) でフォルダー内のプロジェクトをまとめて調べます。手元でパッケージ名を確認するときだけ `--package-names` を追加してください。
@@ -71,7 +71,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 
 ## 主なコマンド
 
-GitHub の完全版 alpha.20 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md)
+GitHub の完全版 alpha.21 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md)
 
 次のコマンドは対象プロジェクトのルートで実行します。短いコマンドを使う場合は、先に N27 のソースで `npm link --ignore-scripts` を実行します。
 
@@ -129,4 +129,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.20` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+ソース版 `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

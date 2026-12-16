@@ -8,13 +8,15 @@ const windows = String.raw`
 $ErrorActionPreference='Stop'
 [Console]::InputEncoding=[Text.UTF8Encoding]::new($false)
 $paths=ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
-$user=[Security.Principal.WindowsIdentity]::GetCurrent().User
+# Match the default owner for a file created by this token. Elevated
+# processes can create files owned by a group instead of the user SID.
+$owner=[Security.Principal.WindowsIdentity]::GetCurrent().Owner
 foreach($p in $paths) {
   try {
     $f=[IO.FileInfo]::new($p)
     if (($f.Attributes -band (-bnot 160)) -ne 0) { [Console]::WriteLine('-'); continue }
     $security=[IO.File]::GetAccessControl($p)
-    $owned=$user.Equals($security.GetOwner([Security.Principal.SecurityIdentifier]))
+    $owned=$owner.Equals($security.GetOwner([Security.Principal.SecurityIdentifier]))
     if ($security.AreAccessRulesProtected -or
         $security.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier]).Count) {
       [Console]::WriteLine('-'); continue
@@ -30,10 +32,34 @@ foreach($p in $paths) {
 
 const unix = String.raw`
 import json, os, sys
+if sys.platform == 'darwin':
+    # Apple Python does not expose os.listxattr. Check native attributes,
+    # file flags and extended ACLs independently without following links.
+    import ctypes as c, errno
+    libc = c.CDLL(None, use_errno=True)
+    libc.listxattr.argtypes = [c.c_char_p, c.c_void_p, c.c_size_t, c.c_int]
+    libc.listxattr.restype = c.c_ssize_t
+    libc.acl_get_link_np.argtypes = [c.c_char_p, c.c_int]
+    libc.acl_get_link_np.restype = c.c_void_p
+    libc.acl_free.argtypes = [c.c_void_p]
+    XATTR_NOFOLLOW, ACL_TYPE_EXTENDED = 1, 0x100
+    def special(p, s):
+        path = os.fsencode(p)
+        if s.st_flags or libc.listxattr(path, None, 0, XATTR_NOFOLLOW) != 0:
+            return True
+        c.set_errno(0)
+        acl = libc.acl_get_link_np(path, ACL_TYPE_EXTENDED)
+        if acl:
+            libc.acl_free(acl)
+            return True
+        return c.get_errno() != errno.ENOENT
+else:
+    def special(p, s):
+        return not hasattr(os, 'listxattr') or os.listxattr(p, follow_symlinks=False)
 for p in json.load(sys.stdin.buffer):
     try:
         s = os.lstat(p)
-        print('-' if s.st_uid != os.geteuid() or s.st_gid != os.getegid() or os.listxattr(p, follow_symlinks=False) else 'plain')
+        print('-' if s.st_uid != os.geteuid() or s.st_gid != os.getegid() or special(p, s) else 'plain')
     except OSError:
         print('-')
 `;
