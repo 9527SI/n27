@@ -6,16 +6,16 @@
 
 ## 一次安装
 
-要使用已有项目的自动优化，请先安装[GitHub alpha.21 完整版](../releases.md#verify-a-download)。版本更新后运行 `n27 skill status --agent codex --json`。若识别到官方旧版说明，用 `n27 skill update` 预览，确认后加 `--apply` 备份并更新。新项目可以在本地使用 n27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
+要使用已有项目的自动优化，请先安装[0.1.0 完整版](../releases.md)。版本更新后运行 `n27 skill status --agent codex --json`。若识别到官方旧版说明，用 `n27 skill update` 预览，确认后加 `--apply` 备份并更新。新项目可以在本地使用 n27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
 
-使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 预览包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19)。
+使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 --version
 ~~~
 
-这条安装命令对应的版本是 `0.1.0-alpha.19`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
+这条安装命令对应的版本是 `0.1.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
 
 选择一种助手。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
 

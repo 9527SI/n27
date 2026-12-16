@@ -1,20 +1,20 @@
-# GitHub preview packages
+# N27 releases
 
-N27 previews target trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Starting with alpha.16, the optional [TypeScript declaration](inspect.md#use-typescript-without-the-full-package) goes beside the Inspect module. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
+N27 targets trusted standalone Node.js projects. The release workflow packages a [standalone inspector](inspect.md), an npm-compatible archive, a Windows ZIP and `SHA256SUMS`. Starting with alpha.16, the optional [TypeScript declaration](inspect.md#use-typescript-without-the-full-package) goes beside the Inspect module. Both full installation packages include pnpm. Install Node.js 22 or newer separately.
 
 > [!WARNING]
 > Read the [installation notice](migration.md#preview-then-decide) before migration. Use alpha.10 or later to check store locations set through pnpm configuration. Alpha.6 and earlier can leave dependencies unavailable with conflicting link settings. Alpha.5 and earlier can remove installed development dependencies when production mode becomes active. Keep the original checkout and use a [separate deployment directory](migration.md#production-installs).
 
 ## Install from npm
 
-The [npm alpha package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) uses the same CLI archive as the corresponding GitHub release. If the `n27` command is free, install a specific preview with Node.js 22 or newer. The bundled engine works without a global pnpm installation.
+The [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) uses the same CLI archive as the corresponding GitHub release. If the `n27` command is free, install the stable version with Node.js 22 or newer. The bundled engine works without a global pnpm installation.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
-Use `@9527si/n27@alpha` in place of the exact version to follow the current preview on your next installation. For offline installation or a local command, use the [verified GitHub archive](#try-the-package-without-changing-global-commands).
+Use `@9527si/n27@latest` on your next installation to follow stable releases. For offline installation or a local command, use the [verified GitHub archive](#try-the-package-without-changing-global-commands).
 
 ## Verify a download
 
@@ -22,13 +22,19 @@ Download the asset and `SHA256SUMS` from the same [GitHub release](https://githu
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0-alpha.21.tgz` |
-| macOS | `shasum -a 256 n27-0.1.0-alpha.21.tgz` |
-| Linux | `sha256sum n27-0.1.0-alpha.21.tgz` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\n27-0.1.0.tgz` |
+| macOS | `shasum -a 256 n27-0.1.0.tgz` |
+| Linux | `sha256sum n27-0.1.0.tgz` |
 
 For portable use, verify the Windows ZIP, extract it into a fresh folder and run `node n27.mjs --version` there. The [Windows guide](install-windows.zh-CN.md) also covers optional setup.
 
 The tag includes the Inspect digest. For archives, use the [complete checksum table on the default branch](https://github.com/9527SI/n27/blob/main/docs/releases.md#verify-a-download) once public downloads have passed verification.
+
+### [0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) | `b6f8eedd7de6acf0f91b56f3d338197062161b7aacb1154a297255b1b6b0ea85` |
 
 ### [0.1.0-alpha.21](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21)
 
@@ -194,13 +200,13 @@ Keep the verified download and the checksum file from the same release together.
 In an empty directory containing the verified CLI package, run the following. The installation reads the bundled engine and works without a registry connection.
 
 ~~~sh
-npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0-alpha.21.tgz
+npm install --prefix ./tools --offline --ignore-scripts --no-audit --no-fund ./n27-0.1.0.tgz
 node ./tools/node_modules/@9527si/n27/bin/n27.mjs --version
 node ./tools/node_modules/@9527si/n27/bin/n27.mjs demo
 node ./tools/node_modules/@9527si/n27/bin/n27.mjs audit --redact ../web ../api
 ~~~
 
-From alpha.19, the npm package name is `@9527si/n27`. The command is still `n27`. With earlier GitHub packages use `./tools/node_modules/n27/bin/n27.mjs` instead. Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0-alpha.21.tgz`.
+From alpha.19, the npm package name is `@9527si/n27`. The command is still `n27`. With earlier GitHub packages use `./tools/node_modules/n27/bin/n27.mjs` instead. Change the last two paths to your own installed projects. To use a global command instead, first check for an existing `n27` command and then use `npm install -g --ignore-scripts ./n27-0.1.0.tgz`.
 
 ## Publish a stable release to npm
 
@@ -218,10 +224,11 @@ After upload, the read-only `registry` job downloads the same release archive an
 - Run **Preview release** manually on the intended commit for a rehearsal. It runs the CI matrix and the three packaging checks in parallel. The Inspect, npm and Windows artifacts are available for one day. Check both groups before tagging. A manual run cannot publish a release.
 - Prepare a tag commit with a versioned changelog section and the new download examples in each language. Pin the verified Inspect byte count and digest in [the site metadata](https://github.com/9527SI/n27/blob/main/site/release.json) and add its row in a new checksum table above. The archive hashes come later because the archives include documentation. The site build requires a complete table before deployment.
 - Pushing a matching `vX.Y.Z-alpha.N` tag runs verification again. Inspect must match the pinned size and digest. The publish job requires all platform tests and packaging checks to pass before it checks the four downloadable files and computes SHA-256 checksums. Only the publish job has write permission. It creates a GitHub prerelease for the existing tag. It does not upload packages to npm.
-- After publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
+- After prerelease publication the workflow passes the version and SHA-256 digest of `SHA256SUMS` to the [download checks](https://github.com/9527SI/n27/blob/main/.github/workflows/downloads.yml). The checks fetch the public files on all three operating systems and exercise offline installation, including the store change guard. A failed public check requires investigation even if the release is already visible.
 - Confirm the release page shows the expected digests. Complete the table and update the fallback version and digest in the download workflow before pushing the docs to the default branch. The site tests recompute the SHA-256 of each checksum file from its rows. You can also run `npm run test:downloads -- VERSION SHA256_OF_SHA256SUMS` locally.
+- For a stable version, use the four verified artifacts from the manual rehearsal on the tagged commit. Upload them and the matching `SHA256SUMS` to a draft GitHub release. Verify the tag and all five digests before publishing it as a full release. This triggers [trusted npm publishing](https://github.com/9527SI/n27/blob/main/.github/workflows/npm.yml) for the same CLI archive on `latest`.
 - Keep release credentials outside the repository. After publishing, compare the registry integrity to the archive SHA-512 digest and install the exact version in a fresh directory.
-- Update [the npm pin](https://github.com/9527SI/n27/blob/main/site/npm.json) and translated examples only after confirming the public package. Run `npm run test:registry` to download the exact version in an isolated home, match GitHub SHA-256 and npm SHA-512, and install by name. The download workflow runs the same check on the default branch and manual runs. Tag builds can precede npm publication.
-- Check the published files before announcing a preview. Use a new version for any replacement build.
+- Update [the npm pin](https://github.com/9527SI/n27/blob/main/site/npm.json) only after confirming the public package. Run `npm run test:registry` to download the exact version in an isolated home, match GitHub SHA-256 and npm SHA-512, and install by name. The download workflow runs the same check on the default branch and manual runs. Tag builds can precede npm publication.
+- Check the published files before announcing a release. Use a new version for any replacement build.
 
 [Contributing](../CONTRIBUTING.md) · [Changelog](../CHANGELOG.md)

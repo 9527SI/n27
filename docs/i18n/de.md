@@ -2,17 +2,17 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · **Deutsch** · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub-Vorschau**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Interaktiver Vergleich](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**GitHub-Releases**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Interaktiver Vergleich](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # Wie viele Kopien von TypeScript liegen auf deiner Festplatte?
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Welches Paket ist das größte? Mit [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) prüfst du einen ganzen Ordner. Paketnamen bleiben verborgen, bis du `--package-names` hinzufügst.
@@ -25,10 +25,10 @@ Mit [`--max-read-bytes 67108864`](../audit.md#limit-content-reads) liest N27 bei
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
-Mit Node.js 22 oder neuer kannst du die Vorschau von [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) installieren, wenn der Befehl `n27` noch frei ist.
+Mit Node.js 22 oder neuer kannst du die Version 0.1.0 von [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) installieren, wenn der Befehl `n27` noch frei ist.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -71,7 +71,7 @@ Das Beispiel zeigt, welche Dateien beide Projekte teilen und was die Messwerte b
 
 ## Befehle
 
-Mit der vollständigen GitHub-Version alpha.21 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md)
+Mit der vollständigen GitHub-Version 0.1.0 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md)
 
 Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-Quellordner mit `npm link --ignore-scripts` aktivieren.
 
@@ -129,4 +129,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+Quellcode `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

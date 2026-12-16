@@ -2,17 +2,17 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · **日本語** · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub プレビュー版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [使用量の比較デモ](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**GitHub リリース**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [使用量の比較デモ](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # ディスクに TypeScript は何個ありますか？
 
 同じボリューム上の Node プロジェクトで依存ファイルの重複を減らします。ロックファイルと依存バージョンはプロジェクトごとに保持されます。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 容量の大きいパッケージを探すには、[`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) でフォルダー内のプロジェクトをまとめて調べます。手元でパッケージ名を確認するときだけ `--package-names` を追加してください。
@@ -25,10 +25,10 @@ node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../ap
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
 
-Node.js 22 以降で `n27` コマンドが未使用なら、[npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) からプレビュー版をインストールできます。
+Node.js 22 以降で `n27` コマンドが未使用なら、[npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) から正式版をインストールできます。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -71,7 +71,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 
 ## 主なコマンド
 
-GitHub の完全版 alpha.21 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md)
+GitHub の完全版 0.1.0 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md)
 
 次のコマンドは対象プロジェクトのルートで実行します。短いコマンドを使う場合は、先に N27 のソースで `npm link --ignore-scripts` を実行します。
 
@@ -129,4 +129,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+ソース版 `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

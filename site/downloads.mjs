@@ -12,7 +12,7 @@ export function checkDownloads(guide, release, { preparingTag = false } = {}) {
   let published;
   for (const [index, table] of tables.entries()) {
     const version = table.split(']')[0];
-    assert.match(version, /^\d+\.\d+\.\d+-alpha\.\d+$/);
+    assert.match(version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
     assert(!known.has(version), 'Duplicate checksum table');
     known.add(version);
     assert(table.startsWith(version + '](' + base + 'tag/v' + version + ')'));

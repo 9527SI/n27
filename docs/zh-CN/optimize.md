@@ -2,7 +2,7 @@
 
 [English](../optimize.md) · [手动选择 npm 项目](share.md) · [测量磁盘占用](../audit.md)
 
-使用 Node.js 22 或更新版本，下载并[校验 GitHub alpha.21 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。npm 上的 alpha.19 尚未提供此命令。
+使用 Node.js 22 或更新版本，通过 [npm 安装](../releases.md#install-from-npm) 或下载并[校验 GitHub 0.1.0 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。
 
 ~~~sh
 n27 demo --share
@@ -39,9 +39,9 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 
 预计差额使用候选副本的分配量减去压缩数据和索引的长度。最终结果按文件 ID 核对涉及文件的分配量，并单列新增恢复文件的分配量。卷可用空间的读数还会受并发写入、共享块和文件系统元数据影响。无法取得分配量时返回 null。
 
-## Windows 个人开发模式（开发版）
+## Windows 个人开发模式
 
-在本地运行 `n27 optimize --help` 确认有 `--personal`。已发布的 alpha.21 还没有该选项。适用于单人开发电脑、本地固定 NTFS 磁盘、4 KiB 分配单元和 PowerShell。使用普通 Windows 账户，当前进程的默认所有者需要是本人。线上和持续集成环境沿用原项目包管理器。
+在本地运行 `n27 optimize --help` 确认有 `--personal`。适用于单人开发电脑、本地固定 NTFS 磁盘、4 KiB 分配单元和 PowerShell。使用普通 Windows 账户，当前进程的默认所有者需要是本人。线上和持续集成环境沿用原项目包管理器。
 
 ~~~sh
 n27 scan ./projects --measure --allocation --summary --json
@@ -75,9 +75,9 @@ n27 optimize ./projects --personal --undo ./migration --preview --json
 3. 保持安装器、更新工具和开发服务停止写入。每组先准备所有临时链接，替换期间保留一个指向原文件的临时名称。普通写入失败时尝试恢复该组。进程被强行中断时需保留仓库、索引及临时文件，检查后再预览撤销。用 `consolidatedSources`、`consolidatedPaths` 和 `skippedWrites` 核对实际结果。
 4. **旧文件 ID 和旧链接关系无法还原。** 迁移后旧收据不能再识别已迁移的文件 ID。保留所有收据，从最新的开始撤销。新索引按路径拆成独立文件，继承本地目录权限，可能需要比此次节省量更大的空间。撤销时不加 `--consolidate` 或 `--native`。不要按旧收据的路径强制覆盖文件。
 
-## 开发中的深度共享和 Windows 压缩
+## 深度共享和可选的 Windows 压缩
 
-以下选项已在开发版实现，GitHub alpha.21 下载包尚未包含。先用 `n27 optimize --help` 确认支持。**每一轮完成并测量后再预览下一轮**。保持扫描范围、排除项和信任的仓库不变，每轮指定一个新的私有恢复目录。
+先用 `n27 optimize --help` 确认支持。**每一轮完成并测量后再预览下一轮**。保持扫描范围、排除项和信任的仓库不变，每轮指定一个新的私有恢复目录。
 
 ~~~sh
 n27 optimize ./projects --deep --backup ./links --preview --json

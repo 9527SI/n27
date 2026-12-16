@@ -109,6 +109,8 @@ test('both homepages offer a read-only optimize preview with a separate full CLI
     const page = files.get(prefix + 'index.html');
     const block = page.split('id="optimize"')[1].split('</section>')[0];
     assert(block.includes('n27 optimize ./projects --preview'));
+    assert(block.includes('n27 optimize ./projects --personal --consolidate --preview'));
+    assert(block.includes('NTFS'));
     assert(block.includes('releases/tag/v' + release.version));
     assert(block.includes('docs/' + prefix + 'optimize.md'));
     assert(block.includes('n27 demo --share'));
@@ -118,13 +120,17 @@ test('both homepages offer a read-only optimize preview with a separate full CLI
 
 test('all quick starts agree and the download workflow pins the latest complete checksum file', () => {
   const { version, bytes } = release;
+  // Stable archives contain their own install instructions before npm can verify the tarball.
+  const installVersion = version.includes('-alpha.') ? npm.version : version;
+  const installUrl = 'https://www.npmjs.com/package/@9527si/n27/v/' + installVersion;
+  const installCommand = 'npm install -g --ignore-scripts @9527si/n27@' + installVersion;
   const file = 'n27-inspect-' + version + '.mjs';
   const prefix = 'https://github.com/9527SI/n27/releases/download/v' + version + '/';
   const languages = ['de', 'es', 'fr', 'ja', 'ru', 'zh-CN', 'zh-TW'];
   for (const name of ['README.md', ...languages.map(lang => 'docs/i18n/' + lang + '.md')]) {
     const doc = read(name);
     assert(doc.includes(prefix + file), name);
-    assert(doc.includes(npmUrl) && doc.includes(command), name);
+    assert(doc.includes(installUrl) && doc.includes(installCommand), name);
     assert(doc.includes('node ' + file + ' audit '), name);
     if (name === 'README.md' || name.endsWith('/zh-CN.md')) {
       assert(doc.includes((bytes / 1024).toFixed(1) + ' KiB'), name);
@@ -135,12 +141,13 @@ test('all quick starts agree and the download workflow pins the latest complete 
   }
   const guide = read('docs/releases.md');
   assert.match(npm.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
-  assert(guide.includes(npmUrl) && guide.includes(command));
+  assert(guide.includes(installUrl) && guide.includes(installCommand));
   assert(guide.includes('/v' + npm.version + '/n27-' + npm.version + '.tgz) |'));
   const workflow = read('.github/workflows/downloads.yml');
   const preparingTag = JSON.parse(read('package.json')).version === version &&
     read('CHANGELOG.md').split(/^## /m)[1].split(/\r?\n/)[0] === version;
   const published = checkDownloads(guide, release, { preparingTag });
+  if (published.version === version) assert.equal(npm.version, installVersion);
   assert(workflow.includes("inputs.version || '" + published.version + "'"));
   assert(workflow.includes("inputs.checksum || '" + published.checksum + "'"));
 });

@@ -2,17 +2,17 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · **繁體中文** · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**GitHub 預覽版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [互動比較](https://9527si.github.io/n27/zh-CN/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**GitHub 正式版**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [互動比較](https://9527si.github.io/n27/zh-CN/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # 你的硬碟裡有幾份 TypeScript？
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 想知道哪些套件佔用最多空間？用 [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) 一次檢查整個資料夾。預設隱藏套件名稱，只在需要於本機查看時加上 `--package-names`。
@@ -25,10 +25,10 @@ node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../ap
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
 
-確認 `n27` 指令名稱尚未使用後，即可用 Node.js 22 以上版本從 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) 安裝預覽版。
+確認 `n27` 指令名稱尚未使用後，即可用 Node.js 22 以上版本從 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安裝正式版。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -71,7 +71,7 @@ npm run demo
 
 ## 常用指令
 
-使用 GitHub alpha.21 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md)
+使用 0.1.0 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md)
 
 下列指令在目標專案根目錄執行。可先在 N27 原始碼目錄執行 `npm link --ignore-scripts`，或依手動示範直接使用 Node 入口。
 
@@ -129,4 +129,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+原始碼版 `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

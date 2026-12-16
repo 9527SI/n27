@@ -3,25 +3,27 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0-alpha.21" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.1.0" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Install from npm**](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) · [Download alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Install from npm**](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) · [Download 0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
-**Optimize existing projects with the [GitHub alpha.21 CLI](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21).** Run `n27 optimize ./projects --preview` to check matching files and estimate recovery costs. Use `n27 demo --share` to try an offline round trip. [Review the sharing and undo guide](docs/optimize.md) before changing files.
+**Optimize existing projects with the [0.1.0 CLI](https://github.com/9527SI/n27/releases/tag/v0.1.0).** Run `n27 optimize ./projects --preview` to check matching files and estimate recovery costs. Use `n27 demo --share` to try an offline round trip. [Review the sharing and undo guide](docs/optimize.md) before changing files.
+
+On a personal Windows NTFS drive, preview moving existing hard-link groups into a private store with `n27 optimize ./projects --personal --consolidate --preview`. Incomplete groups stay in place. Other accounts may lose access. [Check the limits and how to undo](docs/optimize.md) before sharing.
 
 **Three projects, one compiler.** In a [Windows test](#three-projects-one-lockfile), the same three apps used 67.69 MiB with copies and 22.59 MiB with hard links, counted by file ID. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report) before changing an install.
 
-**Try the [npm preview](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19)** with Node.js 22+ if the `n27` command is free. The offline demo compares copies and hard links in temporary apps on a supported volume. [Other installation options](#installation)
+**Try the [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)** with Node.js 22+ if the `n27` command is free. The offline demo compares copies and hard links in temporary apps on a supported volume. [Other installation options](#installation)
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -44,12 +46,12 @@ To limit hashing to 64 MiB across the projects and store, select **Limit hashing
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) (127.9 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) (127.8 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Want a report you can open offline? Add `--html` to either scan and [save the output to a new file](docs/audit.md#save-a-folder-report). Check coverage at the top of the page. Names and paths stay hidden.
@@ -115,15 +117,15 @@ Start with the report, then set `max-duplicate-bytes` based on a typical run. Gi
 > [!WARNING]
 > **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-0.1.0-alpha.21.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-0.1.0.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.21.tgz
+npm install -g --ignore-scripts ./n27-0.1.0.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-windows-0.1.0-alpha.21.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-windows-0.1.0.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 

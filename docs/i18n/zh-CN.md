@@ -1,22 +1,24 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0-alpha.21"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) · [下载 alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) · [下载 0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
 **三个项目，一份编译器。** 在 [Windows 实测](#三个项目同一份锁文件)中，同样三个项目按文件 ID 统计，复制安装占 67.69 MiB，硬链接安装占 22.59 MiB。可以先[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
 
-**使用 [GitHub alpha.21 完整版](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21) 优化已有项目。** 用 `n27 optimize ./projects --preview` 自动发现项目、核对内容并估算恢复开销。用 `n27 demo --share` 离线体验共享和撤销。操作前请阅读[优化与恢复指南](../zh-CN/optimize.md)。
+**使用 [0.1.0 完整版](https://github.com/9527SI/n27/releases/tag/v0.1.0) 优化已有项目。** 用 `n27 optimize ./projects --preview` 自动发现项目、核对内容并估算恢复开销。用 `n27 demo --share` 离线体验共享和撤销。操作前请阅读[优化与恢复指南](../zh-CN/optimize.md)。
 
-**在临时项目里试用** · 使用 Node.js 22 或更高版本，确认 `n27` 命令名未被占用后，从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) 安装预览版。演示会在支持硬链接的磁盘上，用临时项目离线对比独立副本和硬链接。[其他安装方式](#安装与演示)
+在个人 Windows 电脑的 NTFS 磁盘上，用 `n27 optimize ./projects --personal --consolidate --preview` 预览哪些已有硬链接可以整组迁入当前账户的共享仓库。链接不全的组会跳过。其他账户可能失去访问权限，共享前请先看[使用限制和撤销方法](../zh-CN/optimize.md)。
+
+**在临时项目里试用** · 使用 Node.js 22 或更高版本，确认 `n27` 命令名未被占用后，从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安装正式版。演示会在支持硬链接的磁盘上，用临时项目离线对比独立副本和硬链接。[其他安装方式](#安装与演示)
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -39,12 +41,12 @@ n27 skill install --apply
 
 ## 查找重复依赖，无需安装
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs)（127.9 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs)（127.8 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 第一条检查目录里有多少项目在用 TypeScript，第二条一次列出[哪些依赖和项目的重复量最大](../audit.md#rank-packages-across-a-folder)。默认隐藏包名，本机查看时可给第二条加上 `--package-names`。写脚本时还能[直接导入这个文件](../inspect.md#use-the-single-file-as-a-library)，只取汇总数据。
@@ -109,20 +111,20 @@ n27 scan ..\projects --measure --top 10 --html |
 
 ## 安装与演示
 
-### 直接安装 GitHub 预览版
+### 直接安装 GitHub 正式版
 
 > [!WARNING]
 > **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-0.1.0-alpha.21.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-0.1.0.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0-alpha.21.tgz
+npm install -g --ignore-scripts ./n27-0.1.0.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-windows-0.1.0-alpha.21.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.21)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-windows-0.1.0.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 

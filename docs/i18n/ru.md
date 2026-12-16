@@ -2,17 +2,17 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · **Русский**
 
-[**Предварительная версия на GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Интерактивное сравнение](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Релизы на GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Интерактивное сравнение](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # Сколько копий TypeScript хранится на вашем диске?
 
 N27 уменьшает число дубликатов файлов зависимостей между проектами Node на одном томе. У каждого проекта свои версии и собственный файл блокировки.
 
-Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
+Скачайте [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) и [сверьте SHA-256](../releases.md#verify-a-download). Для первой проверки без доступа к сети нужны только этот файл и Node.js 22 или новее. Укажите пути к двум своим проектам с каталогами `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Какой пакет занимает больше всего места? Проверьте всю папку с помощью [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder). Добавьте `--package-names`, чтобы увидеть имена пакетов на своём компьютере.
@@ -25,10 +25,10 @@ node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../ap
 
 [Команды Inspect](../inspect.md) · [Установка полной версии CLI](../../README.md#installation)
 
-Если команда `n27` свободна, установите предварительную версию из [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19). Потребуется Node.js 22 или новее.
+Если команда `n27` свободна, установите стабильную версию из [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0). Потребуется Node.js 22 или новее.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -71,7 +71,7 @@ Node выведет `true`, затем появится результат ан�
 
 ## Команды
 
-В полной версии GitHub alpha.21 команда `n27 optimize ./projects --preview` оценивает экономию с учётом резервной копии. Автономная демонстрация — `n27 demo --share`. [Руководство](../optimize.md)
+В полной версии GitHub 0.1.0 команда `n27 optimize ./projects --preview` оценивает экономию с учётом резервной копии. Автономная демонстрация — `n27 demo --share`. [Руководство](../optimize.md)
 
 Эти команды запускаются в корне целевого проекта. Короткую команду можно подключить заранее через `npm link --ignore-scripts` в папке исходного кода N27.
 
@@ -129,4 +129,4 @@ N27 использует pnpm для установки. На одном том�
 
 ## Версия и лицензия
 
-Исходный код `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+Исходный код `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

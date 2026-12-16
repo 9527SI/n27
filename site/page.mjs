@@ -259,6 +259,8 @@ export function page(t, locale, release, data, packageVersion) {
         <code>n27 optimize ./projects --preview</code>
       </div>
       <p class="fine">${t.confirm}</p>
+      <details><summary>${t.personal}</summary>
+        <p>${t.personalLead}</p><code>n27 optimize ./projects --personal --consolidate --preview</code></details>
       <details><summary>${t.tryUndo}</summary>
         <p>${t.demoShare}</p><code>n27 demo --share</code></details>
     </div>

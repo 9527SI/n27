@@ -13,31 +13,31 @@ It needs Node.js 22 or newer and runs offline. It includes no package manager, i
 
 ## Run the file
 
-Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [preview release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the alpha.21 filename.
+Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the 0.1.0 filename.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs --version
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --progress
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --top 10
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --largest-packages 5 --summary
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --duplicates --summary --json
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0-alpha.21.mjs scan ../projects --duplicates --package typescript --top-copies 5
-node n27-inspect-0.1.0-alpha.21.mjs doctor --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs doctor --installed --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --largest-packages 5 ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --link-scope --redact ../web
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --include-store ../store --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --include-store ../store --compare-store --progress --redact ../web
-node n27-inspect-0.1.0-alpha.21.mjs audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --package typescript --json --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --package typescript --expect-folder absent ../runtime
-node n27-inspect-0.1.0-alpha.21.mjs backups --compare --redact ../web
+node n27-inspect-0.1.0.mjs --version
+node n27-inspect-0.1.0.mjs scan ../projects --measure --progress
+node n27-inspect-0.1.0.mjs scan ../projects --measure --top 10
+node n27-inspect-0.1.0.mjs scan ../projects --measure --largest-packages 5 --summary
+node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.1.0.mjs scan ../projects --duplicates --summary --json
+node n27-inspect-0.1.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.1.0.mjs scan ../projects --duplicates --package typescript --top-copies 5
+node n27-inspect-0.1.0.mjs doctor --redact ../web ../api
+node n27-inspect-0.1.0.mjs doctor --installed --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --largest-packages 5 ../web ../api
+node n27-inspect-0.1.0.mjs audit --top 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --link-scope --redact ../web
+node n27-inspect-0.1.0.mjs audit --links-only --include-store ../store --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --include-store ../store --compare-store --progress --redact ../web
+node n27-inspect-0.1.0.mjs audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --package typescript --json --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --package typescript --expect-folder absent ../runtime
+node n27-inspect-0.1.0.mjs backups --compare --redact ../web
 ~~~
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.

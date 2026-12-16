@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+- First stable release of `@9527si/n27` on the npm `latest` channel. Node.js 22 or newer is required. Use `n27 optimize ./projects --preview` to inspect existing installs before sharing.
 
 - Consolidate complete in-scope hard-link groups into the personal NTFS store with `optimize --personal --consolidate`. Count distinct IDs, skip incomplete groups and keep a new index for detaching to independent files.
 

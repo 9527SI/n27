@@ -11,7 +11,7 @@ const sample = JSON.parse(read('benchmark.json'));
 
 export function render() {
   assert.match(npm.version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
-  assert.match(release.version, /^\d+\.\d+\.\d+-alpha\.\d+$/);
+  assert.match(release.version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
   assert.match(release.inspect, /^[a-f0-9]{64}$/);
   assert(Number.isSafeInteger(release.bytes) && release.bytes > 0);
   const files = new Map([

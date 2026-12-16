@@ -2,17 +2,17 @@
 
 [English](../../README.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · **Français** · [Русский](ru.md)
 
-[**Version de test sur GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Comparaison interactive](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Versions sur GitHub**](https://github.com/9527SI/n27/releases) · [SHA-256](../releases.md#verify-a-download) · [Comparaison interactive](https://9527si.github.io/n27/) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 # Combien de copies de TypeScript occupent votre disque ?
 
 N27 réduit les fichiers de dépendances en double entre projets Node d’un même volume. Chaque projet garde son fichier de verrouillage et ses versions.
 
-Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.21/n27-inspect-0.1.0-alpha.21.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
+Téléchargez [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) et [vérifiez sa somme SHA-256](../releases.md#verify-a-download). Ce fichier suffit pour une première analyse hors ligne avec Node.js 22 ou une version plus récente. Remplacez les deux chemins par ceux de vos projets contenant `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0-alpha.21.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0-alpha.21.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Quel paquet prend le plus de place ? Lancez [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) sur un dossier de projets. Ajoutez `--package-names` pour afficher les noms sur votre machine.
@@ -25,10 +25,10 @@ Pour comparer les contenus, ajoutez [`--max-read-bytes 67108864`](../audit.md#li
 
 [Commandes d’Inspect](../inspect.md) · [Installer la CLI complète](../../README.md#installation)
 
-Avec Node.js 22 ou une version plus récente, installez la préversion depuis [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) si la commande `n27` est libre.
+Avec Node.js 22 ou une version plus récente, installez la version stable depuis [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) si la commande `n27` est libre.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
@@ -71,7 +71,7 @@ Le guide montre comment vérifier les fichiers partagés et comment lire les chi
 
 ## Commandes
 
-Avec la CLI complète GitHub alpha.21, `n27 optimize ./projects --preview` estime le gain et la taille des sauvegardes. Testez `n27 demo --share` hors ligne. [Guide](../optimize.md)
+Avec la CLI complète GitHub 0.1.0, `n27 optimize ./projects --preview` estime le gain et la taille des sauvegardes. Testez `n27 demo --share` hors ligne. [Guide](../optimize.md)
 
 Exécutez ces commandes à la racine du projet cible. Pour activer la commande courte, exécutez d’abord `npm link --ignore-scripts` dans les sources de N27.
 
@@ -129,4 +129,4 @@ Maintenance: [9527SI](https://github.com/9527SI). Utilisez les modèles de signa
 
 ## Version et licence
 
-Code source `0.1.0-alpha.21` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+Code source `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

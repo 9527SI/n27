@@ -2,7 +2,7 @@
 
 [简体中文](zh-CN/optimize.md) · [Explicit npm pairs](share.md) · [Read an audit](audit.md)
 
-Use the full **GitHub alpha.21 CLI** with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only. The npm alpha.19 build predates this command.
+Use the full **0.1.0 CLI** from [npm](releases.md#install-from-npm) or GitHub with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only.
 
 ~~~sh
 n27 demo --share
@@ -39,9 +39,9 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 
 The estimate subtracts compressed file and index lengths from the selected copies' allocated blocks. Metadata, shared blocks, other I/O and recovery allocation can change the result. Missing block counts produce null. The final report measures the affected file IDs before and after sharing and accounts for the two new recovery files separately. Volume free space is a separate observation. Undo keeps the recovery data.
 
-## Personal sharing on Windows · development build
+## Personal sharing on Windows
 
-Check `n27 optimize --help` in your local checkout. The published alpha.21 CLI lacks `--personal`. Choose a private development machine with a fixed, local NTFS drive, 4 KiB clusters and PowerShell. Use your ordinary Windows account. The process token must use your account as the default owner. Keep the installed package manager for CI and production.
+Choose a private development machine with a fixed, local NTFS drive, 4 KiB clusters and PowerShell. Use your ordinary Windows account. The process token must use your account as the default owner. Keep the installed package manager for CI and production.
 
 ~~~sh
 n27 scan ./projects --measure --allocation --summary --json
@@ -75,9 +75,9 @@ n27 optimize ./projects --personal --undo ./migration --preview --json
 3. Stop writers. N27 stages all names for each family and retains a temporary link to the original during replacement. It attempts to roll back that family on a failed rename. After an abrupt interruption keep the store, index and any temporary names for review. Check `consolidatedSources`, `consolidatedPaths` and `skippedWrites` after applying.
 4. **Undo creates independent files with local permissions.** Original IDs and prior link relationships cannot be recreated. Older receipts cannot recognize migrated IDs. Keep all receipts and undo newest first. Allow additional free space for every detached path. Omit `--consolidate` and `--native` from undo. Never overwrite files based on paths in an old receipt.
 
-## In development · deeper matching and Windows compression
+## Deeper matching and optional Windows compression
 
-These options are in the development checkout. Check `n27 optimize --help` on your installed full CLI. The alpha.21 download lacks them. Preview each stage **after** measuring the previous one. Keep the same scan root, trust settings and exclusions. Use a different new, private recovery directory per stage.
+Preview each stage **after** measuring the previous one. Keep the same scan root, trust settings and exclusions. Use a different new, private recovery directory per stage.
 
 ~~~sh
 n27 optimize ./projects --deep --backup ./links --preview --json

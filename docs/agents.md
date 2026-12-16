@@ -6,16 +6,16 @@
 
 ## Set up once
 
-For local folder optimization, install the [GitHub alpha.21 CLI archive](releases.md#verify-a-download) first. Run `n27 skill status --agent codex --json` after updates. If the original instructions are recognized, preview `n27 skill update` and add `--apply` to preserve a backup and update. A new project can use N27 locally while retaining a normal npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
+For local folder optimization, install the [full 0.1.0 CLI](releases.md) first. Run `n27 skill status --agent codex --json` after updates. If the original instructions are recognized, preview `n27 skill update` and add `--apply` to preserve a backup and update. A new project can use N27 locally while retaining a normal npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
 
-Use Node.js 22+ and the [full CLI](releases.md) from alpha.13 or newer. If the `n27` command is free, install the pinned [npm preview](https://www.npmjs.com/package/@9527si/n27/v/0.1.0-alpha.19) from a trusted directory.
+Use Node.js 22+ and the [full CLI](releases.md) from alpha.13 or newer. If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) from a trusted directory.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0-alpha.19
+npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 --version
 ~~~
 
-Expect `0.1.0-alpha.19` for this preview. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
+Expect `0.1.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
 
 Pick one target. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
 
@@ -141,6 +141,6 @@ n27 skill update --apply
 n27 skill status
 ~~~
 
-Add `--agent claude` to each command for Claude Code. The alpha.19 updater recognizes unmodified alpha.13–18 instructions. Alpha.18 accepts originals through alpha.17. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
+Add `--agent claude` to each command for Claude Code. The 0.1.0 updater recognizes earlier unmodified templates by size and SHA-256. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
 
 Repeating setup with identical files leaves them intact. If you moved the CLI, customized the skill or found a conflict, review the files and preserve a private copy outside skill discovery before setting up again. Do not write through links. To disable the skill, move just its folder out of the agent’s skills directory. Your projects and stores stay in place.
