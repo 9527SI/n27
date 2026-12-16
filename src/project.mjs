@@ -55,6 +55,11 @@ export function readSmall(path, limit, stat = regular(path)) {
   return contents(path, limit, stat, false);
 }
 
+// A checked dependency may already be linked when previewing an undo.
+export function readDependency(path, limit, snapshot) {
+  return contents(path, limit, snapshot, true);
+}
+
 // Installed manifests often share an ID with the store. Only this specific
 // read-only operation accepts them. Project inputs still require one link.
 export function readInstalledManifest(directory) {

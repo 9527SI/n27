@@ -765,6 +765,44 @@ test('discovery does not follow a linked root, project or dependency folder', as
   assert.equal(readFileSync(join(outside, 'node_modules', 'secret'), 'utf8'), 'secret');
 });
 
+test('path diagnostics show relative locations only on request and redact error text', async t => {
+  const { parent, add } = fixture(t);
+  const dir = add('locked project').dir;
+  const open = syncFs.opendirSync;
+  t.mock.method(syncFs, 'opendirSync', (path, options) => {
+    if (path === dir) throw Object.assign(new Error('secret and arbitrary details'), {
+      code: 'EPERM', path: resolve(parent, '..', 'private-outside'),
+    });
+    return open(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    const hidden = await scan(parent, { summary: true });
+    assert(hidden.partial);
+    assert.deepEqual(hidden.unavailableByCode, { EPERM: 1 });
+    assert.doesNotMatch(JSON.stringify(hidden), /secret|locked project|unavailablePaths|private-outside/);
+    const local = await scan(parent, { paths: true });
+    assert.deepEqual(local.unavailablePaths, [{ phase: 'discovery', code: 'EPERM', path: 'locked project' }]);
+    assert.doesNotMatch(JSON.stringify(local), /secret|private-outside/);
+  } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
+});
+
+test('allocation counts each project file ID once and is opt-in for measured reports', async t => {
+  const { parent, add, run } = fixture(t);
+  const a = add('a'), b = add('b');
+  const file = join(a.modules, 'data');
+  writeFileSync(file, Buffer.alloc(9001));
+  linkSync(file, join(b.modules, 'alias'));
+  const blocks = syncFs.statSync(file, { bigint: true }).blocks;
+  const expected = { uniqueFiles: 1, bytes: String(blocks * 512n) };
+  assert.equal((await scan(parent, { mode: 'measure' })).totals.allocation, undefined);
+  assert.deepEqual((await scan(parent, { mode: 'duplicates', allocation: true })).totals.allocation, expected);
+  assert.deepEqual((await audit([a.dir, b.dir], { linksOnly: true, allocation: true })).allocation, expected);
+  assert.throws(() => parseScanArgs([parent, '--allocation']), /requires/);
+  await assert.rejects(scan(parent, { allocation: true }), /requires/);
+  assert.match(run(parent, '--allocation', '--measure', '--html').stdout, /Allocated in project files/);
+});
+
 test('inaccessible dependencies yield partial scans without relaxing explicit audits', async t => {
   const { parent, add } = fixture(t);
   const a = add('a private');
@@ -810,6 +848,10 @@ test('inaccessible dependencies yield partial scans without relaxing explicit au
     const full = await scan('--duplicates');
     assert.equal(full.partial, true);
     assert.equal(full.skipped.unavailable, 6);
+    assert.deepEqual(full.unavailableByCode, { EACCES: 4, EPERM: 1, EBUSY: 1 });
+    const detail = await scan('--duplicates', '--paths');
+    assert.equal(detail.unavailablePaths.length, 6);
+    assert(detail.unavailablePaths.every(row => row.phase === 'dependencies' && row.path === join('a private', 'node_modules')));
     assert.equal(full.totals.uniqueFileBytes, fast.totals.uniqueFileBytes);
     assert.deepEqual(full.projects.map(p => p.review), [true, false]);
     assert.equal(full.totals.sameVolumeDuplicateBytes, '4');

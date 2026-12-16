@@ -11,6 +11,8 @@ export interface AuditProgress {
 }
 
 export interface AuditOptions {
+  /** Count project file allocation blocks once per file ID. Excludes stores. */
+  allocation?: boolean;
   /** Count files under an exact package directory name, including scopes. */
   package?: string;
   /** Replace project paths and omit package names, example paths and filesystem error details. */
@@ -137,6 +139,8 @@ export interface CopyBreakdown {
 }
 
 export interface AuditReport {
+  /** Absent unless requested. Null when allocation or identity is unavailable. */
+  allocation?: { uniqueFiles: number; bytes: ByteCount } | null;
   projects: Array<{
     root: string;
     files: number;
@@ -333,6 +337,9 @@ type ScanPackages =
 
 /** Discovery is the default. Comparing file contents requires mode 'duplicates'. */
 export type ScanOptions = ScanSettings & ScanStore & (
+  | { allocation?: false }
+  | { mode: 'measure' | 'duplicates'; allocation: boolean }
+) & (
   | { maxReadBytes?: never }
   | { mode: 'duplicates'; maxReadBytes: number | bigint }
 ) & (
@@ -384,6 +391,9 @@ export interface ScanRanking {
 }
 
 export interface ScanReport {
+  unavailableByCode?: Record<string, number>;
+  /** Up to 1,000 relative paths, only when paths is true. */
+  unavailablePaths?: Array<{ phase: 'discovery' | 'dependencies'; code: string; path: string }>;
   mode: ScanMode;
   directories: number;
   installed: number;
@@ -398,7 +408,7 @@ export interface ScanReport {
   summary?: ScanSummary;
   /** Absent for discovery and when no installation was measured. */
   totals?: DependencySize & Pick<AuditReport,
-    'storeLookup' | 'copyBreakdown' | 'otherPackageStoreSharedBytes' | 'otherPackageStoreCopyBytes' |
+    'allocation' | 'storeLookup' | 'copyBreakdown' | 'otherPackageStoreSharedBytes' | 'otherPackageStoreCopyBytes' |
     'unattributedStoreSharedBytes' | 'unattributedStoreCopyBytes' | 'largestPackages' | 'otherPackageUniqueFileBytes' | 'unattributedUniqueFileBytes' |
     'topPackages' | 'otherPackageDuplicateBytes' | 'unattributedDuplicateBytes'> & {
     linkScope: LinkScope;

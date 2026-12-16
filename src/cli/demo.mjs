@@ -6,7 +6,8 @@ import { runPnpm } from '../engine/pnpm.mjs';
 import { physicalPath } from '../project.mjs';
 import { isolatedEnvironment } from '../engine/isolated-environment.mjs';
 import { createScratch } from '../scratch.mjs';
-import { printDemo } from './demo-text.mjs';
+import { printDemo, printShareDemo } from './demo-text.mjs';
+import { shareDemo } from './share-demo.mjs';
 import { runLock } from './lock.mjs';
 
 const name = 'n27-demo-lib';
@@ -92,17 +93,28 @@ async function compare({ path: root, verify }, phase) {
 }
 
 export async function runDemo(args) {
-  if (args.length && (args.length !== 1 || args[0] !== '--json')) throw new Error('Usage: n27 demo [--json]');
+  if (args.some(arg => !['--json', '--share'].includes(arg)) || new Set(args).size !== args.length) {
+    throw new Error('Usage: n27 demo [--share] [--json]');
+  }
+  const sharing = args.includes('--share');
   let result, scratch;
   let step = 'preparing the temporary directory';
   try {
     scratch = createScratch('n27-demo-');
-    result = await compare(scratch, phase => { step = phase; });
-  } catch {
-    throw new Error('Offline demo failed while ' + step + '. Check the bundled pnpm engine and temporary directory access.');
+    result = sharing ? await shareDemo(scratch) : await compare(scratch, phase => { step = phase; });
+  } catch (error) {
+    if (sharing) {
+      if (error.message?.startsWith('Sharing requires system Python 3')) throw error;
+      throw new Error('Offline share demo failed. Check temporary directory access, ownership, metadata checks and file hard link support.');
+    }
+    const junction = process.platform === 'win32' &&
+      (error.code === 'ETIMEDOUT' || /EPERM.*symlink/i.test(error.message));
+    const hint = junction ? ' Check whether Windows permits directory junctions in TEMP. Try n27 demo --share for file hard links without junctions.' :
+      ' Check the bundled pnpm engine and temporary directory access.';
+    throw new Error('Offline demo failed while ' + step + '.' + hint);
   } finally {
     try { scratch?.cleanup(); }
     catch { throw new Error('Demo cleanup stopped. The temporary directory may still contain generated files.'); }
   }
-  console.log(args.length ? JSON.stringify(result, null, 2) : printDemo(result));
+  console.log(args.includes('--json') ? JSON.stringify(result, null, 2) : sharing ? printShareDemo(result) : printDemo(result));
 }

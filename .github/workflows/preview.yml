@@ -95,40 +95,27 @@ jobs:
           sha256sum "$inspector" "$types" "$cli" "$windows" > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat > notes.md <<EOF
-          **How much do you need to read to find duplicate dependencies?**
+          **Preview sharing in existing projects, including recovery costs**
 
-          Download \`$inspector\` and \`SHA256SUMS\`, [verify the file](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download) and use Node.js 22 or newer. Replace \`./projects\` with the folder to scan. In both commands, replace \`archive\` with an existing subfolder to skip, or omit \`--exclude archive\`. In the second, select a local pnpm 10 store on the same volume.
+          Use the full CLI to discover trusted local npm and Yarn Classic installations. No reinstall or production change is needed. Inspect remains read-only.
+
+          Download \`$cli\` and \`SHA256SUMS\`. [Verify the archive](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/releases.md#verify-a-download), use Node.js 22+ and check that the command name is free.
 
           ~~~sh
-          node $inspector scan ./projects --measure --exclude archive --largest-packages 5 --summary
-          node $inspector scan ./projects --duplicates --exclude archive --lookup-store ./store --top-store-copies 5 --max-read-bytes 67108864 --html
+          npm install -g --ignore-scripts ./$cli
+          n27 demo --share
+          n27 optimize ./projects --preview
           ~~~
 
-          - **[Limit how much N27 reads](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#limit-content-reads).** The second command lets N27 read up to 64 MiB for hashing, including store files. If the next read would exceed that limit, N27 exits with code 1 and prints no report. Metadata and project manifests are outside this limit.
-          - **[Compare large files](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/performance.md#large-files-of-equal-size).** A middle sample can rule out duplicates early when large project files have identical ends. Store comparisons use full digests. N27 still verifies each content match with a full digest.
-          - **[Preview a production install](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md#check-a-runtime-before-installing).** In a trusted pnpm build, the full CLI can run \`n27 runtime ../service --check --json\` without creating the directory. Offline availability is checked during installation. Use \`--report-size --json\` instead only when ready to install.
-          - **[Save the report offline](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/audit.md#save-a-folder-report).** Write the HTML output to a new file. Paths and names stay private. Exit code 2 means a partial scan. Overlapping project and store copies count once in the combined total. File lengths do not predict free space.
-          - **[Let Codex or Claude Code apply the same limits](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/agents.md).** The skill keeps exclusions and read limits on the requested comparison. For TypeScript, keep \`$types\` beside the [importable module](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/inspect.md#use-the-single-file-as-a-library).
+          Run \`n27 optimize ./projects\` in a terminal to review the estimate and recovery folder. Type YES to share. Stop writers first. In-place edits affect all hard links. Preserve recovery data and [review how to undo](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/optimize.md). On POSIX, system Python 3 checks extended attributes. Windows uses Windows PowerShell.
 
-          **先看依赖体积，再决定读多少内容**
+          **已有项目可以直接预览共享收益和恢复开销**
 
-          下载并校验 \`$inspector\`，把两条命令中的 \`./projects\` 和 \`archive\` 换成扫描目录和要跳过的子目录。没有要跳过的目录时，去掉 \`--exclude archive\`。第一条命令按文件编号统计依赖体积，无需读取依赖文件内容。
+          下载并校验完整版，先用临时项目离线演示，再把上面的目录换成自己的可信项目目录。去掉 \`--preview\` 后在终端核对计划，输入 YES 才执行。项目内只修改 node_modules。原地写入会影响所有硬链接，请先停止写入并妥善保存恢复目录。已有项目继续保留生产安装流程。
 
-          第二条命令还要把 \`./store\` 换成同一卷上的 pnpm 10 仓库。项目和仓库共用 64 MiB 的哈希读取上限，元数据和项目清单另计。下一次读取会超过上限时，命令以退出码 1 停止，不输出报告。查找项目内的大文件副本时会先抽查两端和中间，判定重复和仓库比对都要用完整哈希。把 HTML 保存到新文件中，退出码 2 表示扫描不完整。
+          [操作与撤销](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/optimize.md) · [安装 AI 技能](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md)
 
-          部署前，可以在可信的 pnpm 构建目录中用完整版 \`n27 runtime ../service --check --json\` 只读检查，不会新建目录。确认要安装时才换成 \`--report-size --json\`，离线安装成功后即可对比构建目录和生产依赖的体积。
-
-          完整版的模块导入名从本版起改为 \`@9527si/n27\`，命令仍为 \`n27\`。
-
-          [让 AI 助手复用依赖](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/agents.md) · [复现实测](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/zh-CN/performance.md) · [复制 GitHub Actions 配置](https://9527si.github.io/n27/zh-CN/#ci)
-
-          **Get the full CLI**
-
-          Both packages include pnpm. Verify each download against \`SHA256SUMS\`. The module name is now \`@9527si/n27\`. The command remains \`n27\`.
-
-          - **Windows, macOS and Linux** — If the command name is free, download \`$cli\` and run \`npm install -g --ignore-scripts ./$cli\`.
-          - **Windows portable** — Extract \`$windows\` into a fresh folder and run \`node n27.mjs demo\` there.
-          - **Before migrating** — Start with \`n27 doctor --redact\` and read the [migration guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/migration.md). This alpha targets trusted standalone projects. Install scripts and pnpmfile hooks stay off.
+          **Read-only check** · Download \`$inspector\` and keep \`$types\` beside it for TypeScript. Run \`node $inspector scan ./projects --measure --allocation --summary\`. A partial scan returns 2. Verify the Windows portable ZIP \`$windows\` against the same checksums before extracting to a new directory.
 
           [Guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) · [简体中文](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/i18n/zh-CN.md) · [Changes](https://github.com/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md)
           EOF

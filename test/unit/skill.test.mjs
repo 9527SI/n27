@@ -152,11 +152,13 @@ test('only an explicit update moves a recognized original out of skill discovery
   const prior = readFileSync(new URL('../fixtures/skill-alpha16.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const earlier = readFileSync(new URL('../fixtures/skill-alpha17.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const last = readFileSync(new URL('../fixtures/skill-alpha18.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const alpha19 = readFileSync(new URL('../fixtures/skill-alpha19.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   for (const [agent, scope, text] of [
     ['codex', '.agents', legacy], ['claude', '.claude', legacy.replaceAll('\n', '\r\n')],
     ['claude', '.claude', prior], ['codex', '.agents', prior.replaceAll('\n', '\r\n')],
     ['codex', '.agents', earlier], ['claude', '.claude', earlier.replaceAll('\n', '\r\n')],
     ['codex', '.agents', last], ['claude', '.claude', last.replaceAll('\n', '\r\n')],
+    ['codex', '.agents', alpha19], ['claude', '.claude', alpha19.replaceAll('\n', '\r\n')],
   ]) {
     const { home } = fixture(t);
     const args = ['--agent', agent];

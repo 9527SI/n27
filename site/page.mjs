@@ -2,7 +2,7 @@ const docs = 'https://github.com/9527SI/n27';
 export const homepage = 'https://9527si.github.io/n27/';
 const arrow = '<svg aria-hidden="true" width="16" height="16"><use href="#arrow"/></svg>';
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
-const copy = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></svg>';
+const copy = '<svg aria-hidden="true" width="17" height="17"><use href="#copy-icon"/></svg>';
 
 const file = (x, linked) => `<g transform="translate(${x} 167)">
   <rect width="152" height="64" x="-76" rx="12" fill="${linked ? '#55e9b1' : '#263b56'}"/>
@@ -16,6 +16,7 @@ function diagram(t) {
   return `<svg class="scheme" role="img" viewBox="0 0 540 255" aria-label="${t.first} · TypeScript 5.9.3">
     <defs>
       <symbol id="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9q0 2 2 2"/></symbol>
       <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
         <circle cx="7" cy="7" r="1" fill="#a3b7d8" opacity=".17"/>
       </pattern>
@@ -185,7 +186,7 @@ export function page(t, locale, release, data, packageVersion) {
       <h1>${t.heading1}<br><em>${t.heading2}</em></h1>
       <p>${t.body.replace('node_modules','<code>node_modules</code>')}</p>
       <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
-        <a class="simple" href="#agents">${t.agents} ${arrow}</a></div>
+        <a class="simple" href="#optimize">${t.optimize} ${arrow}</a></div>
       <small>${t.note} <a href="#offline">${t.agentInstall}</a></small>
     </div>
     <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
@@ -242,6 +243,24 @@ export function page(t, locale, release, data, packageVersion) {
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>
       <small>${t.privacy}</small>
+    </div>
+  </section>
+  <section class="band" id="optimize">
+    <div class="text">
+      <div class="kicker">N27 CLI / GitHub ${version}</div>
+      <h2>${t.optimizeTitle}</h2>
+      <p>${t.optimizeLead}</p>
+      <div class="actions"><a class="button" href="${tag}">${t.cliPreview} ${arrow}</a>
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}optimize.md">${t.undoGuide} ${arrow}</a></div>
+    </div>
+    <div class="setup">
+      <div class="terminal">
+        <div><span>${t.noWrite}</span></div>
+        <code>n27 optimize ./projects --preview</code>
+      </div>
+      <p class="fine">${t.confirm}</p>
+      <details><summary>${t.tryUndo}</summary>
+        <p>${t.demoShare}</p><code>n27 demo --share</code></details>
     </div>
   </section>
   <section class="band" id="agents">

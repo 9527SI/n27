@@ -99,6 +99,9 @@ function pinExclusions(root, base, exclude, store) {
 }
 
 export function resolveScan(path, options, limits) {
+  if (options.allocation && !options.measure && !options.duplicates) {
+    throw new TypeError('--allocation requires --measure or --duplicates.');
+  }
   if (options.maxReadBytes !== undefined) {
     if (!options.duplicates) throw new TypeError('--max-read-bytes requires --duplicates.');
     options = { ...options, maxReadBytes: readLimit(options.maxReadBytes) };
@@ -259,6 +262,18 @@ export async function scanProjects(options, { signal, progress } = {}) {
     directories: 0, installed: 0, skipped, limits, partial: false, projects: [],
     ...(options.package && { matchedProjects: 0 }),
   };
+  // Do not serialize exception messages, absolute names or arbitrary error codes.
+  // Bound the opt-in path list even when a volume contains many protected files.
+  function unavailable(error, folder, phase) {
+    skipped.unavailable++;
+    const code = ['EPERM', 'EACCES', 'EBUSY', 'ENOENT', 'ENOTDIR', 'ENAMETOOLONG', 'ELOOP', 'EIO']
+      .includes(error.code) ? error.code : 'OTHER';
+    const counts = report.unavailableByCode ??= {};
+    counts[code] = (counts[code] ?? 0) + 1;
+    if (!options.paths || skipped.unavailable > 1000) return;
+    const path = typeof error.path === 'string' && contains(folder, error.path) ? error.path : folder;
+    (report.unavailablePaths ??= []).push({ phase, code, path: relative(root, path) || '.' });
+  }
   let next = 0;
   for (let i = 0; i < queue.length; i++) {
     // Keep one directory handle open at a time. Yield between short batches
@@ -326,7 +341,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
     } catch (error) {
       signal?.throwIfAborted();
       if (path === root) throw error;
-      skipped.unavailable++;
+      unavailable(error, path, 'discovery');
     }
   }
   report.partial ||= Boolean(report.stoppedBy || skipped.unavailable || skipped.depth);
@@ -345,7 +360,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
       report.partial = true;
     };
     const result = await audit(selected.map(item => item.path), {
-      linksOnly: !duplicates, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
+      linksOnly: !duplicates, allocation: options.allocation, projectSharing: true, linkScope: true, projectCopies: Boolean(options.topCopies),
       lookupStore: options.lookupStore, maxReadBytes: options.maxReadBytes,
       package: options.package, topPackages: options.topPackages, largestPackages: options.largestPackages,
       redact: !options.packageNames, signal, onProgress: progress,
@@ -357,7 +372,7 @@ export async function scanProjects(options, { signal, progress } = {}) {
       scanError(error, index) {
         signal?.throwIfAborted();
         if (!['EACCES', 'EPERM', 'EBUSY'].includes(error.code)) throw error;
-        skipped.unavailable++;
+        unavailable(error, join(selected[index].path, 'node_modules'), 'dependencies');
         incomplete(index);
       },
     });

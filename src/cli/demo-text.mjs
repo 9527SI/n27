@@ -87,6 +87,40 @@ const fields = ['uniqueFileBytes', 'sharedBytes', 'storeSharedBytes', 'duplicate
 // Only Han and kana in the fixed column titles occupy two terminal cells.
 const width = text => text.replace(/[\p{Script=Han}\p{Script=Katakana}ー]/gu, '  ').length;
 
+const sharing = {
+  en: ['Two temporary npm projects. Shared one file, verified its contents, then undid the change.',
+    'Before', 'Shared', 'Restored', 'Allocated blocks', 'Recovery file lengths'],
+  'zh-CN': ['两个临时 npm 项目共享了一个文件，已校验内容并撤销共享。',
+    '共享前', '共享后', '撤销后', '文件分配量', '恢复文件长度'],
+  'zh-TW': ['兩個暫存 npm 專案共用了一個檔案，已驗證內容並復原。',
+    '共用前', '共用後', '復原後', '檔案配置量', '備份檔案長度'],
+  ja: ['一時的な npm プロジェクト 2 件で 1 ファイルを共有し、内容を検証して元に戻しました。',
+    '共有前', '共有後', '復元後', '割り当て容量', '復元用ファイルの長さ'],
+  de: ['Zwei temporäre npm-Projekte haben eine Datei geteilt. Inhalt geprüft und Änderung rückgängig gemacht.',
+    'Vorher', 'Geteilt', 'Wiederhergestellt', 'Belegter Speicher', 'Länge der Sicherungsdateien'],
+  es: ['Dos proyectos npm temporales compartieron un archivo. Se verificó su contenido y se deshizo el cambio.',
+    'Antes', 'Compartido', 'Restaurado', 'Espacio asignado', 'Tamaño de los archivos de recuperación'],
+  fr: ['Deux projets npm temporaires ont partagé un fichier. Son contenu a été vérifié, puis le partage annulé.',
+    'Avant', 'Partagé', 'Restauré', 'Espace alloué', 'Taille des fichiers de récupération'],
+  ru: ['Два временных проекта npm использовали один файл. Содержимое проверено, изменение отменено.',
+    'До', 'После', 'После отмены', 'Выделено на диске', 'Размер файлов восстановления'],
+};
+
+export function printShareDemo(report, language = process.env.N27_LANG) {
+  const locale = selectLocale(language, Object.keys(sharing));
+  const t = messages[locale];
+  const [setup, first, second, third, blocks, recovery] = sharing[locale];
+  const formatter = new Intl.NumberFormat(locale);
+  const bytes = value => value === null ? '—' : formatter.format(BigInt(value)) + ' B';
+  const stages = [report.before, report.shared, report.restored];
+  return ['N27 · ' + t.title + ' · share', setup, '',
+    [first, second, third].join(' → '),
+    t.rows[0] + '   ' + stages.map(s => bytes(s.uniqueFileBytes)).join(' → '),
+    blocks + '   ' + stages.map(s => bytes(s.allocatedBytes)).join(' → '),
+    recovery + '   ' + bytes(report.recoveryBytes), t.scope, '',
+    t.next, '  n27 share ./web ./api'].join('\n');
+}
+
 export function printDemo(report, language = process.env.N27_LANG) {
   const locale = selectLocale(language, Object.keys(messages));
   const t = messages[locale];

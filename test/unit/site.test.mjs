@@ -104,6 +104,18 @@ test('the download on both homepages agrees with the published checksum table', 
   }
 });
 
+test('both homepages offer a read-only optimize preview with a separate full CLI download and undo guide', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const block = page.split('id="optimize"')[1].split('</section>')[0];
+    assert(block.includes('n27 optimize ./projects --preview'));
+    assert(block.includes('releases/tag/v' + release.version));
+    assert(block.includes('docs/' + prefix + 'optimize.md'));
+    assert(block.includes('n27 demo --share'));
+    assert(!block.includes('--apply'));
+  }
+});
+
 test('all quick starts agree and the download workflow pins the latest complete checksum file', () => {
   const { version, bytes } = release;
   const file = 'n27-inspect-' + version + '.mjs';

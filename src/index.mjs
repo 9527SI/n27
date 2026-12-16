@@ -14,7 +14,7 @@ function selectedProjects(paths) {
 }
 
 const limitNames = { depth: 'maxDepth', projects: 'maxProjects', directories: 'maxDirs' };
-const scanKeys = new Set(['mode', 'package', 'packageNames', 'exclude', 'maxReadBytes', 'lookupStore', 'volume', 'paths', 'summary', 'signal', 'onProgress',
+const scanKeys = new Set(['mode', 'allocation', 'package', 'packageNames', 'exclude', 'maxReadBytes', 'lookupStore', 'volume', 'paths', 'summary', 'signal', 'onProgress',
   ...Array.from(scanBounds.values(), ([key]) => limitNames[key] ?? key)]);
 
 function checkProgress(signal, onProgress) {
@@ -47,7 +47,8 @@ export async function scan(directory, options = {}) {
   }
   if (name !== undefined && !isPackageName(name)) throw new TypeError('Pass one exact package name.');
   checkProgress(signal, onProgress);
-  const settings = { volume, paths, summary, packageNames, lookupStore, exclude: input.exclude, maxReadBytes: input.maxReadBytes,
+  if (input.allocation !== undefined && typeof input.allocation !== 'boolean') throw new TypeError('allocation must be a boolean.');
+  const settings = { volume, paths, summary, allocation: input.allocation, packageNames, lookupStore, exclude: input.exclude, maxReadBytes: input.maxReadBytes,
     measure: mode === 'measure', duplicates: mode === 'duplicates', package: name };
   const limits = {};
   for (const [key, fallback, max] of scanBounds.values()) {
@@ -91,7 +92,9 @@ export async function audit(paths, options = {}) {
   // Keep invalid option errors actionable even when filesystem errors are redacted.
   const maxReadBytes = readLimit(options.maxReadBytes);
   if (maxReadBytes !== undefined && linksOnly) throw new TypeError('Use maxReadBytes without linksOnly.');
-  const settings = { top, topPackages, largestPackages, linksOnly, linkScope, maxReadBytes,
+  const { allocation = false } = options;
+  if (typeof allocation !== 'boolean') throw new TypeError('allocation must be a boolean.');
+  const settings = { top, topPackages, largestPackages, allocation, linksOnly, linkScope, maxReadBytes,
     projectSharing, includeStore, lookupStore, compareStore, redact, signal, onProgress, package: packageName };
   validateStoreComparison(settings);
   validateRankings(settings);

@@ -2,6 +2,12 @@ import { examples as checks, topics as checkTopics } from './inspect-topics.mjs'
 
 export const examples = {
   ...checks,
+  optimize: ['n27 optimize ./projects', 'n27 optimize ./projects --preview --json',
+    'n27 optimize ./projects --cross-version --min-bytes 1024 --preview',
+    'n27 optimize ./projects --undo ./recovery --preview'],
+  share: ['n27 share ./web ./api', 'n27 share --package typescript ./web ./api',
+    'n27 share --apply --backup ./recovery ./web ./api', 'n27 share --undo ./recovery ./web ./api',
+    'n27 share --undo ./recovery --apply ./web ./api'],
   skill: ['n27 skill install', 'n27 skill install --agent codex --apply', 'n27 skill install --agent claude --apply', 'n27 skill status --json', 'n27 skill status --agent claude', 'n27 skill update', 'n27 skill update --agent claude'],
   refs: ['n27 refs --package is-number ./web ./api', 'n27 refs --why is-number ./web', 'n27 refs --multiple-versions --children --redact ../projects'],
   install: ['n27 install', 'n27 install --prod', 'n27 install --prod --no-optional', 'n27 install --offline --frozen-lockfile', 'n27 install --report-reuse', 'n27 install --import-method clone-or-copy'],
@@ -9,7 +15,7 @@ export const examples = {
   import: ['n27 doctor', 'n27 import'],
   lock: ['n27 lock', 'n27 install --prod'],
   runtime: ['n27 runtime ../runtime --check --json', 'n27 runtime ../runtime', 'n27 runtime ../service --no-optional --import-method hardlink --report-size'],
-  demo: ['n27 demo', 'n27 demo --json'],
+  demo: ['n27 demo', 'n27 demo --json', 'n27 demo --share'],
   store: ['n27 store path'],
 };
 
@@ -22,7 +28,7 @@ const engineTopics = {
     import: 'Convert one npm lockfile to pnpm-lock.yaml for review. Start in a clean copy. An existing pnpm lockfile is never replaced.',
     lock: 'Create the first pnpm lockfile without installing dependencies. Start with a standalone package.json, no lockfiles and no node_modules. Review the result before n27 install --prod. Offline resolution needs cached metadata.',
     runtime: 'Install production dependencies offline into a new directory outside the source project. Copies only package.json and pnpm-lock.yaml from the project. Use a warm store and registry packages. Add built files and test before deployment. Use --report-size to compare runtime and build file IDs. Preview inputs with --check before writing. Add --json to --check or --report-size for anonymous counts.',
-    demo: 'Compare copies and hard links offline. N27 creates temporary apps and a separate store, runs the apps and removes the demo. No project path is needed.',
+    demo: 'Compare copies and hard links offline. N27 creates temporary apps and a separate store, runs the apps and removes the demo. No project path is needed. Use --share to try file sharing and undo with two temporary npm trees, without a package manager.',
     store: 'Show the store selected for the current project. Use a store on the same volume to enable hard links.',
   },
   'zh-CN': {
@@ -33,7 +39,7 @@ const engineTopics = {
     import: '把一个 npm 锁文件转换成 pnpm-lock.yaml 供审阅。请在干净副本中运行。已有 pnpm 锁文件会保留。',
     lock: '只生成首份 pnpm 锁文件。请在有 package.json、没有锁文件和 node_modules 的独立项目运行。审阅后可用 n27 install --prod 仅安装运行依赖。离线解析需要缓存的包元数据。',
     runtime: '在源码目录外新建运行目录，离线安装生产依赖。仅从项目复制 package.json 和 pnpm-lock.yaml。需要已缓存的注册表依赖。自行放入构建产物，部署前先测试。加 --report-size 可按文件编号对比运行目录和构建目录的依赖大小。先用 --check 只读检查输入。给 --check 或 --report-size 添加 --json 可获取匿名统计。',
-    demo: '离线对比独立副本和硬链接。N27 会创建临时应用和独立仓库，运行并测量后清理演示目录。无需提供项目路径。',
+    demo: '离线对比独立副本和硬链接。N27 会创建临时应用和独立仓库，运行并测量后清理演示目录。无需提供项目路径。加 --share 可用两套临时 npm 依赖演示共享和撤销，无需运行包管理器。',
     store: '显示当前项目选择的共享仓库。使用硬链接时，仓库和项目必须位于同一个卷。',
   },
   'zh-TW': {
@@ -44,7 +50,7 @@ const engineTopics = {
     import: '將一份 npm 鎖定檔轉為 pnpm-lock.yaml 以供檢查。請在乾淨的副本中執行。既有的 pnpm 鎖定檔會保留。',
     lock: '只產生第一份 pnpm 鎖定檔。請在有 package.json、沒有鎖定檔和 node_modules 的獨立專案中執行。檢閱後可用 n27 install --prod 僅安裝執行所需的相依套件。離線解析需要快取的套件中繼資料。',
     runtime: '在原始碼目錄外建立執行目錄，離線安裝正式環境相依套件。僅從專案複製 package.json 和 pnpm-lock.yaml。需要已快取的套件庫相依套件。自行放入建置檔案，部署前先測試。加 --report-size 可依檔案識別碼比較執行目錄和建置目錄的相依套件大小。用 --check 先檢查輸入，不會寫入檔案。搭配 --check 或 --report-size 使用 --json 可取得匿名統計。',
-    demo: '離線比較獨立副本與硬連結。N27 會建立暫存應用程式及獨立儲存區，測試後清理示範目錄。無須提供專案路徑。',
+    demo: '離線比較獨立副本與硬連結。N27 會建立暫存應用程式及獨立儲存區，測試後清理示範目錄。無須提供專案路徑。加上 --share 可使用兩組暫存 npm 相依檔案測試共用與復原，無須執行套件管理器。',
     store: '顯示目前專案的共用儲存區。使用硬連結時，儲存區和專案必須位於同一磁碟區。',
   },
   ja: {
@@ -55,7 +61,7 @@ const engineTopics = {
     import: '確認用に npm のロックファイルを pnpm-lock.yaml に変換します。クリーンなコピーで実行してください。既存の pnpm ロックファイルは保持されます。',
     lock: '依存関係をインストールせずに最初の pnpm ロックファイルを作成します。package.json があり、ロックファイルも node_modules もない単独のプロジェクトで実行してください。内容を確認後、n27 install --prod を実行できます。オフラインではキャッシュ済みのメタデータが必要です。',
     runtime: 'プロジェクト外の新しいディレクトリに本番用の依存関係をオフラインでインストールします。コピーするのは package.json と pnpm-lock.yaml のみです。ストアに保存済みのレジストリパッケージが必要です。ビルド成果物を追加し、デプロイ前にテストしてください。--report-size で実行用とビルド用の依存関係をファイル ID ごとに比較します。--check で書き込み前に入力を確認します。--check または --report-size に --json を加えると匿名の集計結果を取得できます。',
-    demo: 'コピーとハードリンクをオフラインで比較します。専用の一時ストアとアプリを作成し、実行後に片付けます。プロジェクトのパスは不要です。',
+    demo: 'コピーとハードリンクをオフラインで比較します。専用の一時ストアとアプリを作成し、実行後に片付けます。プロジェクトのパスは不要です。--share ではパッケージマネージャーを実行せず、一時的な npm プロジェクト 2 件で共有と復元を試せます。',
     store: '現在のプロジェクトのストアを表示します。ハードリンクには同じボリュームが必要です。',
   },
   de: {
@@ -66,7 +72,7 @@ const engineTopics = {
     import: 'Konvertiert eine npm-Lockdatei zur Prüfung in pnpm-lock.yaml. Verwende eine saubere Kopie. Vorhandene pnpm-Lockdateien bleiben erhalten.',
     lock: 'Erstellt die erste pnpm-Lockdatei ohne Installation. Verwende ein eigenständiges Projekt mit package.json, ohne Lockdateien und ohne node_modules. Prüfe das Ergebnis vor n27 install --prod. Offline werden zwischengespeicherte Metadaten benötigt.',
     runtime: 'Installiert Produktionsabhängigkeiten offline in einem neuen Ordner außerhalb des Projekts. Kopiert nur package.json und pnpm-lock.yaml aus dem Projekt. Die Registry-Pakete müssen im Store liegen. Füge die Build-Dateien hinzu und teste vor dem Deployment. Mit --report-size vergleichst du Laufzeit- und Build-Abhängigkeiten nach Datei-ID. Mit --check lassen sich die Eingaben vorab ohne Schreibzugriff prüfen. --json liefert anonyme Zahlen für --check oder --report-size.',
-    demo: 'Vergleicht Kopien und Hardlinks offline. N27 erstellt temporäre Apps mit einem eigenen Speicher und entfernt sie nach dem Test. Kein Projektpfad erforderlich.',
+    demo: 'Vergleicht Kopien und Hardlinks offline. N27 erstellt temporäre Apps mit einem eigenen Speicher und entfernt sie nach dem Test. Kein Projektpfad erforderlich. Mit --share lassen sich Freigabe und Wiederherstellung an zwei temporären npm-Projekten ohne Paketmanager testen.',
     store: 'Zeigt den Speicher des aktuellen Projekts. Für Hardlinks müssen beide auf demselben Volume liegen.',
   },
   es: {
@@ -77,7 +83,7 @@ const engineTopics = {
     import: 'Convierte un archivo de bloqueo de npm en pnpm-lock.yaml para revisarlo. Usa una copia limpia. Se conserva cualquier archivo de bloqueo de pnpm existente.',
     lock: 'Crea el primer archivo de bloqueo de pnpm sin instalar dependencias. Usa un proyecto independiente con package.json, sin archivos de bloqueo ni node_modules. Revisa el resultado antes de ejecutar n27 install --prod. Sin conexión se necesitan metadatos en caché.',
     runtime: 'Instala las dependencias de producción sin conexión en una carpeta nueva fuera del proyecto. Solo copia package.json y pnpm-lock.yaml del proyecto. Los paquetes del registro deben estar en el almacén. Añade los archivos compilados y prueba antes de desplegar. Usa --report-size para comparar las dependencias de ejecución y de compilación por ID de archivo. Usa --check para revisar las entradas sin escribir archivos. Añade --json a --check o --report-size para obtener cifras anónimas.',
-    demo: 'Compara copias y enlaces físicos sin conexión. N27 crea aplicaciones temporales y un almacén independiente, ejecuta las pruebas y limpia la carpeta. No hace falta un proyecto.',
+    demo: 'Compara copias y enlaces físicos sin conexión. N27 crea aplicaciones temporales y un almacén independiente, ejecuta las pruebas y limpia la carpeta. No hace falta un proyecto. Con --share se prueba el uso compartido y su reversión en dos proyectos npm temporales sin ejecutar el gestor de paquetes.',
     store: 'Muestra el almacén del proyecto. Para usar enlaces duros, el proyecto y el almacén deben estar en el mismo volumen.',
   },
   fr: {
@@ -88,7 +94,7 @@ const engineTopics = {
     import: 'Convertit un fichier de verrouillage npm en pnpm-lock.yaml pour examen. Utilisez une copie propre. Un fichier pnpm existant est conservé.',
     lock: 'Crée le premier fichier de verrouillage pnpm sans installer les dépendances. Choisissez un projet autonome avec package.json, sans fichier de verrouillage ni node_modules. Vérifiez le résultat avant n27 install --prod. Hors ligne, les métadonnées doivent déjà être en cache.',
     runtime: 'Installe les dépendances de production hors ligne dans un nouveau dossier hors du projet. Seuls package.json et pnpm-lock.yaml sont copiés du projet. Les paquets du registre doivent être en cache. Ajoutez les fichiers compilés et testez avant le déploiement. Utilisez --report-size pour comparer les dépendances d’exécution et de compilation par identifiant de fichier. Vérifiez les entrées sans écriture avec --check. Ajoutez --json à --check ou --report-size pour obtenir des chiffres anonymes.',
-    demo: 'Compare les copies et les liens physiques hors ligne. N27 crée des applications temporaires et un dépôt dédié, puis supprime la démonstration après le test. Aucun chemin de projet requis.',
+    demo: 'Compare les copies et les liens physiques hors ligne. N27 crée des applications temporaires et un dépôt dédié, puis supprime la démonstration après le test. Aucun chemin de projet requis. Avec --share, testez le partage et son annulation dans deux projets npm temporaires sans gestionnaire de paquets.',
     store: 'Affiche le magasin du projet. Les liens physiques nécessitent que le projet et le magasin partagent le même volume.',
   },
   ru: {
@@ -99,7 +105,7 @@ const engineTopics = {
     import: 'Преобразует один файл блокировки npm в pnpm-lock.yaml для проверки. Запускайте на чистой копии. Существующий файл pnpm сохраняется.',
     lock: 'Создаёт первый файл блокировки pnpm без установки зависимостей. Нужен отдельный проект с package.json, без файлов блокировки и node_modules. Проверьте результат перед запуском n27 install --prod. В автономном режиме нужны метаданные из кеша.',
     runtime: 'Устанавливает зависимости для запуска без сети в новый каталог вне проекта. Из проекта копирует только package.json и pnpm-lock.yaml. Пакеты реестра должны быть в хранилище. Добавьте файлы сборки и проверьте работу до развёртывания. С помощью --report-size сравните зависимости сборки и запуска по идентификаторам файлов. Перед записью проверьте входные данные с помощью --check. Добавьте --json к --check или --report-size для анонимной статистики.',
-    demo: 'Сравнивает копии и жёсткие ссылки без сети. N27 создаёт временные приложения с отдельным хранилищем, запускает их и удаляет демонстрацию. Путь к проекту не нужен.',
+    demo: 'Сравнивает копии и жёсткие ссылки без сети. N27 создаёт временные приложения с отдельным хранилищем, запускает их и удаляет демонстрацию. Путь к проекту не нужен. С параметром --share можно проверить совместное использование и отмену в двух временных проектах npm без менеджера пакетов.',
     store: 'Показывает хранилище проекта. Для жёстких ссылок проект и хранилище должны находиться на одном томе.',
   },
 };
@@ -115,9 +121,33 @@ const reuse = {
   'ru': 'Параметр --report-reuse показывает объём файлов, общих с хранилищем, после успешной установки.',
 };
 
+const optimize = {
+  en: 'Find local npm and Yarn Classic installations. Review the estimate including recovery data. Type YES in a terminal to share or undo. Scripts require --apply --confirm with the preview plan ID. In-place edits affect every hard link. Stop writers first.',
+  'zh-CN': '自动发现本地 npm 和 Yarn Classic 安装，估算扣除恢复数据后的差额。在终端输入 YES 才共享或撤销。脚本需用 --apply --confirm 加预览返回的计划编号。直接写入会影响所有硬链接，请先停止写入。',
+  'zh-TW': '尋找本機 npm 和 Yarn Classic 安裝，估算扣除復原資料後的差額。在終端機輸入 YES 才共用或復原。指令碼須以 --apply --confirm 指定預覽編號。請先停止寫入，避免影響所有硬式連結。',
+  ja: 'npm と Yarn Classic を検出し、復元用データ込みの概算を表示します。端末で YES を入力して共有または復元します。スクリプトでは --apply --confirm とプレビュー ID が必要です。書き込みは全リンクに影響します。',
+  de: 'Findet npm und Yarn Classic und schätzt die Differenz samt Sicherung. Im Terminal mit YES bestätigen. Skripte benötigen --apply --confirm und die Vorschau-ID. Direkte Schreibzugriffe betreffen alle Hardlinks.',
+  es: 'Detecta npm y Yarn Classic y estima la diferencia con la copia de seguridad. Confirma con YES en la terminal. Los scripts requieren --apply --confirm y el ID de la vista previa. Las escrituras afectan a todos los enlaces.',
+  fr: 'Détecte npm et Yarn Classic et estime la différence avec la sauvegarde. Confirmez avec YES dans le terminal. Les scripts exigent --apply --confirm et l’identifiant de l’aperçu. Toute écriture touche tous les liens.',
+  ru: 'Находит установки npm и Yarn Classic и оценивает разницу с учётом резервных данных. В терминале подтвердите действие словом YES. Для скрипта укажите --apply --confirm и идентификатор плана. Запись затронет все жёсткие ссылки.',
+};
+
+const share = {
+  en: 'Preview hard links for matching npm files in trusted projects. In-place edits affect every link. Stop writers. --apply needs a new --backup directory. Preview --undo with the same projects in the same order, then add --apply.',
+  'zh-CN': '预览可信 npm 项目中可共享的相同文件。直接写入会影响所有硬链接。先停止安装和写入，再用 --apply 和 --backup 指定新恢复目录。按原顺序传入项目并用 --undo 预览撤销，加 --apply 执行。',
+  'zh-TW': '預覽可信 npm 專案的相同檔案。直接寫入會影響所有硬式連結。先停止寫入，再以 --apply 和 --backup 指定新的備份目錄。按原順序傳入專案並用 --undo 預覽復原，加 --apply 執行。',
+  ja: '信頼できる npm プロジェクトの同一ファイルを確認します。上書きは全リンクに影響します。書き込みを停止し、--apply と --backup で新しい保存先を指定します。同じ順序で --undo を確認し、--apply で復元します。',
+  de: 'Gleiche Dateien in vertrauenswürdigen npm-Projekten prüfen. Änderungen betreffen alle Hardlinks. Schreibzugriffe stoppen und mit --apply und --backup ein neues Sicherungsverzeichnis angeben. Für --undo dieselbe Reihenfolge verwenden und mit --apply bestätigen.',
+  es: 'Revisa archivos iguales en proyectos npm de confianza. Editarlos afecta a todos los enlaces. Detén las escrituras y usa --apply con un directorio nuevo para --backup. Revisa --undo con el mismo orden y añade --apply para restaurar.',
+  fr: 'Examine les fichiers identiques de projets npm fiables. Une écriture touche tous les liens. Arrêtez les écritures et utilisez --apply avec un nouveau dossier --backup. Vérifiez --undo dans le même ordre et ajoutez --apply pour restaurer.',
+  ru: 'Проверяет одинаковые файлы доверенных npm-проектов. Запись затрагивает все жёсткие ссылки. Остановите запись и укажите новый каталог --backup с --apply. Проверьте --undo с тем же порядком проектов и добавьте --apply для восстановления.',
+};
+
 export const topics = Object.fromEntries(Object.entries(checkTopics).map(([lang, messages]) => {
   const engine = engineTopics[lang];
   return [lang, { ...messages, ...engine,
+    share: share[lang],
+    optimize: optimize[lang],
     install: engine.install + ' ' + reuse[lang],
     add: engine.add + ' ' + reuse[lang],
   }];

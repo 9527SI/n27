@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { printDemo } from '../../src/cli/demo-text.mjs';
+import { printDemo, printShareDemo } from '../../src/cli/demo-text.mjs';
 import { runDemo } from '../../src/cli/demo.mjs';
 import { isolatedEnvironment } from '../../src/engine/isolated-environment.mjs';
 import { createScratch } from '../../src/scratch.mjs';
@@ -66,8 +66,41 @@ test('generated examples use fresh config and caches, default to offline and omi
 });
 
 test('demo takes no paths, installation flags or user-supplied package input', async () => {
-  for (const args of [['.'], ['--json', './app'], ['--prod'], ['--json', '--json'], ['--store', 'tmp']]) {
+  for (const args of [['.'], ['--json', './app'], ['--prod'], ['--json', '--json'], ['--store', 'tmp'],
+    ['--share', './app'], ['--share', '--share'], ['--share', '--apply']]) {
     await assert.rejects(runDemo(args), /Usage: n27 demo/);
+  }
+});
+
+test('offline share demo measures the round trip without writing to the current project', t => {
+  if (process.platform !== 'win32' && !['/usr/bin/python3', '/usr/local/bin/python3'].some(p => existsSync(p))) {
+    return t.skip('POSIX file metadata checks require system Python');
+  }
+  const { path, cleanup } = createScratch('n27-share-example-');
+  t.after(cleanup);
+  const temp = join(path, 'private-temporary-location');
+  mkdirSync(temp);
+  writeFileSync(join(path, 'package.json'), 'do not read or modify');
+  const cli = fileURLToPath(new URL('../../bin/n27.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, 'demo', '--share', '--json'], {
+    cwd: path, encoding: 'utf8', windowsHide: true, timeout: 90000,
+    env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp, NODE_DISABLE_COMPILE_CACHE: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /private-temporary|n27-example-data|node_modules/);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.completed, 1);
+  assert.equal(data.undone, 1);
+  assert.equal(data.before.uniqueFileBytes, data.restored.uniqueFileBytes);
+  assert(BigInt(data.shared.uniqueFileBytes) < BigInt(data.before.uniqueFileBytes));
+  assert(BigInt(data.recoveryBytes) > 0n);
+  assert.deepEqual(readdirSync(temp), []);
+  assert.equal(readFileSync(join(path, 'package.json'), 'utf8'), 'do not read or modify');
+  for (const locale of ['en', 'zh-CN', 'zh-TW', 'ja', 'de', 'es', 'fr', 'ru']) {
+    const output = printShareDemo(data, locale);
+    assert.match(output, /n27 share/);
+    assert.doesNotMatch(output, /undefined|null|NaN/);
+    if (locale !== 'en') assert(!output.includes('Two temporary'));
   }
 });
 

@@ -4,12 +4,13 @@ import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRul
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-read-bytes N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--allocation] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-read-bytes N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
 
 export function parseAuditArgs(args) {
   const paths = [];
   const ranks = { '--top': 0, '--top-packages': 0, '--largest-packages': 0 };
   const limits = {};
+  let allocation = false;
   let packageName, includeStore, lookupStore, expectFolder, compareStore = false;
   let json = false, html = false, progress = false, linksOnly = false, linkScope = false, projectSharing = false, redact = false, children = false;
   for (let i = 0; i < args.length; i++) {
@@ -19,6 +20,7 @@ export function parseAuditArgs(args) {
     else if (arg === '--children') children = true;
     else if (arg === '--redact') redact = true;
     else if (arg === '--links-only') linksOnly = true;
+    else if (arg === '--allocation' && !allocation) allocation = true;
     else if (arg === '--progress') {
       if (progress) throw new Error('Pass --progress only once.');
       progress = true;
@@ -99,7 +101,7 @@ export function parseAuditArgs(args) {
   if (packageName && largestPackages) throw new Error('Choose --package or --largest-packages.');
   if (linksOnly && limit !== undefined) throw new Error('--max-duplicate-bytes requires a full audit. Omit --links-only.');
   if (children && !paths.length) throw new Error('--children requires an explicit parent directory.');
-  return { paths: paths.length ? paths : [process.cwd()], children, json, html, progress, linksOnly, linkScope, projectSharing,
+  return { paths: paths.length ? paths : [process.cwd()], children, json, html, progress, allocation, linksOnly, linkScope, projectSharing,
     redact: redact || html, top, topPackages: topPackages || Number(packageDuplicateLimit !== undefined),
     largestPackages: largestPackages || Number(packageLimit !== undefined), ...limits,
     includeStore, ...(lookupStore && { lookupStore }), compareStore, expectFolder, package: packageName };
@@ -170,6 +172,11 @@ export function appendPackageRanks(lines, report) {
   }
 }
 
+export function appendAllocation(lines, { allocation }) {
+  if (allocation !== undefined) lines.push(allocation === null ? 'Project file allocation unavailable.' :
+    'Allocated in project files: ' + bytes(allocation.bytes) + ' across ' + allocation.uniqueFiles + ' unique file IDs.');
+}
+
 export function printAudit(report) {
   const lines = report.projects.map((p, i) => 'project-' + (i + 1) +
     (p.root === 'project-' + (i + 1) ? '' : '  ' + label(p.root)) +
@@ -177,6 +184,7 @@ export function printAudit(report) {
     '  ' + p.files + ' files  ' + bytes(p.logicalBytes));
   if (report.matchedFolders !== undefined) lines.push('Matching physical package folders: ' + report.matchedFolders);
   lines.push('Logical: ' + bytes(report.logicalBytes) + ' | unique file IDs: ' + bytes(report.uniqueFileBytes));
+  appendAllocation(lines, report);
   lines.push('Already hard-linked within the scan: ' + bytes(report.hardlinkReuseBytes));
   if (report.sameVolumeDuplicateBytes === null) lines.push('Content comparison skipped (--links-only).');
   else lines.push('Identical content in separate files on the same volume: ' + bytes(report.sameVolumeDuplicateBytes));

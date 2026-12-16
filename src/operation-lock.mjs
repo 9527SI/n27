@@ -1,8 +1,9 @@
 import { closeSync, fstatSync, openSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { info, localDirectory, sameEntry } from './project.mjs';
 
-// All mutations share one exclusive marker, including recovery after interruption.
+// Dependency-only operations keep their marker inside node_modules. Each side
+// checks the other marker *after* exclusive creation, including on recovery.
 // Only the process that created it may release it.
 export function withProjectLock(root, operation) {
   const directory = localDirectory(root);
@@ -29,6 +30,11 @@ export function withProjectLock(root, operation) {
     }
     try {
       verifyMarker();
+      const moduleLock = basename(root).toLowerCase() === 'node_modules';
+      const other = moduleLock ? dirname(root) : join(root, 'node_modules');
+      if ((moduleLock || info(other)?.isDirectory()) && info(join(other, '.n27-migration.lock'))) {
+        throw new Error('Another N27 operation is running or interrupted. Inspect its marker and recovery data.');
+      }
       return operation(() => { retain = true; }, verifyMarker);
     } finally {
       if (!retain && ownsMarker()) unlinkSync(marker);

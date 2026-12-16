@@ -36,7 +36,7 @@ test('Inspect advertises only the standalone read-only commands in every locale'
 });
 
 test('Inspect rejects write operations, engine commands and inherited property names', async () => {
-  for (const command of ['add', 'install', 'import', 'lock', 'runtime', 'demo', 'skill', 'store', 'refs', 'constructor', 'toString', '__proto__']) {
+  for (const command of ['add', 'install', 'import', 'lock', 'runtime', 'demo', 'skill', 'optimize', 'share', 'store', 'refs', 'constructor', 'toString', '__proto__']) {
     await assert.rejects(main(pkg.version, [command]), /read-only/);
   }
 });

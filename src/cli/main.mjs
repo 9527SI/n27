@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { runSkill } from './skill.mjs';
 import { reportReuse } from './reuse.mjs';
 import { runScan } from './scan.mjs';
+import { runShare } from './share.mjs';
+import { runOptimize } from './optimize.mjs';
 import { runAudit } from './audit.mjs';
 import { runBackups } from './backups.mjs';
 import { runDoctor } from './doctor.mjs';
@@ -34,6 +36,8 @@ export async function main(argv = process.argv.slice(2)) {
   if (command === 'refs') return runRefs(input);
   if (command === 'skill') return runSkill(input);
   if (command === 'scan') return runScan(input);
+  if (command === 'share') return runShare(input);
+  if (command === 'optimize') return runOptimize(input);
   if (command === 'audit') return runAudit(input);
   if (command === 'backups') return runBackups(input);
   if (command === 'doctor') return runDoctor(input);

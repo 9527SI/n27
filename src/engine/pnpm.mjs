@@ -128,6 +128,9 @@ export function runPnpm(input, root, options = {}) {
   if (result.error?.code === 'ENOBUFS') throw new Error('pnpm output exceeded 64 MiB. Try a smaller project.');
   if (result.error) throw result.error;
   if (result.signal) throw new Error('pnpm interrupted: ' + result.signal);
+  if (process.platform === 'win32' && (result.status | 0) === -4048 && !options.stdio) {
+    console.error('Windows denied a pnpm operation (EPERM). If the failure mentions symlink, check directory junction support. Existing npm installs can preview file-only sharing with n27 share --help.');
+  }
   if (protectExisting && result.status !== 0 && !options.stdio) {
     console.error('N27 blocks automatic node_modules recreation. If the layout or store changed, preserve the current project and test in a clean copy.');
   }

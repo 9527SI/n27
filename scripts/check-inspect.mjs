@@ -105,7 +105,7 @@ function packTranslations() {
 
 function checkSource(code) {
   assert(!code.includes(root) && !code.includes(scratch));
-  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|skill|store|install)\b/, 'Full CLI examples leaked into Inspect');
+  assert.doesNotMatch(code, /\bn27 (?:add|demo|refs|import|lock|runtime|optimize|share|skill|store|install)\b/, 'Full CLI examples leaked into Inspect');
   assert.doesNotMatch(code, /\b(?:spawnSync|writeFileSync|renameSync|unlinkSync|rmSync|mkdirSync|mkdtempSync|createWriteStream|fetch)\b/);
 }
 

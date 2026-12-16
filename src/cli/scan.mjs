@@ -1,12 +1,12 @@
 import { parseBudget } from '../audit/budget.mjs';
 import { rethrowReadLimit } from '../audit/progress.mjs';
-import { appendPackageRanks, appendStoreComparison, bytes, linkSummary, storeSizes } from './audit.mjs';
+import { appendAllocation, appendPackageRanks, appendStoreComparison, bytes, linkSummary, storeSizes } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--max-read-bytes N] [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--json | --html]';
+export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--max-read-bytes N] [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--allocation] [--json | --html]';
 
-const switches = new Set(['--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
+const switches = new Set(['--allocation', '--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
 
 export function parseScanArgs(args) {
   const options = {};
@@ -53,6 +53,12 @@ function format(report) {
     'Skipped: ' + skipped.excluded + ' excluded, ' + skipped.links + ' links, ' + skipped.otherVolumes +
     ' other volumes, ' + skipped.unavailable + ' unavailable, ' + skipped.depth + ' beyond depth'];
   if (report.partial) lines.push('Partial scan. Check skipped entries, access and limits or select a smaller folder.');
+  for (const issue of report.unavailablePaths ?? []) {
+    lines.push('  ' + issue.phase + ' ' + issue.code + ' ' + JSON.stringify(issue.path));
+  }
+  if (report.unavailablePaths && skipped.unavailable > report.unavailablePaths.length) {
+    lines.push('Additional unavailable paths omitted: ' + (skipped.unavailable - report.unavailablePaths.length));
+  }
   if (summary) {
     lines.push('Missing installs: ' + summary.missing + ' · skipped installs: ' + summary.skippedInstalls +
       ' · flagged for review: ' + summary.review,
@@ -80,6 +86,7 @@ function format(report) {
   }
   if (totals) {
     lines.push((filtered ? 'Unique matching file bytes' : 'Unique node_modules file bytes') + ' across projects: ' + bytes(totals.uniqueFileBytes));
+    appendAllocation(lines, totals);
     lines.push('Shared across projects: ' + bytes(totals.sharedAcrossProjects.bytes));
     if (totals.sameVolumeDuplicateBytes !== null) lines.push('Separate equal-content bytes: ' + bytes(totals.sameVolumeDuplicateBytes));
     if (copies) lines.push('Assigned across all projects: ' + bytes(ranking.assignedBytes) +

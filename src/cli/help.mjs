@@ -2,6 +2,8 @@ import { selectLocale } from '../locale.mjs';
 import { methodUsage } from './import-method.mjs';
 import { skillUsage } from './skill.mjs';
 import { scanUsage } from './scan.mjs';
+import { shareUsage } from './share.mjs';
+import { optimizeUsage } from './optimize.mjs';
 import { auditUsage } from './audit.mjs';
 import { backupsUsage } from './backups.mjs';
 import { doctorUsage } from './doctor.mjs';
@@ -16,8 +18,10 @@ const commands = {
   import: 'n27 import',
   lock: lockUsage,
   runtime: runtimeUsage,
-  demo: 'n27 demo [--json]',
+  demo: 'n27 demo [--share] [--json]',
   scan: scanUsage,
+  share: shareUsage,
+  optimize: optimizeUsage,
   skill: skillUsage,
   audit: auditUsage,
   backups: backupsUsage,

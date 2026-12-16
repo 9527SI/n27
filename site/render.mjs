@@ -4,7 +4,7 @@ import { auditHtml } from '../src/audit/html.mjs';
 import { homepage, page } from './page.mjs';
 import { text } from './text.mjs';
 
-const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+const read = name => readFileSync(new URL(name, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const release = JSON.parse(read('release.json'));
 const npm = JSON.parse(read('npm.json'));
 const sample = JSON.parse(read('benchmark.json'));
@@ -16,8 +16,8 @@ export function render() {
   assert(Number.isSafeInteger(release.bytes) && release.bytes > 0);
   const files = new Map([
     ['mark.svg', read('../docs/assets/n27-mark.svg')],
-    ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1')],
-    ['ui.js', read('ui.js')],
+    ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1').replace(/;}/g, '}').replace(/^ +/gm, '')],
+    ['ui.js', read('ui.js').replace(/^ +/gm, '')],
   ]);
   const homes = [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']];
   for (const [key, locale, prefix] of homes) {

@@ -26,6 +26,10 @@ From alpha.16, [import N27 Inspect as a single file](inspect.md#use-the-single-f
 
 ## Find projects from Node.js
 
+The development version accepts `allocation: true` for `audit()` and for measured or duplicate scans. Read `report.allocation` or `report.totals?.allocation`. The result gives `uniqueFiles` and a decimal string `bytes` from project file blocks, counted once per volume and file ID. A null value means at least one required block count or identity was unavailable. It excludes additional store data, directory overhead and files omitted from a partial scan.
+
+If an entry cannot be read, `unavailableByCode` groups failures by code. With `paths: true`, `unavailablePaths` includes up to 1,000 relative paths with `code` and `phase`. A failed dependency read can fall back to the project's node_modules path. These fields are absent when no such failures occurred.
+
 Use `scan()` from alpha.16 to inventory one folder from an editor, a CI job or an agent. The result matches [`n27 scan --json`](audit.md#find-projects-under-a-folder). N27 leaves the project directories intact.
 
 ~~~js

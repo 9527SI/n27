@@ -1,6 +1,7 @@
 // Keep the command examples identical across locales. Only descriptions vary.
 export const examples = {
   scan: [
+    'n27 scan ./projects --measure --allocation',
     'n27 scan ./projects --json',
     'n27 scan ./projects --summary --json',
     'n27 scan ./projects --exclude archive --exclude team/drafts --measure',
@@ -16,6 +17,7 @@ export const examples = {
     'n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5',
   ],
   audit: [
+    'n27 audit --links-only --allocation ./web ./api',
     'n27 audit --top 5 ./web ./api',
     'n27 audit --max-read-bytes 67108864 --progress --redact ./web ./api',
     'n27 audit --max-package-bytes 33554432 --max-package-duplicate-bytes 4194304 --redact',

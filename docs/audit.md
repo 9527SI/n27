@@ -10,6 +10,10 @@ node bin/n27.mjs audit --json --redact ../web ../api
 
 ## Follow a long scan
 
+In the development version, add `--allocation` to `audit`, `scan --measure` or `scan --duplicates`. This reports project file blocks once per file ID, excluding any separate store. Compare the same selection before and after [sharing existing npm files](share.md). Check the actual free-space change separately, including recovery data.
+
+Partial scans summarize unavailable entries by filesystem code. To investigate locally, run `n27 scan ./projects --paths --json` with the same exclusions and measurement options. It includes up to 1,000 relative paths. Do not publish this output. An unreadable folder may contain more projects.
+
 From alpha.11, add `--progress` to the full CLI or Inspect. Keep the result on stdout for a script or report. Watch the file counts and content reads on stderr.
 
 ~~~sh

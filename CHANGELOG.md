@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.20
+
+- Run `n27 optimize ./projects --preview` to discover trusted npm and Yarn Classic installs, compare files and estimate recovery costs. In an interactive terminal, review the selection and confirm with YES. Scripts must supply the preview's plan ID.
+- Keep source edits and production installs intact. Only ignored, untracked dependency trees qualify in Git repositories. Cross-version matches, supported native modules and older Windows owners have separate opt-ins. Hard links share edits. Review the [safety and recovery guide](docs/optimize.md).
+- Guide agents through new local projects and existing folder optimization. Preserve customized skill instructions on update.
+
+- Run `n27 demo --share` to measure a temporary file sharing and undo example offline without directory junctions.
+- Preview file-level hard links in existing standalone npm installations with `n27 share`. An explicit apply creates a verified recovery directory. Use the same project selection to preview or apply an undo.
+- Add `--allocation` to measured scans and audits. Report filesystem block counts separately from file lengths.
+- Group unreadable entries by error code. With `scan --paths`, show up to 1,000 relative paths for local follow-up.
+
 ## 0.1.0-alpha.19
 
 - Import the full package as `@9527si/n27`. The `n27` command, the single-file Inspect module and GitHub asset names are unchanged.

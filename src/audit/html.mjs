@@ -233,9 +233,11 @@ export function overview(t, report, stats) {
     ['reuse', t.reuse, reused],
   ];
   if (!quick) parts.push(['extra', t.duplicates, extra]);
+  const allocation = report.allocation === undefined ? '' :
+    stat(t.allocated, report.allocation ? bytes(report.allocation.bytes) : '—');
   return `<section class="hero" aria-label="${t.total}">
   <div class="row"><dl class="total">${stat(t.total, bytes(logical))}</dl>
-    <dl class="stats">${stats}</dl>
+    <dl class="stats">${stats}${allocation}</dl>
   </div>
   <div class="track" aria-hidden="true">${parts.map(([key, , n]) => bar(n, logical, key)).join('')}</div>
   <dl class="legend">${parts.map(([key, name, n]) =>

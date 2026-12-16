@@ -165,7 +165,7 @@ export function validateStoreComparison({ compareStore, includeStore, lookupStor
   }
 }
 
-export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false,
+export async function audit(paths, { top = 0, topPackages = 0, largestPackages = 0, linksOnly = false, linkScope = false, allocation = false,
   projectSharing = false, projectCopies = false, scanEntry = physicalEntries(), scanError, redact = false, signal, onProgress,
   includeStore, lookupStore, compareStore = false, maxReadBytes, package: packageName } = {}) {
   if (projectCopies && (top || linksOnly || !linkScope || !projectSharing)) {
@@ -194,6 +194,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const scope = new LinkScope();
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n, reliableIds = true;
+  let allocated = 0n, uniqueFiles = 0;
   for (const [project, root] of roots.entries()) {
     let projectBytes = 0n, files = 0;
     const unavailable = scanError ? error => scanError(error, project) : undefined;
@@ -217,6 +218,13 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
         return;
       }
       unique += s.size;
+      if (allocation) {
+        // Same de-duplication boundary as uniqueFileBytes. st_blocks is in
+        // 512-byte units and can legitimately be zero for a nonempty file.
+        uniqueFiles++;
+        if (!s.ino || s.nlink < 1n || typeof s.blocks !== 'bigint' || s.blocks < 0n) allocated = null;
+        else if (allocated !== null) allocated += s.blocks * 512n;
+      }
       if (compare && s.size && (!s.ino || s.nlink < 1n)) reliableIds = false;
       const row = footprints?.first(owner, s.size);
       let reference = null;
@@ -287,6 +295,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   signal?.throwIfAborted();
   const report = {
     projects,
+    ...(allocation && { allocation: allocated === null ? null : { uniqueFiles, bytes: String(allocated) } }),
     logicalBytes: String(logical),
     uniqueFileBytes: String(unique),
     hardlinkReuseBytes: String(logical - unique),

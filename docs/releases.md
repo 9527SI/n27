@@ -30,6 +30,12 @@ For portable use, verify the Windows ZIP, extract it into a fresh folder and run
 
 The tag includes the Inspect digest. For archives, use the [complete checksum table on the default branch](https://github.com/9527SI/n27/blob/main/docs/releases.md#verify-a-download) once public downloads have passed verification.
 
+### [0.1.0-alpha.20](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.20)
+
+| Download | SHA-256 |
+| --- | --- |
+| [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.1.0-alpha.20/n27-inspect-0.1.0-alpha.20.mjs) | `1004345763b08a7a1097a2cc5431680b175da3e20557d432e97dcb7534fac5c5` |
+
 ### [0.1.0-alpha.19](https://github.com/9527SI/n27/releases/tag/v0.1.0-alpha.19)
 
 | Download | SHA-256 |
