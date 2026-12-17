@@ -6,9 +6,9 @@
 
 ## 一次安装
 
-要使用已有项目的自动优化，请先安装[0.1.0 完整版](../releases.md)。版本更新后运行 `n27 skill status --agent codex --json`。若识别到官方旧版说明，用 `n27 skill update` 预览，确认后加 `--apply` 备份并更新。新项目可以在本地使用 n27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
+已经装过技能？在原位置升级 CLI 后，先[检查技能是否需要更新](#更新技能指令)。新项目可以在本地使用 N27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
 
-使用 Node.js 22 或以上版本和 [alpha.13 起的完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)。
+使用 Node.js 22 或以上版本和[完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)。
 
 ~~~sh
 npm install -g --ignore-scripts @9527si/n27@0.1.0
@@ -135,14 +135,30 @@ n27 scan ./work --exclude archive --measure --summary --json
 
 ## 更新技能指令
 
-从 alpha.16 起，在原位置升级 CLI 后，先运行 `n27 skill status --json`。如果看到 `"updateAvailable": true`，可以预览更新。执行带 `--apply` 的命令前，请先结束正在使用该技能的会话。
+在原位置升级 CLI 后，检查你使用的助手。下文以 Codex 为例，Claude Code 用户请把每条命令中的 `codex` 换成 `claude`。
 
 ~~~sh
-n27 skill update
-n27 skill update --apply
-n27 skill status
+n27 --version
+n27 skill status --agent codex --json
 ~~~
 
-使用 Claude Code 时，给每条命令加上 `--agent claude`。alpha.19 的更新器可以识别 alpha.13 至 alpha.18 的原版指令，alpha.18 则可识别到 alpha.17。更新前会核对启动脚本、元数据和目录结构。它会将原文件移到技能目录外的 `~/.agents/n27-previous-…/instructions.md` 或 `~/.claude/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。命令会显示备份位置。若中途中断，请保留备份并检查两处文件，成功后再开启新会话。
+CLI `0.1.0` 能识别 npm `alpha.19` 和 GitHub `alpha.21` 的原版技能指令。如果只有指令内容不同，就会看到以下结果。多种状态都会返回退出码 **2**，请先查看 JSON 再决定是否更新。
+
+~~~json
+{"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}
+~~~
+
+- 看到 `ready` 就无需更新。
+- 只有 `updateAvailable` 为 `true` 时，才运行 `n27 skill update --agent codex` 预览。N27 会通过文件长度和 SHA-256 识别原版指令，并核对启动脚本、元数据和目录结构。
+- 其他结果请按[状态表](#检查安装状态)处理。保留个人修改，暂时不要运行未经验证的启动脚本。
+
+确认预览内容后，先结束正在使用该技能的会话。再分别执行更新和复查命令。
+
+~~~sh
+n27 skill update --agent codex --apply
+n27 skill status --agent codex --json
+~~~
+
+N27 会先把原文件移到 `~/.agents/n27-previous-…/instructions.md`，然后新建 `SKILL.md`。Claude Code 的备份在 `~/.claude/n27-previous-…/instructions.md`。请保留备份。若中途中断，请先检查两处文件。看到 `ready` 后，打开新会话，[用临时项目验证启动脚本](#先用临时项目验证技能)。
 
 相同内容重复安装不会写入文件。如果移动过 CLI、定制过技能或遇到冲突，请先核对文件，将原技能单独备份到助手扫描范围外的私有目录，再重新安装。不要通过链接写入。只想停用时，移走这个技能目录即可，无需改动项目或仓库。

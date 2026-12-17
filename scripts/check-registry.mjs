@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 
@@ -22,14 +22,15 @@ try {
   const cwd = join(scratch, 'sample app');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'package.json'), '{"name":"n27-test","private":true}', { flag: 'wx' });
-  function run(...args) {
+  function expectExit(code, ...args) {
     const child = spawnSync(process.execPath, args, {
       cwd, env, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
     });
     if (child.error) throw child.error;
-    assert.equal(child.status, 0, 'Failed to run ' + args[1] + ' in the isolated npm test');
+    assert.equal(child.status, code, 'Unexpected exit in the isolated npm test for ' + args[1]);
     return child.stdout.trim();
   }
+  const run = (...args) => expectExit(0, ...args);
   const spec = '@9527si/n27@' + version;
   const flags = ['--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund', '--fetch-timeout=30000', '--registry=' + registry];
   run(npm, 'pack', spec, ...flags);
@@ -62,6 +63,53 @@ try {
     "if (![audit, doctor, scan, backups].every(fn => typeof fn === 'function')) process.exit(1)";
   run('--input-type=module', '-e', consumer);
   assert.match(run(cli, 'skill', 'install'), /Preview only/);
+  // The alpha.19 npm skill used the same launcher and metadata. Recreate its
+  // instructions in the temporary home without downloading a second package.
+  if (!version.includes('-alpha.')) {
+    assert(run('-p', 'require("node:os").homedir()') === env.HOME, 'Expected an isolated home');
+    const previous = read('../test/fixtures/skill-alpha19.md').replaceAll('\r\n', '\n');
+    const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
+    const readOnly = [permission, '--allow-fs-read=*'];
+    const setup = [...readOnly, '--allow-fs-write=' + env.HOME, cli, 'skill'];
+    for (const [agent, scope] of [['codex', '.agents'], ['claude', '.claude']]) {
+      const root = join(env.HOME, scope);
+      const target = join(root, 'skills', 'n27');
+      const file = join(target, 'SKILL.md');
+      const flags = ['--agent', agent];
+      const ready = { agent, status: 'ready' };
+      const status = code => JSON.parse(expectExit(code, ...readOnly, cli, 'skill', 'status', ...flags, '--json'));
+      run(...setup, 'install', ...flags, '--apply');
+      assert.deepEqual(status(0), ready);
+
+      const original = agent === 'codex' ? previous : previous.replaceAll('\n', '\r\n');
+      // A local edit of the same length must survive even an explicit update.
+      const edited = original.replace('N27', 'N28');
+      writeFileSync(file, edited);
+      assert.deepEqual(status(2), { agent, status: 'different', issues: ['instructions'] });
+      expectExit(1, ...setup, 'update', ...flags, '--apply');
+      assert.equal(readFileSync(file, 'utf8'), edited);
+
+      writeFileSync(file, original);
+      assert.deepEqual(status(2), { agent, status: 'different', issues: ['instructions'], updateAvailable: true });
+      assert.match(run(...readOnly, cli, 'skill', 'update', ...flags), /Preview only/);
+      assert.deepEqual(readdirSync(root), ['skills']);
+      run(...setup, 'update', ...flags, '--apply');
+      const backups = readdirSync(root).filter(name => name !== 'skills');
+      assert.equal(backups.length, 1);
+      const [backup] = backups;
+      assert.match(backup, /^n27-previous-/);
+      assert.equal(readFileSync(join(root, backup, 'instructions.md'), 'utf8'), original);
+      assert.deepEqual(status(0), ready);
+
+      const launcher = join(target, 'scripts', 'n27.mjs');
+      assert.equal(run(...readOnly, launcher, '--version'), version);
+      const report = JSON.parse(run(...readOnly, launcher, 'scan', '.', '--summary', '--measure', '--json'));
+      assert.equal(report.installed, 1);
+      assert.equal(report.partial, false);
+      assert.deepEqual(report.projects, []);
+    }
+    console.log('Codex and Claude Code skill upgrades preserved both originals and passed read-only scans.');
+  }
   const result = JSON.parse(run(cli, 'scan', '.', '--measure', '--top', '1', '--json'));
   assert.equal(result.installed, 1);
   assert(!result.partial && !('path' in result.projects[0]));

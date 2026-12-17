@@ -6,9 +6,9 @@
 
 ## Set up once
 
-For local folder optimization, install the [full 0.1.0 CLI](releases.md) first. Run `n27 skill status --agent codex --json` after updates. If the original instructions are recognized, preview `n27 skill update` and add `--apply` to preserve a backup and update. A new project can use N27 locally while retaining a normal npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
+Already using the skill? [Check for an update](#update-the-instructions) after upgrading the CLI in place. A new project can use N27 locally while retaining its npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
 
-Use Node.js 22+ and the [full CLI](releases.md) from alpha.13 or newer. If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) from a trusted directory.
+Use Node.js 22+ and the [full CLI](releases.md). If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) from a trusted directory.
 
 ~~~sh
 npm install -g --ignore-scripts @9527si/n27@0.1.0
@@ -133,14 +133,30 @@ The installer copies the skill instructions and `agents/openai.yaml`. It generat
 
 ## Update the instructions
 
-With alpha.16 or later, run `n27 skill status --json` after upgrading the CLI in place. If it reports `"updateAvailable": true`, preview the change. Close active agent sessions before applying it.
+After upgrading the CLI in the same location, check the skill for the agent you use. These examples use Codex. For Claude Code, replace `codex` with `claude` in each command.
 
 ~~~sh
-n27 skill update
-n27 skill update --apply
-n27 skill status
+n27 --version
+n27 skill status --agent codex --json
 ~~~
 
-Add `--agent claude` to each command for Claude Code. The 0.1.0 updater recognizes earlier unmodified templates by size and SHA-256. The launcher, metadata and directory layout must still match this CLI. It moves the old file to `~/.agents/n27-previous-…/instructions.md` (or `~/.claude/n27-previous-…/instructions.md`) and creates a fresh `SKILL.md`. The command prints the backup location. If interrupted, keep the backup and check both locations before resuming. Start a new session after a successful update.
+CLI `0.1.0` recognizes the original instructions from npm `alpha.19` and GitHub `alpha.21`. If the instructions are the only difference, you’ll see this result. Several statuses share exit code **2**, so check the JSON before updating.
+
+~~~json
+{"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}
+~~~
+
+- `ready` means no update is needed.
+- If `updateAvailable` is `true`, run `n27 skill update --agent codex` to preview the change. N27 checks the old instructions by size and SHA-256 and requires a matching launcher, metadata and directory layout.
+- For any other result, follow the [status table](#check-the-installation). Keep local edits and avoid running an unverified launcher.
+
+After reviewing the preview, close sessions using the skill. To apply the update and verify it, run both commands separately.
+
+~~~sh
+n27 skill update --agent codex --apply
+n27 skill status --agent codex --json
+~~~
+
+N27 moves the original to `~/.agents/n27-previous-…/instructions.md` (Claude Code uses `~/.claude/n27-previous-…/instructions.md`) before creating a fresh `SKILL.md`. Keep the backup. If interrupted, check both locations before resuming. Once the status is `ready`, open a new session and [test the launcher with temporary projects](#try-the-skill-without-a-project).
 
 Repeating setup with identical files leaves them intact. If you moved the CLI, customized the skill or found a conflict, review the files and preserve a private copy outside skill discovery before setting up again. Do not write through links. To disable the skill, move just its folder out of the agent’s skills directory. Your projects and stores stay in place.
