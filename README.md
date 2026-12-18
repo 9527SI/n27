@@ -14,11 +14,11 @@
 
 N27 is a Node.js CLI for developers with more than one checkout. Start with a read-only scan of existing projects, even if you use npm. For new installs, N27 uses [pnpm](https://pnpm.io/) to share matching files on the same volume. Each app still resolves dependencies through its own `node_modules`.
 
-**Optimize existing projects with the [0.1.0 CLI](https://github.com/9527SI/n27/releases/tag/v0.1.0).** Run `n27 optimize ./projects --preview` to check matching files and estimate recovery costs. Use `n27 demo --share` to try an offline round trip. [Review the sharing and undo guide](docs/optimize.md) before changing files.
+**Optimize existing projects with the [0.1.0 CLI](https://github.com/9527SI/n27/releases/tag/v0.1.0).** In [three npm installs of TypeScript](docs/performance.md#existing-npm-installs), sharing reduced file allocation by **40.77 MiB on NTFS**, including recovery data. Preview your own folders with `n27 optimize ./projects --preview`. Use `n27 demo --share` to try an offline round trip. [Review the sharing and undo guide](docs/optimize.md) before changing files.
 
 On a personal Windows NTFS drive, preview moving existing hard-link groups into a private store with `n27 optimize ./projects --personal --consolidate --preview`. Incomplete groups stay in place. Other accounts may lose access. [Check the limits and how to undo](docs/optimize.md) before sharing.
 
-**Three projects, one compiler.** In a [Windows test](#three-projects-one-lockfile), the same three apps used 67.69 MiB with copies and 22.59 MiB with hard links, counted by file ID. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report) before changing an install.
+**Three projects, one compiler.** In a separate [pnpm install test on Windows](#three-projects-one-lockfile), the same three apps used 67.69 MiB with copies and 22.59 MiB with hard links, counted by file ID. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report) before changing an install.
 
 **Try the [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)** with Node.js 22+ if the `n27` command is free. The offline demo compares copies and hard links in temporary apps on a supported volume. [Other installation options](#installation)
 

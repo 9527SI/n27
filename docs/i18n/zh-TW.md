@@ -71,7 +71,7 @@ npm run demo
 
 ## 常用指令
 
-使用 0.1.0 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md)
+使用 0.1.0 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md) · [既有 npm 專案扣除復原成本後的實測](../performance.md#existing-npm-installs)
 
 下列指令在目標專案根目錄執行。可先在 N27 原始碼目錄執行 `npm link --ignore-scripts`，或依手動示範直接使用 Node 入口。
 

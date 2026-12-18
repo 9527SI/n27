@@ -37,7 +37,7 @@ n27 optimize ./projects --exclude archive --cross-version --min-bytes 1024 --pre
 | `--paths`, `--package-names` | Reveal relative project paths and local backup location, or package names. Keep output private. |
 | `--progress` | Emit stages on stderr. The JSON report stays on stdout. |
 
-The estimate subtracts compressed file and index lengths from the selected copies' allocated blocks. Metadata, shared blocks, other I/O and recovery allocation can change the result. Missing block counts produce null. The final report measures the affected file IDs before and after sharing and accounts for the two new recovery files separately. Volume free space is a separate observation. Undo keeps the recovery data.
+The estimate subtracts compressed file and index lengths from the selected copies' allocated blocks. Metadata, shared blocks, other I/O and recovery allocation can change the result. Missing block counts produce null. The final report measures the affected file IDs before and after sharing and accounts for the two new recovery files separately. Volume free space is a separate observation. Undo keeps the recovery data. [Compare all three stages for existing npm installs](performance.md#existing-npm-installs).
 
 ## Personal sharing on Windows
 

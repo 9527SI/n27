@@ -251,7 +251,8 @@ export function page(t, locale, release, data, packageVersion) {
       <h2>${t.optimizeTitle}</h2>
       <p>${t.optimizeLead}</p>
       <div class="actions"><a class="button" href="${tag}">${t.cliPreview} ${arrow}</a>
-        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}optimize.md">${t.undoGuide} ${arrow}</a></div>
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}optimize.md">${t.undoGuide} ${arrow}</a>
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#已有-npm-项目的净节省' : 'performance.md#existing-npm-installs'}">${t.recoveryTest}</a></div>
     </div>
     <div class="setup">
       <div class="terminal">

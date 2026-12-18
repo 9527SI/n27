@@ -113,6 +113,10 @@ test('both homepages offer a read-only optimize preview with a separate full CLI
     assert(block.includes('NTFS'));
     assert(block.includes('releases/tag/v' + release.version));
     assert(block.includes('docs/' + prefix + 'optimize.md'));
+    const heading = prefix ? '已有 npm 项目的净节省' : 'Existing npm installs';
+    const path = 'docs/' + prefix + 'performance.md';
+    assert(block.includes(path + '#' + heading.toLowerCase().replaceAll(' ', '-')));
+    assert(read(path).includes('## ' + heading));
     assert(block.includes('n27 demo --share'));
     assert(!block.includes('--apply'));
   }

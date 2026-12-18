@@ -2,6 +2,30 @@
 
 Use Node.js 22+ in the N27 checkout. The scanner benchmark works offline without dependencies. The install benchmarks require `npm ci --ignore-scripts` and access to the public npm registry for the initial downloads. The package manager runs with a temporary home, configuration, store and caches. Registry examples use the public npm registry directly. They do not inherit private registry credentials or proxy settings.
 
+## Existing npm installs
+
+**How much do you keep after paying for undo?** In three existing npm installs of TypeScript 5.9.3, sharing cut the allocation for dependency files by 45.01 MiB. The recovery files took 4.24 MiB. That left **40.77 MiB less allocated** on this NTFS volume.
+
+~~~sh
+npm run --silent bench:optimize
+~~~
+
+Run this in the N27 source checkout on a local volume with hard links and file block counts. The [benchmark](https://github.com/9527SI/n27/blob/main/bench/optimize.mjs) takes no project paths. It creates three temporary projects with the same manifest and npm v3 lockfile. The first `npm ci` fetches a SHA-512 pinned tarball into an empty private cache. The other two installs use that cache offline. All three disable scripts, executable links, audit requests and funding notices. No pnpm or N27 store is created.
+
+Two runs on Windows x64, NTFS, Node.js 26.13.0, npm 11.20.0 and N27 0.1.0 gave these results in bytes.
+
+| Measurement | Independent copies | Shared | After undo |
+| --- | ---: | ---: | ---: |
+| Logical length of all paths in `node_modules` | 70,876,551 | 70,876,551 | 70,876,551 |
+| Length counted once per file ID | 70,876,551 | 23,894,169 | 70,876,551 |
+| Allocated blocks for those IDs | 71,786,496 | 24,592,384 | 71,786,496 |
+| Allocated blocks for recovery data and index | 0 | 4,444,160 | 4,444,160 |
+| **Allocation including recovery** | **71,786,496** | **29,036,544** | **76,230,656** |
+
+The benchmark previews [`n27 optimize`](optimize.md), confirms that plan, then previews and confirms undo separately. It checks SHA-256 hashes of every project file, including both npm lockfiles, at all three stages. All 92 replacements were reversed. Undo restores independent files and **keeps the recovery folder**, so leave space for both. Only the disposable example is cleaned up at the end.
+
+The net change is `71,786,496 − 24,592,384 − 4,444,160 = 42,749,952` bytes. The script checks this independently against `netAllocationReduction`. It counts 512-byte units from `stat.blocks` once per file ID. The recovery files varied by one byte in length across runs, with identical allocation. The unchanged setup cache, root manifests and lockfiles, directories and filesystem metadata are outside the totals. Free space can change differently with compression, snapshots or other writes. Results depend on the shared files and how well the recovery copy compresses.
+
 ## Scanner throughput
 
 ~~~sh

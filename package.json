@@ -36,6 +36,7 @@
     "bench:scan": "node bench/scan.mjs",
     "bench:audit": "node bench/audit.mjs",
     "bench:large": "node bench/audit-large.mjs",
+    "bench:optimize": "node bench/optimize.mjs",
     "bench:sharing": "node bench/sharing.mjs",
     "bench:runtime": "node bench/runtime.mjs",
     "demo": "node scripts/quick-demo.mjs",

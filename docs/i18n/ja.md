@@ -71,7 +71,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 
 ## 主なコマンド
 
-GitHub の完全版 0.1.0 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md)
+GitHub の完全版 0.1.0 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md) · [復元データを含む npm 環境での実測](../performance.md#existing-npm-installs)
 
 次のコマンドは対象プロジェクトのルートで実行します。短いコマンドを使う場合は、先に N27 のソースで `npm link --ignore-scripts` を実行します。
 

@@ -71,7 +71,7 @@ Le guide montre comment vérifier les fichiers partagés et comment lire les chi
 
 ## Commandes
 
-Avec la CLI complète GitHub 0.1.0, `n27 optimize ./projects --preview` estime le gain et la taille des sauvegardes. Testez `n27 demo --share` hors ligne. [Guide](../optimize.md)
+Avec la CLI complète GitHub 0.1.0, `n27 optimize ./projects --preview` estime le gain et la taille des sauvegardes. Testez `n27 demo --share` hors ligne. [Guide](../optimize.md) · [Gain mesuré avec npm, sauvegarde comprise](../performance.md#existing-npm-installs)
 
 Exécutez ces commandes à la racine du projet cible. Pour activer la commande courte, exécutez d’abord `npm link --ignore-scripts` dans les sources de N27.
 

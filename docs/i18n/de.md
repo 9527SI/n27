@@ -71,7 +71,7 @@ Das Beispiel zeigt, welche Dateien beide Projekte teilen und was die Messwerte b
 
 ## Befehle
 
-Mit der vollständigen GitHub-Version 0.1.0 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md)
+Mit der vollständigen GitHub-Version 0.1.0 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md) · [Messung mit npm und Sicherung](../performance.md#existing-npm-installs)
 
 Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-Quellordner mit `npm link --ignore-scripts` aktivieren.
 

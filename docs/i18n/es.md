@@ -71,7 +71,7 @@ El ejemplo muestra qué archivos comparten los dos proyectos y cómo interpretar
 
 ## Comandos
 
-Con la CLI completa de GitHub 0.1.0, `n27 optimize ./projects --preview` estima el ahorro y el coste de recuperación. Prueba `n27 demo --share` sin conexión. [Guía](../optimize.md)
+Con la CLI completa de GitHub 0.1.0, `n27 optimize ./projects --preview` estima el ahorro y el coste de recuperación. Prueba `n27 demo --share` sin conexión. [Guía](../optimize.md) · [Ahorro medido con npm y copia de recuperación](../performance.md#existing-npm-installs)
 
 Ejecuta estos comandos en el proyecto de destino. Si prefieres el comando corto, puedes habilitarlo antes desde las fuentes de N27 con `npm link --ignore-scripts`.
 
