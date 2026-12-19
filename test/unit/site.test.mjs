@@ -75,12 +75,27 @@ test('the sitemap lists only canonical homepages with reciprocal language links'
 test('the introduction and agent setup lead directly to the pinned full CLI install', () => {
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
+    const intro = page.split('class="intro"')[1].split('</section>')[0];
+    assert(intro.includes('href="#agents"'));
     for (const section of ['class="intro"', 'id="agents"']) {
       const block = page.split(section)[1].split('</section>')[0];
       assert.match(block, /href="#offline">[^<]*npm/);
     }
     const install = page.split('id="offline"')[1].split('</section>')[0];
-    assert(install.includes(npmUrl) && install.includes(command) && install.includes('n27 demo'));
+    assert(install.includes(npmUrl) && install.includes('<code id="npm-install">' + command + '</code>'));
+    assert(install.includes('n27 demo'));
+  }
+});
+
+test('copying a skill preview from a guide never includes the write command', () => {
+  for (const file of ['README.md', 'docs/i18n/zh-CN.md', 'docs/agents.md', 'docs/zh-CN/agents.md']) {
+    const blocks = [...read(file).matchAll(/~~~sh\r?\n([\s\S]*?)\r?\n~~~/g)].map(m => m[1]);
+    for (const agent of file.endsWith('agents.md') ? ['', ' --agent claude'] : ['']) {
+      const preview = 'n27 skill install' + agent;
+      assert(blocks.includes(preview), file);
+      assert(blocks.includes(preview + ' --apply'), file);
+      assert(!blocks.some(block => block.includes('\n') && block.split(/\r?\n/).includes(preview)), file);
+    }
   }
 });
 
@@ -133,6 +148,7 @@ test('all quick starts agree and the download workflow pins the latest complete 
   const languages = ['de', 'es', 'fr', 'ja', 'ru', 'zh-CN', 'zh-TW'];
   for (const name of ['README.md', ...languages.map(lang => 'docs/i18n/' + lang + '.md')]) {
     const doc = read(name);
+    assert(doc.includes(root + (name.includes('/zh-') ? 'zh-CN/' : '') + '#agents'), name);
     assert(doc.includes(prefix + file), name);
     assert(doc.includes(installUrl) && doc.includes(installCommand), name);
     assert(doc.includes('node ' + file + ' audit '), name);
@@ -503,6 +519,11 @@ test('both agent setup guides separate the preview and explicit installation fro
     assert(!inspector.includes('skill install'));
     const panel = page.split('id="agents"')[1].split('</section>')[0];
     assert(panel.includes('/blob/main/docs/' + prefix + 'agents.md'));
+    const t = prefix ? text.zh : text.en;
+    assert(panel.includes('data-copy="' + t.copyShort + '"'));
+    assert(panel.includes('<blockquote>' + t.prompt + '</blockquote>'));
+    assert(panel.includes('<blockquote>' + t.agentScope + '</blockquote>'));
+    assert(read('docs/' + prefix + 'agents.md').includes(root + prefix + '#agents'));
     const [preview, apply, status, update] = panel.split('<details>');
     assert(!preview.includes('--apply'));
     for (const variant of ['', ' --agent claude']) {

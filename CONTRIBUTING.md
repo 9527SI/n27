@@ -29,6 +29,8 @@ If a command changes, update the root README and the seven translations in [docs
 
 Run `node --test test/unit/site.test.mjs` to check the links, asset list, release digest and measurements in both languages. Use `node site/build.mjs` in a fresh checkout to render the site. The build creates `_site` and refuses to replace an existing directory.
 
+Run `node scripts/check-site.mjs /absolute/path/to/chrome` with a recent Chromium browser. It checks both languages at 320, 390, 768 and 1280 CSS pixels. The test uses temporary browser profiles and a simulated clipboard to check Codex and Claude Code commands, prompts and manual selection when copying is blocked.
+
 The [Pages workflow](https://github.com/9527SI/n27/blob/main/.github/workflows/pages.yml) publishes only the rendered files. Use the [redacted sharing benchmark](docs/performance.md#file-sharing) for examples. Keep personal paths, analytics, third-party scripts and project data out of the site.
 
 维护者：[9527SI](https://github.com/9527SI)。缺陷和建议请通过对应模板提交，避免贴出密钥与私有目录。

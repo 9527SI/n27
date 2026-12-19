@@ -27,7 +27,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .shell { width: min(1192px, 89%); margin-inline: auto; }
 nav, .menu, .links, .brand, .github, footer, .simple, .actions, .button,
 .lab-head, .metrics, .metadata, .metadata a, .switch, .kicker,
-.terminal>div, .terminal button, .report-links, .report-links a, .closing {
+.terminal>div, .terminal button, .snippet, .snippet button, .report-links, .report-links a, .closing {
   display: flex;
   align-items: center;
 }
@@ -114,8 +114,8 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .terminal { border-radius: 16px; padding: 18px 23px 24px; background: var(--ink); color: white; }
 .terminal>div { margin-bottom: 20px; font-size: .88rem; color: #c4d6ee; gap: 8px; }
 .term-icon { font: 700 1.06rem var(--mono); color: var(--mint); }
-.terminal button { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
-.terminal button:hover { background: #35516c; }
+.terminal button, .snippet button { margin-left: auto; gap: 7px; border-radius: 6px; background: #283e5b; padding: 6px 10px; color: #f5fbff; font-size: .82rem; white-space: nowrap; }
+.terminal button:hover, .snippet button:hover { background: #35516c; }
 .terminal code { display: block; font-size: .97rem; line-height: 1.8; color: #a1ffdc; text-wrap: balance; overflow-wrap: anywhere; user-select: all; }
 #inspect code span { display: inline-block; max-width: 100%; }
 #step { white-space: pre-wrap; text-wrap: wrap; }
@@ -139,7 +139,10 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
   font-size: .94rem;
 }
 .instructions code { display: block; margin-top: 6px; color: #a1ffdc; overflow-wrap: anywhere; font-size: 1rem; }
-.instructions code span, .setup blockquote { user-select: all; }
+.instructions code, .setup blockquote, #npm-install { user-select: all; }
+.snippet { gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.snippet>:first-child { flex: 1 1 13rem; margin-top: 0; min-width: 0; overflow-wrap: anywhere; }
+.snippet button { min-height: 44px; }
 .instructions .claude, .setup:has([value=claude]:checked) .codex { display: none; }
 .setup:has([value=claude]:checked) .claude { display: inline; }
 .instructions details { color: #d3e1f5; border-top: 1px solid #3a4d65; padding-top: 13px; margin-top: 13px; }

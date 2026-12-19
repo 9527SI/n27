@@ -4,14 +4,6 @@ const arrow = '<svg aria-hidden="true" width="16" height="16"><use href="#arrow"
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
 const copy = '<svg aria-hidden="true" width="17" height="17"><use href="#copy-icon"/></svg>';
 
-const file = (x, linked) => `<g transform="translate(${x} 167)">
-  <rect width="152" height="64" x="-76" rx="12" fill="${linked ? '#55e9b1' : '#263b56'}"/>
-  <g fill="${linked ? '#11243c' : '#eef5ff'}" font-size="14" text-anchor="middle">
-    <text y="27" font-weight="700">typescript.js</text>
-    <text y="46" font-size="12" opacity=".78">v5.9.3</text>
-  </g>
-</g>`;
-
 function diagram(t) {
   return `<svg class="scheme" role="img" viewBox="0 0 540 255" aria-label="${t.first} · TypeScript 5.9.3">
     <defs>
@@ -20,24 +12,33 @@ function diagram(t) {
       <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
         <circle cx="7" cy="7" r="1" fill="#a3b7d8" opacity=".17"/>
       </pattern>
+      <g id="folder">
+        <rect x="-74" width="148" height="61" rx="11" fill="#1c314c" stroke="#3e546f" stroke-width="1.2"/>
+        <path d="M-55 22v-6h11l5 5h12v18h-28z" fill="#99bfff"/>
+        <path d="M-55 25h28v14h-28z" fill="#c4dcff"/>
+      </g>
+      <g id="compiler" font-size="14" text-anchor="middle">
+        <rect width="152" height="64" x="-76" rx="12" fill="currentColor"/>
+        <text y="27" font-weight="700">typescript.js</text>
+        <text y="46" font-size="12" opacity=".78">v5.9.3</text>
+      </g>
     </defs>
     <rect width="540" height="255" fill="url(#dots)" rx="14"/>
     ${['web','api','tools'].map((name,i) => `<g transform="translate(${i*180+90} 22)">
-      <rect x="-74" y="0" width="148" height="61" rx="11" fill="#1c314c" stroke="#3e546f" stroke-width="1.2"/>
-      <path d="M-55 22v-6h11l5 5h12v18h-28z" fill="#99bfff"/>
-      <path d="M-55 25h28v14h-28z" fill="#c4dcff"/>
+      <use href="#folder"/>
       <text x="-16" y="27" fill="#fff" font-size="17" font-weight="700">${name}</text>
       <text x="-16" y="44" fill="#b9cde5" font-size="11.5">project-${i+1}</text>
     </g>`).join('')}
-    <g class="when-copy">
-      ${[90,270,450].map(x=>`<path d="M${x} 83v84" stroke="#93b1d5" stroke-width="2.5" fill="none"/>${file(x,false)}`).join('')}
+    <g class="when-copy" color="#263b56" fill="#eef5ff">
+      <path d="M90 83v84M270 83v84M450 83v84" stroke="#93b1d5" stroke-width="2.5"/>
+      ${[90,270,450].map(x=>`<use href="#compiler" x="${x}" y="167"/>`).join('')}
     </g>
     <g class="when-hardlink">
       <g stroke="#55e9b1" stroke-width="2.8" fill="none" stroke-linejoin="round">
         <path d="M90 83v23q0 17 17 17h146q17 0 17 16v28"/>
         <path d="M450 83v23q0 17-17 17H287q-17 0-17 16v28M270 83v84"/>
       </g>
-      ${file(270,true)}
+      <use href="#compiler" x="270" y="167" color="#55e9b1" fill="#11243c"/>
       ${[90,270,450].map(x=>`<circle cx="${x}" cy="83" r="4" fill="#55e9b1"/>`).join('')}
     </g>
   </svg>`;
@@ -187,7 +188,7 @@ export function page(t, locale, release, data, packageVersion) {
       <p>${t.body.replace('node_modules','<code>node_modules</code>')}</p>
       <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
         <a class="simple" href="#optimize">${t.optimize} ${arrow}</a></div>
-      <small>${t.note} <a href="#offline">${t.agentInstall}</a></small>
+      <small>${t.note} <a href="#offline">${t.agentInstall}</a> · <a href="#agents">${t.agents}</a></small>
     </div>
     <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
       <div class="lab-head">
@@ -275,7 +276,7 @@ export function page(t, locale, release, data, packageVersion) {
         <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/' : ''}agents.md">${t.agentGuide} ${arrow}</a></div>
       <p class="fine">${t.agentNote}</p>
     </div>
-    <div class="setup">
+    <div class="setup" data-copy="${t.copyShort}">
       <fieldset class="range">
         <legend>${t.agents}</legend>
         <label><input type="radio" name="agent" value="codex" autocomplete="off" checked>Codex</label>
@@ -339,7 +340,7 @@ export function page(t, locale, release, data, packageVersion) {
     <div><div class="kicker">N27 / ${t.edition} ${version}</div>
     <h2>${t.full}</h2>
     <p><a href="https://www.npmjs.com/package/@9527si/n27/v/${packageVersion}">npm ↗</a> · ${t.checkName}<br>
-      <code>npm install -g --ignore-scripts @9527si/n27@${packageVersion}</code></p>
+      <code id="npm-install">npm install -g --ignore-scripts @9527si/n27@${packageVersion}</code></p>
     <p>${t.offline.replace('{cmd}', '<code>n27 demo</code>')}</p>
     <p id="runtime">${t.runtime.replace('{cmd}', '<code>n27 runtime ../runtime --report-size</code>')}
       <a href="${docs}/blob/main/docs/migration.md#prepare-an-offline-runtime">${t.runtimeGuide} ${arrow}</a></p>

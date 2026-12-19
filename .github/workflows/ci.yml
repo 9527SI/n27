@@ -51,6 +51,9 @@ jobs:
           test/unit/audit-progress.test.mjs test/unit/scan.test.mjs test/unit/skill.test.mjs
           test/unit/doctor.test.mjs test/unit/installed.test.mjs test/unit/children.test.mjs test/unit/api.test.mjs
           test/unit/backups.test.mjs test/unit/inspect.test.mjs
+      - name: Check agent setup and copying at phone and desktop widths
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: node scripts/check-site.mjs "$(command -v google-chrome)"
       - name: Compare hard links, copies and distinct content without a package manager
         if: matrix.node == 24
         run: node bench/audit.mjs 24

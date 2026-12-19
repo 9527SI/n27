@@ -26,14 +26,21 @@ n27 demo
 
 > 新建一个 TypeScript 小应用，用 N27 安装依赖。跑一下测试，再告诉我哪些文件已经共享。
 
-[为 Codex 或 Claude Code 安装技能](../zh-CN/agents.md)。使用 alpha.13 起的完整版 CLI，先预览，确认后安装一次，打开新会话即可。助手选用技能后，会在没有指定包管理器的新项目中优先复用依赖，保留旧项目的锁文件和工具选择。
+助手选用 [N27 技能](../zh-CN/agents.md)后，会在没有指定包管理器的新项目中优先复用依赖，保留旧项目的锁文件和工具选择。[选择 Codex 或 Claude Code，分别复制命令和提示词](https://9527si.github.io/n27/zh-CN/#agents)。
+
+先用完整版 CLI 预览 Codex 安装计划。使用 Claude Code 时，给下面两条命令都加上 `--agent claude`。
 
 ~~~sh
 n27 skill install
+~~~
+
+确认目标目录无误后，安装一次并打开新的助手会话。
+
+~~~sh
 n27 skill install --apply
 ~~~
 
-使用 Claude Code 时，给两条命令都加上 `--agent claude`。接入真实项目前，可以[先用临时项目验证技能](../zh-CN/agents.md#先用临时项目验证技能)。从 alpha.15 起，更新后可以用 `n27 skill status` [检查安装状态](../zh-CN/agents.md#检查安装状态)。如果有可用更新，执行 `n27 skill update` [预览变更](../zh-CN/agents.md#更新技能指令)。
+接入真实项目前，可以[先用临时项目验证技能](../zh-CN/agents.md#先用临时项目验证技能)。从 alpha.15 起，更新后可以用 `n27 skill status` [检查安装状态](../zh-CN/agents.md#检查安装状态)。如果有可用更新，执行 `n27 skill update` [预览变更](../zh-CN/agents.md#更新技能指令)。
 
 想先了解现有项目占用多少空间？运行 `n27 scan ./projects --measure` [查找项目并统计依赖大小](../audit.md#find-projects-under-a-folder)，默认隐藏路径。将 `--measure` 换成 `--duplicates` 可以读取内容比对重复文件。如果想跳过已有的 `./projects/archive` 目录，给命令加上 [`--exclude archive`](../audit.md#exclude-project-folders)。两种扫描都不会删除文件。
 

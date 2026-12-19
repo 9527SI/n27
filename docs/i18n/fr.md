@@ -32,7 +32,9 @@ npm install -g --ignore-scripts @9527si/n27@0.1.0
 n27 demo
 ~~~
 
-**[N27 pour Codex et Claude Code](../agents.md)** · Depuis alpha.13, la CLI complète propose `n27 skill install` pour prévisualiser les changements et `n27 skill install --apply` pour configurer Codex. Pour Claude Code, ajoutez `--agent claude`. Avec `n27 scan ./projects --measure`, mesurez les dépendances installées sans modifier les fichiers. Les chemins sont masqués par défaut.
+**[N27 pour Codex et Claude Code](../agents.md)** · [Copier les commandes et les consignes pour votre assistant](https://9527si.github.io/n27/#agents)
+
+Depuis alpha.13, la CLI complète propose `n27 skill install` pour prévisualiser les changements et `n27 skill install --apply` pour configurer Codex. Pour Claude Code, ajoutez `--agent claude`. Avec `n27 scan ./projects --measure`, mesurez les dépendances installées sans modifier les fichiers. Les chemins sont masqués par défaut.
 
 Depuis alpha.15, [`n27 scan ./projects --measure --package typescript`](../audit.md#find-one-package-across-projects) indique combien de projets contiennent TypeScript et combien d’octets ils partagent, sans lire le contenu des fichiers.
 

@@ -17,12 +17,17 @@ n27 --version
 
 Expect `0.1.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
 
-Pick one target. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
+Pick your agent in the [interactive setup guide](https://9527si.github.io/n27/#agents) to copy one command at a time. Paste commands into a terminal and prompts into your agent. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
 
 **[Codex](https://developers.openai.com/codex/skills/) · `~/.agents/skills/n27`**
 
 ~~~sh
 n27 skill install
+~~~
+
+Check the Codex destination before installing.
+
+~~~sh
 n27 skill install --apply
 ~~~
 
@@ -30,6 +35,11 @@ n27 skill install --apply
 
 ~~~sh
 n27 skill install --agent claude
+~~~
+
+Check the Claude Code destination before installing.
+
+~~~sh
 n27 skill install --agent claude --apply
 ~~~
 

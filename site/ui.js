@@ -8,8 +8,38 @@ for (const button of modes) {
 }
 
 const choices = document.querySelectorAll('button[data-command]');
-const clearCopyStatus = bindCopy(document.querySelector('#copy'));
+const copy = document.querySelector('#copy');
+const clearCopyStatus = bindCopy(copy);
 bindCopy(document.querySelector('#copy-step'));
+const setup = document.querySelector('#agents [data-copy]');
+if (setup) {
+  // Keep both examples in the static page. When enhanced, use a single
+  // text node for display, clipboard and manual selection.
+  const blocks = document.querySelectorAll('#agents code, #agents blockquote, #npm-install');
+  blocks.forEach((block, i) => {
+    const row = document.createElement(block.id === 'npm-install' ? 'span' : 'div');
+    row.className = 'snippet';
+    const button = copy.cloneNode(true);
+    button.removeAttribute('id');
+    button.querySelector('span').textContent = setup.dataset.copy;
+    block.id ||= 'example-' + i;
+    button.setAttribute('aria-describedby', block.id);
+    block.replaceWith(row);
+    row.append(block, button);
+    const clear = bindCopy(button, block);
+    if (block.id === 'npm-install') return;
+    const snippets = block.matches('blockquote') ?
+      { codex: '$n27 ' + block.textContent, claude: '/n27 ' + block.textContent } :
+      { codex: block.querySelector('.codex').textContent, claude: block.querySelector('.claude').textContent };
+    function selectAgent() {
+      clear();
+      block.textContent = snippets[setup.querySelector('input:checked').value];
+    }
+    setup.addEventListener('change', selectAgent);
+    window.addEventListener('pageshow', selectAgent);
+    selectAgent();
+  });
+}
 const redact = document.querySelector('#redact');
 const html = document.querySelector('#html');
 const exclude = document.querySelector('#exclude');
@@ -109,23 +139,26 @@ function openExample() {
 updateCommands();
 openExample();
 window.addEventListener('hashchange', openExample);
-function bindCopy(copyButton) {
+function bindCopy(copyButton, target) {
   const label = copyButton.querySelector('span');
   const original = label.textContent;
-  let reset;
+  let reset, version = 0;
   function clear() {
+    version++;
     clearTimeout(reset);
     label.textContent = original;
   }
   copyButton.addEventListener('click', async () => {
-    const active = copyButton.closest('.terminal').querySelector('code:not([hidden])');
+    clear();
+    const active = target ?? copyButton.closest('.terminal').querySelector('code:not([hidden])');
     const command = active.textContent;
+    const request = version;
     try {
       await navigator.clipboard.writeText(command);
-      if (active.hidden || active.textContent !== command) return;
+      if (request !== version) return;
       label.textContent = copyButton.dataset.done;
     } catch {
-      if (active.hidden || active.textContent !== command) return;
+      if (request !== version) return;
       const selection = window.getSelection();
       const range = document.createRange();
       range.selectNodeContents(active);

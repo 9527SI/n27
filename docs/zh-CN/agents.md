@@ -17,12 +17,17 @@ n27 --version
 
 这条安装命令对应的版本是 `0.1.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
 
-选择一种助手。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
+在[交互式安装指南](https://9527si.github.io/n27/zh-CN/#agents)中选择助手，逐条复制。命令粘贴到终端，提示词粘贴到助手会话。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
 
 **[Codex](https://developers.openai.com/codex/skills/) · `~/.agents/skills/n27`**
 
 ~~~sh
 n27 skill install
+~~~
+
+核对 Codex 的目标目录后，再执行安装。
+
+~~~sh
 n27 skill install --apply
 ~~~
 
@@ -30,6 +35,11 @@ n27 skill install --apply
 
 ~~~sh
 n27 skill install --agent claude
+~~~
+
+核对 Claude Code 的目标目录后，再执行安装。
+
+~~~sh
 n27 skill install --agent claude --apply
 ~~~
 

@@ -31,14 +31,21 @@ n27 demo
 
 > Create a TypeScript app in a new folder. Use N27 to share dependencies and show me which files are shared.
 
-[Set up Codex or Claude Code](docs/agents.md) with the full CLI (alpha.13+). Preview first. Apply once, then open a new session. The skill guides new projects toward shared installs and respects existing lockfiles and package manager choices.
+The [N27 skill](docs/agents.md) guides new projects toward shared installs and respects existing lockfiles and package manager choices. [Pick Codex or Claude Code and copy the commands and prompts](https://9527si.github.io/n27/#agents).
+
+With the full CLI, preview the Codex installation first. For Claude Code, add `--agent claude` to both commands.
 
 ~~~sh
 n27 skill install
+~~~
+
+Check the destination. If it looks right, install once and start a new agent session.
+
+~~~sh
 n27 skill install --apply
 ~~~
 
-For Claude Code, add `--agent claude` to both commands. [Try the skill with temporary apps](docs/agents.md#try-the-skill-without-a-project) before giving it a real project. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
+[Try the skill with temporary apps](docs/agents.md#try-the-skill-without-a-project) before giving it a real project. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
 
 Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 
