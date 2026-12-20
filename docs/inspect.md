@@ -18,6 +18,7 @@ Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [release](h
 ~~~sh
 node n27-inspect-0.1.0.mjs --version
 node n27-inspect-0.1.0.mjs scan ../projects --measure --progress
+node n27-inspect-0.1.0.mjs scan ../projects --measure --allocation --summary --json
 node n27-inspect-0.1.0.mjs scan ../projects --measure --top 10
 node n27-inspect-0.1.0.mjs scan ../projects --measure --largest-packages 5 --summary
 node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
@@ -39,6 +40,8 @@ node n27-inspect-0.1.0.mjs audit --package typescript --json --redact ../web ../
 node n27-inspect-0.1.0.mjs audit --links-only --package typescript --expect-folder absent ../runtime
 node n27-inspect-0.1.0.mjs backups --compare --redact ../web
 ~~~
+
+Select **Project file allocation** in the [command builder](https://9527si.github.io/n27/#discover) to add `--allocation` to a measured scan or audit. [Compare three paths, two file IDs and one duplicate](audit.md#project-file-allocation) to see how file lengths and allocated blocks differ.
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 

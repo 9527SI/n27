@@ -2,6 +2,29 @@
 
 使用 Node.js 22 或更高版本，在 N27 的全新源码副本中运行命令。安装对照实验和安装计时都需要先执行 `npm ci --ignore-scripts`。首次下载依赖需要访问 npm 公共仓库。
 
+## 项目文件分配量
+
+想知道文件系统为 `node_modules` 里的文件分配了多少空间？在 [Inspect 命令生成器](https://9527si.github.io/n27/zh-CN/#discover)中勾选**项目文件分配量**，或在安装 N27 0.1.0 命令行工具后运行下面的命令。前两条只检查文件元数据，第三条还会读取内容来比对副本。
+
+~~~sh
+n27 scan ./projects --measure --allocation --summary --json
+n27 audit --links-only --allocation --redact ./web ./api
+n27 scan ./projects --duplicates --allocation --html
+~~~
+
+假设项目 A 有一个 8,193 字节的文件，项目 B 有一个指向它的硬链接，另有一份内容相同的独立副本。在 Windows NTFS、Node.js 24.24.0 上，用[正式版 Inspect 0.1.0](../inspect.md)运行这组[测试样本](https://github.com/9527SI/n27/blob/main/scripts/verify-inspect.mjs)，得到以下结果。
+
+| 统计口径 | JSON 字段 | 字节 |
+| --- | --- | ---: |
+| 按三个路径累计的逻辑长度 | `logicalBytes` | 24,579 |
+| 按两个文件 ID 去重后的长度 | `uniqueFileBytes` | 16,386 |
+| 两个文件 ID 的分配量 | `allocation.bytes` | 24,576 |
+| 比对内容确认的一份独立副本 | `sameVolumeDuplicateBytes` | 8,193 |
+
+`scan` 的这些字段在 `totals` 下，`audit` 则放在顶层。前两条命令不比对内容，`sameVolumeDuplicateBytes` 为 `null`。每个项目文件 ID 的分配块只计一次，不含仓库独有文件、恢复数据和目录项。指定 `--package` 时只统计命中的文件。各项预算仍按文件长度判断。无法获取分配块数时，`allocation` 为 `null`，与实测为零含义不同。
+
+比较共享前后数据时，保持选择范围和排除项一致，确认 `partial` 为 `false`。压缩和共享数据块会影响结果。卷可用空间和[恢复文件的开销](#已有-npm-项目的净节省)需要另外核对。在源码目录运行 `npm run test:inspect` 可复测这个样本，测试会按本机文件系统返回的块数核对两种报告。
+
 ## 已有 npm 项目的净节省
 
 **保留撤销能力，还能省多少？** 三个项目各自用 npm 安装了 TypeScript 5.9.3。共享后，依赖文件的磁盘分配量减少了 45.01 MiB。恢复文件占用 4.24 MiB，这次在 NTFS 上**净减少 40.77 MiB**。

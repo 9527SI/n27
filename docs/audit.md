@@ -8,9 +8,30 @@ node bin/n27.mjs audit --links-only ../web ../api
 node bin/n27.mjs audit --json --redact ../web ../api
 ~~~
 
-## Follow a long scan
+## Project file allocation
 
-In the development version, add `--allocation` to `audit`, `scan --measure` or `scan --duplicates`. This reports project file blocks once per file ID, excluding any separate store. Compare the same selection before and after [sharing existing npm files](share.md). Check the actual free-space change separately, including recovery data.
+How much space does the filesystem allocate to the files in `node_modules`? In the [Inspect command builder](https://9527si.github.io/n27/#discover), select **Project file allocation**. With the N27 0.1.0 CLI installed, use `--allocation` with `audit`, `scan --measure` or `scan --duplicates`. The first two examples below use file metadata. The last also compares file contents.
+
+~~~sh
+n27 scan ./projects --measure --allocation --summary --json
+n27 audit --links-only --allocation --redact ./web ./api
+n27 scan ./projects --duplicates --allocation --html
+~~~
+
+Consider two installed projects. One has an 8,193-byte file. The other has a hard link to that file and an independent copy with identical contents. On Windows NTFS with Node.js 24.24.0 and the [published Inspect 0.1.0](inspect.md), the [test fixture](https://github.com/9527SI/n27/blob/main/scripts/verify-inspect.mjs) returned these totals.
+
+| What you count | JSON field | Bytes |
+| --- | --- | ---: |
+| Three paths, including the hard link | `logicalBytes` | 24,579 |
+| Two distinct file IDs | `uniqueFileBytes` | 16,386 |
+| Filesystem blocks for those IDs | `allocation.bytes` | 24,576 |
+| One extra copy confirmed by reading contents | `sameVolumeDuplicateBytes` | 8,193 |
+
+Read these fields under `totals` for a folder scan and at the top level for an audit. The first two commands skip content comparison, so `sameVolumeDuplicateBytes` is `null`. Allocation counts each project file ID once. It excludes store-only files, recovery data and directories. With `--package`, only matching files count. Budgets still use file lengths. A missing block count gives `allocation: null`. Zero is a valid measurement.
+
+Compare the same selection before and after [sharing](share.md). Check `partial` and exclusions before comparing scans. Compression and shared blocks can affect the measurements. Check volume free space and [recovery overhead](performance.md#existing-npm-installs) separately. To repeat the fixture from the source checkout, run `npm run test:inspect`. It checks both reports against the local filesystem's own block counts.
+
+## Follow a long scan
 
 Partial scans summarize unavailable entries by filesystem code. To investigate locally, run `n27 scan ./projects --paths --json` with the same exclusions and measurement options. It includes up to 1,000 relative paths. Do not publish this output. An unreadable folder may contain more projects.
 

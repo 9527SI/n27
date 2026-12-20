@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { auditHtml } from '../src/audit/html.mjs';
 import { homepage, page } from './page.mjs';
@@ -19,10 +20,11 @@ export function render() {
     ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1').replace(/;}/g, '}').replace(/^ +/gm, '')],
     ['ui.js', read('ui.js').replace(/^ +/gm, '')],
   ]);
+  const asset = name => name + '?v=' + createHash('sha256').update(files.get(name)).digest('hex').slice(0, 12);
   const homes = [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']];
   for (const [key, locale, prefix] of homes) {
     // Strip template indentation before tags, preserving code and YAML spacing.
-    const home = page(text[key], locale, release, sample, npm.version).replace(/^ +(?=<)/gm, '');
+    const home = page(text[key], locale, release, sample, npm.version, asset).replace(/^ +(?=<)/gm, '');
     files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
       files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }).replace(/^ +(?=<)/gm, ''));

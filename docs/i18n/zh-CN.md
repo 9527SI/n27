@@ -58,6 +58,8 @@ node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 
 第一条检查目录里有多少项目在用 TypeScript，第二条一次列出[哪些依赖和项目的重复量最大](../audit.md#rank-packages-across-a-folder)。默认隐藏包名，本机查看时可给第二条加上 `--package-names`。写脚本时还能[直接导入这个文件](../inspect.md#use-the-single-file-as-a-library)，只取汇总数据。
 
+**文件大小和占用空间为什么不同？** 在[命令生成器](https://9527si.github.io/n27/zh-CN/#discover)勾选**项目文件分配量**，或给以上命令加上 `--allocation`。[查看三个路径、两个文件 ID 和一份独立副本的实测](../zh-CN/performance.md#项目文件分配量)。
+
 也可以从源码运行。将下面的两条路径换成已有 `node_modules` 的项目，扫描时请暂停安装任务。
 
 ~~~sh

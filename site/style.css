@@ -41,6 +41,7 @@ nav { min-height: 87px; border-bottom: 1px solid var(--line); gap: 32px; }
 .github { gap: 6px; border: 1px solid #c1cbc9; padding: 7px 14px; border-radius: 9px; }
 .github:hover { border-color: var(--green); }
 .github svg { transform: rotate(-45deg); }
+a svg:not([width]) { width: 16px; height: 16px; }
 .hero, .band {
   display: grid;
   align-items: center;
@@ -124,6 +125,7 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .redaction label { display: inline-flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
 .redaction input { width: 17px; height: 17px; margin: 0; accent-color: #076b4a; cursor: pointer; }
 .redaction label:has(input:disabled:not(#redact)) { display: none; }
+.redaction a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .redaction span { color: var(--grey); }
 .redaction:has(#redact:not(:checked)) span { color: #914118; }
 .hints p, .fine { color: var(--grey); font-size: .98rem; margin: 14px 0; }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { render } from '../../site/render.mjs';
@@ -52,6 +53,15 @@ test('the site ships only a fixed set of small static assets, without private pa
     }
   }
   assert(size < 150 * 1024);
+});
+
+test('both homepages refresh cached controls and styles when their content changes', () => {
+  for (const name of ['ui.js', 'style.css']) {
+    const digest = createHash('sha256').update(files.get(name)).digest('hex').slice(0, 12);
+    const asset = name + '?v=' + digest + '"';
+    assert(files.get('index.html').includes('"./' + asset));
+    assert(files.get('zh-CN/index.html').includes('"../' + asset));
+  }
 });
 
 test('the sitemap lists only canonical homepages with reciprocal language links', () => {
@@ -435,6 +445,34 @@ test('every suggested command is read-only and initially hides local names', () 
     assert(page.includes('audit --lookup-store ../store --package typescript'));
     assert(page.includes('audit --top-packages 5 --redact'));
     assert(page.includes('id="redact" type="checkbox" autocomplete="off" checked disabled'));
+  }
+});
+
+test('the allocation option works on measured projects without changing paths, budgets or privacy', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const heading = prefix ? '项目文件分配量' : 'Project file allocation';
+    const doc = prefix ? 'docs/zh-CN/performance.md' : 'docs/audit.md';
+    assert(page.includes(doc + '#' + heading.toLowerCase().replaceAll(' ', '-')));
+    assert(read(doc).includes('## ' + heading));
+    assert.match(page, /id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled>/);
+    const enabled = [...page.matchAll(/data-command="([a-z]+)"[^>]* data-blocks\b/g)].map(m => m[1]);
+    assert(enabled.includes('summary') && enabled.includes('quick'));
+    for (const [, id, command] of page.matchAll(/<code id="cmd-([a-z]+)"[^>]*>([^<]+)<\/code>/g)) {
+      const [kind, ...args] = command.split(' ').slice(2);
+      assert.equal(enabled.includes(id), ['audit', 'scan'].includes(kind), id);
+      if (!enabled.includes(id)) continue;
+      assert(!args.includes('--allocation'));
+      const parse = kind === 'scan' ? parseScanArgs : parseAuditArgs;
+      const variants = [[], ...(args.includes('--json') ? [] : [['--html']])];
+      for (const flags of variants) {
+        if (kind === 'scan') flags.push('--exclude', 'archive');
+        if (args.includes('--duplicates') || (kind === 'audit' && !args.includes('--links-only'))) {
+          flags.push('--max-read-bytes', '67108864');
+        }
+        assert.deepEqual(parse([...args, ...flags, '--allocation']), { ...parse([...args, ...flags]), allocation: true });
+      }
+    }
   }
 });
 

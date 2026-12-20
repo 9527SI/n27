@@ -1,6 +1,6 @@
 const docs = 'https://github.com/9527SI/n27';
 export const homepage = 'https://9527si.github.io/n27/';
-const arrow = '<svg aria-hidden="true" width="16" height="16"><use href="#arrow"/></svg>';
+const arrow = '<svg aria-hidden="true"><use href="#arrow"/></svg>';
 const down = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>';
 const copy = '<svg aria-hidden="true" width="17" height="17"><use href="#copy-icon"/></svg>';
 
@@ -125,6 +125,10 @@ function supportsHtml(args) {
   return /^(scan|audit) /.test(args) && !args.includes(' --json');
 }
 
+function supportsAllocation(args) {
+  return args.startsWith('audit ') || (args.startsWith('scan ') && / --(measure|duplicates)\b/.test(args));
+}
+
 function hashesFiles(args) {
   return args.startsWith('scan ') ? args.includes(' --duplicates') :
     args.startsWith('audit ') && !args.includes(' --links-only');
@@ -140,7 +144,7 @@ function localFlags(args) {
   return ' data-local="' + flags.join(' ') + '"';
 }
 
-export function page(t, locale, release, data, packageVersion) {
+export function page(t, locale, release, data, packageVersion, asset) {
   const zh = locale !== 'en';
   const canonical = homepage + (zh ? 'zh-CN/' : '');
   const prefix = zh ? '../' : './';
@@ -168,12 +172,12 @@ export function page(t, locale, release, data, packageVersion) {
 <meta property="og:description" content="${t.description}">
 <meta property="og:url" content="${canonical}">
 <link rel="canonical" href="${canonical}">
-<link rel="stylesheet" href="${prefix}style.css">
+<link rel="stylesheet" href="${prefix}${asset('style.css')}">
 <link rel="icon" type="image/svg+xml" href="${prefix}mark.svg">
 <link rel="alternate" hreflang="en" href="${homepage}">
 <link rel="alternate" hreflang="zh-CN" href="${homepage}zh-CN/">
 <link rel="alternate" hreflang="x-default" href="${homepage}">
-<script src="${prefix}ui.js" defer></script>
+<script src="${prefix}${asset('ui.js')}" defer></script>
 </head>
 <body>
 <header class="shell"><nav>${brand}
@@ -223,7 +227,7 @@ export function page(t, locale, release, data, packageVersion) {
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
-        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}${hashesFiles(args) ? ' data-hash' : ''}>${t[id]}</button>`).join('')}
+        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}${supportsAllocation(args) ? ' data-blocks' : ''}${hashesFiles(args) ? ' data-hash' : ''}>${t[id]}</button>`).join('')}
       </div>
       ${budgetControl(t, data, 'budget', 'limit', t.limitLabel, 1, initialLimit, store => store.combinedUniqueFileBytes)}
       ${budgetControl(t, data, 'matches', 'copy-limit', t.copyLimit, 0, 0, store => store.separateCopies.bytes)}
@@ -235,11 +239,13 @@ export function page(t, locale, release, data, packageVersion) {
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
         <label><input id="exclude" type="checkbox" autocomplete="off" disabled>${t.exclude}</label>
+        <label><input id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled>${t.allocation}</label>
         <label><input id="limit-reads" type="checkbox" autocomplete="off" value="--max-read-bytes ${hashLimitMiB * 1048576}" disabled>${t.limitReads} ${hashLimitMiB} MiB</label>
         <label><input id="html" type="checkbox" autocomplete="off" disabled>${t.offlineHtml}</label>
         <a hidden id="save" href="${docs}/blob/main/docs/audit.md#offline-html-report">${t.save}</a>
         <a hidden id="excluded" href="${docs}/blob/main/docs/audit.md#exclude-project-folders">${t.excluded}</a>
         <a hidden id="read-note" href="${docs}/blob/main/docs/audit.md#limit-content-reads">${t.readNote}</a>
+        <a hidden id="block-note" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#项目文件分配量' : 'audit.md#project-file-allocation'}">${t.blockNote}</a>
         <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>

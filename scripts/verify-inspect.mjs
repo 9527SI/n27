@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectHelp } from '../packaging/inspect/main.mjs';
@@ -29,6 +29,40 @@ function verifyImports(file, project) {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), '[1,"4","8","4",1,0,0]');
   assert.doesNotMatch(result.stderr, /n27-inspect|private-project|private-inspect|private-lib/);
+}
+
+// Three visible paths, two independent files, one set of matching bytes.
+// Use the volume's own block counts instead of assuming a cluster size.
+function verifyAllocation(parent, run) {
+  const folder = mkdtempSync(join(parent, 'private-inspect-blocks-'));
+  const roots = ['first', 'second'].map(name => join(folder, name));
+  const [first, second] = roots.map(root => {
+    const dir = join(root, 'node_modules', 'private-lib');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(root, 'package.json'), '{"private":true}');
+    return dir;
+  });
+  const original = join(first, 'file'), copy = join(second, 'copy');
+  const contents = Buffer.alloc(8193, 62);
+  writeFileSync(original, contents);
+  linkSync(original, join(second, 'link'));
+  writeFileSync(copy, contents);
+  const blocks = path => statSync(path, { bigint: true }).blocks;
+  const expected = { uniqueFiles: 2, bytes: String((blocks(original) + blocks(copy)) * 512n) };
+  const measured = ['scan', folder, '--measure', '--allocation'];
+  const audit = ['audit', '--links-only', '--allocation', '--redact', ...roots];
+  const summary = JSON.parse(run([...measured, '--summary', '--json']));
+  const full = JSON.parse(run(['scan', folder, '--duplicates', '--allocation', '--json']));
+  for (const result of [summary.totals, full.totals, JSON.parse(run([...audit, '--json']))]) {
+    assert.equal(result.logicalBytes, '24579');
+    assert.equal(result.uniqueFileBytes, '16386');
+    assert.equal(result.hardlinkReuseBytes, '8193');
+    assert.deepEqual(result.allocation, expected);
+  }
+  assert.equal(summary.totals.sameVolumeDuplicateBytes, null);
+  assert.equal(full.totals.sameVolumeDuplicateBytes, '8193');
+  assert.match(run([...measured, '--html'], 0, 'zh-CN'), /项目文件分配量/);
+  assert.match(run([...audit, '--html']), /Allocated in project files/);
 }
 
 // Both the release builder and the public download check run this fixture.
@@ -104,6 +138,7 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
+  if (revision >= 21) verifyAllocation(parent, run);
   if (revision >= 17) {
     const caps = ['audit', '--max-package-bytes', '8', '--max-package-duplicate-bytes', '4'];
     const packages = JSON.parse(run([...caps, '--json', '--redact']));

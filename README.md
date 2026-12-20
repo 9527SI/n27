@@ -61,6 +61,8 @@ node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-
 node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
+**Why does size on disk differ from file size?** Select **Project file allocation** in the [command builder](https://9527si.github.io/n27/#discover) or add `--allocation`. [Compare three paths, two file IDs and their allocated blocks](docs/audit.md#project-file-allocation).
+
 Want a report you can open offline? Add `--html` to either scan and [save the output to a new file](docs/audit.md#save-a-folder-report). Check coverage at the top of the page. Names and paths stay hidden.
 
 The first scan finds TypeScript. The next [ranks packages and projects](docs/audit.md#rank-packages-across-a-folder) in one pass. Keep names private or add `--package-names` to the second scan for local review. Writing a script? [Import the same file](docs/inspect.md#use-the-single-file-as-a-library) and request a summary with no individual project rows.

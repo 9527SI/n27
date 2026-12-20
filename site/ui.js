@@ -46,6 +46,8 @@ const exclude = document.querySelector('#exclude');
 const excluded = document.querySelector('#excluded');
 const limitReads = document.querySelector('#limit-reads');
 const readNote = document.querySelector('#read-note');
+const allocation = document.querySelector('#allocation');
+const blockNote = document.querySelector('#block-note');
 const save = document.querySelector('#save');
 const scope = document.querySelector('#scope');
 const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
@@ -79,6 +81,9 @@ function updateCommands() {
   const cap = hashable && limitReads?.checked ? ' ' + limitReads.value : '';
   if (limitReads) limitReads.disabled = !hashable;
   if (readNote) readNote.hidden = !cap;
+  if (allocation) allocation.disabled = !active.hasAttribute('data-blocks');
+  const blocks = allocation?.checked && !allocation.disabled ? ' --allocation' : '';
+  if (blockNote) blockNote.hidden = !blocks;
   if (html.disabled) html.checked = false;
   if (html.checked) redact.checked = true;
   redact.disabled = html.checked;
@@ -97,7 +102,7 @@ function updateCommands() {
     const local = code.dataset.local ? command + ' ' + code.dataset.local : command.replace(' --redact ', ' ');
     const visible = redact.checked ? command : local;
     const line = (html.checked ? command + ' --html' : visible) +
-      (excluded.hidden ? '' : ' --exclude archive') + cap;
+      (excluded.hidden ? '' : ' --exclude archive') + cap + blocks;
     // Wrap at argument boundaries without changing the copied command.
     code.replaceChildren(...line.split(/( +)/).map(word => {
       if (!word.trim()) return word;
@@ -112,6 +117,7 @@ for (const { slider } of budgets) slider.addEventListener('input', updateCommand
 html.addEventListener('change', updateCommands);
 exclude.addEventListener('change', updateCommands);
 limitReads?.addEventListener('change', updateCommands);
+allocation?.addEventListener('change', updateCommands);
 redact.addEventListener('change', updateCommands);
 window.addEventListener('pageshow', () => {
   redact.checked = true;

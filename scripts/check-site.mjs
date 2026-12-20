@@ -22,6 +22,7 @@ async function check() {
   const [preview, apply] = controls;
   expect(preview.checkVisibility() && !apply.closest('details').open && !apply.checkVisibility(), 'apply initially hidden');
   expect(one('.intro a[href="#agents"]').checkVisibility(), 'agent link');
+  expect(getComputedStyle(one('.github svg')).width === '16px', 'navigation icon size');
   for (const icon of document.querySelectorAll('.scheme use')) {
     expect(icon.getBBox().width > 0, 'project diagram');
   }
@@ -60,6 +61,32 @@ async function check() {
   await copy(install.nextElementSibling, install.textContent);
   await copy(one('#copy-step'), one('#step').textContent);
   await copy(one('#copy'), one('#cmd-discover').textContent);
+
+  const allocation = one('#allocation');
+  const note = one('#block-note');
+  const command = () => one('#inspect .terminal code:not([hidden])').textContent;
+  expect(!allocation.checked && note.hidden && !command().includes('--allocation'), 'allocation is opt-in');
+  allocation.click();
+  for (const option of document.querySelectorAll('button[data-command]')) {
+    option.click();
+    const measured = / (audit|scan) /.test(command());
+    expect(allocation.disabled === !measured && note.hidden === !measured, 'allocation availability');
+    expect(command().split(' --allocation').length === (measured ? 2 : 1), 'allocation option count');
+    await copy(one('#copy'), command());
+  }
+  one('#duplicates').click();
+  one('#exclude').click();
+  one('#limit-reads').click();
+  one('#redact').click();
+  expect(command().includes('--paths'), 'local selection');
+  one('#html').click();
+  expect(command().endsWith(' --html --exclude archive --max-read-bytes 67108864 --allocation'), 'combined options');
+  expect(!/--paths|--package-names/.test(command()), 'private HTML');
+  await copy(one('#copy'), command());
+  one('#summary').click();
+  expect(command().endsWith(' --json --exclude archive --allocation'), 'metadata only');
+  allocation.click();
+  expect(!command().includes('--allocation') && note.hidden, 'allocation off');
 
   // A late clipboard response must not mark the other agent as copied.
   let finish;
@@ -113,7 +140,7 @@ try {
     assert.equal(result.status, 0, 'Headless browser failed.');
     const title = result.stdout.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
     assert.equal(title, widths.map(width => 'passed ' + width).join(','));
-    console.log(locale, title, 'verified both agents, installation, Inspect, YAML and manual copy.');
+    console.log(locale, title, 'verified both agents, installation, Inspect allocation, YAML and manual copy.');
   }
 } finally {
   cleanup();
