@@ -65,20 +65,29 @@ JSON 包含 `agent` 和 `status`。差异可能出在启动脚本（`launcher`�
 
 ## 先用临时项目验证技能
 
-看到 `ready` 后，打开新会话，复制对应助手的那一句。
+看到 `ready` 后，打开新会话，复制对应助手的那一句。在[交互式安装指南](https://9527si.github.io/n27/zh-CN/#agents)里选择助手后，复制的提示词会带上对应的前缀。
 
-> $n27 只用这个技能的启动脚本运行离线演示 `demo --json`。告诉我运行结果，以及按文件 ID 去重后两组相差多少字节。跳过我的项目。
+> $n27 用这个技能的启动脚本只运行离线演示 `demo --json`，跳过我的项目。报告 `runtimeResult` 和 `uniqueFileDifferenceBytes`，保留原始的 `null` 值。
 
-> /n27 只用这个技能的启动脚本运行离线演示 `demo --json`。告诉我运行结果，以及按文件 ID 去重后两组相差多少字节。跳过我的项目。
+> /n27 用这个技能的启动脚本只运行离线演示 `demo --json`，跳过我的项目。报告 `runtimeResult` 和 `uniqueFileDifferenceBytes`，保留原始的 `null` 值。
 
-确认助手调用了已安装的 `scripts/n27.mjs`。如果助手没有找到技能，可以在 PowerShell、macOS 或 Linux 终端直接测试启动脚本。第一行用于 Codex，第二行用于 Claude Code，只执行已安装的那一行。
+确认助手调用了已安装的 `scripts/n27.mjs`。如果助手没有找到技能，可以在 PowerShell、macOS 或 Linux 终端运行对应的启动脚本，单独检查本机 CLI 能否运行。
+
+**Codex**
 
 ~~~sh
 node "$HOME/.agents/skills/n27/scripts/n27.mjs" demo --json
+~~~
+
+**Claude Code**
+
+~~~sh
 node "$HOME/.claude/skills/n27/scripts/n27.mjs" demo --json
 ~~~
 
-[离线演示](../quick-start.md)使用临时应用和独立仓库。确认结果里有 `offline: true` 和 `runtimeResult: 42`。`uniqueFileDifferenceBytes` 表示两个应用分别采用独立副本和硬链接时，按文件 ID 去重后的字节差。磁盘实际分配的空间可能不同。差值为 `null` 表示临时目录所在卷无法使用硬链接。
+[离线演示](../quick-start.md)使用临时应用和独立仓库。确认结果里有 `offline: true` 和 `runtimeResult: 42`。差值为 `null` 表示临时目录所在卷无法完成硬链接对比，应保留为未知。
+
+在 Windows NTFS 上用 [N27 0.1.0](../releases.md) 实测，两个启动脚本都返回了 `42`。只统计演示依赖，两个应用各装一份时共计 131,314 字节，使用硬链接时共计 65,657 字节。两组的差值 `uniqueFileDifferenceBytes` 是 **65,657 字节**。每组按文件 ID 去重，磁盘实际分配量和仓库开销需要另行统计。
 
 ## 可以直接这样问
 

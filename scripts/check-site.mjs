@@ -18,9 +18,10 @@ async function check() {
   Object.defineProperty(navigator, 'clipboard', { value: clipboard });
   expect(navigator.clipboard === clipboard, 'clipboard stub');
   const controls = [...document.querySelectorAll('#agents .snippet button')];
-  expect(controls.length === 6, 'agent controls');
+  expect(controls.length === 7, 'agent controls');
   const [preview, apply] = controls;
   expect(preview.checkVisibility() && !apply.closest('details').open && !apply.checkVisibility(), 'apply initially hidden');
+  expect(controls[4].checkVisibility() && controls.slice(5).every(b => !b.checkVisibility()), 'offline trial first');
   expect(one('.intro a[href="#agents"]').checkVisibility(), 'agent link');
   expect(getComputedStyle(one('.github svg')).width === '16px', 'navigation icon size');
   for (const icon of document.querySelectorAll('.scheme use')) {
@@ -52,7 +53,7 @@ async function check() {
       if (i < 4) await copy(button, 'n27 skill ' + commands[i]);
       else {
         expect(code.textContent.startsWith(prefix), 'agent prefix');
-        expect(code.textContent.includes(i === 4 ? '--report-reuse' : './projects'), 'prompt scope');
+        expect(code.textContent.includes(['demo --json', '--report-reuse', './projects'][i - 4]), 'prompt scope');
         await copy(button, code.textContent);
       }
     }
@@ -67,8 +68,14 @@ async function check() {
   const command = () => one('#inspect .terminal code:not([hidden])').textContent;
   expect(!allocation.checked && note.hidden && !command().includes('--allocation'), 'allocation is opt-in');
   allocation.click();
-  for (const option of document.querySelectorAll('button[data-command]')) {
+  const options = document.querySelectorAll('.options button');
+  expect(options.length === 16, 'all Inspect examples');
+  for (const option of options) {
     option.click();
+    expect(!one('#cmd-' + option.id).hidden && !one('#hint-' + option.id).hidden, 'selected example');
+    for (const panel of document.querySelectorAll('[data-budget]')) {
+      expect(panel.hidden === (panel.dataset.budget !== option.id), 'budget for selected example');
+    }
     const measured = / (audit|scan) /.test(command());
     expect(allocation.disabled === !measured && note.hidden === !measured, 'allocation availability');
     expect(command().split(' --allocation').length === (measured ? 2 : 1), 'allocation option count');
@@ -140,7 +147,7 @@ try {
     assert.equal(result.status, 0, 'Headless browser failed.');
     const title = result.stdout.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
     assert.equal(title, widths.map(width => 'passed ' + width).join(','));
-    console.log(locale, title, 'verified both agents, installation, Inspect allocation, YAML and manual copy.');
+    console.log(locale, title, 'verified both agents, offline trial, installation, Inspect, YAML and manual copy.');
   }
 } finally {
   cleanup();

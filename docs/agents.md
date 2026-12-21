@@ -65,20 +65,29 @@ The JSON report includes `agent` and `status`. Differences can include `launcher
 
 ## Try the skill without a project
 
-After `ready`, open a new session and paste the line for your agent.
+After `ready`, open a new session and paste the line for your agent. The [interactive guide](https://9527si.github.io/n27/#agents) adds the selected agent’s prefix when you copy the prompt.
 
-> $n27 Run only the offline demo with this skill's launcher and `demo --json`. Show the runtime result and the difference in bytes by file ID. Skip my projects.
+> $n27 Use this skill’s launcher to run only `demo --json` offline. Skip my projects. Show `runtimeResult` and `uniqueFileDifferenceBytes`, including `null`.
 
-> /n27 Run only the offline demo with this skill's launcher and `demo --json`. Show the runtime result and the difference in bytes by file ID. Skip my projects.
+> /n27 Use this skill’s launcher to run only `demo --json` offline. Skip my projects. Show `runtimeResult` and `uniqueFileDifferenceBytes`, including `null`.
 
-Check that the agent used the installed `scripts/n27.mjs`. If it cannot find the skill, test that launcher directly in PowerShell or a POSIX shell. Run only the line for the target you installed.
+Check that the agent used the installed `scripts/n27.mjs`. If it cannot find the skill, test the matching launcher in PowerShell or a POSIX shell. This checks the local CLI independently of agent discovery.
+
+**Codex**
 
 ~~~sh
 node "$HOME/.agents/skills/n27/scripts/n27.mjs" demo --json
+~~~
+
+**Claude Code**
+
+~~~sh
 node "$HOME/.claude/skills/n27/scripts/n27.mjs" demo --json
 ~~~
 
-The [offline demo](quick-start.md) uses temporary apps and its own store. Look for `offline: true` and `runtimeResult: 42`. The field `uniqueFileDifferenceBytes` compares two copies with two hard-linked installs by file ID. Physical disk allocation can differ. A `null` difference means hard links were unavailable on the temporary volume.
+The [offline demo](quick-start.md) uses temporary apps and its own store. Look for `offline: true` and `runtimeResult: 42`. A `null` difference means the temporary volume could not run the hard-link comparison. Leave it unknown.
+
+With [N27 0.1.0](releases.md) on Windows NTFS, both launchers returned `42`. For the demo dependency, two independent copies counted as 131,314 bytes and the two hard-linked installs counted as 65,657 bytes. The difference, `uniqueFileDifferenceBytes`, was **65,657 bytes**. This counts each file ID once within each pair of apps. Physical allocation and store overhead are separate measurements.
 
 ## Two prompts to try
 

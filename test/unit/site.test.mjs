@@ -342,17 +342,21 @@ test('both sites offer a Marketplace step pinned to the commit exercised in CI',
   }
 });
 
+function inspectOptions(page) {
+  const menu = page.split('class="options"')[1].split('</div>')[0];
+  return new Map([...menu.matchAll(/<button [^>]+>/g)].map(([tag]) => [tag.match(/\bid="([a-z]+)"/)[1], tag]));
+}
+
 test('every suggested command is read-only and initially hides local names', () => {
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');
     const suggestions = [...page.matchAll(/<code id="cmd-[a-z]+"[^>]*>([^<]+)<\/code>/g)];
     assert.equal(suggestions.length, 16);
-    const options = [...page.matchAll(/id="([a-z]+)" data-command="([a-z]+)"/g)];
-    assert.equal(options.length, suggestions.length);
-    const labels = options.map(([, id]) => (prefix ? text.zh : text.en)[id]);
-    assert.equal(new Set(labels).size, options.length, 'Each command has a distinct name');
-    for (const [, id, value] of options) {
-      assert.equal(id, value);
+    const options = inspectOptions(page);
+    assert.equal(options.size, suggestions.length);
+    const labels = [...options.keys()].map(id => (prefix ? text.zh : text.en)[id]);
+    assert.equal(new Set(labels).size, options.size, 'Each command has a distinct name');
+    for (const id of options.keys()) {
       assert(page.includes('id="cmd-' + id + '"'));
       assert(page.includes('id="hint-' + id + '"'));
     }
@@ -362,7 +366,7 @@ test('every suggested command is read-only and initially hides local names', () 
     assert(page.includes('<code>n27 runtime ../runtime --report-size</code>'));
     assert(page.includes('audit --links-only --project-sharing --link-scope --redact'));
     assert(page.includes('audit --links-only --largest-packages 5 --redact'));
-    assert(page.includes('data-command="sizes"'));
+    assert(options.has('sizes'));
     assert(page.includes('id="hint-sizes"'));
     assert(page.includes('audit --links-only --include-store ../store --redact'));
     const toggle = prefix ? '离线 HTML' : 'Offline HTML';
@@ -377,7 +381,7 @@ test('every suggested command is read-only and initially hides local names', () 
       assert.equal(parts[0], 'node');
       assert.equal(parts[1], 'n27-inspect-' + release.version + '.mjs');
       const id = element.match(/id="cmd-([a-z]+)"/)[1];
-      const supportsHtml = page.includes('data-command="' + id + '" data-html');
+      const supportsHtml = options.get(id).includes(' data-html');
       assert.equal(supportsHtml, ['audit', 'scan'].includes(parts[2]) && !parts.includes('--json'));
       if (supportsHtml) {
         const parse = parts[2] === 'scan' ? parseScanArgs : parseAuditArgs;
@@ -456,7 +460,7 @@ test('the allocation option works on measured projects without changing paths, b
     assert(page.includes(doc + '#' + heading.toLowerCase().replaceAll(' ', '-')));
     assert(read(doc).includes('## ' + heading));
     assert.match(page, /id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled>/);
-    const enabled = [...page.matchAll(/data-command="([a-z]+)"[^>]* data-blocks\b/g)].map(m => m[1]);
+    const enabled = [...inspectOptions(page)].filter(([, tag]) => tag.includes(' data-blocks')).map(([id]) => id);
     assert(enabled.includes('summary') && enabled.includes('quick'));
     for (const [, id, command] of page.matchAll(/<code id="cmd-([a-z]+)"[^>]*>([^<]+)<\/code>/g)) {
       const [kind, ...args] = command.split(' ').slice(2);
@@ -484,7 +488,7 @@ test('the optional read limit works only on examples that hash files, including 
     assert.equal(input[1], '--max-read-bytes 67108864');
     assert.equal(input[2], (prefix ? text.zh : text.en).limitReads + ' 64 MiB');
     assert(page.includes('hidden id="read-note" href="https://github.com/9527SI/n27/blob/main/docs/audit.md#limit-content-reads"'));
-    const capped = [...page.matchAll(/data-command="([a-z]+)"[^>]* data-hash>/g)].map(m => m[1]);
+    const capped = [...inspectOptions(page)].filter(([, tag]) => tag.includes(' data-hash')).map(([id]) => id);
     assert.deepEqual(capped.sort(), ['duplicates', 'lookup', 'matches', 'scan', 'storecopies']);
     for (const id of capped) {
       const example = page.split('<code id="cmd-' + id + '"')[1].split('</code>')[0].split('>')[1];
@@ -546,6 +550,25 @@ test('the copy limit uses verified content matches independently of total size',
     for (const [value, expected] of [[0, [true, false]], [128, [false, false]]]) {
       const storeCopyLimit = BigInt(value) * 1048576n;
       assert.deepEqual(groups.map(group => checkBudgets(group, { storeCopyLimit }).over), expected);
+    }
+  }
+});
+
+test('the first skill prompt uses only the offline demo and matches both launcher guides', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const t = prefix ? text.zh : text.en;
+    const panel = files.get(prefix + 'index.html').split('id="agents"')[1].split('</section>')[0];
+    const prompts = [...panel.matchAll(/<blockquote>([^<]+)<\/blockquote>/g)].map(match => match[1]);
+    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope]);
+    assert.match(t.demoPrompt, /demo --json.*runtimeResult.*uniqueFileDifferenceBytes.*null/);
+    assert.doesNotMatch(t.demoPrompt, /--apply|--report-reuse|\.\/projects|--share/);
+    assert.match(t.demoResult, /42.*ID.*null/);
+    assert(panel.includes('<p class="fine">' + t.demoResult + '</p>'));
+    const guide = read('docs/' + prefix + 'agents.md');
+    const blocks = [...guide.matchAll(/~~~sh\r?\n([\s\S]*?)\r?\n~~~/g)].map(m => m[1]);
+    for (const [activation, dir] of [['$n27', '.agents'], ['/n27', '.claude']]) {
+      assert(guide.replaceAll('`', '').includes('> ' + activation + ' ' + t.demoPrompt));
+      assert(blocks.includes('node "$HOME/' + dir + '/skills/n27/scripts/n27.mjs" demo --json'));
     }
   }
 });

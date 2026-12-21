@@ -227,7 +227,7 @@ export function page(t, locale, release, data, packageVersion, asset) {
     </div>
     <div class="try">
       <div class="options" role="group" aria-label="${t.command}">
-        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}" data-command="${id}"${supportsHtml(args) ? ' data-html' : ''}${supportsAllocation(args) ? ' data-blocks' : ''}${hashesFiles(args) ? ' data-hash' : ''}>${t[id]}</button>`).join('')}
+        ${commandEntries.map(([id,args],i)=>`<button type="button" aria-pressed="${i===0}" id="${id}"${supportsHtml(args) ? ' data-html' : ''}${supportsAllocation(args) ? ' data-blocks' : ''}${hashesFiles(args) ? ' data-hash' : ''}>${t[id]}</button>`).join('')}
       </div>
       ${budgetControl(t, data, 'budget', 'limit', t.limitLabel, 1, initialLimit, store => store.combinedUniqueFileBytes)}
       ${budgetControl(t, data, 'matches', 'copy-limit', t.copyLimit, 0, 0, store => store.separateCopies.bytes)}
@@ -299,7 +299,9 @@ export function page(t, locale, release, data, packageVersion, asset) {
           <code><span class="codex">n27 skill update</span><span class="claude">n27 skill update --agent claude</span></code></details>
       </div>
       <strong>${t.tryPrompt}</strong>
-      <blockquote>${t.prompt}</blockquote>
+      <blockquote>${t.demoPrompt}</blockquote>
+      <p class="fine">${t.demoResult}</p>
+      <details><summary>${t.createPrompt}</summary><blockquote>${t.prompt}</blockquote></details>
       <details><summary>${t.checkPrompt}</summary><blockquote>${t.agentScope}</blockquote></details>
     </div>
   </section>

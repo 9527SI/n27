@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
+import { verifyOfflineDemo } from './check-reinstall.mjs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const { version, integrity } = JSON.parse(read('../site/npm.json'));
@@ -71,6 +72,13 @@ try {
     const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
     const readOnly = [permission, '--allow-fs-read=*'];
     const setup = [...readOnly, '--allow-fs-write=' + env.HOME, cli, 'skill'];
+    const temp = join(scratch, 'demo temp');
+    mkdirSync(temp);
+    env.TMPDIR = env.TEMP = env.TMP = temp;
+    const snapshot = () => [
+      readdirSync(cwd), readFileSync(join(cwd, 'package.json')), readFileSync(join(cwd, 'package-lock.json')),
+    ];
+    const before = snapshot();
     for (const [agent, scope] of [['codex', '.agents'], ['claude', '.claude']]) {
       const root = join(env.HOME, scope);
       const target = join(root, 'skills', 'n27');
@@ -107,6 +115,17 @@ try {
       assert.equal(report.installed, 1);
       assert.equal(report.partial, false);
       assert.deepEqual(report.projects, []);
+
+      // The offline demo runs the bundled engine on generated apps only.
+      // A successful status or read-only scan alone cannot verify this path.
+      const output = run(launcher, 'demo', '--json');
+      const demo = verifyOfflineDemo(output);
+      assert.doesNotMatch(output, /n27-registry-|sample app|demo temp/);
+      assert.deepEqual(readdirSync(temp), []);
+      assert(!existsSync(env.N27_STORE_DIR));
+      assert.deepEqual(snapshot(), before);
+      console.log(agent, 'offline demo returned', demo.runtimeResult, 'with a file ID difference of',
+        demo.uniqueFileDifferenceBytes, 'bytes.');
     }
     console.log('Codex and Claude Code skill upgrades preserved both originals and passed read-only scans.');
   }

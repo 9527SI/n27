@@ -7,7 +7,7 @@ for (const button of modes) {
   });
 }
 
-const choices = document.querySelectorAll('button[data-command]');
+const choices = document.querySelectorAll('.options button');
 const copy = document.querySelector('#copy');
 const clearCopyStatus = bindCopy(copy);
 bindCopy(document.querySelector('#copy-step'));
@@ -74,7 +74,7 @@ const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
 const examples = [...document.querySelectorAll('#inspect .terminal code')].map(code => [code, code.textContent]);
 function updateCommands() {
   clearCopyStatus();
-  const active = document.querySelector('[data-command][aria-pressed=true]');
+  const active = document.querySelector('.options [aria-pressed=true]');
   html.disabled = !active.hasAttribute('data-html');
   // A cached homepage can predate the optional limit control.
   const hashable = active.hasAttribute('data-hash');
@@ -126,12 +126,12 @@ window.addEventListener('pageshow', () => {
 for (const button of choices) {
   button.addEventListener('click', () => {
     if (button.getAttribute('aria-pressed') !== 'true') redact.checked = true;
-    for (const { panel } of budgets) panel.hidden = panel.dataset.budget !== button.dataset.command;
+    for (const { panel } of budgets) panel.hidden = panel.dataset.budget !== button.id;
     for (const option of choices) {
       const chosen = button === option;
       option.setAttribute('aria-pressed', String(chosen));
-      document.getElementById('cmd-' + option.dataset.command).hidden = !chosen;
-      document.getElementById('hint-' + option.dataset.command).hidden = !chosen;
+      document.getElementById('cmd-' + option.id).hidden = !chosen;
+      document.getElementById('hint-' + option.id).hidden = !chosen;
     }
     updateCommands();
   });

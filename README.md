@@ -31,7 +31,7 @@ n27 demo
 
 > Create a TypeScript app in a new folder. Use N27 to share dependencies and show me which files are shared.
 
-The [N27 skill](docs/agents.md) guides new projects toward shared installs and respects existing lockfiles and package manager choices. [Pick Codex or Claude Code and copy the commands and prompts](https://9527si.github.io/n27/#agents).
+The [N27 skill](docs/agents.md) guides new projects toward shared installs and respects existing lockfiles and package manager choices. [Choose Codex or Claude Code](https://9527si.github.io/n27/#agents) to copy the setup commands and try the skill on temporary apps before opening a project.
 
 With the full CLI, preview the Codex installation first. For Claude Code, add `--agent claude` to both commands.
 
@@ -45,7 +45,7 @@ Check the destination. If it looks right, install once and start a new agent ses
 n27 skill install --apply
 ~~~
 
-[Try the skill with temporary apps](docs/agents.md#try-the-skill-without-a-project) before giving it a real project. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
+The [offline trial](docs/agents.md#try-the-skill-without-a-project) runs the same dependency in two apps. Look for `runtimeResult: 42` and compare the bytes counted by file ID. After an upgrade, [check the installed files](docs/agents.md#check-the-installation) with `n27 skill status` (alpha.15+). If an update is available, [preview it](docs/agents.md#update-the-instructions) with `n27 skill update`.
 
 Prefer to start with an inventory? `n27 scan ./projects --measure` [finds projects and measures installed files](docs/audit.md#find-projects-under-a-folder) without exposing paths by default. Use `--duplicates` in place of `--measure` to compare contents. To skip an existing `./projects/archive` folder, add [`--exclude archive`](docs/audit.md#exclude-project-folders) to either command. Both scans leave your files in place.
 

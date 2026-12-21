@@ -4,6 +4,30 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
+// Run the same checks on the packaged CLI and both managed skill launchers.
+// The release test volumes support hard links. Compare counts from the
+// generated package, independently of filesystem allocation or cluster size.
+export function verifyOfflineDemo(result, { storeCopies = true } = {}) {
+  const demo = JSON.parse(result);
+  assert.equal(demo.offline, true);
+  assert.equal(demo.runtimeResult, 42);
+  assert.equal(demo.projectsPerMethod, 2);
+  const size = BigInt(demo.copy.duplicateBytes);
+  assert(size > 65536n);
+  assert.equal(demo.copy.logicalBytes, String(2n * size));
+  assert.equal(demo.copy.uniqueFileBytes, demo.copy.logicalBytes);
+  assert.equal(demo.copy.sharedBytes, '0');
+  assert.equal(demo.copy.storeSharedBytes, '0');
+  if (storeCopies) assert.equal(demo.copy.storeCopyBytes, demo.copy.uniqueFileBytes);
+  assert.deepEqual(demo.hardlink, {
+    logicalBytes: demo.copy.logicalBytes, uniqueFileBytes: String(size),
+    sharedBytes: String(size), duplicateBytes: '0', storeSharedBytes: String(size),
+    ...(storeCopies && { storeCopyBytes: '0' }),
+  });
+  assert.equal(demo.uniqueFileDifferenceBytes, String(size));
+  return demo;
+}
+
 // Exercise the actual packaged entry point in an isolated, offline project.
 // The caller owns the temporary parent and removes it after the test.
 export function checkReinstall(parent, bin, prefix = [], version = 'source') {
@@ -112,23 +136,7 @@ export function checkReinstall(parent, bin, prefix = [], version = 'source') {
       npm_config_pack_destination: join(dir, 'unused-output'),
       npm_config_cache_dir: join(dir, 'unused-cache'),
     });
-    const demo = JSON.parse(result);
-    assert.equal(demo.offline, true);
-    assert.equal(demo.runtimeResult, 42);
-    assert.equal(demo.projectsPerMethod, 2);
-    const size = BigInt(demo.copy.duplicateBytes);
-    assert(size > 65536n);
-    assert.equal(demo.copy.logicalBytes, String(2n * size));
-    assert.equal(demo.copy.uniqueFileBytes, demo.copy.logicalBytes);
-    assert.equal(demo.copy.sharedBytes, '0');
-    assert.equal(demo.copy.storeSharedBytes, '0');
-    if (alpha11) assert.equal(demo.copy.storeCopyBytes, demo.copy.uniqueFileBytes);
-    assert.deepEqual(demo.hardlink, {
-      logicalBytes: demo.copy.logicalBytes, uniqueFileBytes: String(size),
-      sharedBytes: String(size), duplicateBytes: '0', storeSharedBytes: String(size),
-      ...(alpha11 && { storeCopyBytes: '0' }),
-    });
-    assert.equal(demo.uniqueFileDifferenceBytes, String(size));
+    verifyOfflineDemo(result, { storeCopies: alpha11 });
     assert(!result.includes('unused-') && !result.includes('demo temp'));
     assert.deepEqual(snapshot(), before);
     assert.deepEqual(readdirSync(root), prior);
