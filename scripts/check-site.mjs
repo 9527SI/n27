@@ -23,6 +23,15 @@ async function check() {
   expect(preview.checkVisibility() && !apply.closest('details').open && !apply.checkVisibility(), 'apply initially hidden');
   expect(controls[4].checkVisibility() && controls.slice(5).every(b => !b.checkVisibility()), 'offline trial first');
   expect(one('.intro a[href="#agents"]').checkVisibility(), 'agent link');
+  const comparisons = document.querySelectorAll('#benchmark .actions a');
+  expect(comparisons.length === 2, 'same and different version guides');
+  for (const link of comparisons) {
+    const rect = link.getBoundingClientRect();
+    expect(link.checkVisibility() && rect.left >= 0 && rect.right <= innerWidth, 'visible benchmark link');
+  }
+  expect(one('.projects-only').checkVisibility() && !one('.inc-store').checkVisibility(), 'projects only');
+  one('#including-store').click();
+  expect(!one('.projects-only').checkVisibility() && one('.inc-store').checkVisibility(), 'store included');
   expect(getComputedStyle(one('.github svg')).width === '16px', 'navigation icon size');
   for (const icon of document.querySelectorAll('.scheme use')) {
     expect(icon.getBBox().width > 0, 'project diagram');

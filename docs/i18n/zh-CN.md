@@ -9,7 +9,7 @@
 
 N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
 
-**三个项目，一份编译器。** 在 [Windows 上的 pnpm 安装实测](#三个项目同一份锁文件)中，同样三个项目按文件 ID 统计，复制安装占 67.69 MiB，硬链接安装占 22.59 MiB。可以先[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
+**TypeScript 版本不同，也能共享吗？** [两个应用分别安装 5.9.2 和 5.9.3](../zh-CN/performance.md#两个-typescript-版本)，各自保留编译器，每个包的 132 个文件中有 127 个可以共用。按文件 ID 统计，少了 7.33 MiB。[三个项目使用同一份锁文件](#三个项目同一份锁文件)时，两组相差 45.11 MiB。可以[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
 
 **使用 [0.1.0 完整版](https://github.com/9527SI/n27/releases/tag/v0.1.0) 优化已有项目。** [三个已用 npm 安装 TypeScript 的项目](../zh-CN/performance.md#已有-npm-项目的净节省)共享文件后，计入恢复数据，NTFS 分配量**净减少 40.77 MiB**。用 `n27 optimize ./projects --preview` 预览自己的目录，或用 `n27 demo --share` 离线体验共享和撤销。操作前请阅读[优化与恢复指南](../zh-CN/optimize.md)。
 

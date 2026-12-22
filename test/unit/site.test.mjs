@@ -197,6 +197,38 @@ test('a partial preview can be rehearsed but cannot be deployed or silently repl
   assert.throws(() => checkDownloads(partial.replace(preview.inspect, 'b'.repeat(64)), preview, { preparingTag: true }));
 });
 
+test('the version comparison keeps package reuse separate from project and store allocation', () => {
+  let baseline;
+  for (const [prefix, heading, intro] of [
+    ['', 'Two TypeScript versions', 'README.md'],
+    ['zh-CN/', '两个 TypeScript 版本', 'docs/i18n/zh-CN.md'],
+  ]) {
+    const page = files.get(prefix + 'index.html');
+    const doc = 'docs/' + prefix + 'performance.md';
+    const anchor = heading.toLowerCase().replaceAll(' ', '-');
+    assert(page.includes('/blob/main/' + doc + '#' + anchor + '"'));
+    assert(read(intro).includes('performance.md#' + anchor + ')'));
+    const section = read(doc).split('## ' + heading)[1].split(/\r?\n## /)[0];
+    assert(section.includes('npm run --silent bench:versions'));
+    const check = parseAuditArgs(section.match(/^n27 audit (.+)$/m)[1].split(' '));
+    assert.equal(check.package, 'typescript');
+    assert(check.redact && check.projectSharing && check.linksOnly);
+    const rows = [...section.replaceAll('**', '').matchAll(/\| ([\d,]+) \| ([\d,]+) \|/g)]
+      .map(row => row.slice(1).map(n => BigInt(n.replaceAll(',', ''))));
+    assert.equal(rows.length, 7);
+    baseline ??= rows;
+    assert.deepEqual(rows, baseline);
+    const [logical, unique, , projects, store, overlap, combined] = rows;
+    assert.equal(logical[0], logical[1]);
+    assert.equal(unique[0] - unique[1], 7687169n);
+    assert.equal(store[0], store[1]);
+    for (const i of [0, 1]) assert.equal(combined[i], projects[i] + store[i] - overlap[i]);
+    for (const pair of [projects, combined]) {
+      assert(section.includes((Number(pair[0] - pair[1]) / 1048576).toFixed(2) + ' MiB'));
+    }
+  }
+});
+
 test('benchmark examples balance exactly and expose only numbered projects and group counts', () => {
   for (const group of [data.copy, data.hardlink]) {
     assert.equal(group.projects.length, data.projectsPerGroup);

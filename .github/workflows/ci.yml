@@ -324,6 +324,9 @@ jobs:
       - name: Verify npm sharing, net allocation including recovery, and undo
         if: matrix.node == 24 && endsWith(matrix.os, '-latest')
         run: npm run --silent bench:optimize
+      - name: Compare two TypeScript releases with frozen copies and hard links
+        if: matrix.node == 24 && endsWith(matrix.os, '-latest')
+        run: npm run --silent bench:versions
       - name: Check portable Windows installation
         if: runner.os == 'Windows'
         run: npm run test:windows -- --archive

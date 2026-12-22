@@ -23,6 +23,8 @@ Use disposable projects for installation and migration tests. The smoke test pac
 
 On Windows, run `npm run test:windows` to exercise a temporary portable installation without changing PATH. On a volume with hard links, use `npm run bench:sharing` to compare separate copies with linked files.
 
+Run `npm run --silent bench:versions` to [compare two pinned TypeScript versions](docs/performance.md#two-typescript-versions). The initial downloads need the public npm registry. The comparison runs offline in temporary projects and verifies file contents, version resolution and store overlap.
+
 If a command changes, update the root README and the seven translations in [docs/i18n](docs/i18n). For benchmark changes, record the OS, storage setup and whether the store was populated.
 
 ## Project site

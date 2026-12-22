@@ -18,7 +18,7 @@ N27 is a Node.js CLI for developers with more than one checkout. Start with a re
 
 On a personal Windows NTFS drive, preview moving existing hard-link groups into a private store with `n27 optimize ./projects --personal --consolidate --preview`. Incomplete groups stay in place. Other accounts may lose access. [Check the limits and how to undo](docs/optimize.md) before sharing.
 
-**Three projects, one compiler.** In a separate [pnpm install test on Windows](#three-projects-one-lockfile), the same three apps used 67.69 MiB with copies and 22.59 MiB with hard links, counted by file ID. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report) before changing an install.
+**Different TypeScript versions?** [Two apps using 5.9.2 and 5.9.3](docs/performance.md#two-typescript-versions) shared 127 of 132 files per package while keeping separate compilers. That saved 7.33 MiB by file ID. With [three identical installs](#three-projects-one-lockfile), the difference was 45.11 MiB. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report).
 
 **Try the [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)** with Node.js 22+ if the `n27` command is free. The offline demo compares copies and hard links in temporary apps on a supported volume. [Other installation options](#installation)
 

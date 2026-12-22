@@ -38,6 +38,7 @@
     "bench:large": "node bench/audit-large.mjs",
     "bench:optimize": "node bench/optimize.mjs",
     "bench:sharing": "node bench/sharing.mjs",
+    "bench:versions": "node bench/versions.mjs",
     "bench:runtime": "node bench/runtime.mjs",
     "demo": "node scripts/quick-demo.mjs",
     "build:windows": "node scripts/build-windows.mjs"

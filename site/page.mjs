@@ -311,7 +311,10 @@ export function page(t, locale, release, data, packageVersion, asset) {
       <h2>${t.benchTitle}</h2>
       <p>${t.benchLead}</p>
       <p class="fine">${t.scope}</p>
-      <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md' : 'performance.md#file-sharing'}">${t.reproduce} ${arrow}</a>
+      <div class="actions">
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#复制与硬链接' : 'performance.md#file-sharing'}">${t.reproduce}</a>
+        <a class="simple" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#两个-typescript-版本' : 'performance.md#two-typescript-versions'}">${t.versions}</a>
+      </div>
     </div>
     <div class="numbers">
       <fieldset class="range">

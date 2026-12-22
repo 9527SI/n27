@@ -83,6 +83,45 @@ Both counted 16 KiB shared and 48 KiB in verified separate copies. Only the firs
 
 From alpha.17, the same benchmark checks [folder discovery with a selected store](audit.md#find-project-copies-already-in-a-store) outside the timer. The project and store are siblings. The scan opens two directories for discovery (their parent and the app), then finds the same 64 store files. No two files inside the project match each other. The store still holds separate matches for 48 KiB. This is why a zero project duplicate count can coexist with separate copies in a store.
 
+## Two TypeScript versions
+
+**Can two apps share dependencies without agreeing on a version?** We pinned TypeScript 5.9.2 in one app and 5.9.3 in another. With hard links, the two installs shared **127 of 132 files** in each package. The compiler entry points had different contents. Neither app changed versions.
+
+Those 127 files account for **7,687,169 bytes (7.33 MiB)** counted twice in separate copies. Counting each file ID once reduced the two packages from 47,247,935 to 39,560,766 bytes, a **16.3%** reduction. A few large files changed, so file counts alone overstate the savings.
+
+This measures fresh installs. Use hard links for dependencies that stay unchanged. If your tools patch installed files in place, [choose `clone-or-copy`](migration.md#choose-how-dependencies-are-shared) to keep writes separate.
+
+### Repeat the comparison
+
+Run in a fresh source checkout on a local volume with hard links and file block counts.
+
+~~~sh
+npm ci --ignore-scripts
+npm run --silent bench:versions
+~~~
+
+The [benchmark](https://github.com/9527SI/n27/blob/main/bench/versions.mjs) accepts no project paths. Two temporary installs fetch the SHA-512 pinned releases into one isolated pnpm store. Four fresh apps then install offline with scripts disabled. For each version, the copy and hard-link installs use identical manifests and frozen lockfiles. The benchmark checks Node’s resolution, compares every package file by relative path and SHA-256, and checks that the file IDs shared between projects agree with the content matches. It does not execute either compiler.
+
+Two runs on Windows x64, NTFS, Node.js 26.13.0, npm 11.20.0, N27 0.1.0 and pnpm 10.34.10 returned the same results. The following table covers both complete `node_modules` trees, including generated files.
+
+| Bytes | Copy | Hard link |
+| --- | ---: | ---: |
+| Logical length of project files | 47,268,053 | 47,268,053 |
+| Project length by file ID | 47,268,053 | 39,580,884 |
+| Projects and store by file ID | 86,879,139 | 39,631,204 |
+| Allocated to projects | 47,919,104 | 39,936,000 |
+| Allocated to the same store | 39,927,808 | 39,927,808 |
+| Allocated to IDs in both, subtract once | 0 | 39,870,464 |
+| **Combined allocation** | **87,846,912** | **39,993,344** |
+
+The difference was **7.61 MiB** in project allocation alone. Including the same store in both groups gave **45.64 MiB** because even files specific to one version could share an ID with the store. The store added only 57,344 bytes to the linked projects. These comparisons overlap. Use the one that matches your setup.
+
+[Allocated blocks](#allocated-file-blocks) exclude directories, seed projects, root lockfiles and caches outside the store. Free space can vary with filesystem metadata, compression and snapshots. Results depend on package contents. To [check your own two installed projects](audit.md#compare-sharing-across-projects) by file ID without comparing contents, replace the paths below.
+
+~~~sh
+n27 audit --package typescript --links-only --project-sharing --redact ../web ../api
+~~~
+
 ## File sharing
 
 ~~~sh
