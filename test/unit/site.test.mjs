@@ -5,6 +5,7 @@ import test from 'node:test';
 import { render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
 import { checkDownloads } from '../../site/downloads.mjs';
+import { auditHtml } from '../../src/audit/html.mjs';
 import { checkBudgets } from '../../src/audit/budget.mjs';
 import { parseScanArgs } from '../../src/cli/scan.mjs';
 import { parseAuditArgs } from '../../src/cli/audit.mjs';
@@ -73,12 +74,35 @@ test('the sitemap lists only canonical homepages with reciprocal language links'
   for (const [locale, url] of Object.entries(languages)) {
     const home = files.get(url.slice(root.length) + 'index.html');
     assert(home.includes('<html lang="' + locale + '">'));
+    const title = home.match(/<title>([^<]+)<\/title>/)[1];
+    assert.match(title, /N27.*node_modules/);
+    assert(home.includes('<meta property="og:title" content="' + title + '">'));
+    assert.match(home, /<meta name="description" content="[^"]*node_modules[^"]*">/);
+    for (const [tag] of home.matchAll(/<meta\b[^>]+>/gi)) {
+      if (/\b(robots|googlebot)\b/i.test(tag)) assert.doesNotMatch(tag, /\b(noindex|none)\b/i);
+    }
     assert(home.includes('<link rel="canonical" href="' + url + '">'));
     const alternates = [...home.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
     assert.deepEqual(alternates.map(([, lang, href]) => [lang, href]),
       Object.entries({ ...languages, 'x-default': root }));
     const link = home.match(/<a href="([^"]*sitemap\.xml)">/)[1];
     assert.equal(new URL(link, url).href, root + 'sitemap.xml');
+  }
+});
+
+test('each standalone sample identifies the comparison without changing the offline audit', () => {
+  for (const [prefix, language, labels] of [
+    ['', 'en', ['Example audit · Copies', 'Example audit · Hard links']],
+    ['zh-CN/', 'zh-CN', ['审计示例 · 独立复制', '审计示例 · 硬链接']],
+  ]) {
+    for (const [index, mode] of ['copy', 'hardlink'].entries()) {
+      const page = files.get(prefix + mode + '.html');
+      const original = auditHtml(data[mode], { language }).replace(/^ +(?=<)/gm, '').replace(/\n{2,}/g, '\n');
+      const heading = original.match(/<h1>([^<]+)<\/h1>/)[1];
+      assert(page.includes('<title>' + labels[index] + ' · N27</title>'));
+      assert(page.includes('<h1>' + labels[index] + '</h1>'));
+      assert.equal(page.replaceAll(labels[index], heading), original);
+    }
   }
 });
 
@@ -362,7 +386,7 @@ test('the store comparison counts each shared ID once across the table, reports 
 });
 
 test('both sites offer a Marketplace step pinned to the commit exercised in CI', () => {
-  const rule = files.get('style.css').match(/^#step\{([^}]+)\}/m);
+  const rule = files.get('style.css').match(/(?:^|})\s*#step\{([^}]+)\}/);
   assert.match(rule?.[1] ?? '', /white-space:\s*pre-wrap\b/);
   const ci = read('.github/workflows/ci.yml');
   const [pin] = ci.match(/uses: 9527SI\/n27-action@[a-f0-9]{40}\b/);

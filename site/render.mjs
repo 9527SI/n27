@@ -10,6 +10,21 @@ const release = JSON.parse(read('release.json'));
 const npm = JSON.parse(read('npm.json'));
 const sample = JSON.parse(read('benchmark.json'));
 
+export function publicPath(name, content) {
+  if (name.endsWith('index.html')) return name.replace(/index\.html$/, '');
+  if (name !== 'style.css' && name !== 'ui.js') return name;
+  return name + '?v=' + createHash('sha256').update(content).digest('hex').slice(0, 12);
+}
+
+function example(mode, locale, t) {
+  // Identify a downloaded example even when opened outside the comparison.
+  const title = t.report + ' · ' + (mode === 'copy' ? t.copies : t.linked);
+  return auditHtml(sample[mode], { language: locale })
+    .replace(/<title>[^<]+<\/title>/, '<title>' + title + ' · N27</title>')
+    .replace(/<h1>[^<]+<\/h1>/, '<h1>' + title + '</h1>')
+    .replace(/^ +(?=<)/gm, '').replace(/\n{2,}/g, '\n');
+}
+
 export function render() {
   assert.match(npm.version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
   assert.match(release.version, /^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/);
@@ -17,17 +32,17 @@ export function render() {
   assert(Number.isSafeInteger(release.bytes) && release.bytes > 0);
   const files = new Map([
     ['mark.svg', read('../docs/assets/n27-mark.svg')],
-    ['style.css', read('style.css').replace(/ *([;{},]) */g, '$1').replace(/;}/g, '}').replace(/^ +/gm, '')],
+    ['style.css', read('style.css').replace(/\s*([;{},])\s*/g, '$1').replace(/;}/g, '}')],
     ['ui.js', read('ui.js').replace(/^ +/gm, '')],
   ]);
-  const asset = name => name + '?v=' + createHash('sha256').update(files.get(name)).digest('hex').slice(0, 12);
+  const asset = name => publicPath(name, files.get(name));
   const homes = [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']];
   for (const [key, locale, prefix] of homes) {
     // Strip template indentation before tags, preserving code and YAML spacing.
     const home = page(text[key], locale, release, sample, npm.version, asset).replace(/^ +(?=<)/gm, '');
     files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
-      files.set(prefix + mode + '.html', auditHtml(sample[mode], { language: locale }).replace(/^ +(?=<)/gm, ''));
+      files.set(prefix + mode + '.html', example(mode, locale, text[key]));
     }
   }
   files.set('sitemap.xml', [

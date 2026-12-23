@@ -120,6 +120,22 @@ async function check() {
   document.title = 'passed ' + innerWidth;
 }
 
+// Inspect the unmodified, script-free samples from the test harness.
+function frameResult(frame) {
+  const doc = frame.document;
+  if (!frame.frameElement.hasAttribute('data-report')) return doc.title;
+  const heading = doc.querySelector('h1');
+  if (!heading?.checkVisibility() || doc.title !== heading.textContent + ' · N27') return 'report title';
+  const compact = doc.querySelector('.total [data-unit]');
+  const bytes = compact.nextElementSibling;
+  if (!compact.checkVisibility() || bytes.checkVisibility()) return 'compact units';
+  if (doc.documentElement.scrollWidth > frame.innerWidth) return 'report overflow ' + frame.innerWidth;
+  doc.querySelector('label[for=bytes]').click();
+  if (compact.checkVisibility() || !bytes.checkVisibility()) return 'exact bytes';
+  if (doc.documentElement.scrollWidth > frame.innerWidth) return 'byte view overflow ' + frame.innerWidth;
+  return 'passed ' + frame.innerWidth;
+}
+
 const browser = process.argv[2];
 if (!browser || !isAbsolute(browser)) throw new Error('Usage: node scripts/check-site.mjs <absolute Chromium executable>');
 const { path, verify, cleanup } = createScratch('n27-site-');
@@ -130,7 +146,8 @@ try {
   mkdirSync(join(path, 'zh-CN'));
   write('check.js', '(' + check + ')().catch(error => { document.title = "failed " + error.message; });');
   const widths = [320, 390, 768, 1280];
-  for (const [name, body] of render()) {
+  const files = render();
+  for (const [name, body] of files) {
     if (!name.endsWith('index.html')) {
       write(name, body);
       continue;
@@ -138,11 +155,15 @@ try {
     // Chromium clamps top-level window widths on some desktops. A frame
     // sets the actual CSS viewport independently of the host window.
     const prefix = name.startsWith('zh-CN/') ? '../' : './';
-    const page = body.replace('</head>', '<script src="' + prefix + 'check.js" defer></script></head>')
-      .replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-    const frames = widths.map(width => '<iframe width="' + width + '" height="900" srcdoc="' + page + '"></iframe>');
+    const page = body.replace('</head>', '<script src="' + prefix + 'check.js" defer></script></head>');
+    const reports = ['copy', 'hardlink'].map(mode => files.get(name.replace('index.html', mode + '.html')));
+    const frames = [page, ...reports].flatMap((html, index) => {
+      const src = html.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+      return widths.map(width => '<iframe width="' + width + '" height="900" ' +
+        (index ? 'data-report ' : '') + 'srcdoc="' + src + '"></iframe>');
+    });
     write(name, '<!doctype html><meta charset="utf-8"><title>pending</title>' + frames.join('') +
-      '<script>onload = () => { document.title = Array.from(frames, f => f.document.title).join(","); };</script>');
+      '<script>onload = () => { document.title = Array.from(frames, ' + frameResult + ').join(","); };</script>');
   }
   for (const locale of ['en', 'zh-CN']) {
     const url = pathToFileURL(join(path, locale === 'en' ? '' : locale, 'index.html'));
@@ -155,8 +176,9 @@ try {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, 'Headless browser failed.');
     const title = result.stdout.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
-    assert.equal(title, widths.map(width => 'passed ' + width).join(','));
-    console.log(locale, title, 'verified both agents, offline trial, installation, Inspect, YAML and manual copy.');
+    const expected = widths.map(width => 'passed ' + width);
+    assert.deepEqual(title.split(','), [...expected, ...expected, ...expected]);
+    console.log(locale, widths.join(', '), 'verified agent setup, installation, Inspect, copying, YAML and both reports.');
   }
 } finally {
   cleanup();
