@@ -8,6 +8,14 @@
 
 N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個專案仍保有自己的鎖定檔和版本。
 
+**先試用，無需全域安裝。** 使用 Node.js 22 以上版本和 npm，在專案外新建的空資料夾中執行以下指令。npm 會視需要下載指定版本的 CLI 並保留快取。
+
+~~~sh
+npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+~~~
+
+每個暫存應用程式都應傳回 **42**。若磁碟區支援硬式連結，請比較 **By file ID** 這一列的兩個數字。N27 會清除示範用的應用程式和暫存套件庫。
+
 先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh

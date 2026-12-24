@@ -8,6 +8,14 @@
 
 N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Volume. Jedes Projekt behält seine Lockdatei und seine Versionen.
 
+**Ohne globale Installation ausprobieren.** Führe den Befehl mit Node.js 22 oder neuer und npm in einem neuen, leeren Ordner außerhalb deiner Projekte aus. npm lädt bei Bedarf die angegebene CLI-Version in seinen Cache.
+
+~~~sh
+npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+~~~
+
+Jede Test-App sollte **42** zurückgeben. Unterstützt das Volume Hardlinks, vergleiche die beiden Werte in der Zeile **By file ID**. N27 entfernt danach die Test-Apps und ihren temporären Store.
+
 Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh

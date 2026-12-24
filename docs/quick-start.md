@@ -1,5 +1,19 @@
 # Quick start · 快速开始
 
+## One run without a global install · 无需全局安装，先试一次
+
+Use Node.js 22+ and npm in a new empty directory outside any project. If npm asks to download a package, check the name and version against the command. The first download needs a connection.
+
+使用 Node.js 22 或更高版本和 npm。在项目之外新建一个空目录，进入后执行以下命令。首次下载需要联网。如果 npm 提示下载，请核对包名和版本。
+
+~~~sh
+npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+~~~
+
+[npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/) caches the CLI. The demo itself runs offline and removes its temporary apps and store. Check for **42** and compare **By file ID** in the table below. To use `n27` directly or set up an [agent skill](agents.md), keep a [full CLI installation](../README.md#installation) in place.
+
+npm 会缓存 CLI。演示本身离线运行，结束后会清理演示应用和临时仓库。确认所有应用都返回 **42**，再对照下方的示例查看 **By file ID**（按文件 ID 去重）一行。要直接使用 `n27` 命令或配置 [AI 助手技能](zh-CN/agents.md)，请保留一份[长期使用的 CLI 安装](i18n/zh-CN.md#安装与演示)。
+
 ## Try it offline · 离线体验
 
 With the full CLI from alpha.10, run `n27 demo` from any directory. If you have the source checkout, install the pinned engine with `npm ci --ignore-scripts` first, then use `node bin/n27.mjs demo`. The single-file N27 Inspect download has no installation engine.

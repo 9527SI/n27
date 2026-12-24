@@ -59,6 +59,22 @@ test('one root README and eight reachable languages with local assets', () => {
   assert(badge.includes(p.version), 'version badge disagrees with package version');
 });
 
+test('each quick start offers the pinned demo separately from a global install', () => {
+  const read = file => readFileSync(resolve(root, file), 'utf8').replaceAll('\r\n', '\n');
+  const install = read('README.md').match(/^npm install -g --ignore-scripts (@9527si\/n27@\S+)$/m)[1];
+  const trial = 'npm exec --ignore-scripts -- ' + install + ' demo';
+  for (const file of [...paths, 'docs/quick-start.md']) {
+    const doc = read(file);
+    const first = doc.match(/^~~~sh\n([\s\S]*?)\n~~~$/m);
+    assert.equal(first?.[1], trial, file);
+    assert.deepEqual(doc.match(/^npm exec .*$/gm), [trial], file);
+    assert(doc.includes('**42**') && doc.includes('**By file ID**'), file);
+    if (file !== 'docs/quick-start.md') {
+      assert(doc.indexOf('npm install -g --ignore-scripts ' + install) > first.index, file);
+    }
+  }
+});
+
 test('all CLI topics have examples and translated explanations in every advertised language', () => {
   const commands = ['add', 'audit', 'backups', 'demo', 'doctor', 'import', 'install', 'lock', 'optimize', 'refs', 'runtime', 'scan', 'share', 'skill', 'store'];
   assert.deepEqual(Object.keys(examples).sort(), commands);

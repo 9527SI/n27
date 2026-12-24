@@ -8,6 +8,14 @@
 
 N27 reduce los archivos de dependencias duplicados entre proyectos Node de un mismo volumen. Cada proyecto conserva sus versiones y su archivo de bloqueo.
 
+**Pruébalo sin instalarlo de forma global.** Con Node.js 22 o posterior y npm, ejecuta este comando en una carpeta nueva y vacía fuera de tus proyectos. Si hace falta, npm descarga la versión indicada de la CLI y la guarda en caché.
+
+~~~sh
+npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+~~~
+
+Cada aplicación temporal debe devolver **42**. Si el volumen admite enlaces físicos, compara los dos valores de la fila **By file ID**. N27 elimina las aplicaciones de prueba y su almacén temporal al terminar.
+
 Para empezar, descarga [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) y [verifica su SHA-256](../releases.md#verify-a-download). Solo necesitas este archivo y Node.js 22 o posterior. El análisis funciona sin conexión. Sustituye las dos rutas por las de tus proyectos con `node_modules`.
 
 ~~~sh

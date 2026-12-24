@@ -7,19 +7,20 @@
 
 [**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) · [下载 0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
-N27 是给同时维护多个 Node.js 项目的开发者用的命令行工具。即使你一直用 npm，也可以先查重复文件。准备好试用共享安装时，再让内置的 pnpm 引擎处理依赖解析和文件复用。
+在[三个用 npm 安装了 TypeScript 的项目](../zh-CN/performance.md#已有-npm-项目的净节省)中，共享相同文件后，算上恢复数据，NTFS 分配量仍**净减少 40.77 MiB**。你可以先[只读扫描](#查找重复依赖无需安装)，或[预览已有项目能共享哪些文件](#优化已有项目)。新项目通过内置的 pnpm 在同一磁盘卷上复用文件，各自保留独立的 `node_modules`。
 
-**TypeScript 版本不同，也能共享吗？** [两个应用分别安装 5.9.2 和 5.9.3](../zh-CN/performance.md#两个-typescript-版本)，各自保留编译器，每个包的 132 个文件中有 127 个可以共用。按文件 ID 统计，少了 7.33 MiB。[三个项目使用同一份锁文件](#三个项目同一份锁文件)时，两组相差 45.11 MiB。可以[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
+**先试一次，无需全局安装。** 准备好 Node.js 22 或更高版本和 npm，在项目之外新建一个空目录，进入后运行下面的命令。npm 会按需下载指定版本的 CLI 并保留缓存。
 
-**使用 [0.1.0 完整版](https://github.com/9527SI/n27/releases/tag/v0.1.0) 优化已有项目。** [三个已用 npm 安装 TypeScript 的项目](../zh-CN/performance.md#已有-npm-项目的净节省)共享文件后，计入恢复数据，NTFS 分配量**净减少 40.77 MiB**。用 `n27 optimize ./projects --preview` 预览自己的目录，或用 `n27 demo --share` 离线体验共享和撤销。操作前请阅读[优化与恢复指南](../zh-CN/optimize.md)。
+~~~sh
+npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+~~~
 
-在个人 Windows 电脑的 NTFS 磁盘上，用 `n27 optimize ./projects --personal --consolidate --preview` 预览哪些已有硬链接可以整组迁入当前账户的共享仓库。链接不全的组会跳过。其他账户可能失去访问权限，共享前请先看[使用限制和撤销方法](../zh-CN/optimize.md)。
+每个临时应用都应该返回 **42**。如果临时目录所在的卷支持硬链接，比较 **By file ID**（按文件 ID 去重）这一行的两列数字。结束后，N27 会清理演示应用和临时仓库。[查看示例输出](../quick-start.md) · [对比真实的 TypeScript 项目](#三个项目同一份锁文件)
 
-**在临时项目里试用** · 使用 Node.js 22 或更高版本，确认 `n27` 命令名未被占用后，从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安装正式版。演示会在支持硬链接的磁盘上，用临时项目离线对比独立副本和硬链接。[其他安装方式](#安装与演示)
+**准备在项目或 AI 助手中长期使用？** 确认 `n27` 命令名未被占用后，在可信目录从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安装。[其他安装方式](#安装与演示)
 
 ~~~sh
 npm install -g --ignore-scripts @9527si/n27@0.1.0
-n27 demo
 ~~~
 
 ## 让 AI 创建项目时就复用依赖
@@ -101,6 +102,12 @@ n27 scan ..\projects --measure --top 10 --html |
 
 扫描只读，不会修改、移动或清理文件。重复内容也可能需要独立写入，不能据此删除。[审计字段与示例](../audit.md)
 
+## 优化已有项目
+
+用 `n27 optimize ./projects --preview` 预览可共享的文件和恢复数据占用，或用 `n27 demo --share` 在临时应用中体验共享和撤销。原地修改文件会影响所有指向它的硬链接。操作前请阅读[优化与恢复指南](../zh-CN/optimize.md)。
+
+在个人 Windows 电脑的 NTFS 磁盘上，用 `n27 optimize ./projects --personal --consolidate --preview` 预览哪些已有硬链接可以整组迁入当前账户的共享仓库。链接不全的组会跳过。其他账户可能失去访问权限，共享前请先看[使用限制和撤销方法](../zh-CN/optimize.md)。
+
 ## 三个项目，同一份锁文件
 
 我们在 Windows NTFS 上做了两组对照。每组有三个 TypeScript 项目，使用同一份锁文件，从同一仓库离线安装。只改变文件导入方式。
@@ -117,6 +124,8 @@ n27 scan ..\projects --measure --top 10 --html |
 **哪些副本已经在 pnpm 仓库里？** 从 alpha.17 起，可以用 [`n27 scan ./projects --duplicates --lookup-store ./store --top-store-copies 5`](../audit.md#find-project-copies-already-in-a-store) 在同一卷上核对。即使单个项目内部没有重复文件，也可能存有与仓库内容相同的独立副本。同一份文件可能同时计入项目重复量和仓库匹配量。查看[去重后的合计](../audit.md#count-overlapping-copies-once)就能知道两项重叠了多少。
 
 **哪个项目有最多独立副本？** 从 alpha.15 起，`n27 scan ./projects --duplicates --top-copies 10` 可[按独立重复字节数排序](../audit.md#rank-independent-copies)。这项检查需要读取依赖内容，已经跨项目共享的文件不会算进单个项目的分数。
+
+**TypeScript 版本不同，也能共享吗？** [两个应用分别安装 5.9.2 和 5.9.3](../zh-CN/performance.md#两个-typescript-版本)，各自保留编译器，每个包的 132 个文件中有 127 个可以共用。按文件 ID 统计，少了 7.33 MiB。可以[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
 
 ## 安装与演示
 
