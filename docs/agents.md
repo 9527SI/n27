@@ -105,16 +105,28 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
-**Keep an archive out of the scan.** With alpha.18+ and an existing `./work/archive`, ask “Check only ./work. Skip archive on every pass. Use file metadata only. Hide names and report how many bytes are already shared across projects.”
+### Copy a read-only folder prompt
+
+In the [agent guide](https://9527si.github.io/n27/#agents), choose Codex or Claude Code and open **Check a folder without changing it**. Select **Skip archive/** to exclude an existing subfolder. Copy the prompt into your agent and review the paths before sending. The examples assume a `projects` folder under the current directory and an existing `projects/archive`. Use relative names you are comfortable sharing with your agent.
+
+**By default**, the launcher measures by file ID and ranks up to five packages by size. Here is the equivalent CLI command with the exclusion enabled.
 
 ~~~sh
-n27 scan ./work --exclude archive --summary --json
-n27 scan ./work --exclude archive --measure --summary --json
+n27 scan ./projects --summary --json --measure --largest-packages 5 --exclude archive
 ~~~
 
-Check `partial` and `skipped` on both passes. Compare `summary.discovered` with `installed` to spot projects without an installation. In the second report, `totals.sharedAcrossProjects.bytes` counts files shared across projects once. Those bytes are already shared. Keep [all exclusions](audit.md#exclude-project-folders) on every pass, for example `--exclude archive --exclude team/drafts`. An unverifiable exclusion stops the scan.
+**To compare contents**, select **Compare contents** instead. This ranks packages by duplicate bytes and sets one 64 MiB hashing allowance for the whole scan. If the next read would exceed the limit, N27 exits with code 1 without a report. Stop there. A retry would reset the allowance.
 
-To reproduce the launcher checks, run `npm run smoke` in a reviewed N27 checkout after setup. The [test](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs) uses a temporary home and a local registry. The Codex launcher installs the first app. The Claude Code launcher reuses its locked dependencies offline. Both scan with writes disabled and must match an explicit audit of the three installed apps while skipping a fourth. This tests the launchers. Agent discovery still depends on the host.
+~~~sh
+n27 scan ./projects --summary --json --duplicates --top-packages 5 --max-read-bytes 67108864 --exclude archive
+~~~
+
+Choose one command. Both hide names and paths. Keep [all exclusions](audit.md#exclude-project-folders) on every pass, for example `--exclude archive --exclude team/drafts`. An unverifiable exclusion stops the scan.
+
+- Check `partial` and `skipped` before interpreting the rankings. Compare `summary.discovered` with `installed` to spot projects without an installation.
+- If there are measured installations, `totals.sharedAcrossProjects.bytes` counts files already shared across projects once. Only the content comparison measures `totals.sameVolumeDuplicateBytes`. Treat a `null` as unknown. Duplicate file lengths alone cannot predict how much space you can recover.
+
+To reproduce the launcher checks, run `npm run smoke` in a reviewed N27 checkout after setup. The [test](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs) uses a temporary home and a local registry. The Codex launcher installs the first app. The Claude Code launcher reuses its locked dependencies offline. With writes disabled, each launcher skips a fourth app, matches an explicit audit of three installed apps and stops without a report when the hashing allowance is zero. Agent discovery still depends on the host.
 
 **Set a read allowance.** With alpha.19+, try “Compare TypeScript across ./work. Allow at most 64 MiB of file content reads. If that's too little, stop.” One command can do it with [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](audit.md#limit-content-reads). The allowance applies to one invocation. The skill tells the agent to stop on exhaustion and avoid retries that would reset the counter.
 

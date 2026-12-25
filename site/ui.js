@@ -28,12 +28,24 @@ if (setup) {
     row.append(block, button);
     const clear = bindCopy(button, block);
     if (block.id === 'npm-install') return;
+    const scan = block.closest('#agent-scan');
+    const skip = scan?.querySelector('#agent-skip');
+    const hash = scan?.querySelector('#agent-hash');
+    if (scan) {
+      skip.disabled = hash.disabled = false;
+      block.setAttribute('aria-live', 'polite');
+      // A return visit should never opt into reading file contents.
+      window.addEventListener('pageshow', () => { hash.checked = false; });
+    }
     const snippets = block.matches('blockquote') ?
       { codex: '$n27 ' + block.textContent, claude: '/n27 ' + block.textContent } :
       { codex: block.querySelector('.codex').textContent, claude: block.querySelector('.claude').textContent };
     function selectAgent() {
       clear();
-      block.textContent = snippets[setup.querySelector('input:checked').value];
+      let line = snippets[setup.querySelector('[name=agent]:checked').value];
+      if (hash?.checked) line = line.replace('--measure --largest-packages 5', hash.value);
+      if (skip?.checked) line += ' --exclude archive';
+      block.textContent = line;
     }
     setup.addEventListener('change', selectAgent);
     window.addEventListener('pageshow', selectAgent);

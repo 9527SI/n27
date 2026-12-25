@@ -302,7 +302,14 @@ export function page(t, locale, release, data, packageVersion, asset) {
       <blockquote>${t.demoPrompt}</blockquote>
       <p class="fine">${t.demoResult}</p>
       <details><summary>${t.createPrompt}</summary><blockquote>${t.prompt}</blockquote></details>
-      <details><summary>${t.checkPrompt}</summary><blockquote>${t.agentScope}</blockquote></details>
+      <details id="agent-scan"><summary>${t.checkPrompt}</summary>
+        <p class="fine">${t.agentPaths}</p>
+        <div class="redaction">
+          <label><input type="checkbox" id="agent-skip" autocomplete="off" disabled>${t.exclude}</label>
+          <label><input type="checkbox" id="agent-hash" autocomplete="off" value="--duplicates --top-packages 5 --max-read-bytes ${hashLimitMiB * 1048576}" disabled>${t.agentCompare} ${hashLimitMiB} MiB</label>
+        </div>
+        <blockquote>${t.agentScope} scan ./projects --summary --json --measure --largest-packages 5</blockquote>
+      </details>
     </div>
   </section>
   <section class="band" id="benchmark">

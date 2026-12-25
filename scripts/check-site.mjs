@@ -67,6 +67,38 @@ async function check() {
       }
     }
   }
+  const folder = one('#agent-scan blockquote');
+  const skip = one('#agent-skip');
+  const hash = one('#agent-hash');
+  const copyScan = one('#agent-scan button');
+  const base = 'scan ./projects --summary --json ';
+  const metadata = base + '--measure --largest-packages 5';
+  const contents = base + '--duplicates --top-packages 5 --max-read-bytes 67108864';
+  const exclude = ' --exclude archive';
+  expect(folder.textContent.endsWith(metadata), 'agent metadata command');
+  const instruction = folder.textContent.slice('$n27 '.length, -metadata.length);
+  expect(!skip.checked && !hash.checked && skip.checkVisibility() && hash.checkVisibility(), 'agent scan defaults');
+  for (const [control, who, args] of [
+    [skip, '$n27', metadata + exclude],
+    [hash, '$n27', contents + exclude],
+    [one('[value=claude]'), '/n27', contents + exclude],
+    [skip, '/n27', contents],
+    [hash, '/n27', metadata],
+  ]) {
+    control.click();
+    expect(label(copyScan) === original, 'reset copy label when the scan changes');
+    const prompt = who + ' ' + instruction + args;
+    expect(folder.textContent === prompt, 'agent scan matches the selected scope');
+    expect(!/--paths|--package-names|--apply|--volume/.test(prompt), 'private read-only prompt');
+    await copy(copyScan, prompt);
+  }
+  // A restored page retains exclusions but needs fresh consent to hash.
+  skip.click();
+  hash.click();
+  window.dispatchEvent(new Event('pageshow'));
+  expect(!hash.checked && skip.checked, 'safe agent scan on return');
+  await copy(copyScan, '/n27 ' + instruction + metadata + exclude);
+  select('codex');
   const install = one('#npm-install');
   await copy(install.nextElementSibling, install.textContent);
   await copy(one('#copy-step'), one('#step').textContent);
@@ -99,6 +131,7 @@ async function check() {
   expect(command().endsWith(' --html --exclude archive --max-read-bytes 67108864 --allocation'), 'combined options');
   expect(!/--paths|--package-names/.test(command()), 'private HTML');
   await copy(one('#copy'), command());
+  await copy(copyScan, '$n27 ' + instruction + metadata + exclude);
   one('#summary').click();
   expect(command().endsWith(' --json --exclude archive --allocation'), 'metadata only');
   allocation.click();

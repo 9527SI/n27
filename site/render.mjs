@@ -32,14 +32,15 @@ export function render() {
   assert(Number.isSafeInteger(release.bytes) && release.bytes > 0);
   const files = new Map([
     ['mark.svg', read('../docs/assets/n27-mark.svg')],
-    ['style.css', read('style.css').replace(/\s*([;{},])\s*/g, '$1').replace(/;}/g, '}')],
-    ['ui.js', read('ui.js').replace(/^ +/gm, '')],
+    ['style.css', read('style.css').replace(/\s*([;{},])\s*/g, '$1').replace(/([;{][\w-]+:) +/g, '$1').replace(/;}/g, '}')],
+    ['ui.js', read('ui.js').replace(/^ *\/\/.*\n/gm, '').replace(/^ +/gm, '')],
   ]);
   const asset = name => publicPath(name, files.get(name));
   const homes = [['en', 'en', ''], ['zh', 'zh-CN', 'zh-CN/']];
   for (const [key, locale, prefix] of homes) {
-    // Strip template indentation before tags, preserving code and YAML spacing.
-    const home = page(text[key], locale, release, sample, npm.version, asset).replace(/^ +(?=<)/gm, '');
+    // Compact the template between tags, preserving command and YAML spacing.
+    const home = page(text[key], locale, release, sample, npm.version, asset)
+      .replace(/^ +(?=<)/gm, '').replace(/>\n</g, '><');
     files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
       files.set(prefix + mode + '.html', example(mode, locale, text[key]));

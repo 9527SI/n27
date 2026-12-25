@@ -42,16 +42,17 @@ async function installLauncher(agent, scope) {
 }
 
 async function checkAgentScan(launcher, expected) {
-  // The archived runtime also has dependencies. Exclude it on both passes.
+  // The archived runtime also has dependencies. Exclude it on every pass.
   const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
   async function scan(...flags) {
     const output = await run(scratch, [
-      permission, '--allow-fs-read=*', launcher, 'scan', './work', '--exclude', 'archive',
-      ...flags, '--summary', '--json',
+      permission, '--allow-fs-read=*', launcher, 'scan', './work', '--summary', '--json',
+      ...flags, '--exclude', 'archive',
     ]);
     assert.doesNotMatch(output, /n27-smoke-|n27-fixture|smoke-project|archive|127\.0\.0\.1|https?:/);
     const report = JSON.parse(output);
     assert.equal(report.partial, false);
+    assert(report.skipped.excluded >= 1);
     // b/custom is a local package with a manifest and no installation.
     assert.equal(report.summary.discovered, expected.projects.length + 1);
     assert.equal(report.summary.missing, 1);
@@ -61,11 +62,25 @@ async function checkAgentScan(launcher, expected) {
   }
   const inventory = await scan();
   assert.equal(inventory.mode, 'discover');
-  const report = await scan('--measure');
+  const report = await scan('--measure', '--largest-packages', '5');
   assert.equal(report.mode, 'measure');
+  assert(report.totals.largestPackages.length > 0);
   assert.equal(report.totals.sameVolumeDuplicateBytes, null);
   assert.equal(report.totals.uniqueFileBytes, expected.uniqueFileBytes);
   assert.equal(report.totals.sharedAcrossProjects.bytes, expected.sharedAcrossProjects.bytes);
+  const compare = ['--duplicates', '--top-packages', '5', '--max-read-bytes'];
+  const copies = await scan(...compare, '67108864');
+  assert.equal(copies.mode, 'duplicates');
+  assert.equal(copies.totals.sameVolumeDuplicateBytes, expected.sameVolumeDuplicateBytes);
+  assert.equal(copies.totals.sharedAcrossProjects.bytes, expected.sharedAcrossProjects.bytes);
+  assert(copies.totals.topPackages.some(row => BigInt(row.duplicateBytes) > 0n));
+  await assert.rejects(scan(...compare, '0'), error => {
+    assert.equal(error.code, 1);
+    assert.equal(error.stdout, '');
+    assert.match(error.stderr, /--max-read-bytes/);
+    assert.doesNotMatch(error.stderr, /n27-smoke-|n27-fixture|archive/);
+    return true;
+  });
 }
 
 async function checkFirstLock() {
@@ -283,6 +298,12 @@ try {
   }
   const installedLocal = await run(b, ['-p', "require('node:path').dirname(require.resolve('n27-local-fixture'))"]);
   await assert.rejects(stat(join(installedLocal, 'SCRIPT_RAN')), { code: 'ENOENT' });
+  // Identical independent files exercise the hash limit even if pnpm links all packages.
+  for (const root of [a, c]) {
+    const dir = join(root, 'node_modules', 'n27-fixture-copy');
+    await mkdir(dir);
+    await writeFile(join(dir, 'data'), 'independent copy', { flag: 'wx' });
+  }
   const audit = JSON.parse(await run(a, [cli, 'audit', '--project-sharing', '--json', a, b, c]));
   assert(BigInt(audit.hardlinkReuseBytes) > 0n);
   const measured = JSON.parse(await run(a, [
@@ -290,9 +311,9 @@ try {
   ]));
   assert.equal(measured.uniqueFileBytes, audit.uniqueFileBytes);
   const beforeScans = source.requests();
-  for (const launcher of [codex, claude]) await checkAgentScan(launcher, measured);
+  for (const launcher of [codex, claude]) await checkAgentScan(launcher, audit);
   assert.equal(source.requests(), beforeScans, 'A read-only scan contacted the registry');
-  console.log('Both read-only skill scans matched the three-project audit and excluded the archived runtime.');
+  console.log('Both launchers excluded the archive, matched the three-project audit and stopped at the read limit.');
   // Project-only counts must agree between the two scans. The second
   // scan also partitions file-ID matches with the explicitly selected store.
   const { storeSharedBytes, ...common } = measured.sharedAcrossProjects;

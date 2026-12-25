@@ -105,16 +105,28 @@ n27 scan ./work --measure --progress --json
 n27 scan ./work --duplicates --progress --json
 ~~~
 
-**从第一次检查就跳过归档目录。** 使用 alpha.18 或更新版本且已有 `./work/archive` 时，可以说“只检查 ./work，每次都跳过 archive。只读文件元数据，隐藏名称，告诉我各项目之间已经共享了多少字节。”
+### 复制只读检查提示词
+
+在[助手指南](https://9527si.github.io/n27/zh-CN/#agents)里选择 Codex 或 Claude Code，展开**只读检查指定目录**。如果要排除已有的归档目录，勾选**跳过 archive/**。把提示词复制到助手中，发送前先核对路径。下面假定当前目录下已有 `projects` 和 `projects/archive`。只使用你愿意提供给助手的相对路径。
+
+**默认按文件 ID 统计**，并按大小列出最多五个包。勾选跳过归档目录后，提示词对应的命令如下。
 
 ~~~sh
-n27 scan ./work --exclude archive --summary --json
-n27 scan ./work --exclude archive --measure --summary --json
+n27 scan ./projects --summary --json --measure --largest-packages 5 --exclude archive
 ~~~
 
-两次都要检查 `partial` 和 `skipped`。对比发现的项目数 `summary.discovered` 与已安装依赖的项目数 `installed`。第二份报告里的 `totals.sharedAcrossProjects.bytes` 只把跨项目共享的文件算一次。这部分已经共用，不能再算作可清理空间。每次都要保留[所有排除项](../audit.md#exclude-project-folders)，例如 `--exclude archive --exclude team/drafts`。无法核实要跳过的目录时，扫描会停止。
+**需要查找重复副本时**，勾选**比对文件内容**，改按重复字节数排名。所有项目共用 64 MiB 哈希读取上限。下一次读取会超限时，N27 返回退出码 1，不生成报告。此时应停止，重试会重新计算额度。
 
-想复现启动脚本的检查，可以在已核对并装好依赖的 N27 源码目录运行 `npm run smoke`。[测试](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs)使用临时主目录和本地测试源。Codex 启动脚本安装第一个应用，Claude Code 启动脚本按同一锁文件离线复用依赖。两个脚本都要在禁写环境中跳过归档应用，扫描结果须与单独指定三个已安装应用的审计一致。此测试覆盖启动脚本，助手能否自动发现技能还需在对应客户端确认。
+~~~sh
+n27 scan ./projects --summary --json --duplicates --top-packages 5 --max-read-bytes 67108864 --exclude archive
+~~~
+
+两条命令选一条即可，都会隐藏名称和路径。每次都要保留[所有排除项](../audit.md#exclude-project-folders)，例如 `--exclude archive --exclude team/drafts`。无法核实要跳过的目录时，扫描会停止。
+
+- 查看排名前先检查 `partial` 和 `skipped`，再对比发现的项目数 `summary.discovered` 与已安装依赖的项目数 `installed`。
+- 有测量结果时，`totals.sharedAcrossProjects.bytes` 只把跨项目共享的文件算一次。只有比对文件内容才会测量 `totals.sameVolumeDuplicateBytes`，值为 `null` 表示未知。仅凭重复文件的长度无法推算实际可释放的空间。
+
+想复现启动脚本的检查，可以在已核对并装好依赖的 N27 源码目录运行 `npm run smoke`。[测试](https://github.com/9527SI/n27/blob/main/scripts/smoke.mjs)使用临时主目录和本地测试源。Codex 启动脚本安装第一个应用，Claude Code 启动脚本按同一锁文件离线复用依赖。两个脚本都要在禁写环境中跳过归档应用，扫描结果须与单独指定三个已安装应用的审计一致。哈希读取上限为零时，两个脚本都应停止且不输出报告。助手能否自动发现技能还需在对应客户端确认。
 
 **给内容比对设上限。** 从 alpha.19 起，可以说“只比对 ./work 下各项目里的 TypeScript，最多读取 64 MiB 文件内容，额度不够就停。”助手可运行一次 [`n27 scan ./work --duplicates --package typescript --max-read-bytes 67108864 --json`](../audit.md#limit-content-reads)。所有项目和指定仓库共用这次上限。额度不足时退出码为 1，不生成报告，助手不应自动重试。每次新命令都会重新计数。
 

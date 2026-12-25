@@ -19,6 +19,7 @@ const npm = JSON.parse(read('site/npm.json'));
 const npmUrl = 'https://www.npmjs.com/package/@9527si/n27/v/' + npm.version;
 const command = 'npm install -g --ignore-scripts @9527si/n27@' + npm.version;
 const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-audit';
+const agentScan = 'scan ./projects --summary --json --measure --largest-packages 5';
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
   const pages = ['index.html', 'copy.html', 'hardlink.html'];
@@ -615,7 +616,7 @@ test('the first skill prompt uses only the offline demo and matches both launche
     const t = prefix ? text.zh : text.en;
     const panel = files.get(prefix + 'index.html').split('id="agents"')[1].split('</section>')[0];
     const prompts = [...panel.matchAll(/<blockquote>([^<]+)<\/blockquote>/g)].map(match => match[1]);
-    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope]);
+    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope + ' ' + agentScan]);
     assert.match(t.demoPrompt, /demo --json.*runtimeResult.*uniqueFileDifferenceBytes.*null/);
     assert.doesNotMatch(t.demoPrompt, /--apply|--report-reuse|\.\/projects|--share/);
     assert.match(t.demoResult, /42.*ID.*null/);
@@ -625,6 +626,36 @@ test('the first skill prompt uses only the offline demo and matches both launche
     for (const [activation, dir] of [['$n27', '.agents'], ['/n27', '.claude']]) {
       assert(guide.replaceAll('`', '').includes('> ' + activation + ' ' + t.demoPrompt));
       assert(blocks.includes('node "$HOME/' + dir + '/skills/n27/scripts/n27.mjs" demo --json'));
+    }
+  }
+});
+
+test('agent folder prompts start with metadata and only offer bounded content reads', () => {
+  for (const prefix of ['', 'zh-CN/']) {
+    const t = prefix ? text.zh : text.en;
+    const panel = files.get(prefix + 'index.html').split('id="agent-scan"')[1].split('</details>')[0];
+    assert(panel.includes('<blockquote>' + t.agentScope + ' ' + agentScan + '</blockquote>'));
+    assert(panel.includes('id="agent-skip" autocomplete="off" disabled>'));
+    const hash = panel.match(/id="agent-hash" autocomplete="off" value="([^"]+)" disabled>([^<]+)/);
+    assert.equal(hash[2], t.agentCompare + ' 64 MiB');
+    const compare = agentScan.replace('--measure --largest-packages 5', hash[1]);
+    const guide = read('docs/' + prefix + 'agents.md');
+    for (const scan of [agentScan, compare]) {
+      const args = scan.split(' ').slice(1);
+      const parsed = parseScanArgs(args);
+      assert.equal(args[0], './projects');
+      assert(parsed.summary && parsed.json && !parsed.paths && !parsed.packageNames && !parsed.volume);
+      assert(!parsed.lookupStore && !parsed.exclude);
+      if (scan === agentScan) {
+        assert(parsed.measure && !parsed.duplicates);
+        assert.equal(parsed.largestPackages, 5);
+      } else {
+        assert(parsed.duplicates && !parsed.measure);
+        assert.equal(parsed.topPackages, 5);
+        assert.equal(parsed.maxReadBytes, 67108864n);
+      }
+      assert.deepEqual(parseScanArgs([...args, '--exclude', 'archive']), { ...parsed, exclude: [['archive']] });
+      assert(guide.includes('n27 ' + scan + ' --exclude archive'));
     }
   }
 });
@@ -639,7 +670,6 @@ test('both agent setup guides separate the preview and explicit installation fro
     const t = prefix ? text.zh : text.en;
     assert(panel.includes('data-copy="' + t.copyShort + '"'));
     assert(panel.includes('<blockquote>' + t.prompt + '</blockquote>'));
-    assert(panel.includes('<blockquote>' + t.agentScope + '</blockquote>'));
     assert(read('docs/' + prefix + 'agents.md').includes(root + prefix + '#agents'));
     const [preview, apply, status, update] = panel.split('<details>');
     assert(!preview.includes('--apply'));
