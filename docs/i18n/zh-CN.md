@@ -125,7 +125,7 @@ n27 scan ..\projects --measure --top 10 --html |
 
 **哪个项目有最多独立副本？** 从 alpha.15 起，`n27 scan ./projects --duplicates --top-copies 10` 可[按独立重复字节数排序](../audit.md#rank-independent-copies)。这项检查需要读取依赖内容，已经跨项目共享的文件不会算进单个项目的分数。
 
-**TypeScript 版本不同，也能共享吗？** [两个应用分别安装 5.9.2 和 5.9.3](../zh-CN/performance.md#两个-typescript-版本)，各自保留编译器，每个包的 132 个文件中有 127 个可以共用。按文件 ID 统计，少了 7.33 MiB。可以[切换实测数据](https://9527si.github.io/n27/zh-CN/#benchmark)，也可以[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
+**第二个项目要多占多少空间？** 已安装 TypeScript 5.9.2 时，[第二个项目也装 5.9.2](../zh-CN/performance.md#新增第二个项目)，硬链接组新增 **32 KiB**，复制组新增 **22.85 MiB**。这是计入 pnpm 仓库的 NTFS 文件分配量。若[第二个项目用 5.9.3](../zh-CN/performance.md#两个-typescript-版本)，132 个文件中仍有 127 个可以共用，但硬链接组需要新增 **15.27 MiB**。[为自己的项目生成离线报告](../audit.md#save-a-folder-report)。
 
 ## 安装与演示
 

@@ -9,7 +9,7 @@ import { audit } from '../src/audit/index.mjs';
 import { walk } from '../src/audit/walk.mjs';
 import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
-import { allocationMeter } from './allocation.mjs';
+import { addedFootprint, allocationMeter } from './allocation.mjs';
 
 if (process.argv.length !== 2) throw new Error('Usage: npm run bench:versions');
 const cli = fileURLToPath(new URL('../bin/n27.mjs', import.meta.url));
@@ -73,7 +73,7 @@ async function measure(roots, store) {
   const allocation = meter.report(all);
   assert.equal(allocation.projectsBytes, all.allocation.bytes);
   const ts = await audit(roots, { ...options, package: 'typescript', projectSharing: true });
-  assert.equal(ts.matchedFolders, 2);
+  assert.equal(ts.matchedFolders, roots.length);
   return {
     typescript: {
       files: ts.projects.map(p => p.files), logicalBytes: ts.logicalBytes,
@@ -86,34 +86,64 @@ async function measure(roots, store) {
 const { path, verify, cleanup } = createScratch('n27-versions-');
 try {
   const env = isolatedEnvironment(path, { online: true });
-  function install(group, method, offline) {
-    return releases.map(({ version, manifest, lock }, i) => {
-      verify();
-      const root = join(path, group + i);
-      mkdirSync(root);
-      writeFileSync(join(root, 'package.json'), manifest, { flag: 'wx' });
-      writeFileSync(join(root, 'pnpm-lock.yaml'), lock, { flag: 'wx' });
-      const args = [cli, 'install', '--frozen-lockfile', '--import-method', method];
-      if (offline) args.push('--offline');
-      const result = spawnSync(process.execPath, args, { cwd: root, env, timeout: 120000, windowsHide: true });
-      if (result.error) throw result.error;
-      assert.equal(result.status, 0, 'TypeScript ' + version + ' installation failed in ' + group);
-      assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), manifest);
-      assert.equal(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'), lock);
-      return root;
+  const offline = { ...env, npm_config_offline: 'true' };
+  function install(name, method, { version, manifest, lock }, seed = false) {
+    verify();
+    const root = join(path, name);
+    mkdirSync(root);
+    writeFileSync(join(root, 'package.json'), manifest, { flag: 'wx' });
+    writeFileSync(join(root, 'pnpm-lock.yaml'), lock, { flag: 'wx' });
+    const args = [cli, 'install', '--frozen-lockfile', '--import-method', method];
+    if (!seed) args.push('--offline');
+    const result = spawnSync(process.execPath, args, {
+      cwd: root, env: seed ? env : offline, timeout: 120000, windowsHide: true,
     });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, 'TypeScript ' + version + ' installation failed in ' + name);
+    assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), manifest);
+    assert.equal(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'), lock);
+    return root;
   }
-  install('seed', 'hardlink', false);
-  env.npm_config_offline = 'true';
-  const copies = install('copy', 'copy', true);
-  const links = install('link', 'hardlink', true);
-  verify();
+  function checkout(index, release) {
+    return {
+      copy: install('copy' + index, 'copy', release),
+      hardlink: install('link' + index, 'hardlink', release),
+    };
+  }
+  async function snapshot(...apps) {
+    verify();
+    const copy = await measure(apps.map(app => app.copy), env.N27_STORE_DIR);
+    const hardlink = await measure(apps.map(app => app.hardlink), env.N27_STORE_DIR);
+    assert.equal(copy.store.uniqueFileBytes, hardlink.store.uniqueFileBytes);
+    assert.equal(copy.allocation.storeBytes, hardlink.allocation.storeBytes);
+    assert.equal(copy.allocation.sharedBytes, '0');
+    assert(BigInt(hardlink.allocation.sharedBytes) > 0n);
+    assert.equal(hardlink.store.sharedBytes, hardlink.typescript.uniqueFileBytes);
+    return { copy, hardlink };
+  }
+
+  // Measure the first app before the second version has ever entered the
+  // store. Each pair contains the first app and exactly one alternative.
+  install('seed0', 'hardlink', releases[0], true);
+  const first = checkout(0, releases[0]);
+  const baseline = await snapshot(first);
+  const repeat = checkout(1, releases[0]);
+  const same = await snapshot(first, repeat);
+  install('seed1', 'hardlink', releases[1], true);
+  const next = checkout(2, releases[1]);
+  const different = await snapshot(first, next);
+  const { copy, hardlink } = different;
 
   // Independently compare file contents before counting the IDs pnpm shared.
   const contents = [], compilers = [];
   for (const [i, { version }] of releases.entries()) {
-    const files = await inventory(copies[i], version);
-    assert.deepEqual(await inventory(links[i], version), files);
+    const app = i === 0 ? first : next;
+    const files = await inventory(app.copy, version);
+    assert.deepEqual(await inventory(app.hardlink, version), files);
+    if (i === 0) {
+      assert.deepEqual(await inventory(repeat.copy, version), files);
+      assert.deepEqual(await inventory(repeat.hardlink, version), files);
+    }
     compilers.push(files.get(join('lib', 'typescript.js')).digest);
     contents.push(new Map([...files.values()].map(({ digest, size }) => [digest, size])));
   }
@@ -123,8 +153,6 @@ try {
   // These two pinned archives have no duplicates within either release.
   assert.equal(matches.length, 127);
   assert.equal(bytes, 7687169n);
-  const copy = await measure(copies, env.N27_STORE_DIR);
-  const hardlink = await measure(links, env.N27_STORE_DIR);
   assert.deepEqual(copy.typescript.files, [132, 132]);
   assert.deepEqual(contents.map(group => group.size), copy.typescript.files);
   assert.deepEqual(copy.typescript.files, hardlink.typescript.files);
@@ -133,16 +161,24 @@ try {
   assert.equal(BigInt(copy.typescript.uniqueFileBytes) - BigInt(hardlink.typescript.uniqueFileBytes), bytes);
   assert.deepEqual(copy.typescript.shared, { files: 0, bytes: '0' });
   assert.deepEqual(hardlink.typescript.shared, { files: matches.length, bytes: String(bytes) });
-  assert.equal(copy.store.uniqueFileBytes, hardlink.store.uniqueFileBytes);
-  assert.equal(hardlink.store.sharedBytes, hardlink.typescript.uniqueFileBytes);
-  assert.equal(copy.allocation.storeBytes, hardlink.allocation.storeBytes);
-  assert.equal(copy.allocation.sharedBytes, '0');
-  assert(BigInt(hardlink.allocation.sharedBytes) > 0n);
+  assert.deepEqual(same.copy.typescript.shared, { files: 0, bytes: '0' });
+  assert.deepEqual(same.hardlink.typescript.shared, { files: 132, bytes: baseline.hardlink.typescript.uniqueFileBytes });
+  assert.equal(same.hardlink.typescript.uniqueFileBytes, baseline.hardlink.typescript.uniqueFileBytes);
+  const secondProject = { baseline, sameVersion: {}, differentVersion: {} };
+  for (const method of ['copy', 'hardlink']) {
+    const equal = addedFootprint(baseline[method], same[method]);
+    const changed = addedFootprint(baseline[method], different[method]);
+    assert.equal(equal.allocation.storeBytes, '0');
+    assert.equal(equal.allocation.sharedBytes, '0');
+    assert(BigInt(changed.allocation.storeBytes) > 0n);
+    secondProject.sameVersion[method] = equal;
+    secondProject.differentVersion[method] = changed;
+  }
   const difference = key => String(BigInt(copy.allocation[key]) - BigInt(hardlink.allocation[key]));
   console.log(JSON.stringify({
     platform: process.platform, arch: process.arch, node: process.version, n27: pkg.version, pnpm: pkg.dependencies.pnpm,
     typescript: releases.map(({ version, lock }) => ({ version, lockfileSha256: sha256(lock) })),
-    copy, hardlink,
+    copy, hardlink, secondProject,
     projectAllocationDifferenceBytes: difference('projectsBytes'),
     combinedAllocationDifferenceBytes: difference('combinedBytes'),
   }, null, 2));

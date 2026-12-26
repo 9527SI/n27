@@ -100,7 +100,7 @@ npm ci --ignore-scripts
 npm run --silent bench:versions
 ~~~
 
-The [benchmark](https://github.com/9527SI/n27/blob/main/bench/versions.mjs) accepts no project paths. Two temporary installs fetch the SHA-512 pinned releases into one isolated pnpm store. Four fresh apps then install offline with scripts disabled. For each version, the copy and hard-link installs use identical manifests and frozen lockfiles. The benchmark checks Node’s resolution, compares every package file by relative path and SHA-256, and checks that the file IDs shared between projects agree with the content matches. It does not execute either compiler.
+The [benchmark](https://github.com/9527SI/n27/blob/main/bench/versions.mjs) accepts no project paths. It seeds an isolated pnpm store with TypeScript 5.9.2, measures a [second project with the same version](#adding-a-second-project), then fetches 5.9.3. Both downloads are pinned by SHA-512. All six measured installs run offline with scripts disabled. For each version, the copy and hard-link installs use identical manifests and frozen lockfiles. The benchmark checks Node’s resolution, compares every package file by relative path and SHA-256, and checks that the file IDs shared between projects agree with the content matches. It does not execute either compiler.
 
 Two runs on Windows x64, NTFS, Node.js 26.13.0, npm 11.20.0, N27 0.1.0 and pnpm 10.34.10 returned the same results. The following table covers both complete `node_modules` trees, including generated files.
 
@@ -121,6 +121,30 @@ The difference was **7.61 MiB** in project allocation alone. Including the same 
 ~~~sh
 n27 audit --package typescript --links-only --project-sharing --redact ../web ../api
 ~~~
+
+## Adding a second project
+
+**How much does one more checkout cost?** With TypeScript 5.9.2 already installed, another 5.9.2 project added **32 KiB** with hard links or **22.85 MiB** with copies. Choosing 5.9.3 for the new project instead added **15.27 MiB** or **38.09 MiB**, respectively. These are changes in allocated file blocks on NTFS, including growth in the pnpm store.
+
+~~~sh
+npm run --silent bench:versions
+~~~
+
+After [setup](#repeat-the-comparison), look for `secondProject`. Each method starts with one 5.9.2 project and its store. That baseline occupied 47,910,912 bytes for copies and 23,986,176 for hard links. Both `sameVersion` and `differentVersion` subtract their own method’s baseline. Each measures **one** additional project. The 5.9.3 package entered the store only after the same-version measurement.
+
+| Additional bytes | 5.9.2 copy | 5.9.2 hard link | 5.9.3 copy | 5.9.3 hard link |
+| --- | ---: | ---: | ---: | ---: |
+| Logical length in projects | 23,632,928 | 23,632,928 | 23,635,125 | 23,635,125 |
+| Project length by file ID | 23,632,928 | 10,059 | 23,635,125 | 15,947,956 |
+| Project and store length by file ID | 23,632,928 | 10,059 | 39,598,182 | 15,973,116 |
+| Project allocation | 23,957,504 | 32,768 | 23,961,600 | 15,978,496 |
+| Store allocation | 0 | 0 | 15,974,400 | 15,974,400 |
+| Overlap to subtract | 0 | 0 | 0 | 15,945,728 |
+| **Combined allocation** | 23,957,504 | 32,768 | 39,936,000 | 16,007,168 |
+
+All 132 package files could be linked again for 5.9.2. Generated files still added 10,059 bytes by file ID, occupying 32,768 bytes in blocks. With 5.9.3, the new app and store shared most of their new blocks. Count that overlap once by computing `15,978,496 + 15,974,400 − 15,945,728 = 16,007,168` bytes.
+
+We reproduced these figures on Windows x64, NTFS, N27 0.1.0 and pnpm 10.34.10 with both Node.js 26.13.0 (npm 11.20.0) and Node.js 24.22.3 (npm 11.19.1). Both groups use pnpm with an explicit import method. The figures cover regular files in `node_modules` and the selected store, excluding app source code, seed apps, root lockfiles, external caches and filesystem metadata. Your dependency mix, existing store contents and [filesystem](#allocated-file-blocks) affect the result.
 
 ## File sharing
 

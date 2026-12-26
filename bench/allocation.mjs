@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
 import { physicalEntries } from '../src/audit/walk.mjs';
 
+// Both snapshots include their own store. Only the change in overlap
+// needs subtracting, even when the new project brings in another version.
+export function addedFootprint(first, pair) {
+  const change = (before, after) => String(BigInt(after) - BigInt(before));
+  const allocation = {};
+  for (const key of ['projectsBytes', 'storeBytes', 'sharedBytes', 'combinedBytes']) {
+    allocation[key] = change(first.allocation[key], pair.allocation[key]);
+  }
+  const { projectsBytes, storeBytes, sharedBytes, combinedBytes } = allocation;
+  assert.equal(BigInt(combinedBytes), BigInt(projectsBytes) + BigInt(storeBytes) - BigInt(sharedBytes));
+  return {
+    logicalBytes: change(first.logicalBytes, pair.logicalBytes),
+    uniqueFileBytes: change(first.uniqueFileBytes, pair.uniqueFileBytes),
+    combinedUniqueFileBytes: change(first.store.combinedUniqueFileBytes, pair.store.combinedUniqueFileBytes),
+    allocation,
+  };
+}
+
 // The benchmark has a small, fixed set of files. Use the same stat snapshots
 // as the audit, with one record per ID across all projects and the store.
 export function allocationMeter() {

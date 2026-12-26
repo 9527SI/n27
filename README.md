@@ -126,7 +126,7 @@ On a personal Windows NTFS drive, preview moving existing hard-link groups into 
 
 [Switch between the two views](https://9527si.github.io/n27/#benchmark) · [Reproduce the experiment](docs/performance.md#including-the-store) · [Measure allocated file blocks](docs/performance.md#allocated-file-blocks). These file lengths cannot predict free space. Allocation, compression, copy-on-write and dependency overlap all matter.
 
-**Different TypeScript versions?** [Two apps using 5.9.2 and 5.9.3](docs/performance.md#two-typescript-versions) shared 127 of 132 files per package while keeping separate compilers. That saved 7.33 MiB by file ID. [Try the comparison](https://9527si.github.io/n27/#benchmark) or [scan your own folder](docs/audit.md#save-a-folder-report).
+**How much does a second project add?** With TypeScript 5.9.2 already installed, [another 5.9.2 project](docs/performance.md#adding-a-second-project) added **32 KiB** with hard links or **22.85 MiB** with copies on NTFS, including the pnpm store. With [5.9.3 in the second project](docs/performance.md#two-typescript-versions), 127 of 132 files still matched, but the hard-linked install added **15.27 MiB**. [Scan your own folder](docs/audit.md#save-a-folder-report).
 
 ## Installation
 
