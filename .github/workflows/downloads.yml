@@ -52,8 +52,8 @@ jobs:
           console.log(process.platform, process.arch, process.version)"
       - name: Download public packages, verify the pinned checksum file and install offline
         env:
-          N27_RELEASE_VERSION: ${{ inputs.version || '0.1.0' }}
-          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || '563767ef9899304de1701046553aa5844b85ac795d602d8f9022cf644c07cec2' }}
+          N27_RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
+          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'f379007110390ce29842240bd324f963ad9aa5e52bd43ab3227a7fc9da56bb81' }}
         run: npm run test:downloads
       - name: Check the pinned npm release against GitHub in an empty home
         if: ${{ !inputs.version }}
