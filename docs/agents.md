@@ -8,14 +8,14 @@
 
 Already using the skill? [Check for an update](#update-the-instructions) after upgrading the CLI in place. A new project can use N27 locally while retaining its npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
 
-Use Node.js 22+ and the [full CLI](releases.md). If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) from a trusted directory.
+Use Node.js 22+ and the [full CLI](releases.md). If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) from a trusted directory.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 n27 --version
 ~~~
 
-Expect `0.1.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
+Expect `0.2.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
 
 Pick your agent in the [interactive setup guide](https://9527si.github.io/n27/#agents) to copy one command at a time. Paste commands into a terminal and prompts into your agent. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
 
@@ -171,7 +171,7 @@ n27 --version
 n27 skill status --agent codex --json
 ~~~
 
-CLI `0.1.0` recognizes the original instructions from npm `alpha.19` and GitHub `alpha.21`. If the instructions are the only difference, you’ll see this result. Several statuses share exit code **2**, so check the JSON before updating.
+CLI `0.2.0` recognizes the original instructions from `0.1.0`, npm `alpha.19` and GitHub `alpha.21`. If the instructions are the only difference, you’ll see this result. Several statuses share exit code **2**, so check the JSON before updating.
 
 ~~~json
 {"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}

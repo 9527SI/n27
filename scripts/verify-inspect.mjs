@@ -33,7 +33,7 @@ function verifyImports(file, project) {
 
 // Three visible paths, two independent files, one set of matching bytes.
 // Use the volume's own block counts instead of assuming a cluster size.
-function verifyAllocation(parent, run) {
+function verifyAllocation(parent, run, withStore) {
   const folder = mkdtempSync(join(parent, 'private-inspect-blocks-'));
   const roots = ['first', 'second'].map(name => join(folder, name));
   const [first, second] = roots.map(root => {
@@ -63,6 +63,26 @@ function verifyAllocation(parent, run) {
   assert.equal(full.totals.sameVolumeDuplicateBytes, '8193');
   assert.match(run([...measured, '--html'], 0, 'zh-CN'), /项目文件分配量/);
   assert.match(run([...audit, '--html']), /Allocated in project files/);
+  if (!withStore) return;
+
+  // Cross-tree hard links appear in both allocations but only once in
+  // the union. Check against stat, including a store-only index file.
+  const store = join(folder, 'store', 'v10');
+  for (const name of ['files', 'index']) mkdirSync(join(store, name), { recursive: true });
+  linkSync(original, join(store, 'files', 'data'));
+  const record = join(store, 'index', 'record');
+  writeFileSync(record, Buffer.alloc(4097, 1));
+  const args = [...audit, '--include-store', store];
+  const result = JSON.parse(run([...args, '--json']));
+  assert.deepEqual(result.allocation, expected);
+  assert.deepEqual(result.store.allocation, {
+    uniqueFiles: 2, bytes: String((blocks(original) + blocks(record)) * 512n),
+    sharedBytes: String(blocks(original) * 512n),
+    combinedBytes: String(BigInt(expected.bytes) + blocks(record) * 512n),
+  });
+  assert.equal(result.sameVolumeDuplicateBytes, null);
+  assert.match(run([...args, '--html'], 0, 'zh-CN'), /分配量（按文件 ID 去重）/);
+  assert.match(run(args), /Combined allocation for projects and store/);
 }
 
 // Both the release builder and the public download check run this fixture.
@@ -138,7 +158,8 @@ export function verifyInspect(parent, file, version, reference) {
   // Keep public download checks compatible with each published Inspect.
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
-  if (revision >= 21) verifyAllocation(parent, run);
+  const [major, minor] = version.split('.').map(Number);
+  if (revision >= 21) verifyAllocation(parent, run, major > 0 || minor >= 2);
   if (revision >= 17) {
     const caps = ['audit', '--max-package-bytes', '8', '--max-package-duplicate-bytes', '4'];
     const packages = JSON.parse(run([...caps, '--json', '--redact']));

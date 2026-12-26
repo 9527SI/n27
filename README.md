@@ -3,29 +3,29 @@
 <p align="center">Measure duplicate files in <code>node_modules</code>. Share identical files across projects. Keep each project's versions.</p>
 <p align="center">
   <a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows, macOS and Linux CI"></a>
-  <a href="CHANGELOG.md"><img alt="Source version 0.1.0" src="docs/assets/badge-version.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Source version 0.2.0" src="docs/assets/badge-version.svg"></a>
   <a href="#installation"><img alt="Node.js 22+" src="docs/assets/badge-node.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="docs/assets/badge-license.svg"></a>
 </p>
 
 **English** · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [Deutsch](docs/i18n/de.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-[**Install from npm**](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) · [Download 0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**Install from npm**](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) · [Download 0.2.0](https://github.com/9527SI/n27/releases/tag/v0.2.0) · [Try it offline](#try-it-without-a-project) · [AI agents](#build-your-next-app-with-an-agent) · [Audit your projects](#audit-your-projects) · [Interactive comparison](https://9527si.github.io/n27/) · [Migrate from npm](#migrate-from-npm) · [CLI](#commands) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 In [three npm projects using TypeScript](docs/performance.md#existing-npm-installs), sharing identical files reduced NTFS allocation by **40.77 MiB** after counting recovery data. Start with a [read-only scan](#audit-your-projects) or [preview sharing in existing projects](#optimize-existing-projects). For new installs, N27 uses [pnpm](https://pnpm.io/) to share files on the same volume. Each app keeps its own `node_modules`.
 
 **Try it without a global install.** With Node.js 22+ and npm, open a new empty folder outside your projects. npm downloads the pinned CLI into its cache if needed.
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 Look for **42** from each temporary app. On a volume with hard links, compare the two **By file ID** totals. N27 removes the demo apps and their store. [See example output](docs/quick-start.md) or [compare real TypeScript installs](#three-projects-one-lockfile).
 
-**Keep the CLI for projects or AI agents.** If the `n27` command is free, install the [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) from a trusted folder. [Other installation options](#installation)
+**Keep the CLI for projects or AI agents.** If the `n27` command is free, install the [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) from a trusted folder. [Other installation options](#installation)
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 ~~~
 
 ## Build your next app with an agent
@@ -54,15 +54,23 @@ To limit hashing to 64 MiB across the projects and store, select **Limit hashing
 
 ## Audit your projects
 
-**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) (127.8 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
+**Just checking disk usage?** [Download N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-inspect-0.2.0.mjs) (127.6 KiB) and [verify its SHA-256](docs/releases.md#verify-a-download). The [single file](docs/inspect.md) runs offline with Node.js 22+. No global install or package manager required.
 
 ~~~sh
-node n27-inspect-0.1.0.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.2.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.2.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 **Why does size on disk differ from file size?** Select **Project file allocation** in the [command builder](https://9527si.github.io/n27/#discover) or add `--allocation`. [Compare three paths, two file IDs and their allocated blocks](docs/audit.md#project-file-allocation).
+
+**How much does the pnpm store add?** In N27 0.2.0, [measure the projects and store together](docs/audit.md#project-and-store-allocation). Replace the paths with your pnpm 10 store and installed projects. This read-only check skips hashing and counts files shared by hard links once.
+
+~~~sh
+n27 audit --links-only --allocation --include-store ../store --redact ../web ../api
+~~~
+
+Add `--json` for `store.allocation.combinedBytes`. This measures allocated file blocks. Free space also depends on snapshots, other links and filesystem overhead.
 
 Want a report you can open offline? Add `--html` to either scan and [save the output to a new file](docs/audit.md#save-a-folder-report). Check coverage at the top of the page. Names and paths stay hidden.
 
@@ -135,15 +143,15 @@ On a personal Windows NTFS drive, preview moving existing hard-link groups into 
 > [!WARNING]
 > **Before migrating**, keep the original checkout intact and test in a fresh copy. Use alpha.10 or newer, with long directory names on Windows. Some older previews can leave dependencies unavailable or remove development packages when settings change. [Read the migration notice](docs/migration.md#preview-then-decide).
 
-Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-0.1.0.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
+Download the [CLI archive](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-0.2.0.tgz) and [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.2.0/SHA256SUMS) for Windows, macOS or Linux. [Verify the file](docs/releases.md#verify-a-download), then run the commands below from your download folder if the `n27` command is free. The package includes pnpm.
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0.tgz
+npm install -g --ignore-scripts ./n27-0.2.0.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-windows-0.1.0.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.1.0)
+[Install in a local folder](docs/releases.md#try-the-package-without-changing-global-commands) · [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-windows-0.2.0.zip) · [Release notes](https://github.com/9527SI/n27/releases/tag/v0.2.0)
 
 **Windows without setup** — Verify the ZIP, extract it into a fresh folder and run `node n27.mjs demo` there. Keep the folder together. No PATH changes required. [Windows guide](docs/install-windows.zh-CN.md#windows-quick-start)
 

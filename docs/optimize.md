@@ -2,7 +2,7 @@
 
 [简体中文](zh-CN/optimize.md) · [Explicit npm pairs](share.md) · [Read an audit](audit.md)
 
-Use the full **0.1.0 CLI** from [npm](releases.md#install-from-npm) or GitHub with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only.
+Use the full **0.2.0 CLI** from [npm](releases.md#install-from-npm) or GitHub with Node.js 22 or newer. [Verify the archive](releases.md#verify-a-download) before installing it. The standalone Inspect download stays read-only.
 
 ~~~sh
 n27 demo --share

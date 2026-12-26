@@ -2,7 +2,7 @@
 
 [English](../share.md) · [使用说明](../i18n/zh-CN.md)
 
-请从 [npm 或 GitHub](../releases.md) 安装 0.1.0 完整版。独立的 Inspect 工具只读。要自动发现项目并在终端确认，请看[优化已有项目](optimize.md)。从源码目录运行时，把下方的 `n27` 换成 `node bin/n27.mjs`。
+请从 [npm 或 GitHub](../releases.md) 安装 0.2.0 完整版。独立的 Inspect 工具只读。要自动发现项目并在终端确认，请看[优化已有项目](optimize.md)。从源码目录运行时，把下方的 `n27` 换成 `node bin/n27.mjs`。
 
 ## 先测量，再预览
 

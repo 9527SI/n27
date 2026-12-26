@@ -1,6 +1,7 @@
 import { inspectBackups } from '../migration/backups.mjs';
+import { usage } from './inspect-topics.mjs';
 
-export const backupsUsage = 'n27 backups [--json] [--redact] [--measure] [--compare] [project]';
+export const backupsUsage = usage.backups;
 
 function parse(args) {
   const options = { json: false, redact: false, measure: false };

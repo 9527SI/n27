@@ -20,7 +20,7 @@ label{cursor:pointer;border-radius:7px;padding:5px 13px;font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #auto:checked~.title [for=auto],#bytes:checked~.title [for=bytes]{box-shadow:0 1px 4px #10203920;background:white;color:var(--ink)}
 #auto:focus-visible~.title [for=auto],#bytes:focus-visible~.title [for=bytes]{outline:3px solid #2358ce}
-#auto:checked~* [data-unit]+span,#bytes:checked~* [data-unit]{display:none}
+#auto:checked~* bdi+span,#bytes:checked~* bdi{display:none}
 section{border-radius:20px;background:white;border:1px solid var(--line);margin-top:20px;overflow:hidden}
 .hero{padding:clamp(18px,4vw,34px);background:var(--ink);color:white;border:0}
 .hero .row{align-items:flex-end;gap:16px}

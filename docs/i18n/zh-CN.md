@@ -1,26 +1,26 @@
 <p align="center"><img src="../assets/n27-wordmark.svg" alt="N27" width="220"></p>
 <h1 align="center">你的硬盘上，有几份 TypeScript？</h1>
 <p align="center">先查清 node_modules 里哪些文件重复，再让多个项目共用相同文件。各项目照常使用自己的依赖版本。</p>
-<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.1.0"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
+<p align="center"><a href="https://github.com/9527SI/n27/actions/workflows/ci.yml"><img alt="Windows、macOS 和 Linux 测试" src="https://github.com/9527SI/n27/actions/workflows/ci.yml/badge.svg?branch=main"></a> <img src="../assets/badge-version.svg" alt="0.2.0"> <img src="../assets/badge-node.svg" alt="Node.js 22+"> <a href="../../LICENSE"><img src="../assets/badge-license.svg" alt="MIT"></a></p>
 
 [English](../../README.md) · **简体中文** · [繁體中文](zh-TW.md) · [日本語](ja.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [Русский](ru.md)
 
-[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) · [下载 0.1.0](https://github.com/9527SI/n27/releases/tag/v0.1.0) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
+[**交互演示**](https://9527si.github.io/n27/zh-CN/) · [浏览示例报告](https://9527si.github.io/n27/zh-CN/hardlink.html) · [npm 安装](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) · [下载 0.2.0](https://github.com/9527SI/n27/releases/tag/v0.2.0) · [AI 助手](#让-ai-创建项目时就复用依赖) · [离线体验](#没有现成项目也能试) · [复现实测](../zh-CN/performance.md) · [GitHub Marketplace](https://github.com/marketplace/actions/n27-dependency-disk-audit)
 
 在[三个用 npm 安装了 TypeScript 的项目](../zh-CN/performance.md#已有-npm-项目的净节省)中，共享相同文件后，算上恢复数据，NTFS 分配量仍**净减少 40.77 MiB**。你可以先[只读扫描](#查找重复依赖无需安装)，或[预览已有项目能共享哪些文件](#优化已有项目)。新项目通过内置的 pnpm 在同一磁盘卷上复用文件，各自保留独立的 `node_modules`。
 
 **先试一次，无需全局安装。** 准备好 Node.js 22 或更高版本和 npm，在项目之外新建一个空目录，进入后运行下面的命令。npm 会按需下载指定版本的 CLI 并保留缓存。
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 每个临时应用都应该返回 **42**。如果临时目录所在的卷支持硬链接，比较 **By file ID**（按文件 ID 去重）这一行的两列数字。结束后，N27 会清理演示应用和临时仓库。[查看示例输出](../quick-start.md) · [对比真实的 TypeScript 项目](#三个项目同一份锁文件)
 
-**准备在项目或 AI 助手中长期使用？** 确认 `n27` 命令名未被占用后，在可信目录从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安装。[其他安装方式](#安装与演示)
+**准备在项目或 AI 助手中长期使用？** 确认 `n27` 命令名未被占用后，在可信目录从 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) 安装。[其他安装方式](#安装与演示)
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 ~~~
 
 ## 让 AI 创建项目时就复用依赖
@@ -49,17 +49,25 @@ n27 skill install --apply
 
 ## 查找重复依赖，无需安装
 
-**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs)（127.8 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
+**只查占用，下载一个文件就够了。** [下载 N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-inspect-0.2.0.mjs)（127.6 KiB），先[核对 SHA-256](../releases.md#verify-a-download)。只需 Node.js 22 或以上版本，就可以离线检查已有项目，无需全局安装。
 
 ~~~sh
-node n27-inspect-0.1.0.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.1.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.2.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.2.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 第一条检查目录里有多少项目在用 TypeScript，第二条一次列出[哪些依赖和项目的重复量最大](../audit.md#rank-packages-across-a-folder)。默认隐藏包名，本机查看时可给第二条加上 `--package-names`。写脚本时还能[直接导入这个文件](../inspect.md#use-the-single-file-as-a-library)，只取汇总数据。
 
 **文件大小和占用空间为什么不同？** 在[命令生成器](https://9527si.github.io/n27/zh-CN/#discover)勾选**项目文件分配量**，或给以上命令加上 `--allocation`。[查看三个路径、两个文件 ID 和一份独立副本的实测](../zh-CN/performance.md#项目文件分配量)。
+
+**把 pnpm 仓库算进去，还要多占多少空间？** 从 N27 0.2.0 起，可以[一起测量项目和仓库](../zh-CN/performance.md#合计项目和仓库的分配量)。将路径换成自己的 pnpm 10 仓库和已安装依赖的项目。这条命令只读文件元数据，跳过内容哈希，硬链接指向的同一份文件只算一次。
+
+~~~sh
+n27 audit --links-only --allocation --include-store ../store --redact ../web ../api
+~~~
+
+加上 `--json` 后，`store.allocation.combinedBytes` 表示文件分配量合计。实际可用空间还受快照、其他硬链接和文件系统开销影响。
 
 也可以从源码运行。将下面的两条路径换成已有 `node_modules` 的项目，扫描时请暂停安装任务。
 
@@ -134,15 +142,15 @@ n27 scan ..\projects --measure --top 10 --html |
 > [!WARNING]
 > **迁移前请保留原项目，在新副本上试用。** 请使用 alpha.10 或更新版本，Windows 上请使用完整长路径。部分早期版本在配置变化后可能缺少依赖或移除开发包。[查看迁移注意事项](../migration.md#preview-then-decide)。
 
-下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-0.1.0.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.1.0/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
+下载 [Windows、macOS 和 Linux 通用安装包](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-0.2.0.tgz) 和 [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.2.0/SHA256SUMS)。[核对文件摘要](../releases.md#verify-a-download)并确认 `n27` 命令名未被占用后，在下载目录执行以下命令。安装包已包含 pnpm。
 
 ~~~sh
-npm install -g --ignore-scripts ./n27-0.1.0.tgz
+npm install -g --ignore-scripts ./n27-0.2.0.tgz
 n27 --version
 n27 demo
 ~~~
 
-[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-windows-0.1.0.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.1.0)
+[Windows ZIP 下载](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-windows-0.2.0.zip) · [局部安装](../releases.md) · [发布说明](https://github.com/9527SI/n27/releases/tag/v0.2.0)
 
 **Windows 可直接解压使用。** 核对 ZIP 校验和，解压到空目录，进入解压目录运行 `node n27.mjs demo`。无需额外复制应用，也不会修改 PATH。[Windows 指南](../install-windows.zh-CN.md)
 

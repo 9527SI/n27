@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { localDirectory, sameEntry } from '../project.mjs';
 import { digest } from './digest.mjs';
 import { assignExtra, Candidates, screenLargeFiles } from './candidates.mjs';
-import { linkKey, LinkScope, ProjectSharing } from './links.mjs';
+import { fileAllocation, linkKey, LinkScope, ProjectSharing } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { PackageFootprints, PackageTotals } from './packages.mjs';
 import { physicalEntries, walk } from './walk.mjs';
@@ -179,6 +179,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const roots = await projectRoots(paths, signal, directories);
   signal?.throwIfAborted();
   const lookup = lookupStore !== undefined;
+  const storeAllocation = allocation && includeStore !== undefined;
   const compare = compareStore || lookup;
   const folders = lookup || includeStore !== undefined
     ? storeFolders(roots, lookup ? lookupStore : includeStore, directories, lookup) : null;
@@ -206,6 +207,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
         const prior = scope.again(entry, s);
+        if (storeAllocation && fileAllocation(s, entry) === null) allocated = null;
         sharing?.again(project, entry);
         footprints?.again(entry, owner);
         if (prior) {
@@ -219,11 +221,10 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       }
       unique += s.size;
       if (allocation) {
-        // Same de-duplication boundary as uniqueFileBytes. st_blocks is in
-        // 512-byte units and can legitimately be zero for a nonempty file.
+        const bytes = fileAllocation(s);
         uniqueFiles++;
-        if (!s.ino || s.nlink < 1n || typeof s.blocks !== 'bigint' || s.blocks < 0n) allocated = null;
-        else if (allocated !== null) allocated += s.blocks * 512n;
+        if (bytes === null) allocated = null;
+        else if (allocated !== null) allocated += bytes;
       }
       if (compare && s.size && (!s.ino || s.nlink < 1n)) reliableIds = false;
       const row = footprints?.first(owner, s.size);
@@ -244,6 +245,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       const projectRow = sharing?.first(project, s, reference);
       if (compare && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {
+        if (storeAllocation) reference.blocks = s.blocks;
         if (footprints) reference.package = row;
         nodes.set(key, reference);
       }
@@ -268,6 +270,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
     else verifyRoots(directories);
   }
   const store = folders ? await measureStore(folders, nodes, unique, {
+    projectAllocation: storeAllocation ? allocated : undefined,
     signal, copies, progress, accept: scanEntry, lookupDirectories: lookup ? directories : undefined,
   }) : null;
   nodes.clear();

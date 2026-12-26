@@ -60,6 +60,8 @@ const limitReads = document.querySelector('#limit-reads');
 const readNote = document.querySelector('#read-note');
 const allocation = document.querySelector('#allocation');
 const blockNote = document.querySelector('#block-note');
+const storeBlockNote = document.querySelector('#store-block-note');
+const blockLabel = document.querySelector('#block-label');
 const save = document.querySelector('#save');
 const scope = document.querySelector('#scope');
 const budgets = [...document.querySelectorAll('[data-budget]')].map(panel => {
@@ -95,7 +97,15 @@ function updateCommands() {
   if (readNote) readNote.hidden = !cap;
   if (allocation) allocation.disabled = !active.hasAttribute('data-blocks');
   const blocks = allocation?.checked && !allocation.disabled ? ' --allocation' : '';
-  if (blockNote) blockNote.hidden = !blocks;
+  // A targeted lookup never measures the entire store. Only full store
+  // examples can show a combined allocation, even if a lookup hashes data.
+  const withStore = storeBlockNote && examples.some(([code, line]) => !code.hidden && line.includes(' --include-store '));
+  if (blockNote) blockNote.hidden = !blocks || !!withStore;
+  if (storeBlockNote) {
+    storeBlockNote.hidden = !blocks || !withStore;
+    blockLabel.textContent = withStore ? blockLabel.dataset.store : blockLabel.dataset.project;
+    allocation.setAttribute('aria-describedby', withStore ? storeBlockNote.id : blockNote.id);
+  }
   if (html.disabled) html.checked = false;
   if (html.checked) redact.checked = true;
   redact.disabled = html.checked;

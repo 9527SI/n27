@@ -239,13 +239,14 @@ export function page(t, locale, release, data, packageVersion, asset) {
       <div class="redaction">
         <label><input id="redact" type="checkbox" autocomplete="off" checked disabled>${t.redact}</label>
         <label><input id="exclude" type="checkbox" autocomplete="off" disabled>${t.exclude}</label>
-        <label><input id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled>${t.allocation}</label>
+        <label><input id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled><span id="block-label" data-project="${t.allocation}" data-store="${t.storeAllocation}">${t.allocation}</span></label>
         <label><input id="limit-reads" type="checkbox" autocomplete="off" value="--max-read-bytes ${hashLimitMiB * 1048576}" disabled>${t.limitReads} ${hashLimitMiB} MiB</label>
         <label><input id="html" type="checkbox" autocomplete="off" disabled>${t.offlineHtml}</label>
         <a hidden id="save" href="${docs}/blob/main/docs/audit.md#offline-html-report">${t.save}</a>
         <a hidden id="excluded" href="${docs}/blob/main/docs/audit.md#exclude-project-folders">${t.excluded}</a>
         <a hidden id="read-note" href="${docs}/blob/main/docs/audit.md#limit-content-reads">${t.readNote}</a>
         <a hidden id="block-note" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#项目文件分配量' : 'audit.md#project-file-allocation'}">${t.blockNote}</a>
+        <a hidden id="store-block-note" href="${docs}/blob/main/docs/${zh ? 'zh-CN/performance.md#合计项目和仓库的分配量' : 'audit.md#project-and-store-allocation'}">${t.storeBlockNote}</a>
         <span id="scope" role="status" data-hidden="${t.private}" data-visible="${t.local}">${t.private}</span>
       </div>
       <div class="hints" aria-live="polite">${commandEntries.map(([id],i)=>`<p id="hint-${id}"${i?' hidden':''}>${t[id+'Hint']}</p>`).join('')}</div>

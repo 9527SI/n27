@@ -1,6 +1,6 @@
 {
   "name": "@9527si/n27",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public",
     "tag": "latest",

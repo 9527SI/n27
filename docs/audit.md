@@ -10,7 +10,7 @@ node bin/n27.mjs audit --json --redact ../web ../api
 
 ## Project file allocation
 
-How much space does the filesystem allocate to the files in `node_modules`? In the [Inspect command builder](https://9527si.github.io/n27/#discover), select **Project file allocation**. With the N27 0.1.0 CLI installed, use `--allocation` with `audit`, `scan --measure` or `scan --duplicates`. The first two examples below use file metadata. The last also compares file contents.
+How much space does the filesystem allocate to the files in `node_modules`? In the [Inspect command builder](https://9527si.github.io/n27/#discover), select **Project file allocation**. With the N27 0.2.0 CLI installed, use `--allocation` with `audit`, `scan --measure` or `scan --duplicates`. The first two examples below use file metadata. The last also compares file contents.
 
 ~~~sh
 n27 scan ./projects --measure --allocation --summary --json
@@ -30,6 +30,30 @@ Consider two installed projects. One has an 8,193-byte file. The other has a har
 Read these fields under `totals` for a folder scan and at the top level for an audit. The first two commands skip content comparison, so `sameVolumeDuplicateBytes` is `null`. Allocation counts each project file ID once. It excludes store-only files, recovery data and directories. With `--package`, only matching files count. Budgets still use file lengths. A missing block count gives `allocation: null`. Zero is a valid measurement.
 
 Compare the same selection before and after [sharing](share.md). Check `partial` and exclusions before comparing scans. Compression and shared blocks can affect the measurements. Check volume free space and [recovery overhead](performance.md#existing-npm-installs) separately. To repeat the fixture from the source checkout, run `npm run test:inspect`. It checks both reports against the local filesystem's own block counts.
+
+## Project and store allocation
+
+**How much does a pnpm store add to the projects on disk?** In N27 0.2.0, replace `../store` with the [pnpm 10 store root or its `v10` directory](#include-a-shared-store) and the other paths with installed projects. Pause writes first. This read-only audit walks the store and skips content hashing.
+
+~~~sh
+n27 audit --links-only --allocation --include-store ../store --redact ../web ../api
+~~~
+
+Add `--json` to read these fields. Each distinct pair of volume and file ID counts once per selection.
+
+| Field | What it counts |
+| --- | --- |
+| `allocation.bytes` | Allocated bytes in the selected project files. |
+| `store.allocation.uniqueFiles` | Distinct file IDs in the store, including empty files. |
+| `store.allocation.bytes` | Allocated bytes in the store, including packages outside the project selection. |
+| `store.allocation.sharedBytes` | Allocated bytes for IDs seen in both places. |
+| `store.allocation.combinedBytes` | Project allocation plus store allocation minus the shared allocation. |
+
+In the [three-project NTFS benchmark](performance.md#allocated-file-blocks), the linked projects used 24,096,768 bytes and the store used 24,027,136 bytes. They shared 23,986,176 bytes. The combined allocation was **24,137,728 bytes**, so adding the store to that measurement increased the total by just **40,960 bytes**.
+
+The byte counts are decimal strings. A missing file identity or block count on either side makes `store.allocation` null. Zero is a valid measurement. The [combined budget](#limit-projects-and-store-together) still checks file lengths in `store.combinedUniqueFileBytes`. Shared copy-on-write blocks, snapshots and filesystem overhead can affect actual free space.
+
+To check for separate copies as well, replace `--links-only` with [`--compare-store`](#find-separate-copies-of-store-files). This reads file contents. A targeted [`--lookup-store`](#look-up-a-package-in-a-large-store) omits the full store walk and reports allocation for projects alone.
 
 ## Follow a long scan
 
@@ -633,7 +657,7 @@ When a limit is exceeded, stdout still contains the entire report. Each budget w
 - From alpha.15, explicit audits stop before listing a repeated directory ID in the selected project and store trees. Each directory is identified by device and file ID when available. Hard-linked files remain eligible. A targeted store lookup stops if a content shard is mounted on a different device from the store files directory. [Folder scans](#find-projects-under-a-folder) can return partial results for repeated directories.
 - Pause installs and editors before measuring. From alpha.15, observing the same hard-linked file ID with a different size, link count, modification time or change time stops the audit, even in `--links-only` mode. A change between observations can still go undetected, especially for files seen only once. Run against trusted local directories. A directory walk is not an atomic filesystem snapshot.
 - By default, a full comparison streams candidates with matching device and size. From alpha.15, for files of at least 1 MiB, [different samples at either end](performance.md#large-files-of-equal-size) can rule out a match early. Earlier versions from alpha.10 read a prefix. Only matching whole-file SHA-256 digests count as duplicate content.
-- Copy-on-write clones can have different IDs yet already share blocks. Compression, block sizes, directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
+- Copy-on-write clones can have different IDs yet already share blocks. Compression and block sizes can affect [allocation](#project-file-allocation). Directory entries and backups are outside the counters. Only `--include-store` adds a separate store measurement.
 - Never use a report as a deletion list. An independent copy may be mutable, built for another target or needed offline.
 
 [Run the controlled comparison](performance.md#file-sharing) · [Back to N27](../README.md)

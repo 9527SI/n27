@@ -1,7 +1,8 @@
 import { doctor } from '../doctor.mjs';
 import { childProjects } from './children.mjs';
+import { usage } from './inspect-topics.mjs';
 
-export const doctorUsage = 'n27 doctor [--installed] [--prod] [--no-optional] [--json] [--redact] [--children] [path ...]';
+export const doctorUsage = usage.doctor;
 
 export function runDoctor(args) {
   const separator = args.indexOf('--');

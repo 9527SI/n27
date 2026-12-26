@@ -3,8 +3,9 @@ import { rethrowReadLimit } from '../audit/progress.mjs';
 import { appendAllocation, appendPackageRanks, appendStoreComparison, bytes, linkSummary, storeSizes } from './audit.mjs';
 import { isPackageName } from '../package-name.mjs';
 import { resolveScan, scanBounds, scanProjects } from '../scan.mjs';
+import { usage } from './inspect-topics.mjs';
 
-export const scanUsage = 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--max-read-bytes N] [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--allocation] [--json | --html]';
+export const scanUsage = usage.scan;
 
 const switches = new Set(['--allocation', '--volume', '--summary', '--measure', '--duplicates', '--paths', '--progress', '--json', '--html']);
 

@@ -11,16 +11,16 @@ N27 reduziert doppelte Abhängigkeitsdateien von Node-Projekten auf demselben Vo
 **Ohne globale Installation ausprobieren.** Führe den Befehl mit Node.js 22 oder neuer und npm in einem neuen, leeren Ordner außerhalb deiner Projekte aus. npm lädt bei Bedarf die angegebene CLI-Version in seinen Cache.
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 Jede Test-App sollte **42** zurückgeben. Unterstützt das Volume Hardlinks, vergleiche die beiden Werte in der Zeile **By file ID**. N27 entfernt danach die Test-Apps und ihren temporären Store.
 
-Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
+Für den ersten Scan genügt eine Datei. Lade [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-inspect-0.2.0.mjs) herunter und [prüfe die SHA-256-Summe](../releases.md#verify-a-download). Ab Node.js 22 läuft die Prüfung offline. Ersetze die beiden Pfade durch Projekte mit vorhandenem `node_modules`.
 
 ~~~sh
-node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 Welches Paket ist das größte? Mit [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) prüfst du einen ganzen Ordner. Paketnamen bleiben verborgen, bis du `--package-names` hinzufügst.
@@ -33,10 +33,10 @@ Mit [`--max-read-bytes 67108864`](../audit.md#limit-content-reads) liest N27 bei
 
 [Alle Inspect-Befehle](../inspect.md) · [Installation der vollständigen CLI](../../README.md#installation)
 
-Mit Node.js 22 oder neuer kannst du die Version 0.1.0 von [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) installieren, wenn der Befehl `n27` noch frei ist.
+Mit Node.js 22 oder neuer kannst du die Version 0.2.0 von [npm](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) installieren, wenn der Befehl `n27` noch frei ist.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 n27 demo
 ~~~
 
@@ -81,7 +81,7 @@ Das Beispiel zeigt, welche Dateien beide Projekte teilen und was die Messwerte b
 
 ## Befehle
 
-Mit der vollständigen GitHub-Version 0.1.0 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md) · [Messung mit npm und Sicherung](../performance.md#existing-npm-installs)
+Mit der vollständigen GitHub-Version 0.2.0 zeigt `n27 optimize ./projects --preview` die geschätzte Ersparnis samt Sicherungsaufwand. `n27 demo --share` testet die Wiederherstellung offline. [Anleitung](../optimize.md) · [Messung mit npm und Sicherung](../performance.md#existing-npm-installs)
 
 Führe diese Befehle im Zielprojekt aus. Den Kurzbefehl kannst du vorher im N27-Quellordner mit `npm link --ignore-scripts` aktivieren.
 
@@ -139,4 +139,4 @@ Betreuung: [9527SI](https://github.com/9527SI). Verwende die Vorlagen für Fehle
 
 ## Version und Lizenz
 
-Quellcode `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+Quellcode `0.2.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

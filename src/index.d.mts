@@ -11,7 +11,7 @@ export interface AuditProgress {
 }
 
 export interface AuditOptions {
-  /** Count project file allocation blocks once per file ID. Excludes stores. */
+  /** Count project allocation once per ID. With includeStore, also report store allocation and overlap. */
   allocation?: boolean;
   /** Count files under an exact package directory name, including scopes. */
   package?: string;
@@ -103,6 +103,17 @@ export interface StoreMeasurement {
   sharedBytes: ByteCount;
   /** Project bytes plus store bytes after counting every shared ID once. */
   combinedUniqueFileBytes: ByteCount;
+  /** With allocation. Null if a project or store file lacks a reliable ID or block count. */
+  allocation?: {
+    /** Distinct file IDs in the selected store, including empty files. */
+    uniqueFiles: number;
+    /** Allocated bytes for the entire selected store. */
+    bytes: ByteCount;
+    /** Store allocation also counted in the selected project files. */
+    sharedBytes: ByteCount;
+    /** Project and store allocation after counting each shared ID once. */
+    combinedBytes: ByteCount;
+  } | null;
   /** Nonempty project file IDs also found by content but not by ID in this store. */
   separateCopies?: LinkCounts;
 }

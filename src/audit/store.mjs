@@ -2,7 +2,7 @@ import { lstat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { info, localDirectory, physicalPath } from '../project.mjs';
 import { storeLocation, versionedStore } from '../store.mjs';
-import { countAlias, linkKey, linkSnapshot } from './links.mjs';
+import { countAlias, fileAllocation, linkKey, linkSnapshot } from './links.mjs';
 import { concurrency, runQueue } from './queue.mjs';
 import { walk } from './walk.mjs';
 
@@ -83,19 +83,24 @@ async function lookupFiles(root, directories, copies, visit, signal, progress) {
   return addresses;
 }
 
-export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress, accept, lookupDirectories }) {
+export async function measureStore(folders, nodes, projectBytes, { signal, copies, progress, accept, lookupDirectories, projectAllocation }) {
   let files = 0, sharedFiles = 0, logical = 0n, unique = 0n, shared = 0n;
+  const allocation = projectAllocation !== undefined;
+  let uniqueFiles = 0, allocated = 0n, sharedAllocation = 0n;
   function visit(_, stat, group) {
     const { size } = stat;
     let hashedGroup;
     files++;
     logical += size;
     const key = linkKey(stat);
+    const prior = key ? nodes.get(key) : undefined;
+    const bytes = allocation ? fileAllocation(stat, prior) : undefined;
+    if (bytes === null) allocated = null;
     if (key) {
-      const prior = nodes.get(key);
       if (lookupDirectories && prior?.file?.storeGroup !== group) return;
       if (!prior) {
         const entry = linkSnapshot(stat);
+        if (allocation) entry.blocks = stat.blocks;
         entry.inStore = true;
         nodes.set(key, entry);
       } else {
@@ -107,6 +112,7 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
         copies?.shared(prior.file);
         sharedFiles++;
         shared += size;
+        if (allocation && allocated !== null) sharedAllocation += bytes;
         // All project aliases have been seen. A mixed-name ID no longer
         // belongs to a package, but still contributes to the shared total.
         if (prior.package) prior.package.shared += size;
@@ -115,6 +121,10 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
       }
     }
     unique += size;
+    if (allocation && allocated !== null) {
+      uniqueFiles++;
+      allocated += bytes;
+    }
     return hashedGroup;
   }
   if (lookupDirectories) {
@@ -136,5 +146,9 @@ export async function measureStore(folders, nodes, projectBytes, { signal, copie
     files, logicalBytes: String(logical), uniqueFileBytes: String(unique),
     sharedFiles, sharedBytes: String(shared),
     combinedUniqueFileBytes: String(projectBytes + unique - shared),
+    ...(allocation && { allocation: allocated === null || projectAllocation === null ? null : {
+      uniqueFiles, bytes: String(allocated), sharedBytes: String(sharedAllocation),
+      combinedBytes: String(projectAllocation + allocated - sharedAllocation),
+    } }),
   };
 }

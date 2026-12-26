@@ -36,8 +36,9 @@ function compact(n) {
 export function bytes(value) {
   const n = integer(value);
   if (n < 1024n) return n + ' B';
-  // Adjacent alternatives share one marker, even in very large reports.
-  return `<span data-unit>${compact(n)}</span><span>${n} B</span>`;
+  // Reserve bdi for the compact number and its unit. The adjacent span
+  // holds exact bytes, with no repeated attributes on large reports.
+  return `<bdi>${compact(n)}</bdi><span>${n} B</span>`;
 }
 
 function percentage(part, total) {
@@ -84,18 +85,24 @@ export function storeTable(report, t, files) {
   }
   const s = report.store;
   if (!s) return '';
+  const headers = [t.group, t.paths, t.total, t.ids];
+  const allocation = s.allocation;
+  if (allocation !== undefined) headers.push(t.allocatedById);
+  // Only the wider, five-column table needs stacked mobile labels.
+  const field = allocation === undefined ? (_, value) => `<td>${value}</td>` : cell;
   const rows = [
-    [t.projectFiles, files, report.logicalBytes, report.uniqueFileBytes],
-    [t.storeFiles, integer(s.files), s.logicalBytes, s.uniqueFileBytes],
-    [t.shared + ' (' + integer(s.sharedFiles) + ')', '—', null, s.sharedBytes],
-    [t.combined, '—', null, s.combinedUniqueFileBytes],
-  ].map(([label, paths, logical, unique]) =>
-    `<tr><th scope="row">${label}</th><td>${paths}</td><td>${logical === null ? '—' : bytes(logical)}</td><td>${bytes(unique)}</td></tr>`);
+    [t.projectFiles, files, report.logicalBytes, report.uniqueFileBytes, report.allocation?.bytes],
+    [t.storeFiles, integer(s.files), s.logicalBytes, s.uniqueFileBytes, allocation?.bytes],
+    [t.shared + ' (' + integer(s.sharedFiles) + ')', '—', null, s.sharedBytes, allocation?.sharedBytes],
+    [t.combined, '—', null, s.combinedUniqueFileBytes, allocation?.combinedBytes],
+  ].map(([label, paths, logical, unique, allocated]) =>
+    `<tr><th scope="row">${label}</th>${field(t.paths, paths)}${field(t.total, logical === null ? '—' : bytes(logical))}
+      ${field(t.ids, bytes(unique))}${allocation === undefined ? '' : cell(t.allocatedById, allocated === undefined ? '—' : bytes(allocated))}</tr>`);
   const separate = s.separateCopies;
   const note = separate ? `<p><strong>${t.separateCopies} · ${integer(separate.files)} · ${bytes(separate.bytes)}</strong>
     ${t.separateNote}</p>` : '';
-  return `<section class="groups"><div class="row caption"><h2 id="store-summary">${t.store}</h2></div>
-    ${table('store-summary', [t.group, t.paths, t.total, t.ids], rows)}${note}</section>${copySection(report, t)}`;
+  return `<section class="groups${allocation === undefined ? '' : ' breakdown'}"><div class="row caption"><h2 id="store-summary">${t.store}</h2></div>
+    ${table('store-summary', headers, rows)}${note}</section>${copySection(report, t)}`;
 }
 
 function sharingTable(report, projects, t) {

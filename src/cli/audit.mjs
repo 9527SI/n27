@@ -3,8 +3,9 @@ import { audit } from '../audit/index.mjs';
 import { budgetFlags, checkBudgets, checkFolders, parseBudget, validateFolderRule } from '../audit/budget.mjs';
 import { childProjects } from './children.mjs';
 import { isPackageName } from '../package-name.mjs';
+import { usage } from './inspect-topics.mjs';
 
-export const auditUsage = 'n27 audit [--json | --html] [--redact] [--progress] [--allocation] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-read-bytes N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]';
+export const auditUsage = usage.audit;
 
 export function parseAuditArgs(args) {
   const paths = [];
@@ -215,6 +216,13 @@ export function printAudit(report) {
     lines.push('  Store by unique file ID: ' + bytes(store.uniqueFileBytes));
     lines.push('  Also in selected projects: ' + store.sharedFiles + ' files  ' + bytes(store.sharedBytes));
     lines.push('  Projects and store combined by unique file ID: ' + bytes(store.combinedUniqueFileBytes));
+    const a = store.allocation;
+    if (a === null) lines.push('  Store and combined allocation unavailable.');
+    else if (a) {
+      lines.push('  Allocated in store files: ' + bytes(a.bytes) + ' across ' + a.uniqueFiles + ' unique file IDs.');
+      lines.push('  Allocation shared with projects: ' + bytes(a.sharedBytes));
+      lines.push('  Combined allocation for projects and store (shared IDs counted once): ' + bytes(a.combinedBytes));
+    }
     if (store.separateCopies) {
       const { files, bytes: size } = store.separateCopies;
       lines.push('  Separate project copies matching the store: ' + files + ' files  ' + bytes(size));

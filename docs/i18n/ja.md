@@ -11,16 +11,16 @@
 **グローバルインストールせずに試す。** Node.js 22 以降と npm を使い、プロジェクトの外に作った空のフォルダーで実行します。npm は必要に応じて指定バージョンの CLI をダウンロードし、キャッシュに保存します。
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 一時アプリがすべて **42** を返すことを確認します。ハードリンクに対応したボリュームでは、**By file ID** の行で 2 列の値を比較できます。デモの終了時に N27 が一時アプリと専用ストアを削除します。
 
-まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
+まず [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-inspect-0.2.0.mjs) をダウンロードし、[SHA-256 を照合](../releases.md#verify-a-download)してください。Node.js 22 以降とこのファイルだけで、オフラインで調べられます。 2 つのパスは `node_modules` があるプロジェクトに置き換えてください。
 
 ~~~sh
-node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 容量の大きいパッケージを探すには、[`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) でフォルダー内のプロジェクトをまとめて調べます。手元でパッケージ名を確認するときだけ `--package-names` を追加してください。
@@ -33,10 +33,10 @@ node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 
 [Inspect のコマンド一覧](../inspect.md) · [完全版 CLI のインストール](../../README.md#installation)
 
-Node.js 22 以降で `n27` コマンドが未使用なら、[npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) から正式版をインストールできます。
+Node.js 22 以降で `n27` コマンドが未使用なら、[npm](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) から正式版をインストールできます。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 n27 demo
 ~~~
 
@@ -81,7 +81,7 @@ Node が `true` を表示した後にディスク監査の結果が出ます。�
 
 ## 主なコマンド
 
-GitHub の完全版 0.1.0 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md) · [復元データを含む npm 環境での実測](../performance.md#existing-npm-installs)
+GitHub の完全版 0.2.0 で `n27 optimize ./projects --preview` を使うと、復元データを含む差分を見積もれます。`n27 demo --share` はオフラインのデモです。[共有と復元](../optimize.md) · [復元データを含む npm 環境での実測](../performance.md#existing-npm-installs)
 
 次のコマンドは対象プロジェクトのルートで実行します。短いコマンドを使う場合は、先に N27 のソースで `npm link --ignore-scripts` を実行します。
 
@@ -139,4 +139,4 @@ N27 は pnpm でインストールします。同じボリューム内で等し�
 
 ## バージョンとライセンス
 
-ソース版 `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+ソース版 `0.2.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlib } from 'node:zlib';
-import { topics, examples } from '../src/cli/inspect-topics.mjs';
+import { topics, examples, usage } from '../src/cli/inspect-topics.mjs';
 import { buildInstallArgs, buildInstallError } from './inspect-tools.mjs';
 import { exportAssets } from './export-assets.mjs';
 import { releaseFiles } from './release-files.mjs';
@@ -85,18 +85,21 @@ function checkMessages(table) {
 }
 
 // The two translations describe the same operations in the same languages.
-// Give Brotli one dictionary for all of them, plus the short CLI examples.
+// Share the command vocabulary across usage strings, examples and labels.
 // CSS stays separate so every decoded block remains below 64 KiB.
 function packTranslations() {
   checkMessages(labels);
   checkMessages(topics);
   assert.deepEqual(Object.keys(labels).sort(), Object.keys(topics).sort());
   assert.deepEqual(Object.keys(examples).sort(), Object.keys(topics.en).sort());
+  assert.deepEqual(Object.keys(usage).sort(), Object.keys(examples).sort());
   for (const [command, lines] of Object.entries(examples)) {
+    assert(usage[command].startsWith('n27 ' + command + ' '));
     assert(Array.isArray(lines) && lines.every(line => line.startsWith('n27 ' + command + ' ')));
   }
   return [
-    packData('messages', { text: labels, topics, examples }),
+    packData('messages', { text: labels, topics, examples, usage }),
+    'export const usage = messages.usage;',
     'export const text = messages.text;',
     'export const topics = messages.topics;',
     'export const examples = messages.examples;',
@@ -171,16 +174,13 @@ try {
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');
       checkSource(source);
-      // Keep top-level bindings for review. Opt in only to control-flow
-      // and syntax rewrites, without property mangling or unsafe options.
+      // Keep top-level bindings for review. Use standard compression
+      // without property mangling, top-level removal or unsafe options.
       const compact = await minify(source, {
         ecma: 2022,
-        compress: {
-          defaults: false, booleans: true, conditionals: true, sequences: true,
-          join_vars: true, if_return: true,
-        },
+        compress: { passes: 2, keep_fnames: true, keep_classnames: true },
         mangle: { toplevel: false, keep_fnames: true, keep_classnames: true },
-        format: { comments: false, max_line_len: 140 },
+        format: { comments: false, max_line_len: 360 },
       });
       assert(compact.code && Buffer.byteLength(compact.code) < Buffer.byteLength(source));
       assert.deepEqual(bindings(parseAst(compact.code)), bindings(parseAst(source)));
@@ -196,7 +196,7 @@ try {
     assert.equal(bytes.byteLength, release.bytes, 'Inspect size differs from the release metadata');
     assert.equal(digest, release.inspect, 'Inspect digest differs from the release metadata');
   }
-  assert(bytes.byteLength < 128 * 1024, 'Inspect must remain smaller than 128 KiB.');
+  assert(bytes.byteLength < 128 * 1024, 'Inspect must remain smaller than 128 KiB. Got ' + bytes.byteLength + ' bytes.');
   assert(code.startsWith('#!/usr/bin/env node\n') && code.includes(license));
   checkSource(code);
   writeFileSync(file, bytes, { flag: 'wx' });

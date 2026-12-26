@@ -244,10 +244,10 @@ test('CLI generates a private HTML report without writes, even on budget overrun
 test('offline unit controls keep compact and exact values paired in every language', () => {
   for (const language of Object.keys(text)) {
     const html = auditHtml(sample, { language });
-    assert.match(html, /#auto:checked~\* \[data-unit\]\+span,#bytes:checked~\* \[data-unit\]\{display:none\}/);
-    assert.match(html, /<span data-unit>1 KiB<\/span><span>1024 B<\/span>/);
-    const pairs = [...html.matchAll(/<span data-unit>[^<]+<\/span><span>[0-9]+ B<\/span>/g)];
-    assert.equal(pairs.length, html.match(/<span data-unit>/g).length);
+    assert.match(html, /#auto:checked~\* bdi\+span,#bytes:checked~\* bdi\{display:none\}/);
+    assert.match(html, /<bdi>1 KiB<\/bdi><span>1024 B<\/span>/);
+    const pairs = [...html.matchAll(/<bdi>[^<]+<\/bdi><span>[0-9]+ B<\/span>/g)];
+    assert.equal(pairs.length, html.match(/<bdi>/g).length);
     assert.doesNotMatch(html, /class=""/);
     assert.match(html, /td>span\[aria-hidden=true\]\{display:none\}/);
     assert.match(html, /td>span\[aria-hidden=true\]\{display:inline/);

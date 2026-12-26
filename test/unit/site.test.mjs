@@ -516,6 +516,9 @@ test('the allocation option works on measured projects without changing paths, b
     const doc = prefix ? 'docs/zh-CN/performance.md' : 'docs/audit.md';
     assert(page.includes(doc + '#' + heading.toLowerCase().replaceAll(' ', '-')));
     assert(read(doc).includes('## ' + heading));
+    const combined = prefix ? '合计项目和仓库的分配量' : 'Project and store allocation';
+    assert(page.includes(doc + '#' + combined.toLowerCase().replaceAll(' ', '-')));
+    assert(read(doc).includes('## ' + combined));
     assert.match(page, /id="allocation" type="checkbox" autocomplete="off" aria-describedby="block-note" disabled>/);
     const enabled = [...inspectOptions(page)].filter(([, tag]) => tag.includes(' data-blocks')).map(([id]) => id);
     assert(enabled.includes('summary') && enabled.includes('quick'));

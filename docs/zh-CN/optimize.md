@@ -2,7 +2,7 @@
 
 [English](../optimize.md) · [手动选择 npm 项目](share.md) · [测量磁盘占用](../audit.md)
 
-使用 Node.js 22 或更新版本，通过 [npm 安装](../releases.md#install-from-npm) 或下载并[校验 GitHub 0.1.0 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。
+使用 Node.js 22 或更新版本，通过 [npm 安装](../releases.md#install-from-npm) 或下载并[校验 GitHub 0.2.0 完整版](../releases.md#verify-a-download)。独立的 Inspect 工具保持只读。
 
 ~~~sh
 n27 demo --share

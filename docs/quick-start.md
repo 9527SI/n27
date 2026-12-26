@@ -7,7 +7,7 @@ Use Node.js 22+ and npm in a new empty directory outside any project. If npm ask
 使用 Node.js 22 或更高版本和 npm。在项目之外新建一个空目录，进入后执行以下命令。首次下载需要联网。如果 npm 提示下载，请核对包名和版本。
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 [npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/) caches the CLI. The demo itself runs offline and removes its temporary apps and store. Check for **42** and compare **By file ID** in the table below. To use `n27` directly or set up an [agent skill](agents.md), keep a [full CLI installation](../README.md#installation) in place.

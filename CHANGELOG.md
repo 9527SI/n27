@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Measure [allocated file blocks for projects and a pnpm 10 store](docs/audit.md#project-and-store-allocation) in one read-only audit. Combine `--allocation` with `--include-store` in the CLI or Inspect. The combined total counts shared file IDs once. Use `--links-only` to skip hashing. Existing byte limits still check file lengths.
+- Read the store, overlap and combined allocation in `store.allocation` from JSON or the [Node.js API](docs/api.md). An unavailable measurement returns `null`. A targeted `--lookup-store` still reports allocation for projects alone.
+- Reproduce the [cost of adding a second project](docs/performance.md#adding-a-second-project) with the same or a different TypeScript version. A separate [npm installation benchmark](docs/performance.md#existing-npm-installs) includes recovery costs and verifies undo.
+- Try the [one-command demo](docs/quick-start.md) without a global install. The [Codex and Claude Code guides](docs/agents.md) now include an offline trial and read-only scans with exclusions and a hashing limit. Registry checks exercise both launchers after upgrading the skill.
+
 ## 0.1.0
 
 - First stable release of `@9527si/n27` on the npm `latest` channel. Node.js 22 or newer is required. Use `n27 optimize ./projects --preview` to inspect existing installs before sharing.

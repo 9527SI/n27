@@ -1,3 +1,10 @@
+export const usage = {
+  scan: 'n27 scan <directory> [--volume] [--exclude FOLDER]... [--measure | --duplicates [--max-read-bytes N] [--lookup-store PATH]] [--package NAME | [--largest-packages N] [--top-packages N] [--package-names]] [--summary | --top N | --top-copies N | --top-store-copies N] [--max-depth N] [--max-projects N] [--max-dirs N] [--paths] [--progress] [--allocation] [--json | --html]',
+  audit: 'n27 audit [--json | --html] [--redact] [--progress] [--allocation] [--package NAME [--expect-folder present|absent] | [--largest-packages N] [--top-packages N]] [--links-only | --top N] [--link-scope] [--project-sharing] [--include-store PATH [--compare-store] | --lookup-store PATH] [--max-read-bytes N] [--max-duplicate-bytes N] [--max-unique-file-bytes N] [--max-combined-bytes N] [--max-store-copy-bytes N] [--max-package-bytes N] [--max-package-duplicate-bytes N] [--children] [path ...]',
+  backups: 'n27 backups [--json] [--redact] [--measure] [--compare] [project]',
+  doctor: 'n27 doctor [--installed] [--prod] [--no-optional] [--json] [--redact] [--children] [path ...]',
+};
+
 // Keep the command examples identical across locales. Only descriptions vary.
 export const examples = {
   scan: [
@@ -28,7 +35,7 @@ export const examples = {
     'n27 audit --children --links-only ../projects',
     'n27 audit --links-only --link-scope ./web',
     'n27 audit --links-only --project-sharing ./web ./api',
-    'n27 audit --links-only --include-store ../store ./web ./api',
+    'n27 audit --links-only --allocation --include-store ../store --redact ./web ./api',
     'n27 audit --lookup-store ../store --project-sharing --package typescript --redact ./web ./api',
     'n27 audit --include-store ../store --compare-store --package typescript --max-store-copy-bytes 0 ./web',
     'n27 audit --include-store ../store --max-combined-bytes 262144000 ./web ./api',

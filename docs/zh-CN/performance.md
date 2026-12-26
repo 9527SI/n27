@@ -4,7 +4,7 @@
 
 ## 项目文件分配量
 
-想知道文件系统为 `node_modules` 里的文件分配了多少空间？在 [Inspect 命令生成器](https://9527si.github.io/n27/zh-CN/#discover)中勾选**项目文件分配量**，或在安装 N27 0.1.0 命令行工具后运行下面的命令。前两条只检查文件元数据，第三条还会读取内容来比对副本。
+想知道文件系统为 `node_modules` 里的文件分配了多少空间？在 [Inspect 命令生成器](https://9527si.github.io/n27/zh-CN/#discover)中勾选**项目文件分配量**，或在安装 N27 0.2.0 命令行工具后运行下面的命令。前两条只检查文件元数据，第三条还会读取内容来比对副本。
 
 ~~~sh
 n27 scan ./projects --measure --allocation --summary --json
@@ -24,6 +24,30 @@ n27 scan ./projects --duplicates --allocation --html
 `scan` 的这些字段在 `totals` 下，`audit` 则放在顶层。前两条命令不比对内容，`sameVolumeDuplicateBytes` 为 `null`。每个项目文件 ID 的分配块只计一次，不含仓库独有文件、恢复数据和目录项。指定 `--package` 时只统计命中的文件。各项预算仍按文件长度判断。无法获取分配块数时，`allocation` 为 `null`，与实测为零含义不同。
 
 比较共享前后数据时，保持选择范围和排除项一致，确认 `partial` 为 `false`。压缩和共享数据块会影响结果。卷可用空间和[恢复文件的开销](#已有-npm-项目的净节省)需要另外核对。在源码目录运行 `npm run test:inspect` 可复测这个样本，测试会按本机文件系统返回的块数核对两种报告。
+
+## 合计项目和仓库的分配量
+
+**仓库里的文件有多少已经算在项目里了？** 从 N27 0.2.0 起，先暂停安装和仓库维护，把 `../store` 换成自己的 pnpm 10 仓库根目录或其 `v10` 子目录，另外两条路径换成已安装依赖的项目。下面的命令只读取元数据，不计算内容哈希。
+
+~~~sh
+n27 audit --links-only --allocation --include-store ../store --redact ../web ../api
+~~~
+
+加上 `--json` 可读取以下字段。每个范围内，同一卷上的同一文件 ID 只计一次。
+
+| 字段 | 含义 |
+| --- | --- |
+| `allocation.bytes` | 所选项目文件的分配量 |
+| `store.allocation.uniqueFiles` | 仓库中不同文件 ID 的数量，包括空文件 |
+| `store.allocation.bytes` | 仓库文件的分配量，即使使用 `--package` 也会计入其他包 |
+| `store.allocation.sharedBytes` | 项目与仓库共用的文件 ID 对应的分配量 |
+| `store.allocation.combinedBytes` | 项目分配量加仓库分配量，再减去共用部分 |
+
+例如，[三个项目的 NTFS 实测](#文件系统分配了多少空间)中，硬链接组的项目占 24,096,768 字节，仓库占 24,027,136 字节，其中共用 23,986,176 字节。合计 **24,137,728 字节**，计入仓库后只多了 **40,960 字节**。
+
+字节数均为十进制字符串。任一侧缺少可靠的文件 ID 或分配块数时，`store.allocation` 为 `null`，不能按零计算。`--max-combined-bytes` 仍按文件长度判断。写时复制、快照和文件系统开销都会影响实际可用空间。
+
+如果要同时比对内容，把 `--links-only` 换成 `--compare-store`。用 `--lookup-store` 定向查询时不会遍历整个仓库，分配量仍只统计项目文件。
 
 ## 已有 npm 项目的净节省
 

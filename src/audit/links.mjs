@@ -1,5 +1,16 @@
 export const linkKey = s => s.nlink > 1n && s.ino !== 0n ? s.dev + ':' + s.ino : null;
 
+// st_blocks uses 512-byte units. Zero is valid even for nonempty files.
+// An ID shared by two trees must have one consistent allocation before
+// subtracting their overlap. Unknown metadata never stands in for zero.
+export function fileAllocation({ ino, nlink, blocks }, prior) {
+  if (!ino || nlink < 1n || typeof blocks !== 'bigint' || blocks < 0n) return null;
+  if (typeof prior?.blocks === 'bigint' && prior.blocks >= 0n && prior.blocks !== blocks) {
+    throw new Error('Hard link allocation changed during audit. Pause other writers and rerun.');
+  }
+  return blocks * 512n;
+}
+
 // The same ID can be observed in another project or later in the store.
 // Keep only its identity checks, never a second copy of the path or data.
 export function linkSnapshot({ size, nlink, mtimeNs, ctimeNs }, file) {

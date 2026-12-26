@@ -8,14 +8,14 @@
 
 已经装过技能？在原位置升级 CLI 后，先[检查技能是否需要更新](#更新技能指令)。新项目可以在本地使用 N27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
 
-使用 Node.js 22 或以上版本和[完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.1.0)。
+使用 Node.js 22 或以上版本和[完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.2.0)。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 n27 --version
 ~~~
 
-这条安装命令对应的版本是 `0.1.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
+这条安装命令对应的版本是 `0.2.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
 
 在[交互式安装指南](https://9527si.github.io/n27/zh-CN/#agents)中选择助手，逐条复制。命令粘贴到终端，提示词粘贴到助手会话。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
 
@@ -173,7 +173,7 @@ n27 --version
 n27 skill status --agent codex --json
 ~~~
 
-CLI `0.1.0` 能识别 npm `alpha.19` 和 GitHub `alpha.21` 的原版技能指令。如果只有指令内容不同，就会看到以下结果。多种状态都会返回退出码 **2**，请先查看 JSON 再决定是否更新。
+CLI `0.2.0` 能识别 `0.1.0`、npm `alpha.19` 和 GitHub `alpha.21` 的原版技能指令。如果只有指令内容不同，就会看到以下结果。多种状态都会返回退出码 **2**，请先查看 JSON 再决定是否更新。
 
 ~~~json
 {"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}

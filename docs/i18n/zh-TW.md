@@ -11,16 +11,16 @@ N27 讓同一磁碟區的 Node 專案共用相同的相依套件檔案。每個�
 **先試用，無需全域安裝。** 使用 Node.js 22 以上版本和 npm，在專案外新建的空資料夾中執行以下指令。npm 會視需要下載指定版本的 CLI 並保留快取。
 
 ~~~sh
-npm exec --ignore-scripts -- @9527si/n27@0.1.0 demo
+npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 ~~~
 
 每個暫存應用程式都應傳回 **42**。若磁碟區支援硬式連結，請比較 **By file ID** 這一列的兩個數字。N27 會清除示範用的應用程式和暫存套件庫。
 
-先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.1.0/n27-inspect-0.1.0.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
+先下載 [N27 Inspect](https://github.com/9527SI/n27/releases/download/v0.2.0/n27-inspect-0.2.0.mjs) 並[核對 SHA-256](../releases.md#verify-a-download)。只要這個檔案和 Node.js 22 以上版本，就能離線檢查已安裝的相依套件。將範例中的兩個路徑換成已有 `node_modules` 的專案。
 
 ~~~sh
-node n27-inspect-0.1.0.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
 ~~~
 
 想知道哪些套件佔用最多空間？用 [`scan ../projects --measure --largest-packages 5 --summary`](../audit.md#rank-packages-across-a-folder) 一次檢查整個資料夾。預設隱藏套件名稱，只在需要於本機查看時加上 `--package-names`。
@@ -33,10 +33,10 @@ node n27-inspect-0.1.0.mjs audit --top-packages 5 --redact ../web ../api
 
 [Inspect 指令說明](../inspect.md) · [安裝完整版 CLI](../../README.md#installation)
 
-確認 `n27` 指令名稱尚未使用後，即可用 Node.js 22 以上版本從 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.1.0) 安裝正式版。
+確認 `n27` 指令名稱尚未使用後，即可用 Node.js 22 以上版本從 [npm](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) 安裝正式版。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.1.0
+npm install -g --ignore-scripts @9527si/n27@0.2.0
 n27 demo
 ~~~
 
@@ -81,7 +81,7 @@ npm run demo
 
 ## 常用指令
 
-使用 0.1.0 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md) · [既有 npm 專案扣除復原成本後的實測](../performance.md#existing-npm-installs)
+使用 0.2.0 完整版執行 `n27 optimize ./projects --preview` 可預估共用效益與復原成本。用 `n27 demo --share` 離線測試。[共用與復原](../optimize.md) · [既有 npm 專案扣除復原成本後的實測](../performance.md#existing-npm-installs)
 
 下列指令在目標專案根目錄執行。可先在 N27 原始碼目錄執行 `npm link --ignore-scripts`，或依手動示範直接使用 Node 入口。
 
@@ -139,4 +139,4 @@ npm run demo
 
 ## 版本與授權
 
-原始碼版 `0.1.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`
+原始碼版 `0.2.0` · [CHANGELOG](../../CHANGELOG.md) · [MIT](../../LICENSE) · [API](../api.md) `@9527si/n27` · CLI `n27`

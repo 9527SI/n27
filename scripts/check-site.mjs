@@ -106,6 +106,8 @@ async function check() {
 
   const allocation = one('#allocation');
   const note = one('#block-note');
+  const storeNote = one('#store-block-note');
+  const blockLabel = one('#block-label');
   const command = () => one('#inspect .terminal code:not([hidden])').textContent;
   expect(!allocation.checked && note.hidden && !command().includes('--allocation'), 'allocation is opt-in');
   allocation.click();
@@ -118,7 +120,11 @@ async function check() {
       expect(panel.hidden === (panel.dataset.budget !== option.id), 'budget for selected example');
     }
     const measured = / (audit|scan) /.test(command());
-    expect(allocation.disabled === !measured && note.hidden === !measured, 'allocation availability');
+    const withStore = command().includes(' --include-store ');
+    expect(allocation.disabled === !measured && note.hidden === (!measured || withStore), 'allocation availability');
+    expect(storeNote.hidden === !withStore, 'store allocation applies to full stores only');
+    expect(blockLabel.textContent === (withStore ? blockLabel.dataset.store : blockLabel.dataset.project), 'allocation label');
+    expect(allocation.getAttribute('aria-describedby') === (withStore ? storeNote : note).id, 'allocation help target');
     expect(command().split(' --allocation').length === (measured ? 2 : 1), 'allocation option count');
     await copy(one('#copy'), command());
   }
@@ -159,7 +165,7 @@ function frameResult(frame) {
   if (!frame.frameElement.hasAttribute('data-report')) return doc.title;
   const heading = doc.querySelector('h1');
   if (!heading?.checkVisibility() || doc.title !== heading.textContent + ' · N27') return 'report title';
-  const compact = doc.querySelector('.total [data-unit]');
+  const compact = doc.querySelector('.total bdi');
   const bytes = compact.nextElementSibling;
   if (!compact.checkVisibility() || bytes.checkVisibility()) return 'compact units';
   if (doc.documentElement.scrollWidth > frame.innerWidth) return 'report overflow ' + frame.innerWidth;
