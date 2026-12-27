@@ -20,6 +20,7 @@ const npmUrl = 'https://www.npmjs.com/package/@9527si/n27/v/' + npm.version;
 const command = 'npm install -g --ignore-scripts @9527si/n27@' + npm.version;
 const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-audit';
 const agentScan = 'scan ./projects --summary --json --measure --largest-packages 5';
+const agentStore = 'audit --links-only --allocation --include-store ./store --redact --json ./web ./api';
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
   const pages = ['index.html', 'copy.html', 'hardlink.html'];
@@ -619,7 +620,7 @@ test('the first skill prompt uses only the offline demo and matches both launche
     const t = prefix ? text.zh : text.en;
     const panel = files.get(prefix + 'index.html').split('id="agents"')[1].split('</section>')[0];
     const prompts = [...panel.matchAll(/<blockquote>([^<]+)<\/blockquote>/g)].map(match => match[1]);
-    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope + ' ' + agentScan]);
+    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope + ' ' + agentScan, t.storeScope + ' ' + agentStore]);
     assert.match(t.demoPrompt, /demo --json.*runtimeResult.*uniqueFileDifferenceBytes.*null/);
     assert.doesNotMatch(t.demoPrompt, /--apply|--report-reuse|\.\/projects|--share/);
     assert.match(t.demoResult, /42.*ID.*null/);
@@ -660,6 +661,26 @@ test('agent folder prompts start with metadata and only offer bounded content re
       assert.deepEqual(parseScanArgs([...args, '--exclude', 'archive']), { ...parsed, exclude: [['archive']] });
       assert(guide.includes('n27 ' + scan + ' --exclude archive'));
     }
+  }
+});
+
+test('the store prompt uses the redacted metadata audit tested with both published launchers', () => {
+  const args = parseAuditArgs(agentStore.split(' ').slice(1));
+  assert.deepEqual(args.paths, ['./web', './api']);
+  assert.equal(args.includeStore, './store');
+  assert(args.linksOnly && args.allocation && args.redact && args.json);
+  assert(!args.compareStore && !args.children && !args.package);
+  assert(read('scripts/check-registry.mjs').includes("'" + agentStore + "'"));
+  for (const prefix of ['', 'zh-CN/']) {
+    const t = prefix ? text.zh : text.en;
+    const panel = files.get(prefix + 'index.html').split('id="agent-store"')[1].split('</details>')[0];
+    assert(panel.includes('<p class="fine">' + t.storePaths + '</p>'));
+    assert.match(t.storePaths, /0\.2\.0.*pnpm 10/);
+    assert.match(t.storeScope, /store\.allocation.*combinedBytes.*bytes.*sharedBytes/);
+    assert(panel.includes('<blockquote>' + t.storeScope + ' ' + agentStore + '</blockquote>'));
+    const guide = read('docs/' + prefix + 'agents.md');
+    assert(guide.includes(root + prefix + '#agent-store'));
+    assert(guide.includes('n27 ' + agentStore));
   }
 });
 

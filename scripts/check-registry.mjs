@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { isolatedEnvironment } from '../src/engine/isolated-environment.mjs';
 import { createScratch } from '../src/scratch.mjs';
 import { verifyOfflineDemo } from './check-reinstall.mjs';
@@ -46,13 +46,44 @@ function checkTrial(scratch, env, spec) {
   console.log('npm exec demo verified in an empty folder. File bytes by ID:', copies.toString(), links.toString());
 }
 
+function checkStorePrompt(scratch, agent, runFrom) {
+  // One ID in both projects and the store, one project-only ID and one
+  // store-only ID. Check the launcher against the filesystem's block counts.
+  const root = join(scratch, agent + ' example');
+  const store = join(root, 'store', 'v10');
+  const [web, api] = ['web', 'api'].map(app => join(root, app, 'node_modules', 'private-pkg'));
+  for (const dir of [web, api, join(store, 'files'), join(store, 'index')]) mkdirSync(dir, { recursive: true });
+  const shared = join(store, 'files', 'payload');
+  const local = join(web, 'local');
+  const record = join(store, 'index', 'record');
+  writeFileSync(shared, Buffer.alloc(8193, 1), { flag: 'wx' });
+  for (const dir of [web, api]) linkSync(shared, join(dir, 'payload'));
+  writeFileSync(local, Buffer.alloc(16385, 2), { flag: 'wx' });
+  writeFileSync(record, Buffer.alloc(4097, 3), { flag: 'wx' });
+  const allocated = path => statSync(path, { bigint: true }).blocks * 512n;
+  const projects = allocated(shared) + allocated(local);
+  const extra = allocated(record);
+  const command = 'audit --links-only --allocation --include-store ./store --redact --json ./web ./api';
+  const output = runFrom(root, ...command.split(' '));
+  assert.doesNotMatch(output, /n27-registry-|private-pkg|\.\/web|\.\/api/);
+  const report = JSON.parse(output);
+  assert.deepEqual(report.projects.map(p => p.root), ['project-1', 'project-2']);
+  assert.equal(report.sameVolumeDuplicateBytes, null);
+  assert.deepEqual(report.allocation, { uniqueFiles: 2, bytes: String(projects) });
+  const a = report.store.allocation;
+  assert.equal(a.sharedBytes, String(allocated(shared)));
+  assert.equal(BigInt(a.bytes) - BigInt(a.sharedBytes), extra);
+  assert.equal(a.combinedBytes, String(projects + extra));
+  console.log(agent, 'allocated bytes with store:', a.combinedBytes, 'added by store:', String(extra));
+}
+
 const { path: scratch, cleanup } = createScratch('n27-registry-');
 try {
   const env = isolatedEnvironment(scratch, { online: true });
   const cwd = join(scratch, 'sample app');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'package.json'), '{"name":"n27-test","private":true}', { flag: 'wx' });
-  function expectExit(code, ...args) {
+  function expectExitAt(cwd, code, ...args) {
     const child = spawnSync(process.execPath, args, {
       cwd, env, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
     });
@@ -60,6 +91,7 @@ try {
     assert.equal(child.status, code, 'Unexpected exit in the isolated npm test for ' + args[1]);
     return child.stdout.trim();
   }
+  const expectExit = (...args) => expectExitAt(cwd, ...args);
   const run = (...args) => expectExit(0, ...args);
   const spec = '@9527si/n27@' + version;
   const flags = ['--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund', '--fetch-timeout=30000', '--registry=' + registry];
@@ -145,6 +177,9 @@ try {
       assert.equal(report.installed, 1);
       assert.equal(report.partial, false);
       assert.deepEqual(report.projects, []);
+      if (!version.startsWith('0.1.')) {
+        checkStorePrompt(scratch, agent, (dir, ...args) => expectExitAt(dir, 0, ...readOnly, launcher, ...args));
+      }
 
       // The offline demo runs the bundled engine on generated apps only.
       // A successful status or read-only scan alone cannot verify this path.

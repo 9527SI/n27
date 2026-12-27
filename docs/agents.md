@@ -89,7 +89,7 @@ The [offline demo](quick-start.md) uses temporary apps and its own store. Look f
 
 With [N27 0.1.0](releases.md) on Windows NTFS, both launchers returned `42`. For the demo dependency, two independent copies counted as 131,314 bytes and the two hard-linked installs counted as 65,657 bytes. The difference, `uniqueFileDifferenceBytes`, was **65,657 bytes**. This counts each file ID once within each pair of apps. Physical allocation and store overhead are separate measurements.
 
-## Two prompts to try
+## Prompts to try
 
 > Create a small TypeScript app in a new folder. Use N27 for dependency sharing, run a test and tell me how you verified reuse.
 
@@ -133,6 +133,22 @@ To reproduce the launcher checks, run `npm run smoke` in a reviewed N27 checkout
 The report measures installed dependencies. Other files in the parent folder are outside its totals. Use [scan options](audit.md#find-projects-under-a-folder) for limits, partial results, an explicitly selected drive or local path display. Project numbers are specific to a scan. For large pnpm stores, [look up one package](audit.md#look-up-a-package-in-a-large-store) without walking the store.
 
 With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migration.md#verify-reuse-after-installing) to `n27 install` or `n27 add`. You can see how many bytes are hard-linked to the selected store and how many match separate store files. The check reads dependency contents, so leave it off when you need a fast install.
+
+## How much space does the pnpm store add?
+
+Select Codex or Claude Code on the [skill page](https://9527si.github.io/n27/#agents), then expand the [store prompt](https://9527si.github.io/n27/#agent-store). Use N27 0.2.0 or later. Replace all three paths before sending. Pause installs and only specify a pnpm 10 store you agree to measure in full. It may include packages used by other projects. You can also run this read-only command directly.
+
+~~~sh
+n27 audit --links-only --allocation --include-store ./store --redact --json ./web ./api
+~~~
+
+Read `store.allocation`. **Combined** is `combinedBytes`, which already counts shared file IDs once. **Extra** is `bytes` minus `sharedBytes`. These are decimal strings. Use `BigInt` for the subtraction. If the object is null or a required field is missing, report that result as unknown. Zero is valid. Other projects may still use the extra files.
+
+To check both launchers, run `npm run test:registry` in a reviewed N27 checkout. It downloads the pinned npm package, verifies it, then tests offline in temporary folders with writes disabled for the audit. Two sample projects share one file with the store. The web app has one more file and the store has an index record.
+
+On Windows x64 with NTFS, Node.js 24.22.3 and N27 0.2.0, both reports gave the same result. **32,768 project bytes + 8,192 extra bytes = 40,960 allocated bytes**. The test checks the calculation against file blocks on each system.
+
+For real dependencies, see the separate [three-project TypeScript benchmark](performance.md#allocated-file-blocks). Neither measurement predicts how much deleting files would free.
 
 ## Review before cleanup
 

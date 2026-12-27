@@ -311,6 +311,10 @@ export function page(t, locale, release, data, packageVersion, asset) {
         </div>
         <blockquote>${t.agentScope} scan ./projects --summary --json --measure --largest-packages 5</blockquote>
       </details>
+      <details id="agent-store"><summary>${t.storePrompt}</summary>
+        <p class="fine">${t.storePaths}</p>
+        <blockquote>${t.storeScope} audit --links-only --allocation --include-store ./store --redact --json ./web ./api</blockquote>
+      </details>
     </div>
   </section>
   <section class="band" id="benchmark">

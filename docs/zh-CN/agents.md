@@ -136,6 +136,22 @@ n27 scan ./projects --summary --json --duplicates --top-packages 5 --max-read-by
 
 从 alpha.14 起，可以让助手给 `n27 install` 或 `n27 add` 加上 [`--report-reuse`](../migration.md#verify-reuse-after-installing)。安装成功后，它会核对本次使用的 pnpm 仓库，列出已硬链接、内容相同但文件编号不同、未核实匹配的字节数。需要读取依赖内容，赶时间时可以省略。从 alpha.15 起，复用报告和 `runtime --report-size` 都会核对依赖目录所在的卷。如果内部出现跨卷挂载或重复的目录编号，将停止报告。检查失败会给出提示，已经成功的安装会保留。
 
+## 算上 pnpm 仓库，额外占多少空间？
+
+在[技能页面](https://9527si.github.io/n27/zh-CN/#agents)选择 Codex 或 Claude Code，展开[仓库占用提示词](https://9527si.github.io/n27/zh-CN/#agent-store)。需要 N27 0.2.0 或更高版本。发送前请替换三处路径，暂停安装依赖。只指定你同意完整统计的 pnpm 10 仓库，其中可能包含其他项目使用的包。对应的只读命令如下。
+
+~~~sh
+n27 audit --links-only --allocation --include-store ./store --redact --json ./web ./api
+~~~
+
+查看 `store.allocation`。**合计占用**直接读 `combinedBytes`，共享的文件 ID 已经只算一次。**额外占用**用 `bytes` 减去 `sharedBytes`。这些字段是十进制字符串，写脚本时用 `BigInt` 相减。对象为 null 或缺少必要字段时，对应结果标为未知。零是有效值。额外计入的文件可能仍被其他项目使用。
+
+在已核对的 N27 源码目录运行 `npm run test:registry`，可以复现两个启动器的检查。测试下载并校验指定版本的 npm 包，随后在临时目录中离线运行，审计时禁止写入。两个示例项目和仓库共享一个文件，web 项目有一个独立文件，仓库还有一份索引。
+
+在 Windows x64、NTFS、Node.js 24.22.3 和 N27 0.2.0 下，用两个启动器的报告分别计算，结果一致。**项目占 32,768 字节，仓库另占 8,192 字节，合计 40,960 字节**。测试会根据各平台实际分配的文件块核对结果。
+
+真实依赖的对比另见[三个 TypeScript 项目的实测](performance.md#文件系统分配了多少空间)。两组数据都不能用来预测删除文件能释放多少空间。
+
 ## 哪些空间值得整理
 
 项目多时，先让助手给出汇总。从 alpha.16 起，运行 [`n27 scan ./work --measure --summary --json`](../audit.md#summarize-a-large-folder) 可保留总量，省去逐项目明细。查看 `summary.discovered`（项目总数）、`installed`（已安装数量）、`summary.review`（需复查数量）和 `partial`（结果是否不完整）。此时 `projects` 固定为空数组。如只需清点项目，去掉 `--measure` 即可。
