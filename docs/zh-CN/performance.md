@@ -144,7 +144,7 @@ npm run --silent bench:sharing -- --detail
 
 实验先在临时目录中生成一份锁文件，填充共享仓库。依赖固定为 TypeScript 5.9.3、is-odd 3.0.1 和 is-number 7.0.0。两组各有三个全新项目，均使用这份锁文件离线安装。一组指定 `--import-method copy`，另一组指定 `--import-method hardlink`。请在支持硬链接的本地卷上运行。
 
-六个项目全部装好后，分别扫描每组的三个 `node_modules`。默认跳过共享仓库、初始项目及其他缓存。`--detail` 会输出每个项目的匿名统计、按重复量排序的前五个包和最多五组最大的重复文件，格式见[网页使用的脱敏样本](https://github.com/9527SI/n27/blob/main/site/benchmark.json)。
+六个项目全部装好后，分别扫描每组的三个 `node_modules`。默认跳过共享仓库、初始项目及其他缓存。`--detail` 会输出每个项目的匿名统计、按重复量排序的前五个包和最多五组最大的重复文件。再加上 `--include-store --compare-store --allocation` 即可生成与[网页使用的脱敏样本](https://github.com/9527SI/n27/blob/main/site/benchmark.json)格式一致的报告。
 
 ### 实测结果
 
@@ -205,7 +205,7 @@ node bin/n27.mjs audit --links-only --largest-packages 5 --include-store ../stor
 
 ~~~sh
 npm ci --ignore-scripts
-npm run --silent bench:sharing -- --include-store --allocation
+npm run --silent bench:sharing -- --detail --include-store --compare-store --allocation
 ~~~
 
 | Windows x64、NTFS，单位为字节 | 复制 | 硬链接 |
@@ -219,7 +219,9 @@ npm run --silent bench:sharing -- --include-store --allocation
 
 硬链接组把仓库算进去后，只增加了 **40,960 字节**。其余 23,986,176 字节已计入三个项目。每组输出都有 `allocation` 字段，用 `projectsBytes + storeBytes` 减去 `sharedBytes` 即得 `combinedBytes`。两组之差见 `combinedAllocationDifferenceBytes`。
 
-两次独立实测使用 N27 alpha.19 CLI、Node.js 26.13.0、npm 11.20.0、pnpm 10.34.10 和[相同的三个依赖](#复制与硬链接)。两次结果均与上表一致，锁文件的 SHA-256 均为 `af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`。每个项目安装后都会核对清单和冻结的锁文件。
+打开[复制组报告](https://9527si.github.io/n27/zh-CN/copy.html#store-summary)或[硬链接组报告](https://9527si.github.io/n27/zh-CN/hardlink.html#store-summary)，切换到字节显示。仓库表的最后一列列出分配量。基准程序还会用同一份文件元数据，按设备和文件 ID 独立计算分配量，逐行核对这四项结果。
+
+两次独立实测使用 N27 0.2.0、Node.js 26.13.0、npm 11.20.0、pnpm 10.34.10 和[相同的三个依赖](#复制与硬链接)。两次结果均与上表一致，锁文件的 SHA-256 均为 `af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`。每个项目安装后都会核对清单和冻结的锁文件。
 
 在 [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c)、[Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) 和 [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html) 上，基准程序按每块 512 字节换算[文件分配块数](https://nodejs.org/api/fs.html#statsblocks)，在每个统计范围内按设备和文件 ID 去重。只统计依赖目录与选定仓库数据中的普通文件，排除目录项、初始项目和其他缓存。压缩、稀疏文件和写时复制共享的数据块都会影响实际物理占用。无法据此推算删除项目后能释放多少空间。
 

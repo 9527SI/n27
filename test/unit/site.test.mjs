@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { render } from '../../site/render.mjs';
+import { compactReport, render } from '../../site/render.mjs';
 import { text } from '../../site/text.mjs';
 import { checkDownloads } from '../../site/downloads.mjs';
 import { auditHtml } from '../../src/audit/html.mjs';
@@ -99,7 +99,7 @@ test('each standalone sample identifies the comparison without changing the offl
   ]) {
     for (const [index, mode] of ['copy', 'hardlink'].entries()) {
       const page = files.get(prefix + mode + '.html');
-      const original = auditHtml(data[mode], { language }).replace(/^ +(?=<)/gm, '').replace(/\n{2,}/g, '\n');
+      const original = compactReport(auditHtml(data[mode], { language }));
       const heading = original.match(/<h1>([^<]+)<\/h1>/)[1];
       assert(page.includes('<title>' + labels[index] + ' · N27</title>'));
       assert(page.includes('<h1>' + labels[index] + '</h1>'));
@@ -327,7 +327,7 @@ test('the store comparison counts each shared ID once across the table, reports 
   for (const group of [copy, hardlink]) {
     const s = group.store;
     assert.deepEqual(Object.keys(s).sort(), [
-      'combinedUniqueFileBytes', 'files', 'logicalBytes', 'separateCopies', 'sharedBytes', 'sharedFiles', 'uniqueFileBytes',
+      'allocation', 'combinedUniqueFileBytes', 'files', 'logicalBytes', 'separateCopies', 'sharedBytes', 'sharedFiles', 'uniqueFileBytes',
     ]);
     assert.deepEqual(Object.keys(s.separateCopies).sort(), ['bytes', 'files']);
     assert(s.separateCopies.files + s.sharedFiles <= group.files);
@@ -382,6 +382,61 @@ test('the store comparison counts each shared ID once across the table, reports 
         assert(report.includes(n + ' B'));
         assert(page.includes('>' + bytes(n) + '</td>'));
         assert(guide.includes(bytes(n)));
+      }
+    }
+  }
+});
+
+test('NTFS bars, exact bytes and offline reports agree for both measurement scopes', () => {
+  const groups = [data.copy, data.hardlink];
+  const mib = n => (Number(n) / 1048576).toFixed(2) + ' MiB';
+  const bytes = n => BigInt(n).toLocaleString('en-US');
+  assert.equal(data.platform, 'win32');
+  assert.equal(data.arch, 'x64');
+  assert.match(data.lockfileSha256, /^[a-f0-9]{64}$/);
+  for (const { allocation: p, store } of groups) {
+    const s = store.allocation;
+    assert.deepEqual(Object.keys(s).sort(), ['bytes', 'combinedBytes', 'sharedBytes', 'uniqueFiles']);
+    assert.equal(p.bytes, p.projectsBytes);
+    assert.equal(s.bytes, p.storeBytes);
+    assert.equal(s.sharedBytes, p.sharedBytes);
+    assert.equal(s.combinedBytes, p.combinedBytes);
+    assert.equal(BigInt(s.combinedBytes), BigInt(p.bytes) + BigInt(s.bytes) - BigInt(s.sharedBytes));
+  }
+  for (const [prefix, t] of [['', text.en], ['zh-CN/', text.zh]]) {
+    const guide = read('docs/' + prefix + 'performance.md');
+    const intro = read(prefix ? 'docs/i18n/zh-CN.md' : 'README.md');
+    const page = files.get(prefix + 'index.html');
+    assert(guide.includes(data.lockfileSha256));
+    assert(guide.includes('N27 ' + data.n27));
+    assert(guide.includes('bench:sharing -- --detail --include-store --compare-store --allocation'));
+    assert(!page.includes('{delta}'));
+    for (const mode of ['copy', 'hardlink']) {
+      const group = data[mode];
+      const summary = files.get(prefix + mode + '.html').split('id="store-summary"')[1].split('</section>')[0];
+      const a = group.store.allocation;
+      assert(guide.includes(root + prefix + mode + '.html#store-summary'));
+      assert(intro.includes(mib(a.combinedBytes)));
+      assert(intro.includes(mib(group.store.combinedUniqueFileBytes)));
+      for (const size of [group.allocation.bytes, a.bytes, a.sharedBytes, a.combinedBytes]) {
+        assert(summary.includes('>' + size + ' B<'));
+        assert(guide.includes(bytes(size)));
+      }
+    }
+    for (const combined of [false, true]) {
+      const scope = combined ? 'inc-store' : 'projects-only';
+      const panel = page.split('class="' + scope + '"')[1].split('</table>')[0];
+      const [a, b] = groups.map(g => BigInt(combined ? g.store.allocation.combinedBytes : g.allocation.bytes));
+      assert.deepEqual([...panel.matchAll(/<strong>([\d.]+ MiB)<\/strong>/g)].map(m => m[1]), [a, b, a - b].map(mib));
+      assert.deepEqual([...panel.matchAll(/<rect width="(\d+)"/g)].map(m => Number(m[1])),
+        [1000, Math.round(Number(b) / Number(a) * 1000)]);
+      assert(panel.includes(t.allocated + '</th><td>' + bytes(a) + '</td><td>' + bytes(b) + '</td>'));
+      assert(panel.includes(mib(combined ? data.combinedDifferenceBytes : data.uniqueFileDifferenceBytes)));
+      if (combined) {
+        assert.equal(String(a - b), data.combinedAllocationDifferenceBytes);
+        const overhead = b - BigInt(data.hardlink.allocation.bytes);
+        assert(panel.includes(bytes(overhead)));
+        assert(intro.includes(Number(overhead) / 1024 + ' KiB'));
       }
     }
   }

@@ -67,5 +67,17 @@ export function allocationMeter() {
       combinedBytes: String(projects + storage - shared),
     };
   }
-  return { scanEntry, report };
+
+  // Both counters observe the same stat snapshots. Check each component:
+  // an error in the overlap can otherwise cancel out an error in a total.
+  function verify(audit) {
+    const result = report(audit);
+    assert(audit.allocation && audit.store.allocation, 'Missing file allocation data.');
+    assert.equal(result.projectsBytes, audit.allocation.bytes);
+    assert.equal(result.storeBytes, audit.store.allocation.bytes);
+    assert.equal(result.sharedBytes, audit.store.allocation.sharedBytes);
+    assert.equal(result.combinedBytes, audit.store.allocation.combinedBytes);
+    return result;
+  }
+  return { scanEntry, report, verify };
 }

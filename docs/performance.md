@@ -156,7 +156,7 @@ One seed project populates a temporary store and generates a single lockfile for
 
 The scanner measures each group separately after all six installs finish. By default the seed, store and any external caches are outside both scans. The comparison isolates the file import method within the same pnpm engine.
 
-Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and package rankings by size and duplicate bytes. Add `--include-store --compare-store` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
+Run `npm run --silent bench:sharing -- --detail` to include numbered project totals, up to five duplicate groups and package rankings by size and duplicate bytes. Add `--include-store --compare-store --allocation` to match the format of the [redacted sample](https://github.com/9527SI/n27/blob/main/site/benchmark.json) used to build the [interactive comparison](https://9527si.github.io/n27/#benchmark) and offline reports. It omits paths, package names in the rankings and example filenames.
 
 ### Windows sample
 
@@ -200,7 +200,7 @@ Run the source benchmark in a fresh N27 checkout on a local volume that supports
 
 ~~~sh
 npm ci --ignore-scripts
-npm run --silent bench:sharing -- --include-store --allocation
+npm run --silent bench:sharing -- --detail --include-store --compare-store --allocation
 ~~~
 
 | Bytes on Windows x64, NTFS | Copy | Hard link |
@@ -214,7 +214,9 @@ npm run --silent bench:sharing -- --include-store --allocation
 
 For the hard-linked apps, counting the store adds only **40,960 bytes**. The other 23,986,176 bytes already appear in the three projects. Each group has an `allocation` object. Subtract `sharedBytes` from `projectsBytes + storeBytes` to get `combinedBytes`. The difference between groups is `combinedAllocationDifferenceBytes`.
 
-Two independent runs used the N27 alpha.19 CLI, Node.js 26.13.0, npm 11.20.0 and pnpm 10.34.10 with the [same three dependencies](#file-sharing). Both returned the table above and the same lockfile SHA-256 (`af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`). The benchmark checks every manifest and frozen lockfile after installation.
+Open the [copy report](https://9527si.github.io/n27/copy.html#store-summary) or [hard-link report](https://9527si.github.io/n27/hardlink.html#store-summary) and switch to exact bytes. The last column shows allocated blocks in bytes. The benchmark cross-checks all four rows against an independent count by device and file ID using the same file metadata.
+
+Two independent runs used N27 0.2.0, Node.js 26.13.0, npm 11.20.0 and pnpm 10.34.10 with the [same three dependencies](#file-sharing). Both returned the table above and the same lockfile SHA-256 (`af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`). The benchmark checks every manifest and frozen lockfile after installation.
 
 The benchmark counts [file blocks](https://nodejs.org/api/fs.html#statsblocks) in 512-byte units on [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c), [Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) and [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html). Each device and file ID pair counts once per selection. Only regular files in the dependency trees and selected store data count. Directory entries, the seed installation and other caches are outside the totals. Compression, sparse files and shared copy-on-write blocks can change the relationship to physical storage. These figures cannot predict how much deleting a project would free.
 

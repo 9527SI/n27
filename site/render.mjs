@@ -16,13 +16,21 @@ export function publicPath(name, content) {
   return name + '?v=' + createHash('sha256').update(content).digest('hex').slice(0, 12);
 }
 
+// Keep all four downloads self-contained. In these static tables
+// the next cell, row or section implicitly closes the previous one.
+export function compactReport(html) {
+  return html
+    .replace(/^ +(?=<)/gm, '').replace(/>\n+</g, '><').replace(/}\n/g, '}')
+    .replace(/<\/(?:td|th|tr)>(?=<\/?(?:td|th|tr|tbody|thead)\b)/g, '')
+    .replace(/ (scope|class|aria-hidden|aria-labelledby)="([\w-]+)"(?=[ >])/g, ' $1=$2');
+}
+
 function example(mode, locale, t) {
   // Identify a downloaded example even when opened outside the comparison.
   const title = t.report + ' · ' + (mode === 'copy' ? t.copies : t.linked);
-  return auditHtml(sample[mode], { language: locale })
+  return compactReport(auditHtml(sample[mode], { language: locale }))
     .replace(/<title>[^<]+<\/title>/, '<title>' + title + ' · N27</title>')
-    .replace(/<h1>[^<]+<\/h1>/, '<h1>' + title + '</h1>')
-    .replace(/^ +(?=<)/gm, '').replace(/\n{2,}/g, '\n');
+    .replace(/<h1>[^<]+<\/h1>/, '<h1>' + title + '</h1>');
 }
 
 export function render() {

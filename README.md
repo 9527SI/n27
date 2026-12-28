@@ -132,9 +132,9 @@ On a personal Windows NTFS drive, preview moving existing hard-link groups into 
 | Copy | 459 | 67.69 MiB | 67.69 MiB |
 | Hard link | 459 | 67.69 MiB | **22.59 MiB** |
 
-**What about the store?** The table covers three `node_modules` directories on one NTFS volume. Count the same pnpm store in each group and the totals become **90.28 MiB vs 22.61 MiB**. The hard-link group already accounts for 144 files in the store.
+**What about the store?** Including the same pnpm store in both groups brings the lengths by file ID to **90.28 MiB vs 22.61 MiB**. On NTFS, the corresponding [allocated space](docs/performance.md#allocated-file-blocks) was **91.61 MiB for copies and 23.02 MiB for hard links**. The store added only 40 KiB to the linked projects because they already shared 144 files with it.
 
-[Switch between the two views](https://9527si.github.io/n27/#benchmark) · [Reproduce the experiment](docs/performance.md#including-the-store) · [Measure allocated file blocks](docs/performance.md#allocated-file-blocks). These file lengths cannot predict free space. Allocation, compression, copy-on-write and dependency overlap all matter.
+[Compare both scopes](https://9527si.github.io/n27/#benchmark) · [Inspect the hard-link report](https://9527si.github.io/n27/hardlink.html#store-summary) · [Repeat the test](docs/performance.md#allocated-file-blocks). Compression, copy-on-write and links outside the selection can affect how much space you could reclaim.
 
 **How much does a second project add?** With TypeScript 5.9.2 already installed, [another 5.9.2 project](docs/performance.md#adding-a-second-project) added **32 KiB** with hard links or **22.85 MiB** with copies on NTFS, including the pnpm store. With [5.9.3 in the second project](docs/performance.md#two-typescript-versions), 127 of 132 files still matched, but the hard-linked install added **15.27 MiB**. [Scan your own folder](docs/audit.md#save-a-folder-report).
 

@@ -21,15 +21,25 @@ test('file allocation counts aliases once within and across projects and the sto
   writeFileSync(join(store, 'outside'), Buffer.alloc(16384));
 
   const meter = allocationMeter();
-  const options = { linksOnly: true, includeStore: store, redact: true };
+  const options = { linksOnly: true, includeStore: store, allocation: true, redact: true };
   const report = await audit(roots, { ...options, scanEntry: meter.scanEntry });
   assert.deepEqual(report, await audit(roots, options));
   const bytes = file => lstatSync(file, { bigint: true }).blocks * 512n;
   const [common, extra, overhead] = [shared, copy, metadata].map(bytes);
-  assert.deepEqual(meter.report(report), {
+  assert.deepEqual(meter.verify(report), {
     projectsBytes: String(common + extra), storeBytes: String(common + overhead),
     sharedBytes: String(common), combinedBytes: String(common + extra + overhead),
   });
+  for (const [scope, field] of [
+    [report, 'bytes'], [report.store, 'bytes'], [report.store, 'sharedBytes'], [report.store, 'combinedBytes'],
+  ]) {
+    const saved = scope.allocation;
+    scope.allocation = { ...saved, [field]: String(BigInt(saved[field]) + 512n) };
+    assert.throws(() => meter.verify(report), assert.AssertionError);
+    scope.allocation = saved;
+  }
+  assert.throws(() => meter.verify({ ...report, allocation: null }), /Missing file allocation/);
+  assert.throws(() => meter.verify({ ...report, store: { ...report.store, allocation: null } }), /Missing file allocation/);
 });
 
 test('a second checkout adds only new IDs, including new store files and their overlap', async t => {

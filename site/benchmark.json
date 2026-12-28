@@ -8,6 +8,9 @@
     "is-number": "7.0.0"
   },
   "projectsPerGroup": 3,
+  "n27": "0.2.0",
+  "pnpm": "10.34.10",
+  "lockfileSha256": "af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76",
   "copy": {
     "projects": [
       {
@@ -47,6 +50,14 @@
         }
       }
     ],
+    "allocation": {
+      "uniqueFiles": 459,
+      "bytes": "72035328",
+      "projectsBytes": "72035328",
+      "storeBytes": "24027136",
+      "sharedBytes": "0",
+      "combinedBytes": "96062464"
+    },
     "logicalBytes": "70982778",
     "uniqueFileBytes": "70982778",
     "hardlinkReuseBytes": "0",
@@ -70,6 +81,12 @@
       "sharedFiles": 0,
       "sharedBytes": "0",
       "combinedUniqueFileBytes": "94660369",
+      "allocation": {
+        "uniqueFiles": 148,
+        "bytes": "24027136",
+        "sharedBytes": "0",
+        "combinedBytes": "96062464"
+      },
       "separateCopies": {
         "files": 432,
         "bytes": "70950453"
@@ -196,6 +213,14 @@
         }
       }
     ],
+    "allocation": {
+      "uniqueFiles": 171,
+      "bytes": "24096768",
+      "projectsBytes": "24096768",
+      "storeBytes": "24027136",
+      "sharedBytes": "23986176",
+      "combinedBytes": "24137728"
+    },
     "logicalBytes": "70983222",
     "uniqueFileBytes": "23682920",
     "hardlinkReuseBytes": "47300302",
@@ -219,6 +244,12 @@
       "sharedFiles": 144,
       "sharedBytes": "23650151",
       "combinedUniqueFileBytes": "23710360",
+      "allocation": {
+        "uniqueFiles": 148,
+        "bytes": "24027136",
+        "sharedBytes": "23986176",
+        "combinedBytes": "24137728"
+      },
       "separateCopies": {
         "files": 0,
         "bytes": "0"
@@ -271,5 +302,6 @@
     }
   },
   "uniqueFileDifferenceBytes": "47299858",
-  "combinedDifferenceBytes": "70950009"
+  "combinedDifferenceBytes": "70950009",
+  "combinedAllocationDifferenceBytes": "71924736"
 }

@@ -70,11 +70,7 @@ async function measure(roots, store) {
   const options = { linksOnly: true, redact: true };
   const meter = allocationMeter();
   const all = await audit(roots, { ...options, includeStore: store, allocation: true, scanEntry: meter.scanEntry });
-  const allocation = meter.report(all);
-  assert.equal(allocation.projectsBytes, all.allocation.bytes);
-  assert.equal(allocation.storeBytes, all.store.allocation.bytes);
-  assert.equal(allocation.sharedBytes, all.store.allocation.sharedBytes);
-  assert.equal(allocation.combinedBytes, all.store.allocation.combinedBytes);
+  const allocation = meter.verify(all);
   const ts = await audit(roots, { ...options, package: 'typescript', projectSharing: true });
   assert.equal(ts.matchedFolders, roots.length);
   return {

@@ -63,9 +63,11 @@ try {
     const { projects, ...report } = await audit(roots, {
       redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
       projectSharing: detail, includeStore: includeStore ? env.N27_STORE_DIR : undefined, compareStore,
-      scanEntry: meter?.scanEntry,
+      allocation, scanEntry: meter?.scanEntry,
     });
-    if (meter) report.allocation = meter.report(report);
+    // Keep the benchmark's existing totals alongside the native report
+    // fields so the exact same sample can be rendered by auditHtml.
+    if (meter) Object.assign(report.allocation, meter.verify(report));
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
     if (detail) {

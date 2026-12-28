@@ -52,35 +52,39 @@ function results(t, data, combined) {
   const a = data.copy, b = data.hardlink;
   const [copyTotal, linkedTotal] = [a, b].map(group =>
     combined ? group.store.combinedUniqueFileBytes : group.uniqueFileBytes);
+  const [copyAllocated, linkedAllocated] = [a, b].map(group =>
+    combined ? group.store.allocation.combinedBytes : group.allocation.bytes);
+  const saved = format(BigInt(copyAllocated) - BigInt(linkedAllocated));
   const difference = combined ? data.combinedDifferenceBytes : data.uniqueFileDifferenceBytes;
   const note = combined ? t.storeNote.replace('{files}', quantity(b.store.sharedFiles))
-    .replace('{bytes}', quantity(BigInt(b.store.uniqueFileBytes) - BigInt(b.store.sharedBytes))) :
+    .replace('{bytes}', quantity(BigInt(linkedAllocated) - BigInt(b.allocation.bytes))) :
     t.projectNote.replace('{paths}', quantity(b.files));
   const rows = combined ? [
     [t.first, a.uniqueFileBytes, b.uniqueFileBytes],
     [t.storeSize, a.store.uniqueFileBytes, b.store.uniqueFileBytes],
     [t.overlap, a.store.sharedBytes, b.store.sharedBytes],
-    [t.combined, copyTotal, linkedTotal, true],
+    [t.combined, copyTotal, linkedTotal],
     [t.matching, a.store.separateCopies.bytes, b.store.separateCopies.bytes],
     [t.compilerCopies, a.largestPackages[0].storeCopyBytes, b.largestPackages[0].storeCopyBytes],
   ] : [
     [t.pathsLabel, a.files, b.files],
     [t.logical, a.logicalBytes, b.logicalBytes],
-    [t.size, copyTotal, linkedTotal, true],
+    [t.size, copyTotal, linkedTotal],
     [t.reuse, a.hardlinkReuseBytes, b.hardlinkReuseBytes],
     [t.extra, a.sameVolumeDuplicateBytes, b.sameVolumeDuplicateBytes],
   ];
+  rows.push([t.allocated, copyAllocated, linkedAllocated, true]);
   const bar = (label, value) => `<div class="bar">
     <div><span>${label}</span><strong>${format(value)} MiB</strong></div>
     <svg viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
-      <rect width="${Math.round(Number(value) / Number(copyTotal) * 1000)}" height="10"/>
+      <rect width="${Math.round(Number(value) / Number(copyAllocated) * 1000)}" height="10"/>
     </svg>
   </div>`;
   return `<div class="${combined ? 'inc-store' : 'projects-only'}">
-    <div class="bars">${bar(t.copies, copyTotal)}${bar(t.linked, linkedTotal)}
-      <div class="gap"><strong>${format(difference)} MiB</strong> ${t.difference}</div>
+    <div class="bars">${bar(t.copies, copyAllocated)}${bar(t.linked, linkedAllocated)}
+      <div class="gap">${t.blockDifference.replace('{delta}', '<strong>' + saved + ' MiB</strong>')}</div>
     </div>
-    <p class="fine">${note}</p>
+    <p class="fine">${note} ${t.difference.replace('{delta}', format(difference))}</p>
     <table><caption>${t.exact} · ${combined ? t.withStore : t.only}</caption>
       <thead><tr><th scope="col">${t.metric}</th><th scope="col">${t.copies}</th><th scope="col">${t.linked}</th></tr></thead>
       <tbody>${rows.map(([label, left, right, total])=>`<tr${total ? ' class="total"' : ''}><th scope="row">${label}</th><td>${quantity(left)}</td><td>${quantity(right)}</td></tr>`).join('')}</tbody>

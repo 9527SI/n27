@@ -29,9 +29,21 @@ async function check() {
     const rect = link.getBoundingClientRect();
     expect(link.checkVisibility() && rect.left >= 0 && rect.right <= innerWidth, 'visible benchmark link');
   }
+  function checkBars(scope) {
+    const panel = one(scope);
+    const row = panel.querySelector('tr.total');
+    const [copy, linked] = [...row.cells].slice(1).map(td => Number(td.textContent.replaceAll(',', '')));
+    const labels = [...panel.querySelectorAll('.bars strong')].map(el => el.textContent);
+    expect(row.checkVisibility() && row.cells[0].textContent.includes('NTFS'), 'allocation row');
+    expect([copy, linked, copy - linked].every((n, i) => labels[i] === (n / 1048576).toFixed(2) + ' MiB'),
+      'bars match allocated bytes');
+    expect(panel.scrollWidth <= panel.clientWidth, 'comparison fits ' + scope);
+  }
   expect(one('.projects-only').checkVisibility() && !one('.inc-store').checkVisibility(), 'projects only');
+  checkBars('.projects-only');
   one('#including-store').click();
   expect(!one('.projects-only').checkVisibility() && one('.inc-store').checkVisibility(), 'store included');
+  checkBars('.inc-store');
   expect(getComputedStyle(one('.github svg')).width === '16px', 'navigation icon size');
   for (const icon of document.querySelectorAll('.scheme use')) {
     expect(icon.getBBox().width > 0, 'project diagram');
@@ -169,12 +181,29 @@ function frameResult(frame) {
   if (!frame.frameElement.hasAttribute('data-report')) return doc.title;
   const heading = doc.querySelector('h1');
   if (!heading?.checkVisibility() || doc.title !== heading.textContent + ' · N27') return 'report title';
+  for (const table of doc.querySelectorAll('table')) {
+    const width = table.tHead.rows[0].cells.length;
+    for (const row of table.tBodies[0].rows) {
+      const columns = [...row.cells].reduce((n, cell) => n + cell.colSpan, 0);
+      if (columns !== width || row.cells[0].scope !== 'row') return 'report table structure';
+    }
+  }
+  const store = doc.querySelector('table[aria-labelledby=store-summary]');
+  if (store.rows.length !== 5 || store.rows[0].cells.length !== 5) return 'allocation column';
+  const values = [...store.tBodies[0].rows].map(row => row.cells[4]);
+  for (const cell of values) {
+    const label = cell.querySelector('span[aria-hidden=true]');
+    if (label.textContent !== store.rows[0].cells[4].textContent ||
+        label.checkVisibility() !== (frame.innerWidth <= 600)) return 'allocation label';
+  }
   const compact = doc.querySelector('.total bdi');
   const bytes = compact.nextElementSibling;
   if (!compact.checkVisibility() || bytes.checkVisibility()) return 'compact units';
   if (doc.documentElement.scrollWidth > frame.innerWidth) return 'report overflow ' + frame.innerWidth;
   doc.querySelector('label[for=bytes]').click();
   if (compact.checkVisibility() || !bytes.checkVisibility()) return 'exact bytes';
+  const [projects, storage, overlap, total] = values.map(cell => Number(cell.innerText.match(/(\d+)\s*B$/)?.[1]));
+  if (!total || total !== projects + storage - overlap) return 'combined allocation';
   if (doc.documentElement.scrollWidth > frame.innerWidth) return 'byte view overflow ' + frame.innerWidth;
   return 'passed ' + frame.innerWidth;
 }
