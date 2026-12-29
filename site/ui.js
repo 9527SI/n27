@@ -15,9 +15,10 @@ const setup = document.querySelector('#agents [data-copy]');
 if (setup) {
   // Keep both examples in the static page. When enhanced, use a single
   // text node for display, clipboard and manual selection.
-  const blocks = document.querySelectorAll('#agents code, #agents blockquote, #npm-install');
+  const blocks = document.querySelectorAll('#agents code, #agents blockquote, #npm-install, #npm-try');
   blocks.forEach((block, i) => {
-    const row = document.createElement(block.id === 'npm-install' ? 'span' : 'div');
+    const npm = block.id.startsWith('npm-');
+    const row = document.createElement(npm ? 'span' : 'div');
     row.className = 'snippet';
     const button = copy.cloneNode(true);
     button.removeAttribute('id');
@@ -27,7 +28,7 @@ if (setup) {
     block.replaceWith(row);
     row.append(block, button);
     const clear = bindCopy(button, block);
-    if (block.id === 'npm-install') return;
+    if (npm) return;
     const scan = block.closest('#agent-scan');
     const skip = scan?.querySelector('#agent-skip');
     const hash = scan?.querySelector('#agent-hash');

@@ -185,7 +185,7 @@ export function page(t, locale, release, data, packageVersion, asset) {
 </head>
 <body>
 <header class="shell"><nav>${brand}
-  <div class="menu"><a href="#agents">${t.agents}</a><a href="#benchmark">${t.demo}</a><a href="#inspect">${t.start}</a><a href="${guide}">${t.docs}</a></div>
+  <div class="menu"><a href="#agents">${t.agents}</a><a href="#benchmark">${t.demo}</a><a href="#try">${t.start}</a><a href="${guide}">${t.docs}</a></div>
   <div class="links"><a href="${t.other}" lang="${zh?'en':'zh-CN'}">${t.language}</a><a class="github" href="${docs}">GitHub ${arrow}</a></div>
 </nav></header>
 <main class="shell">
@@ -197,6 +197,9 @@ export function page(t, locale, release, data, packageVersion, asset) {
       <div class="actions"><a class="button" href="#inspect">${t.cta} ${arrow}</a>
         <a class="simple" href="#optimize">${t.optimize} ${arrow}</a></div>
       <small>${t.note} <a href="#offline">${t.agentInstall}</a> · <a href="#agents">${t.agents}</a></small>
+      <small id="try"><strong>${t.trial}</strong> ${t.trialNote}
+        <code id="npm-try">npm exec --ignore-scripts -- @9527si/n27@${packageVersion} demo</code>
+      </small>
     </div>
     <figure class="lab" data-mode="hardlink" aria-labelledby="lab-name">
       <div class="lab-head">

@@ -2,9 +2,9 @@
 
 ## One run without a global install · 无需全局安装，先试一次
 
-Use Node.js 22+ and npm in a new empty directory outside any project. If npm asks to download a package, check the name and version against the command. The first download needs a connection.
+Use Node.js 22+ and npm in a new empty directory outside any project. [Copy the demo command](https://9527si.github.io/n27/#try) or use the line below. If npm asks to download a package, check the name and version against the command. The first download needs a connection.
 
-使用 Node.js 22 或更高版本和 npm。在项目之外新建一个空目录，进入后执行以下命令。首次下载需要联网。如果 npm 提示下载，请核对包名和版本。
+使用 Node.js 22 或更高版本和 npm。在项目之外新建一个空目录，进入后[从官网复制演示命令](https://9527si.github.io/n27/zh-CN/#try)或执行下方命令。首次下载需要联网。如果 npm 提示下载，请核对包名和版本。
 
 ~~~sh
 npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo

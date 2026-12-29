@@ -48,7 +48,8 @@ export function render() {
   for (const [key, locale, prefix] of homes) {
     // Compact the template between tags, preserving command and YAML spacing.
     const home = page(text[key], locale, release, sample, npm.version, asset)
-      .replace(/^ +(?=<)/gm, '').replace(/>\n</g, '><');
+      .replace(/^ +(?=<)/gm, '').replace(/>\n</g, '><')
+      .replace(/ (scope|aria-hidden|aria-pressed|aria-labelledby|aria-live)="([\w-]+)"(?=[ >])/g, ' $1=$2');
     files.set(prefix + 'index.html', home);
     for (const mode of ['copy', 'hardlink']) {
       files.set(prefix + mode + '.html', example(mode, locale, text[key]));

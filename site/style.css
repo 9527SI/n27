@@ -66,6 +66,8 @@ p { color: var(--grey); font-size: 1.11rem; line-height: 1.6; text-wrap: pretty;
 .button svg, .simple svg, .metadata svg, .report-links svg { flex-shrink: 0; }
 .intro small, .try small { display: block; color: var(--grey); margin-top: 16px; font-size: .9rem; }
 .intro small a { display: inline-block; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+#try .snippet { padding: 4px 4px 4px 12px; background: white; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+#npm-try { display: block; overflow-wrap: anywhere; flex-basis: 11rem; }
 .lab {
   background: var(--ink);
   color: white;
@@ -141,7 +143,7 @@ details code { display: block; margin-top: 6px; overflow-wrap: anywhere; }
   font-size: .94rem;
 }
 .instructions code { display: block; margin-top: 6px; color: #a1ffdc; overflow-wrap: anywhere; font-size: 1rem; }
-.instructions code, .setup blockquote, #npm-install { user-select: all; }
+.instructions code, .setup blockquote, #npm-install, #npm-try { user-select: all; }
 .snippet { gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .snippet>:first-child { flex: 1 1 13rem; margin-top: 0; min-width: 0; overflow-wrap: anywhere; }
 .snippet button { min-height: 44px; }

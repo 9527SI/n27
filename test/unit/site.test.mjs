@@ -108,6 +108,26 @@ test('each standalone sample identifies the comparison without changing the offl
   }
 });
 
+test('the homepage trial is copyable without JavaScript and pins the verified npm version', () => {
+  const trial = 'npm exec --ignore-scripts -- @9527si/n27@' + npm.version + ' demo';
+  const guide = read('docs/quick-start.md');
+  for (const prefix of ['', 'zh-CN/']) {
+    const page = files.get(prefix + 'index.html');
+    const intro = page.split('class="intro"')[1].split('</section>')[0];
+    const panel = intro.split('id="try"')[1].split('</small>')[0];
+    assert(page.includes('href="#try"') && guide.includes(root + prefix + '#try'));
+    assert.match(intro, /Node\.js 22\+/);
+    assert.match(panel, /npm.*42.*[fF]ile ID|npm.*42.*文件 ID/);
+    assert.equal(panel.match(/<code[^>]*>/g)?.length, 1);
+    assert(panel.includes('<code id="npm-try">' + trial + '</code>'));
+    assert.doesNotMatch(panel, /npm install|--apply|--yes|--global|\blatest\b|--share/);
+    if (release.version === npm.version) {
+      const doc = read(prefix ? 'docs/i18n/zh-CN.md' : 'README.md');
+      for (const source of [doc, guide]) assert(source.replaceAll('\r\n', '\n').includes('\n' + trial + '\n'));
+    }
+  }
+});
+
 test('the introduction and agent setup lead directly to the pinned full CLI install', () => {
   for (const prefix of ['', 'zh-CN/']) {
     const page = files.get(prefix + 'index.html');

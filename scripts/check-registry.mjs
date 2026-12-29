@@ -19,31 +19,39 @@ assert(npm, 'Run with npm run test:registry.');
 
 function checkTrial(scratch, env, spec) {
   // Use the verified npm cache, outside the app containing a local n27 bin.
-  // The README command must work without a project or a global installation.
+  // The homepage command must work without a project or a global installation.
   const cwd = join(scratch, 'empty folder');
   const temp = join(scratch, 'trial temp');
-  mkdirSync(cwd);
-  mkdirSync(temp);
+  const prefix = join(scratch, 'empty prefix');
+  for (const dir of [cwd, temp, prefix]) mkdirSync(dir);
   assert.equal(env.npm_config_offline, 'true');
   const shell = process.platform === 'win32' ? join(env.SystemRoot, 'System32', 'cmd.exe') : '/bin/sh';
-  const child = spawnSync(process.execPath, [npm, 'exec', '--ignore-scripts', '--', spec, 'demo'], {
-    cwd, windowsHide: true, encoding: 'utf8', timeout: 120000,
-    env: {
-      ...env, TMPDIR: temp, TEMP: temp, TMP: temp, N27_LANG: 'en',
-      npm_config_prefix: join(scratch, 'empty prefix'), npm_config_script_shell: shell,
-    },
-  });
-  if (child.error) throw child.error;
-  assert.equal(child.status, 0, 'npm exec could not run the cached demo');
-  assert.match(child.stdout, /Each app returned 42\./);
-  const row = child.stdout.match(/^\s*([\d,]+) B\s+([\d,]+) B\s+By file ID\s*$/m);
-  assert(row, 'Expected a copy and a hard-link measurement');
-  const [copies, links] = row.slice(1).map(n => BigInt(n.replaceAll(',', '')));
-  assert(links > 0n && copies === 2n * links);
-  assert.deepEqual(readdirSync(cwd), []);
-  assert.deepEqual(readdirSync(temp), []);
-  assert(!existsSync(env.N27_STORE_DIR));
-  console.log('npm exec demo verified in an empty folder. File bytes by ID:', copies.toString(), links.toString());
+  let first;
+  for (const [language, message, label] of [
+    ['en', 'Each app returned 42.', 'By file ID'],
+    ['zh-CN', '所有应用均返回 42。', '按文件 ID 去重'],
+  ]) {
+    const child = spawnSync(process.execPath, [npm, 'exec', '--ignore-scripts', '--', spec, 'demo'], {
+      cwd, windowsHide: true, encoding: 'utf8', timeout: 120000,
+      env: {
+        ...env, TMPDIR: temp, TEMP: temp, TMP: temp, N27_LANG: language,
+        npm_config_prefix: prefix, npm_config_script_shell: shell,
+      },
+    });
+    if (child.error) throw child.error;
+    assert.equal(child.status, 0, 'npm exec could not run the cached demo');
+    assert(child.stdout.includes(message));
+    const row = child.stdout.split(/\r?\n/).find(line => line.trimEnd().endsWith(label));
+    const values = row?.match(/^\s*([\d,]+) B\s+([\d,]+) B\s+/);
+    assert(values, 'Expected a copy and a hard-link measurement');
+    const [copies, links] = values.slice(1).map(n => BigInt(n.replaceAll(',', '')));
+    assert(links > 0n && copies === 2n * links);
+    first ??= copies;
+    assert.equal(copies, first);
+    for (const dir of [cwd, temp, prefix]) assert.deepEqual(readdirSync(dir), []);
+    assert(!existsSync(env.N27_STORE_DIR));
+    console.log(language, 'npm exec demo verified in an empty folder. File bytes by ID:', String(copies), String(links));
+  }
 }
 
 function checkStorePrompt(scratch, agent, runFrom) {

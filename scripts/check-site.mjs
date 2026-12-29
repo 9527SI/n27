@@ -116,6 +116,12 @@ async function check() {
   await copy(copyScan, '/n27 ' + instruction + metadata + exclude);
   select('codex');
   const install = one('#npm-install');
+  const trial = one('.intro #npm-try');
+  const spec = install.textContent.split(' ').at(-1);
+  const demo = 'npm exec --ignore-scripts -- ' + spec + ' demo';
+  expect(trial.checkVisibility() && trial.textContent === demo && trial.closest('#try'), 'standalone npm trial');
+  expect(trial.scrollWidth <= trial.clientWidth, 'trial command wraps');
+  await copy(trial.nextElementSibling, demo);
   await copy(install.nextElementSibling, install.textContent);
   await copy(one('#copy-step'), one('#step').textContent);
   await copy(one('#copy'), one('#cmd-discover').textContent);
@@ -171,6 +177,8 @@ async function check() {
   preview.click();
   expect(label(preview) === preview.dataset.fail, 'manual copy label');
   expect(getSelection().toString() === 'n27 skill install --agent claude', 'manual selection');
+  trial.nextElementSibling.click();
+  expect(getSelection().toString() === demo, 'manual selection omits installation and agent commands');
   expect(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow ' + document.documentElement.scrollWidth);
   document.title = 'passed ' + innerWidth;
 }
