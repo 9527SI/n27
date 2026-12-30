@@ -14,6 +14,22 @@ npm exec --ignore-scripts -- @9527si/n27@0.2.0 demo
 
 npm 会缓存 CLI。演示本身离线运行，结束后会清理演示应用和临时仓库。确认所有应用都返回 **42**，再对照下方的示例查看 **By file ID**（按文件 ID 去重）一行。要直接使用 `n27` 命令或配置 [AI 助手技能](zh-CN/agents.md)，请保留一份[长期使用的 CLI 安装](i18n/zh-CN.md#安装与演示)。
 
+## Tested platforms
+
+The table shows which Node.js versions run in [source CI](https://github.com/9527SI/n27/actions/workflows/ci.yml). To find your column, run `node -p "process.arch"`.
+
+**已测试的平台**　下表列出[源码测试](https://github.com/9527SI/n27/actions/workflows/ci.yml)使用的 Node.js 版本。执行 `node -p "process.arch"` 查看当前 Node.js 的架构，再对照相应列。
+
+| System · 系统 | x64 · Node.js | ARM64 · Node.js |
+| --- | --- | --- |
+| Windows | 22, 24, 26 | 24 |
+| macOS | 24 | 22, 24, 26 |
+| Linux | 22, 24, 26 | 24 |
+
+Node.js 24 covers all six combinations. [Download checks](https://github.com/9527SI/n27/actions/workflows/downloads.yml) also verify the published GitHub and npm packages on all six with Node.js 24, including the portable ZIP on both Windows architectures.
+
+Node.js 24 覆盖全部六种组合。[下载验证](https://github.com/9527SI/n27/actions/workflows/downloads.yml)还会在这六种环境中用 Node.js 24 核验 GitHub 和 npm 的公开安装包，并在两种 Windows 架构上测试便携 ZIP 包。
+
 ## Try it offline · 离线体验
 
 With the full CLI from alpha.10, run `n27 demo` from any directory. If you have the source checkout, install the pinned engine with `npm ci --ignore-scripts` first, then use `node bin/n27.mjs demo`. The single-file N27 Inspect download has no installation engine.

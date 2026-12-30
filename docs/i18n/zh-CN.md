@@ -139,6 +139,8 @@ n27 scan ..\projects --measure --top 10 --html |
 
 ## 安装与演示
 
+安装前可按系统和芯片架构查看 [Windows、macOS 和 Linux 上实测的 Node.js 版本](../quick-start.md#tested-platforms)。
+
 ### 直接安装 GitHub 正式版
 
 > [!WARNING]

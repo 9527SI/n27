@@ -140,6 +140,8 @@ On a personal Windows NTFS drive, preview moving existing hard-link groups into 
 
 ## Installation
 
+Check the [tested Node.js versions for Windows, macOS and Linux](docs/quick-start.md#tested-platforms) on x64 and ARM64.
+
 ### Install from GitHub Releases
 
 > [!WARNING]

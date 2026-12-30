@@ -8,7 +8,9 @@ Use the [issue forms](https://github.com/9527SI/n27/issues/new/choose) for bugs 
 
 Run the checks from a fresh checkout with Node.js 22+.
 
-The [CI workflow](https://github.com/9527SI/n27/actions/workflows/ci.yml) runs Node.js 22, 24 and 26 on Windows x64, Linux x64 and Apple silicon. Node.js 24 also runs on Windows ARM64, Linux ARM64 and Intel Mac. Each job checks that the Node.js architecture matches its runner. The public download checks use all six environments, including the portable ZIP on both Windows architectures.
+The [CI workflow](https://github.com/9527SI/n27/actions/workflows/ci.yml) and [public download checks](https://github.com/9527SI/n27/actions/workflows/downloads.yml) verify the operating system, runner and Node.js architectures, and Node.js major version before testing. Keep the [tested platforms](docs/quick-start.md#tested-platforms) and `scripts/check-platform.mjs` in sync with both workflows.
+
+Apple silicon jobs for the same commit run one at a time across both workflows to limit simultaneous requests for hosted Macs. A pending job can be waiting for the other workflow. Intel Mac, Windows and Linux jobs run independently.
 
 ~~~sh
 npm ci --ignore-scripts

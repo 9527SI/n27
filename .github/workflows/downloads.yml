@@ -15,6 +15,7 @@ on:
     paths:
       - .github/workflows/downloads.yml
       - scripts/check-downloads.mjs
+      - scripts/check-platform.mjs
       - scripts/check-registry.mjs
       - site/npm.json
       - src/engine/isolated-environment.mjs
@@ -32,6 +33,10 @@ jobs:
   download:
     name: Public download / ${{ matrix.os }}
     timeout-minutes: 14
+    # Share one Apple silicon slot per commit with ci.yml.
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && format('n27-apple-{0}', github.sha) || format('n27-download-{0}-{1}', github.run_id, strategy.job-index) }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:
@@ -46,10 +51,11 @@ jobs:
           node-version: 24
           architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
           package-manager-cache: false
-      - name: Verify the Node.js architecture
-        run: >-
-          node -e "require('node:assert/strict').equal(process.arch.toUpperCase(), process.env.RUNNER_ARCH);
-          console.log(process.platform, process.arch, process.version)"
+      - name: Verify the operating system, architecture and Node.js version
+        env:
+          N27_RUNNER: ${{ matrix.os }}
+          N27_NODE: '24'
+        run: node scripts/check-platform.mjs
       - name: Download public packages, verify the pinned checksum file and install offline
         env:
           N27_RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
