@@ -35,6 +35,10 @@ The tag includes the Inspect digest. For archives, use the [complete checksum ta
 | Download | SHA-256 |
 | --- | --- |
 | [Inspect, single file](https://github.com/9527SI/n27/releases/download/v0.3.0/n27-inspect-0.3.0.mjs) | `c2f70a78d8d09e42c7b853be4521e15a5581b18781372c9528199a0e9a98200e` |
+| [TypeScript declaration](https://github.com/9527SI/n27/releases/download/v0.3.0/n27-inspect-0.3.0.d.mts) | `63b5452b1c02684443c20cae40333ada5153a60ddd895c3ffe34b7d4c38e827e` |
+| [CLI archive](https://github.com/9527SI/n27/releases/download/v0.3.0/n27-0.3.0.tgz) | `22de243db18b22a946d032e1500a10108a10a7a70ee2054c860e9117d2a6b1e2` |
+| [Windows ZIP](https://github.com/9527SI/n27/releases/download/v0.3.0/n27-windows-0.3.0.zip) | `192d544b5034944caf1920190009b84a23e43b8174a25f18ff31ca6fa7d1afdb` |
+| [SHA256SUMS](https://github.com/9527SI/n27/releases/download/v0.3.0/SHA256SUMS) | `31734be987652cd71d8a32fa7e2831cc79d06435ba5b24e237c4ae919533a533` |
 
 ### [0.2.0](https://github.com/9527SI/n27/releases/tag/v0.2.0)
 

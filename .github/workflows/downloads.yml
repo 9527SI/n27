@@ -58,8 +58,8 @@ jobs:
         run: node scripts/check-platform.mjs
       - name: Download public packages, verify the pinned checksum file and install offline
         env:
-          N27_RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
-          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || 'f379007110390ce29842240bd324f963ad9aa5e52bd43ab3227a7fc9da56bb81' }}
+          N27_RELEASE_VERSION: ${{ inputs.version || '0.3.0' }}
+          N27_RELEASE_CHECKSUM: ${{ inputs.checksum || '31734be987652cd71d8a32fa7e2831cc79d06435ba5b24e237c4ae919533a533' }}
         run: npm run test:downloads
       - name: Check the pinned npm release against GitHub in an empty home
         if: ${{ !inputs.version }}
