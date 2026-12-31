@@ -49,14 +49,11 @@ function percentage(part, total) {
   return Number(tenths) / 10 + '%';
 }
 
-function bar(value, total, key = '') {
-  const percent = total ? Number(integer(value) * 1000000n / total) / 10000 : 0;
-  const css = key ? ` class="${key}"` : '';
-  return `<i${css} style="width:${percent}%"></i>`;
-}
+const width = (value, total) => total ? Number(integer(value) * 1000000n / total) / 10000 : 0;
+const bar = (value, total, key) => `<i class="${key}" style="width:${width(value, total)}%"></i>`;
 
 export const stat = (title, value) => `<div><dt>${title}</dt><dd>${value}</dd></div>`;
-export const meter = (label, part, total) => `<th scope="row">${label}<div aria-hidden="true" class="meter">${bar(part, total)}</div></th>`;
+export const meter = (label, part, total) => `<th scope="row" style="--p:${width(part, total)}%">${label}</th>`;
 export const table = (id, headers, rows) => `<div class="scroll">
 <table aria-labelledby="${id}"><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('\n')}</tbody></table></div>`;
@@ -116,16 +113,25 @@ function sharingTable(report, projects, t) {
     <p>${t.selectionNote}</p>${table('project-sharing', [t.project, t.ids, t.alsoInOtherProjects, t.onlyHere], rows)}</section>`;
 }
 
+export function projectAllocationCell(t, row) {
+  const value = row.withinProjectAllocatedBytes;
+  return cell(t.localAllocated, value == null ? '—' : bytes(value));
+}
+
 function projectLinkTable(projects, t) {
   if (!projects[0]?.p.sharing?.onlyHereLinks) return '';
+  const allocated = projects[0].p.sharing.withinProjectAllocatedBytes !== undefined;
+  const headers = [t.project, t.onlyHere, t.withinScan, t.alsoOutside, t.unknown];
+  if (allocated) headers.push(t.localAllocated);
   const rows = projects.map(({ p: { sharing: s }, number }) => {
     const links = s.onlyHereLinks;
     return `<tr>${meter('project-' + number, links.withinScanBytes, integer(s.onlyHereBytes))}
       ${cell(t.onlyHere, bytes(s.onlyHereBytes))}${cell(t.withinScan, bytes(links.withinScanBytes))}
-      ${cell(t.alsoOutside, bytes(links.alsoOutsideBytes))}${cell(t.unknown, bytes(links.unknownBytes))}</tr>`;
+      ${cell(t.alsoOutside, bytes(links.alsoOutsideBytes))}${cell(t.unknown, bytes(links.unknownBytes))}
+      ${allocated ? projectAllocationCell(t, s) : ''}</tr>`;
   });
   return `<section class="groups breakdown"><div class="row caption"><h2 id="links-by-project">${t.scope} · ${t.onlyHere}</h2></div>
-    ${table('links-by-project', [t.project, t.onlyHere, t.withinScan, t.alsoOutside, t.unknown], rows)}</section>`;
+    ${table('links-by-project', headers, rows)}</section>`;
 }
 
 export function scopeTable(scope, t, total) {

@@ -191,7 +191,7 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
   const progress = observe || maxReadBytes !== undefined ? new AuditProgress(observe, signal, { maxReadBytes }) : null;
   if (progress) await progress.stage('projects');
   const copyTotals = projectCopies ? Array(roots.length).fill(0n) : null;
-  const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope) : null;
+  const sharing = projectSharing ? new ProjectSharing(roots.length, linkScope, allocation) : null;
   const scope = new LinkScope();
   const projects = [], nodes = new Map(), candidates = new Candidates();
   let logical = 0n, unique = 0n, reliableIds = true;
@@ -204,11 +204,12 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       files++;
       const key = linkKey(s);
       const entry = key ? nodes.get(key) : undefined;
+      const bytes = allocation ? fileAllocation(s, entry) : undefined;
+      if (bytes === null) allocated = null;
       if (entry !== undefined) {
         // Parallel traversal must not change which alias appears in --top.
         const prior = scope.again(entry, s);
-        if (storeAllocation && fileAllocation(s, entry) === null) allocated = null;
-        sharing?.again(project, entry);
+        sharing?.again(project, entry, bytes);
         footprints?.again(entry, owner);
         if (prior) {
           if (prior.project === project && path < prior.path) prior.path = path;
@@ -221,10 +222,8 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       }
       unique += s.size;
       if (allocation) {
-        const bytes = fileAllocation(s);
         uniqueFiles++;
-        if (bytes === null) allocated = null;
-        else if (allocated !== null) allocated += bytes;
+        if (allocated !== null) allocated += bytes;
       }
       if (compare && s.size && (!s.ino || s.nlink < 1n)) reliableIds = false;
       const row = footprints?.first(owner, s.size);
@@ -242,10 +241,10 @@ export async function audit(paths, { top = 0, topPackages = 0, largestPackages =
       // Even a plain audit must validate aliases. Single-link files
       // only need link accounting when the report requests it.
       reference = key || linkScope ? scope.first(s, reference) : null;
-      const projectRow = sharing?.first(project, s, reference);
+      const projectRow = sharing?.first(project, s, reference, bytes);
       if (compare && file && (row || projectRow)) file.attribution = { row, project: projectRow, next: null };
       if (key) {
-        if (storeAllocation) reference.blocks = s.blocks;
+        if (allocation) reference.blocks = s.blocks;
         if (footprints) reference.package = row;
         nodes.set(key, reference);
       }

@@ -25,6 +25,7 @@ export const examples = {
   ],
   audit: [
     'n27 audit --links-only --allocation ./web ./api',
+    'n27 audit --links-only --allocation --project-sharing --link-scope --redact ./web ./api',
     'n27 audit --top 5 ./web ./api',
     'n27 audit --max-read-bytes 67108864 --progress --redact ./web ./api',
     'n27 audit --max-package-bytes 33554432 --max-package-duplicate-bytes 4194304 --redact',

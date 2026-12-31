@@ -42,7 +42,7 @@ test('standalone HTML uses only counters, sorts by size and hides paths, example
   assert.match(html, /4096\sB/);
   assert.match(html, /project-2[^]+project-1/);
   const shared = html.slice(html.indexOf('id="project-sharing"'), html.indexOf('id="link-scope"'));
-  assert.match(shared, /project-2[^]+width:33\.3333%[^]+project-1[^]+width:100%/);
+  assert.match(shared, /style="--p:33\.3333%">project-2[^]+style="--p:100%">project-1/);
   assert.throws(() => auditHtml({ ...sample, sharedAcrossProjects: { files: poison, bytes: '0' } }));
   const first = sample.projects[0];
   assert.throws(() => auditHtml({ ...sample, projects: [
@@ -76,7 +76,7 @@ test('project link rows show only numeric counters in all languages', () => {
   for (const language of Object.keys(text)) {
     const html = auditHtml(input, { language });
     const panel = html.split('id="links-by-project"')[1].split('</section>')[0];
-    assert.match(panel, /project-2[^]+width:50%[^]+979\sB[^]+45\sB[^]+project-1/);
+    assert.match(panel, /style="--p:50%">project-2[^]+979\sB[^]+45\sB[^]+project-1/);
     assert.doesNotMatch(html, /untrusted|test-private|undefined|NaN/);
   }
   for (const key of ['withinScanBytes', 'alsoOutsideBytes', 'unknownBytes']) {
@@ -86,6 +86,8 @@ test('project link rows show only numeric counters in all languages', () => {
     assert.throws(() => auditHtml(input));
     field[key] = original;
   }
+  input.projects[1].sharing.withinProjectAllocatedBytes = poison;
+  assert.throws(() => auditHtml(input));
 });
 
 test('links-only reports mark content as unknown and empty audits avoid invalid percentages', () => {

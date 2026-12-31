@@ -62,12 +62,13 @@ try {
     const meter = allocation ? allocationMeter() : null;
     const { projects, ...report } = await audit(roots, {
       redact: true, top: detail ? 5 : 0, topPackages: detail ? 5 : 0, largestPackages: detail ? 5 : 0,
-      projectSharing: detail, includeStore: includeStore ? env.N27_STORE_DIR : undefined, compareStore,
+      projectSharing: detail, linkScope: detail && allocation,
+      includeStore: includeStore ? env.N27_STORE_DIR : undefined, compareStore,
       allocation, scanEntry: meter?.scanEntry,
     });
     // Keep the benchmark's existing totals alongside the native report
     // fields so the exact same sample can be rendered by auditHtml.
-    if (meter) Object.assign(report.allocation, meter.verify(report));
+    if (meter) Object.assign(report.allocation, meter.verify(report, detail ? projects : undefined));
     const { projects: selected, ...typescript } = await audit(roots, { package: 'typescript', redact: true });
     assert.equal(typescript.matchedFolders, roots.length);
     if (detail) {

@@ -174,13 +174,13 @@ try {
       for (const item of chunk.imports) assert(permitted.has(item), item);
       const source = chunk.code.replaceAll('\r\n', '\n');
       checkSource(source);
-      // Keep top-level bindings for review. Use standard compression
-      // without property mangling, top-level removal or unsafe options.
+      // Keep top-level bindings and classes for review. Local function
+      // names can be shortened like local variables. Preserve properties.
       const compact = await minify(source, {
         ecma: 2022,
-        compress: { passes: 2, keep_fnames: true, keep_classnames: true },
-        mangle: { toplevel: false, keep_fnames: true, keep_classnames: true },
-        format: { comments: false, max_line_len: 360 },
+        compress: { passes: 3, keep_classnames: true },
+        mangle: { toplevel: false, keep_classnames: true },
+        format: { comments: false, max_line_len: 512 },
       });
       assert(compact.code && Buffer.byteLength(compact.code) < Buffer.byteLength(source));
       assert.deepEqual(bindings(parseAst(compact.code)), bindings(parseAst(source)));

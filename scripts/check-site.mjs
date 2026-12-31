@@ -197,11 +197,15 @@ function frameResult(frame) {
     }
   }
   const store = doc.querySelector('table[aria-labelledby=store-summary]');
+  const local = doc.querySelector('table[aria-labelledby=links-by-project]');
+  if (!local || local.rows.length !== 2 || local.rows[1].cells.length !== 6) return 'local allocation';
+  const meter = frame.getComputedStyle(local.rows[1].cells[0], '::after');
+  if (meter.height !== '5px' || !meter.backgroundImage.includes('linear-gradient')) return 'project allocation bar';
   if (store.rows.length !== 5 || store.rows[0].cells.length !== 5) return 'allocation column';
   const values = [...store.tBodies[0].rows].map(row => row.cells[4]);
-  for (const cell of values) {
+  for (const cell of [...values, local.rows[1].cells[5]]) {
     const label = cell.querySelector('span[aria-hidden=true]');
-    if (label.textContent !== store.rows[0].cells[4].textContent ||
+    if (label.textContent !== cell.closest('table').rows[0].cells[cell.cellIndex].textContent ||
         label.checkVisibility() !== (frame.innerWidth <= 600)) return 'allocation label';
   }
   const compact = doc.querySelector('.total bdi');

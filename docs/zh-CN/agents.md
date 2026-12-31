@@ -8,14 +8,14 @@
 
 已经装过技能？在原位置升级 CLI 后，先[检查技能是否需要更新](#更新技能指令)。新项目可以在本地使用 N27，线上保持原有 npm 或 pnpm 流程。优化现有项目时请先核对[预览计划和恢复开销](optimize.md)。
 
-使用 Node.js 22 或以上版本和[完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.2.0)。
+使用 Node.js 22 或以上版本和[完整版 CLI](../releases.md)。如果本机还没有同名的 `n27` 命令，可以在可信目录中安装这个指定版本的 [npm 包](https://www.npmjs.com/package/@9527si/n27/v/0.3.0)。
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.2.0
+npm install -g --ignore-scripts @9527si/n27@0.3.0
 n27 --version
 ~~~
 
-这条安装命令对应的版本是 `0.2.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
+这条安装命令对应的版本是 `0.3.0`。技能启动脚本会指向安装时的 CLI，请保留原位置，避免使用 `npx` 临时缓存。单文件 Inspect 可以扫描，不能安装技能。如果使用已检查过的源码，在 N27 项目中执行 `npm ci --ignore-scripts`，然后在该目录用 `node bin/n27.mjs` 代替 `n27`。
 
 在[交互式安装指南](https://9527si.github.io/n27/zh-CN/#agents)中选择助手，逐条复制。命令粘贴到终端，提示词粘贴到助手会话。第一条命令预览，第二条命令才写入当前用户的主目录，无需管理员权限。
 
@@ -136,6 +136,14 @@ n27 scan ./projects --summary --json --duplicates --top-packages 5 --max-read-by
 
 从 alpha.14 起，可以让助手给 `n27 install` 或 `n27 add` 加上 [`--report-reuse`](../migration.md#verify-reuse-after-installing)。安装成功后，它会核对本次使用的 pnpm 仓库，列出已硬链接、内容相同但文件编号不同、未核实匹配的字节数。需要读取依赖内容，赶时间时可以省略。从 alpha.15 起，复用报告和 `runtime --report-size` 都会核对依赖目录所在的卷。如果内部出现跨卷挂载或重复的目录编号，将停止报告。检查失败会给出提示，已经成功的安装会保留。
 
+## 哪些文件的所有链接都在单个项目内？
+
+使用 N27 0.3.0 或更新版本，[检查启动器](#检查安装状态)后可在 Codex 或 Claude Code 中试用。把两条路径换成要比较的项目。
+
+> 用已安装的 N27 技能，仅对这两个项目执行 `n27 audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api`。逐个对比 `sharing` 里的 `onlyHereLinks.withinScanBytes` 和 `withinProjectAllocatedBytes`，单列共享文件，注明缺失的数据。只读元数据，保留项目原样。
+
+前者按文件长度统计，后者按磁盘分配块统计。即使项目里有完整的编译器，它的文件也可能全部与仓库共享。[查看实测示例](performance.md#单个项目内的文件分配量)。
+
 ## 算上 pnpm 仓库，额外占多少空间？
 
 在[技能页面](https://9527si.github.io/n27/zh-CN/#agents)选择 Codex 或 Claude Code，展开[仓库占用提示词](https://9527si.github.io/n27/zh-CN/#agent-store)。需要 N27 0.2.0 或更高版本。发送前请替换三处路径，暂停安装依赖。只指定你同意完整统计的 pnpm 10 仓库，其中可能包含其他项目使用的包。对应的只读命令如下。
@@ -189,7 +197,7 @@ n27 --version
 n27 skill status --agent codex --json
 ~~~
 
-CLI `0.2.0` 能识别 `0.1.0`、npm `alpha.19` 和 GitHub `alpha.21` 的原版技能指令。如果只有指令内容不同，就会看到以下结果。多种状态都会返回退出码 **2**，请先查看 JSON 再决定是否更新。
+CLI `0.3.0` 能识别 `0.2.0`、`0.1.0`、npm `alpha.19` 和 GitHub `alpha.21` 的原版技能指令。如果只有指令内容不同，就会看到以下结果。多种状态都会返回退出码 **2**，请先查看 JSON 再决定是否更新。
 
 ~~~json
 {"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}

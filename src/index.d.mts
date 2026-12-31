@@ -11,7 +11,7 @@ export interface AuditProgress {
 }
 
 export interface AuditOptions {
-  /** Count project allocation once per ID. With includeStore, also report store allocation and overlap. */
+  /** Count allocation once per ID. Add linkScope and projectSharing for per-project values, or includeStore for store overlap. */
   allocation?: boolean;
   /** Count files under an exact package directory name, including scopes. */
   package?: string;
@@ -125,6 +125,9 @@ export interface ProjectSharing {
   sharedBytes: ByteCount;
   /** Seen only in this project within the selection. Links elsewhere may exist. */
   onlyHereBytes: ByteCount;
+  /** Allocated bytes for IDs with every link in this project selection. Requires allocation, linkScope
+   * and projectSharing. Null for unreliable project metadata. Does not predict space freed. */
+  withinProjectAllocatedBytes?: ByteCount | null;
   /** Disjoint parts of onlyHereBytes. Requires linkScope and projectSharing. */
   onlyHereLinks?: {
     /** All hard links observed in this one selected tree, including single-link files. */
@@ -374,6 +377,8 @@ export interface ScanProject {
   uniqueFileBytes?: ByteCount;
   sharedBytes?: ByteCount;
   onlyHereBytes?: ByteCount;
+  /** Measured with allocation. Counts only files whose links are all in this project's selected files. */
+  withinProjectAllocatedBytes?: ProjectSharing['withinProjectAllocatedBytes'];
   onlyHereLinks?: ProjectSharing['onlyHereLinks'];
   /** Present with lookupStore. Both exclude IDs shared with other selected projects. */
   onlyHereStoreSharedBytes?: ByteCount;

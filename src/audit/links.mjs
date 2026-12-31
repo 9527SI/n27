@@ -67,19 +67,21 @@ export class ProjectSharing {
   #scope;
   #common = { files: 0, bytes: 0n, storeShared: 0n, separate: 0n };
 
-  constructor(count, scope = false) {
+  constructor(count, scope = false, allocation = false) {
     this.#scope = scope;
     this.#rows = Array.from({ length: count }, () => ({
       unique: 0n, shared: 0n, storeShared: 0n, separate: 0n, within: 0n, unknown: 0n,
+      withinAllocated: scope && allocation ? 0n : undefined,
     }));
   }
 
-  first(project, { size, ino, nlink }, entry) {
+  first(project, { size, ino, nlink }, entry, allocated) {
     const row = this.#rows[project];
     row.unique += size;
     if (this.#scope) {
+      if (allocated === null) row.withinAllocated = null;
       if (!ino || nlink < 1n) row.unknown += size;
-      else if (nlink === 1n) row.within += size;
+      else if (nlink === 1n) this.#within(row, size, allocated);
     }
     if (entry) {
       entry.lastProject = project;
@@ -88,12 +90,18 @@ export class ProjectSharing {
     return row;
   }
 
-  again(project, entry) {
+  #within(row, size, allocated) {
+    row.within += size;
+    if (typeof row.withinAllocated === 'bigint') row.withinAllocated += allocated;
+  }
+
+  again(project, entry, allocated) {
+    if (this.#scope && allocated === null) this.#rows[project].withinAllocated = null;
     if (entry.lastProject === project) {
       // LinkScope has consumed this alias. Only the final name of an ID
       // confined to one project can promote it to the within count.
       if (this.#scope && !entry.remaining && entry.projectRow !== this.#common) {
-        entry.projectRow.within += entry.size;
+        this.#within(entry.projectRow, entry.size, allocated);
       }
       return;
     }
@@ -113,13 +121,16 @@ export class ProjectSharing {
   }
 
   row(project, store) {
-    const { unique, shared, storeShared, separate, within, unknown } = this.#rows[project];
+    const { unique, shared, storeShared, separate, within, unknown, withinAllocated } = this.#rows[project];
     return {
       uniqueFileBytes: String(unique), sharedBytes: String(shared), onlyHereBytes: String(unique - shared),
       ...(this.#scope && { onlyHereLinks: {
         withinScanBytes: String(within), alsoOutsideBytes: String(unique - shared - within - unknown),
         unknownBytes: String(unknown),
       } }),
+      ...(withinAllocated !== undefined && {
+        withinProjectAllocatedBytes: withinAllocated === null ? null : String(withinAllocated),
+      }),
       ...(store && { onlyHereStoreSharedBytes: String(storeShared) }),
       ...(store?.separateCopies && { onlyHereStoreCopyBytes: String(separate) }),
     };

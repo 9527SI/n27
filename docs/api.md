@@ -124,13 +124,16 @@ With `projectSharing: true`, the totals count each common file ID once. Project 
 
 ~~~js
 const installs = await audit(['./web', './api'], {
-  linksOnly: true, projectSharing: true, redact: true,
+  linksOnly: true, projectSharing: true, linkScope: true, allocation: true, redact: true,
 })
 console.log(installs.sharedAcrossProjects)
 for (const { root, sharing } of installs.projects) {
   console.log(root, sharing.uniqueFileBytes, sharing.onlyHereBytes)
+  console.log(sharing.withinProjectAllocatedBytes ?? 'unknown')
 }
 ~~~
+
+With `allocation`, `projectSharing` and `linkScope`, N27 0.3.0+ also reports [allocation within one project](audit.md#allocation-within-one-project) as a decimal byte string or `null` for unavailable metadata. A measured `scan()` with `allocation: true` returns it directly on each measured project row. The existing `onlyHereLinks` counters and rankings still use file lengths.
 
 From alpha.12, use `projectSharing` with `includeStore` for a [breakdown by project](audit.md#store-matches-by-project). Each file ID counts in one group. For example, calculate how many bytes each project adds beyond the other selected projects and the store, counting by file ID.
 

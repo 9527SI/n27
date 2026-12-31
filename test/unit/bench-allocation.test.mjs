@@ -21,15 +21,18 @@ test('file allocation counts aliases once within and across projects and the sto
   writeFileSync(join(store, 'outside'), Buffer.alloc(16384));
 
   const meter = allocationMeter();
-  const options = { linksOnly: true, includeStore: store, allocation: true, redact: true };
+  const options = { linksOnly: true, includeStore: store, allocation: true, redact: true, projectSharing: true, linkScope: true };
   const report = await audit(roots, { ...options, scanEntry: meter.scanEntry });
   assert.deepEqual(report, await audit(roots, options));
   const bytes = file => lstatSync(file, { bigint: true }).blocks * 512n;
   const [common, extra, overhead] = [shared, copy, metadata].map(bytes);
-  assert.deepEqual(meter.verify(report), {
+  assert.deepEqual(meter.verify(report, report.projects), {
     projectsBytes: String(common + extra), storeBytes: String(common + overhead),
     sharedBytes: String(common), combinedBytes: String(common + extra + overhead),
   });
+  const changed = structuredClone(report.projects);
+  changed[1].sharing.withinProjectAllocatedBytes = '512';
+  assert.throws(() => meter.verify(report, changed), assert.AssertionError);
   for (const [scope, field] of [
     [report, 'bytes'], [report.store, 'bytes'], [report.store, 'sharedBytes'], [report.store, 'combinedBytes'],
   ]) {

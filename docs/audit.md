@@ -262,6 +262,21 @@ A file seen in two selected projects already contributes to `sharedAcrossProject
 
 For example, one 4 KiB file linked to a store and one independent 4 KiB file can both appear under **Only here**. The first contributes 4 KiB to `alsoOutsideBytes`. The second contributes 4 KiB to `withinScanBytes`. An application may still need both files. These are file lengths, and a copy-on-write clone can share underlying storage.
 
+### Allocation within one project
+
+From N27 0.3.0, compare the allocated blocks of files whose **every hard link** is in one project's selected files. Pause installers first. Both commands use metadata and skip content comparison.
+
+~~~sh
+n27 scan ./projects --measure --allocation
+n27 audit --links-only --allocation --project-sharing --link-scope --redact ./web ./api
+~~~
+
+Add `--json` and read `projects[].withinProjectAllocatedBytes` for a folder scan or `projects[].sharing.withinProjectAllocatedBytes` for an audit. The text report shows allocation beside **all links here**. In the [NTFS example](performance.md#allocation-within-one-project), the files linked only inside one project had a combined length of 10,923 bytes and occupied 36,864 allocated bytes.
+
+Each ID counts once even with multiple names. A link in a second project, in a store or outside a package filter excludes the ID from this figure. The scan never follows those names. `null` or a dash means the project lacks reliable metadata. Zero is a measured value. A partial scan covers only the observed files. `--summary` omits project rows and `--top` continues to rank by file length.
+
+Use the project total for the whole selection. Summing the local rows leaves out shared files. Directory overhead, snapshots and copy-on-write sharing can all affect the free space after a deletion.
+
 ### Store matches by project
 
 From alpha.12, add `--include-store PATH` to see which projects share file IDs with the store. Add `--compare-store` to see separate matches as well.

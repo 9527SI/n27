@@ -33,7 +33,7 @@ function verifyImports(file, project) {
 
 // Three visible paths, two independent files, one set of matching bytes.
 // Use the volume's own block counts instead of assuming a cluster size.
-function verifyAllocation(parent, run, withStore) {
+function verifyAllocation(parent, run, withStore, withProjects) {
   const folder = mkdtempSync(join(parent, 'private-inspect-blocks-'));
   const roots = ['first', 'second'].map(name => join(folder, name));
   const [first, second] = roots.map(root => {
@@ -61,6 +61,14 @@ function verifyAllocation(parent, run, withStore) {
   }
   assert.equal(summary.totals.sameVolumeDuplicateBytes, null);
   assert.equal(full.totals.sameVolumeDuplicateBytes, '8193');
+  if (withProjects) {
+    const local = String(blocks(copy) * 512n);
+    const flags = ['--project-sharing', '--link-scope', '--json'];
+    const rows = JSON.parse(run([...audit, ...flags])).projects;
+    assert.deepEqual(rows.map(p => p.sharing.withinProjectAllocatedBytes), ['0', local]);
+    assert.deepEqual(full.projects.map(p => p.withinProjectAllocatedBytes).sort(), ['0', local].sort());
+    assert.match(run([...measured, '--html']), /Allocated for files linked only here/);
+  }
   assert.match(run([...measured, '--html'], 0, 'zh-CN'), /项目文件分配量/);
   assert.match(run([...audit, '--html']), /Allocated in project files/);
   if (!withStore) return;
@@ -159,7 +167,7 @@ export function verifyInspect(parent, file, version, reference) {
   const alpha = /^0\.1\.0-alpha\.(\d+)$/.exec(version);
   const revision = alpha ? Number(alpha[1]) : Infinity;
   const [major, minor] = version.split('.').map(Number);
-  if (revision >= 21) verifyAllocation(parent, run, major > 0 || minor >= 2);
+  if (revision >= 21) verifyAllocation(parent, run, major > 0 || minor >= 2, major > 0 || minor >= 3);
   if (revision >= 17) {
     const caps = ['audit', '--max-package-bytes', '8', '--max-package-duplicate-bytes', '4'];
     const packages = JSON.parse(run([...caps, '--json', '--redact']));

@@ -83,7 +83,7 @@ function format(report) {
       lines.push('  Only here' + storeSizes(row.onlyHereStoreSharedBytes, row.onlyHereStoreCopyBytes));
     }
     if (copies) lines.push('  Extra copies: ' + bytes(row.extraCopyBytes));
-    if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks));
+    if (row.onlyHereLinks) lines.push('  Of those only here, ' + linkSummary(row.onlyHereLinks, row.withinProjectAllocatedBytes));
   }
   if (totals) {
     lines.push((filtered ? 'Unique matching file bytes' : 'Unique node_modules file bytes') + ' across projects: ' + bytes(totals.uniqueFileBytes));

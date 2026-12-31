@@ -13,37 +13,40 @@ It needs Node.js 22 or newer and runs offline. It includes no package manager, i
 
 ## Run the file
 
-Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the 0.2.0 filename.
+Use the `n27-inspect-*.mjs` asset and `SHA256SUMS` from the **same** [release](https://github.com/9527SI/n27/releases). [Verify the digest](releases.md#verify-a-download) before running any downloaded code. Earlier previews through alpha.4 have no Inspect asset. The examples below use the 0.3.0 filename.
 
 ~~~sh
-node n27-inspect-0.2.0.mjs --version
-node n27-inspect-0.2.0.mjs scan ../projects --measure --progress
-node n27-inspect-0.2.0.mjs scan ../projects --measure --allocation --summary --json
-node n27-inspect-0.2.0.mjs scan ../projects --measure --top 10
-node n27-inspect-0.2.0.mjs scan ../projects --measure --largest-packages 5 --summary
-node n27-inspect-0.2.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
-node n27-inspect-0.2.0.mjs scan ../projects --duplicates --summary --json
-node n27-inspect-0.2.0.mjs scan ../projects --measure --package typescript
-node n27-inspect-0.2.0.mjs scan ../projects --duplicates --package typescript --top-copies 5
-node n27-inspect-0.2.0.mjs doctor --redact ../web ../api
-node n27-inspect-0.2.0.mjs doctor --installed --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --links-only --project-sharing --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --links-only --largest-packages 5 ../web ../api
-node n27-inspect-0.2.0.mjs audit --top 5 --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --links-only --link-scope --redact ../web
-node n27-inspect-0.2.0.mjs audit --links-only --allocation --include-store ../store --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --top-packages 5 --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --include-store ../store --compare-store --progress --redact ../web
-node n27-inspect-0.2.0.mjs audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --package typescript --json --redact ../web ../api
-node n27-inspect-0.2.0.mjs audit --links-only --package typescript --expect-folder absent ../runtime
-node n27-inspect-0.2.0.mjs backups --compare --redact ../web
+node n27-inspect-0.3.0.mjs --version
+node n27-inspect-0.3.0.mjs scan ../projects --measure --allocation
+node n27-inspect-0.3.0.mjs scan ../projects --measure --progress
+node n27-inspect-0.3.0.mjs scan ../projects --measure --allocation --summary --json
+node n27-inspect-0.3.0.mjs scan ../projects --measure --top 10
+node n27-inspect-0.3.0.mjs scan ../projects --measure --largest-packages 5 --summary
+node n27-inspect-0.3.0.mjs scan ../projects --duplicates --top-packages 5 --top-copies 5
+node n27-inspect-0.3.0.mjs scan ../projects --duplicates --summary --json
+node n27-inspect-0.3.0.mjs scan ../projects --measure --package typescript
+node n27-inspect-0.3.0.mjs scan ../projects --duplicates --package typescript --top-copies 5
+node n27-inspect-0.3.0.mjs doctor --redact ../web ../api
+node n27-inspect-0.3.0.mjs doctor --installed --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --links-only --project-sharing --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --links-only --largest-packages 5 ../web ../api
+node n27-inspect-0.3.0.mjs audit --top 5 --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --links-only --link-scope --redact ../web
+node n27-inspect-0.3.0.mjs audit --links-only --allocation --include-store ../store --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --top-packages 5 --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --include-store ../store --compare-store --progress --redact ../web
+node n27-inspect-0.3.0.mjs audit --include-store ../store --compare-store --project-sharing --largest-packages 5 --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --lookup-store ../store --package typescript --project-sharing --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --package typescript --json --redact ../web ../api
+node n27-inspect-0.3.0.mjs audit --links-only --package typescript --expect-folder absent ../runtime
+node n27-inspect-0.3.0.mjs backups --compare --redact ../web
 ~~~
 
 Select **Project file allocation** in the [command builder](https://9527si.github.io/n27/#discover) to add `--allocation` to a measured scan or audit. [Compare three paths, two file IDs and one duplicate](audit.md#project-file-allocation) to see how file lengths and allocated blocks differ.
 
-In 0.2.0, combine `--allocation` with `--include-store` to [count allocated blocks across projects and a pnpm 10 store](audit.md#project-and-store-allocation). The example above skips hashing. With `--json`, read `store.allocation.combinedBytes` for the total after subtracting the hard-link overlap. If `store.allocation` is `null`, the measurement is unavailable. A targeted `--lookup-store` measures project allocation only.
+From 0.3.0, a measured scan with `--allocation` shows the [allocated blocks of files linked only inside each project](audit.md#allocation-within-one-project). Read `projects[].withinProjectAllocatedBytes` in JSON. A project that shares a compiler with its store can have a small local allocation even when the compiler is large.
+
+From 0.2.0, combine `--allocation` with `--include-store` to [count allocated blocks across projects and a pnpm 10 store](audit.md#project-and-store-allocation). The example above skips hashing. With `--json`, read `store.allocation.combinedBytes` for the total after subtracting the hard-link overlap. If `store.allocation` is `null`, the measurement is unavailable. A targeted `--lookup-store` measures project allocation only.
 
 Replace the paths with your own projects. Only `audit` requires installed dependencies. Pass `--help` after a command for usage and examples. Choose a language with `N27_LANG` or run `help audit zh-CN`.
 
@@ -111,7 +114,7 @@ The check installs the [build dependencies](https://github.com/9527SI/n27/blob/m
 
 To keep a verified build, append `-- --export`. The script writes the module and declaration to `dist` and refuses to replace an existing file. Normal installs and source audits skip these build tools.
 
-Inspect retains the MIT notice. Alpha.11 introduced [Terser](https://terser.org/docs/options/) for formatting. Alpha.12 added shorter local names while keeping top-level bindings, function names and class names. Alpha.14 introduced syntax and control-flow rewrites. Property renaming and unsafe transformations remain disabled.
+Inspect retains the MIT notice. Alpha.11 introduced [Terser](https://terser.org/docs/options/) for formatting. Alpha.12 added shorter local names while keeping top-level bindings, function names and class names. Alpha.14 introduced syntax and control-flow rewrites. In 0.3.0, local function names can also be shortened. Top-level names and class names stay intact. Property renaming and unsafe transformations remain disabled.
 
 Alpha.15 stored shared HTML field names once. Alpha.16 introduced [Brotli](https://nodejs.org/api/zlib.html) compression for the help and report translations. Alpha.18 extended it to static report CSS and command examples. Since alpha.19 the examples and translations share one compressed block. In 0.2.0, that block also includes command usage strings. The CSS uses a separate block. Only static JSON data is packed. Each block decodes to less than 64 KiB. The builder verifies each source table after decoding and limits decompression to the exact original byte length.
 

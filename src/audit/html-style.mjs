@@ -57,9 +57,8 @@ th:first-child{text-align:left}
 tbody th{font-size:.95rem;font-weight:600}
 td{overflow-wrap:anywhere}
 tbody tr:hover{background:#f4faff}
-tbody th .meter{margin-top:6px;border-radius:2px;background:#edf1f7;width:clamp(70px,18vw,200px);height:5px}
-.meter i{display:block;height:100%;background:#3971cb;border-radius:2px}
-.groups .meter i{background:#ce7d15}
+th[style]::after{content:"";display:block;margin-top:6px;border-radius:2px;background:linear-gradient(90deg,var(--fill,#3971cb) var(--p),#edf1f7 0);width:clamp(70px,18vw,200px);height:5px}
+.groups{--fill:#ce7d15}
 .empty{padding:0 24px 22px;color:var(--muted)}
 footer{padding:22px 2px 0;color:var(--muted)}
 summary{cursor:pointer;font-weight:650;color:var(--ink)}
@@ -80,13 +79,13 @@ footer p{margin-top:8px}
   .breakdown tr{display:block;border-top:1px solid var(--line);padding-bottom:10px}
   .breakdown :is(th,td){display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:4px 16px}
   .breakdown tbody th{background:#f7f9fc;font-size:.9rem;padding-block:9px;margin-bottom:6px}
-  .breakdown .meter{margin:0;width:45%}
+  .breakdown th[style]::after{margin:0;width:45%}
   td>span[aria-hidden=true]{display:inline;color:var(--muted);text-align:left}
 }
 @media print{
   body{background:white}main{padding:0;max-width:none}
   .toggle,.sr{display:none}section,.hero,thead th{background:white;color:var(--ink);border:1px solid var(--line)}
-  .hero dt,.hero p,.hero small{color:var(--muted)}.track,.dot,.meter{print-color-adjust:exact}
+  .hero dt,.hero p,.hero small{color:var(--muted)}.track,.dot,th[style]::after{print-color-adjust:exact}
   th,td{padding:10px 8px;overflow-wrap:anywhere}
   .scroll{overflow:visible}tr,.hero,.caption{break-inside:avoid}.caption{break-after:avoid}
 }`;

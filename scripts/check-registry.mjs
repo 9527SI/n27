@@ -54,7 +54,7 @@ function checkTrial(scratch, env, spec) {
   }
 }
 
-function checkStorePrompt(scratch, agent, runFrom) {
+function checkStorePrompt(scratch, agent, runFrom, version) {
   // One ID in both projects and the store, one project-only ID and one
   // store-only ID. Check the launcher against the filesystem's block counts.
   const root = join(scratch, agent + ' example');
@@ -82,6 +82,13 @@ function checkStorePrompt(scratch, agent, runFrom) {
   assert.equal(a.sharedBytes, String(allocated(shared)));
   assert.equal(BigInt(a.bytes) - BigInt(a.sharedBytes), extra);
   assert.equal(a.combinedBytes, String(projects + extra));
+  const [major, minor] = version.split('.').map(Number);
+  if (major > 0 || minor >= 3) {
+    const localOnly = runFrom(root, 'audit', '--links-only', '--allocation', '--project-sharing',
+      '--link-scope', '--redact', '--json', './web', './api');
+    assert.deepEqual(JSON.parse(localOnly).projects.map(p => p.sharing.withinProjectAllocatedBytes),
+      [String(allocated(local)), '0']);
+  }
   console.log(agent, 'allocated bytes with store:', a.combinedBytes, 'added by store:', String(extra));
 }
 
@@ -186,7 +193,7 @@ try {
       assert.equal(report.partial, false);
       assert.deepEqual(report.projects, []);
       if (!version.startsWith('0.1.')) {
-        checkStorePrompt(scratch, agent, (dir, ...args) => expectExitAt(dir, 0, ...readOnly, launcher, ...args));
+        checkStorePrompt(scratch, agent, (dir, ...args) => expectExitAt(dir, 0, ...readOnly, launcher, ...args), version);
       }
 
       // The offline demo runs the bundled engine on generated apps only.

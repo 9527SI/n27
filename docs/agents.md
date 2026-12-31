@@ -8,14 +8,14 @@
 
 Already using the skill? [Check for an update](#update-the-instructions) after upgrading the CLI in place. A new project can use N27 locally while retaining its npm or pnpm production workflow. Review the [folder plan and recovery costs](optimize.md) before authorizing changes to existing installs.
 
-Use Node.js 22+ and the [full CLI](releases.md). If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.2.0) from a trusted directory.
+Use Node.js 22+ and the [full CLI](releases.md). If the `n27` command is free, install the pinned [npm package](https://www.npmjs.com/package/@9527si/n27/v/0.3.0) from a trusted directory.
 
 ~~~sh
-npm install -g --ignore-scripts @9527si/n27@0.2.0
+npm install -g --ignore-scripts @9527si/n27@0.3.0
 n27 --version
 ~~~
 
-Expect `0.2.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
+Expect `0.3.0` for this release. Keep the CLI in place. Each skill launcher points to that installation, so avoid a temporary `npx` cache. Inspect can scan but cannot install a skill. For reviewed source, run `npm ci --ignore-scripts` in the N27 checkout and use `node bin/n27.mjs` there in place of `n27`.
 
 Pick your agent in the [interactive setup guide](https://9527si.github.io/n27/#agents) to copy one command at a time. Paste commands into a terminal and prompts into your agent. The first command previews the plan. The second creates three files under the current user's home. No administrator permissions are needed.
 
@@ -134,6 +134,14 @@ The report measures installed dependencies. Other files in the parent folder are
 
 With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migration.md#verify-reuse-after-installing) to `n27 install` or `n27 add`. You can see how many bytes are hard-linked to the selected store and how many match separate store files. The check reads dependency contents, so leave it off when you need a fast install.
 
+## Which files are linked only inside one project?
+
+With N27 0.3.0 or later, try this in Codex or Claude Code after [checking the launcher](#check-the-installation). Replace both paths with the projects you want to compare.
+
+> Use the installed N27 skill. Run `n27 audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api` only on these two projects. Compare `onlyHereLinks.withinScanBytes` with `withinProjectAllocatedBytes` under each project's `sharing`. Keep shared files separate and flag missing measurements. Read metadata only. Leave the projects unchanged.
+
+The first figure measures length and the second measures allocated blocks. A project can have a large compiler with all of its files linked to the store. [See a measured example](performance.md#allocation-within-one-project).
+
 ## How much space does the pnpm store add?
 
 Select Codex or Claude Code on the [skill page](https://9527si.github.io/n27/#agents), then expand the [store prompt](https://9527si.github.io/n27/#agent-store). Use N27 0.2.0 or later. Replace all three paths before sending. Pause installs and only specify a pnpm 10 store you agree to measure in full. It may include packages used by other projects. You can also run this read-only command directly.
@@ -187,7 +195,7 @@ n27 --version
 n27 skill status --agent codex --json
 ~~~
 
-CLI `0.2.0` recognizes the original instructions from `0.1.0`, npm `alpha.19` and GitHub `alpha.21`. If the instructions are the only difference, you’ll see this result. Several statuses share exit code **2**, so check the JSON before updating.
+CLI `0.3.0` recognizes the original instructions from `0.2.0`, `0.1.0`, npm `alpha.19` and GitHub `alpha.21`. If the instructions are the only difference, you’ll see this result. Several statuses share exit code **2**, so check the JSON before updating.
 
 ~~~json
 {"agent":"codex","status":"different","issues":["instructions"],"updateAvailable":true}

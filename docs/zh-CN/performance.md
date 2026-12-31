@@ -4,7 +4,7 @@
 
 ## 项目文件分配量
 
-想知道文件系统为 `node_modules` 里的文件分配了多少空间？在 [Inspect 命令生成器](https://9527si.github.io/n27/zh-CN/#discover)中勾选**项目文件分配量**，或在安装 N27 0.2.0 命令行工具后运行下面的命令。前两条只检查文件元数据，第三条还会读取内容来比对副本。
+想知道文件系统为 `node_modules` 里的文件分配了多少空间？在 [Inspect 命令生成器](https://9527si.github.io/n27/zh-CN/#discover)中勾选**项目文件分配量**，或在安装 N27 0.3.0 命令行工具后运行下面的命令。前两条只检查文件元数据，第三条还会读取内容来比对副本。
 
 ~~~sh
 n27 scan ./projects --measure --allocation --summary --json
@@ -224,6 +224,18 @@ npm run --silent bench:sharing -- --detail --include-store --compare-store --all
 两次独立实测使用 N27 0.2.0、Node.js 26.13.0、npm 11.20.0、pnpm 10.34.10 和[相同的三个依赖](#复制与硬链接)。两次结果均与上表一致，锁文件的 SHA-256 均为 `af94ab3140770504876f37d60870ab808dae0c71a9a7c9d7005445a70bfe2f76`。每个项目安装后都会核对清单和冻结的锁文件。
 
 在 [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c)、[Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) 和 [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html) 上，基准程序按每块 512 字节换算[文件分配块数](https://nodejs.org/api/fs.html#statsblocks)，在每个统计范围内按设备和文件 ID 去重。只统计依赖目录与选定仓库数据中的普通文件，排除目录项、初始项目和其他缓存。压缩、稀疏文件和写时复制共享的数据块都会影响实际物理占用。无法据此推算删除项目后能释放多少空间。
+
+### 单个项目内的文件分配量
+
+三个项目都装了相同版本的 TypeScript。排除所有指向其他项目、共享仓库或筛选范围外的硬链接后，剩下的文件各占多少空间？使用 N27 0.3.0 运行[上面的实测命令](#文件系统分配了多少空间)，在两组结果中分别查看 `projects[].sharing.withinProjectAllocatedBytes`。
+
+| 每个项目，单位为字节 | [独立副本](https://9527si.github.io/n27/zh-CN/copy.html#links-by-project) | [硬链接](https://9527si.github.io/n27/zh-CN/hardlink.html#links-by-project) |
+| --- | ---: | ---: |
+| 按文件 ID 去重的长度，含共享文件 | 23,660,926 | 23,661,074 |
+| 所有链接均在本项目内的文件长度 | 23,660,926 | 10,923 |
+| 这些文件的磁盘分配量 | 24,011,776 | 36,864 |
+
+在 Windows x64、NTFS（每簇 4,096 字节）、Node.js 24.22.3、npm 11.19.1 和 pnpm 10.34.10 下重复两次，三个项目各自的结果均与表格一致。两轮锁文件摘要都与上文相同。基准脚本另行统计了每个项目内同一文件 ID 的路径数，逐个核对系统报告的链接数。硬链接组与仓库共用的 144 个文件 ID 已从最后两行排除，三个项目与仓库合计仍占 24,137,728 字节。小文件按簇分配等因素会影响占用，不能据此推算删除项目后能释放的空间。
 
 ### 仓库里还有相同内容吗
 

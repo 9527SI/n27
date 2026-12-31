@@ -38,14 +38,17 @@ export function allocationMeter() {
     const key = dev + ':' + ino;
     let file = files.get(key);
     if (!file) {
-      file = { size, blocks, projects: false, store: false };
+      file = { size, blocks, nlink, projects: false, store: false, paths: new Map() };
       files.set(key, file);
-    } else if (file.blocks !== blocks || file.size !== size) {
+    } else if (file.blocks !== blocks || file.size !== size || file.nlink !== nlink) {
       throw new Error('File allocation changed during the benchmark.');
     }
     // Project indices start at zero. The store walk has no project index.
     if (project === undefined) file.store = true;
-    else file.projects = true;
+    else {
+      file.projects = true;
+      file.paths.set(project, (file.paths.get(project) ?? 0n) + 1n);
+    }
     return true;
   }
 
@@ -70,13 +73,24 @@ export function allocationMeter() {
 
   // Both counters observe the same stat snapshots. Check each component:
   // an error in the overlap can otherwise cancel out an error in a total.
-  function verify(audit) {
+  function verify(audit, projects) {
     const result = report(audit);
     assert(audit.allocation && audit.store.allocation, 'Missing file allocation data.');
     assert.equal(result.projectsBytes, audit.allocation.bytes);
     assert.equal(result.storeBytes, audit.store.allocation.bytes);
     assert.equal(result.sharedBytes, audit.store.allocation.sharedBytes);
     assert.equal(result.combinedBytes, audit.store.allocation.combinedBytes);
+    // Check each project's path count independently against the link count.
+    // The audit itself only keeps the last project seen for each linked ID.
+    if (projects) {
+      for (const [index, project] of projects.entries()) {
+        let local = 0n;
+        for (const file of files.values()) {
+          if (file.paths.get(index) === file.nlink) local += file.blocks * 512n;
+        }
+        assert.equal(project.sharing.withinProjectAllocatedBytes, String(local));
+      }
+    }
     return result;
   }
   return { scanEntry, report, verify };

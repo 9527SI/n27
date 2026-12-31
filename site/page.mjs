@@ -72,6 +72,7 @@ function results(t, data, combined) {
     [t.size, copyTotal, linkedTotal],
     [t.reuse, a.hardlinkReuseBytes, b.hardlinkReuseBytes],
     [t.extra, a.sameVolumeDuplicateBytes, b.sameVolumeDuplicateBytes],
+    [t.localAllocated, a.projects[0].sharing.withinProjectAllocatedBytes, b.projects[0].sharing.withinProjectAllocatedBytes],
   ];
   rows.push([t.allocated, copyAllocated, linkedAllocated, true]);
   const bar = (label, value) => `<div class="bar">

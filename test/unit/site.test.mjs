@@ -108,6 +108,18 @@ test('each standalone sample identifies the comparison without changing the offl
   }
 });
 
+test('only identical rows in the three-project example are folded, including hidden exact byte counts', () => {
+  for (const [prefix, label] of [['', 'Per project (1–3)'], ['zh-CN/', '项目 1–3（每个）']]) {
+    assert(files.get(prefix + 'copy.html').includes(label));
+    assert(files.get(prefix + 'hardlink.html').includes(label));
+  }
+  const sample = structuredClone(data.copy);
+  sample.projects[1].sharing.withinProjectAllocatedBytes = String(BigInt(sample.projects[0].sharing.withinProjectAllocatedBytes) + 1n);
+  const rows = compactReport(auditHtml(sample, { language: 'en' })).split('id="links-by-project"')[1].split('</section>')[0];
+  for (const n of [1, 2, 3]) assert(rows.includes('project-' + n));
+  assert(rows.includes(sample.projects[1].sharing.withinProjectAllocatedBytes + ' B'));
+});
+
 test('the homepage trial is copyable without JavaScript and pins the verified npm version', () => {
   const trial = 'npm exec --ignore-scripts -- @9527si/n27@' + npm.version + ' demo';
   const guide = read('docs/quick-start.md');
@@ -296,8 +308,13 @@ test('benchmark examples balance exactly and expose only numbered projects and g
       assert.deepEqual(Object.keys(project).sort(), ['files', 'logicalBytes', 'root', 'sharing']);
       const row = project.sharing;
       assert.deepEqual(Object.keys(row).sort(), [
-        'onlyHereBytes', 'onlyHereStoreCopyBytes', 'onlyHereStoreSharedBytes', 'sharedBytes', 'uniqueFileBytes',
+        'onlyHereBytes', 'onlyHereLinks', 'onlyHereStoreCopyBytes', 'onlyHereStoreSharedBytes',
+        'sharedBytes', 'uniqueFileBytes', 'withinProjectAllocatedBytes',
       ]);
+      assert.deepEqual(row.onlyHereLinks, {
+        withinScanBytes: row.onlyHereBytes, alsoOutsideBytes: '0', unknownBytes: '0',
+      });
+      assert.match(row.withinProjectAllocatedBytes, /^\d+$/);
       matched += BigInt(row.onlyHereStoreCopyBytes);
       linked += BigInt(row.onlyHereStoreSharedBytes);
       assert(BigInt(row.onlyHereStoreCopyBytes) + BigInt(row.onlyHereStoreSharedBytes) <= BigInt(row.onlyHereBytes));
@@ -433,6 +450,13 @@ test('NTFS bars, exact bytes and offline reports agree for both measurement scop
     assert(!page.includes('{delta}'));
     for (const mode of ['copy', 'hardlink']) {
       const group = data[mode];
+      const local = group.projects.map(p => p.sharing.withinProjectAllocatedBytes);
+      assert.equal(local.length, data.projectsPerGroup);
+      assert.equal(new Set(local).size, 1);
+      assert(page.includes(t.localAllocated) && page.includes('>' + bytes(local[0]) + '</td>'));
+      assert(guide.includes(bytes(local[0])));
+      const links = files.get(prefix + mode + '.html').split('id="links-by-project"')[1].split('</section>')[0];
+      assert(links.includes('>' + local[0] + ' B<'));
       const summary = files.get(prefix + mode + '.html').split('id="store-summary"')[1].split('</section>')[0];
       const a = group.store.allocation;
       assert(guide.includes(root + prefix + mode + '.html#store-summary'));

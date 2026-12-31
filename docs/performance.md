@@ -220,6 +220,18 @@ Two independent runs used N27 0.2.0, Node.js 26.13.0, npm 11.20.0 and pnpm 10.34
 
 The benchmark counts [file blocks](https://nodejs.org/api/fs.html#statsblocks) in 512-byte units on [Windows](https://github.com/libuv/libuv/blob/v1.x/src/win/fs.c), [Linux](https://man7.org/linux/man-pages/man3/stat.3type.html) and [macOS](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/stat.2.html). Each device and file ID pair counts once per selection. Only regular files in the dependency trees and selected store data count. Directory entries, the seed installation and other caches are outside the totals. Compression, sparse files and shared copy-on-write blocks can change the relationship to physical storage. These figures cannot predict how much deleting a project would free.
 
+### Allocation within one project
+
+All three projects use the same TypeScript compiler. How much of the allocation belongs to files with **no hard link outside their own project**? Run the [allocation benchmark above](#allocated-file-blocks) with N27 0.3.0. Read `projects[].sharing.withinProjectAllocatedBytes` under each installation method.
+
+| One project, bytes | [Copies](https://9527si.github.io/n27/copy.html#links-by-project) | [Hard links](https://9527si.github.io/n27/hardlink.html#links-by-project) |
+| --- | ---: | ---: |
+| File lengths by ID, including shared files | 23,660,926 | 23,661,074 |
+| File lengths with all links in this project | 23,660,926 | 10,923 |
+| Allocated blocks for those files | 24,011,776 | 36,864 |
+
+Two runs on Windows x64, NTFS with 4,096-byte clusters, Node.js 24.22.3, npm 11.19.1 and pnpm 10.34.10 gave the same result for each of the three projects. Both used the lockfile hash above. A separate counter checked each file's link count against the paths found per project. The 144 IDs shared with the store stay out of the last two rows in the linked group. The projects and store together still occupy 24,137,728 allocated bytes. Small files and allocation rounding contribute to the gap between length and blocks. These figures cannot predict the free space after deleting a project.
+
 ### Separate copies in the store
 
 ~~~sh

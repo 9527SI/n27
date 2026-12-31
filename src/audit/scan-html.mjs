@@ -2,7 +2,7 @@ import { selectLocale } from '../locale.mjs';
 import { text } from './html-text.mjs';
 import {
   bytes, cell, footprintTable, integer, meter, overview, packageTable,
-  page, scopeTable, stat, storeTable, table,
+  page, projectAllocationCell, scopeTable, stat, storeTable, table,
 } from './html.mjs';
 
 const managers = ['npm', 'pnpm', 'yarn', 'bun'];
@@ -35,6 +35,8 @@ function projectList(t, { projects, ranking, totals }) {
   const size = copies ? t.duplicates : store ? t.storeCopies : t.localLinks;
   const headers = [t.project, t.lockfiles, t.status];
   if (totals) headers.push(t.ids, size);
+  const allocated = totals?.allocation !== undefined;
+  if (allocated) headers.push(t.localAllocated);
   const rows = projects.map(row => {
     // Project numbers refer to discovery order even after ranking. No
     // arbitrary path, package, status or lockfile label reaches the page.
@@ -45,7 +47,7 @@ function projectList(t, { projects, ranking, totals }) {
     const label = score === undefined ? `<th scope="row">${title}</th>` : meter(title, score, integer(row.uniqueFileBytes));
     const values = totals ? cell(t.ids, row.files === undefined ? '—' : bytes(row.uniqueFileBytes)) +
       cell(size, score === undefined ? '—' : bytes(score)) : '';
-    return `<tr>${label}${cell(t.lockfiles, lockLabel(t, row.lockfile))}${cell(t.status, state)}${values}</tr>`;
+    return `<tr>${label}${cell(t.lockfiles, lockLabel(t, row.lockfile))}${cell(t.status, state)}${values}${allocated ? projectAllocationCell(t, row) : ''}</tr>`;
   });
   const omitted = ranking ? `<span class="data">${t.omitted} · ${integer(ranking.omitted)}</span>` : '';
   const assigned = ranking?.assignedBytes === undefined ? '' :

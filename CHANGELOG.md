@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- See how much disk space is allocated to files whose hard links are [all in one project](docs/audit.md#allocation-within-one-project). Run `n27 scan ./projects --measure --allocation` or add `--project-sharing --link-scope --allocation` to an audit. Both work in the CLI and standalone Inspect. No content hashing is needed.
+- Read `withinProjectAllocatedBytes` in project rows from JSON or the [Node.js API](docs/api.md). The measurement counts local aliases once and excludes links to stores and other projects. Missing allocation metadata gives an unavailable value. Changing block counts on hard links stop the measurement.
+- Compare [copies and hard links](docs/performance.md#allocation-within-one-project) on three installations of the same lockfile. The offline reports show per-project allocation in eight languages. The Codex and Claude Code instructions explain the limits of this measurement.
+
 ## 0.2.0
 
 - Measure [allocated file blocks for projects and a pnpm 10 store](docs/audit.md#project-and-store-allocation) in one read-only audit. Combine `--allocation` with `--include-store` in the CLI or Inspect. The combined total counts shared file IDs once. Use `--links-only` to skip hashing. Existing byte limits still check file lengths.

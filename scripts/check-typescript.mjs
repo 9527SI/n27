@@ -197,11 +197,14 @@ try {
     "await audit(roots, { onProgress(event) { console.log(event.path) } })",
     "const scope: LinkScope | undefined = (await audit(roots, { linksOnly: true, linkScope: true })).linkScope",
     "const external: bigint = BigInt(scope?.alsoOutside.bytes ?? 0)",
-    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5, projectSharing: true })",
+    "const full = await audit(roots, { linksOnly: true, includeStore: '../pnpm-store', largestPackages: 5, projectSharing: true, allocation: true, linkScope: true })",
     "const project: ProjectSharing | undefined = full.projects[0]?.sharing",
     "const across: bigint = BigInt(full.sharedAcrossProjects?.bytes ?? 0)",
     "const here: bigint = BigInt(project?.onlyHereBytes ?? 0)",
     "const confined: bigint = BigInt(project?.onlyHereLinks?.withinScanBytes ?? 0)",
+    "const localBlocks: string | null | undefined = project?.withinProjectAllocatedBytes",
+    "const measuredFolder = await scan('..', { mode: 'measure', allocation: true })",
+    "const folderBlocks: typeof localBlocks = measuredFolder.projects[0]?.withinProjectAllocatedBytes",
     "const bytes: bigint = BigInt(full.largestPackages?.[0]?.uniqueFileBytes ?? 0)",
     "const sharedBytes: bigint = BigInt(full.largestPackages?.[0]?.storeSharedBytes ?? 0)",
     "const otherBytes: bigint = BigInt(full.otherPackageUniqueFileBytes ?? 0) + BigInt(full.unattributedUniqueFileBytes ?? 0)",
@@ -326,10 +329,12 @@ try {
     cli, 'audit', '--package', 'typescript', '--links-only', '--include-store', join(work, 'pnpm-store'), '--redact', '--json',
   ])).store;
   const pair = JSON.parse(run(original, [
-    cli, 'audit', '--project-sharing', '--link-scope', '--package', 'typescript', '--links-only',
+    cli, 'audit', '--project-sharing', '--link-scope', '--allocation', '--package', 'typescript', '--links-only',
     '--redact', '--json', original, isolated,
   ]));
   const pairLinks = pair.projects.map(p => p.sharing.onlyHereLinks);
+  assert.equal(pair.projects[0].sharing.withinProjectAllocatedBytes, '0');
+  assert.match(pair.projects[1].sharing.withinProjectAllocatedBytes, /^\d+$/);
   assert.deepEqual(pairLinks, [
     { withinScanBytes: '0', alsoOutsideBytes: shared.uniqueFileBytes, unknownBytes: '0' },
     { withinScanBytes: independent.uniqueFileBytes, alsoOutsideBytes: '0', unknownBytes: '0' },

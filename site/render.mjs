@@ -19,10 +19,19 @@ export function publicPath(name, content) {
 // Keep all four downloads self-contained. In these static tables
 // the next cell, row or section implicitly closes the previous one.
 export function compactReport(html) {
+  const each = html.includes('lang="zh-CN"') ? '项目 1–3（每个）' : 'Per project (1–3)';
   return html
     .replace(/^ +(?=<)/gm, '').replace(/>\n+</g, '><').replace(/}\n/g, '}')
     .replace(/<\/(?:td|th|tr)>(?=<\/?(?:td|th|tr|tbody|thead)\b)/g, '')
-    .replace(/ (scope|class|aria-hidden|aria-labelledby)="([\w-]+)"(?=[ >])/g, ' $1=$2');
+    .replace(/ (scope|class|aria-hidden|aria-labelledby)="([\w-]+)"(?=[ >])/g, ' $1=$2')
+    // Only the published three-project fixture can fold repeated rows.
+    // Compare the complete rows, including bar widths and exact amounts.
+    .replace(/<tbody>(.*?)<\/tbody>/g, (table, body) => {
+      const [, first, second, third, ...rest] = body.split('<tr>');
+      if (!first?.includes('>project-1') || second !== first.replace('>project-1', '>project-2') ||
+          third !== first.replace('>project-1', '>project-3')) return table;
+      return '<tbody><tr>' + [first.replace('>project-1', '>' + each), ...rest].join('<tr>') + '</tbody>';
+    });
 }
 
 function example(mode, locale, t) {
