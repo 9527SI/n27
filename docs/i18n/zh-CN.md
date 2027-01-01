@@ -29,7 +29,7 @@ npm install -g --ignore-scripts @9527si/n27@0.3.0
 
 助手选用 [N27 技能](../zh-CN/agents.md)后，会在没有指定包管理器的新项目中优先复用依赖，保留旧项目的锁文件和工具选择。[选择 Codex 或 Claude Code](https://9527si.github.io/n27/zh-CN/#agents)，复制安装命令和离线试用提示词，先用临时应用验证。
 
-已经在用 pnpm？让助手[算出仓库额外占了多少空间](../zh-CN/agents.md#算上-pnpm-仓库额外占多少空间)，共享文件只算一次。
+让助手[只比较两个项目](https://9527si.github.io/n27/zh-CN/#agent-projects)，看各自独有的文件占了多少空间。这个检查不会扫描 pnpm 仓库。也可以[单独测量仓库的额外占用](../zh-CN/agents.md#算上-pnpm-仓库额外占多少空间)，共享文件只算一次。
 
 先用完整版 CLI 预览 Codex 安装计划。使用 Claude Code 时，给下面两条命令都加上 `--agent claude`。
 

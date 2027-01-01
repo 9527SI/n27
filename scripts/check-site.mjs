@@ -18,7 +18,7 @@ async function check() {
   Object.defineProperty(navigator, 'clipboard', { value: clipboard });
   expect(navigator.clipboard === clipboard, 'clipboard stub');
   const controls = [...document.querySelectorAll('#agents .snippet button')];
-  expect(controls.length === 8, 'agent controls');
+  expect(controls.length === 9, 'agent controls');
   const [preview, apply] = controls;
   expect(preview.checkVisibility() && !apply.closest('details').open && !apply.checkVisibility(), 'apply initially hidden');
   expect(controls[4].checkVisibility() && controls.slice(5).every(b => !b.checkVisibility()), 'offline trial first');
@@ -48,6 +48,12 @@ async function check() {
   for (const icon of document.querySelectorAll('.scheme use')) {
     expect(icon.getBBox().width > 0, 'project diagram');
   }
+  for (const id of ['agent-projects', 'agent-store', 'agent-scan']) {
+    location.hash = id;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(one('#' + id).open && one('#' + id + ' button').checkVisibility(), 'open ' + id + ' from link');
+    expect(!apply.checkVisibility(), 'links keep installation hidden');
+  }
   for (const section of document.querySelectorAll('#agents details')) section.open = true;
   const label = button => button.querySelector('span').textContent;
   async function copy(button, expected) {
@@ -74,12 +80,16 @@ async function check() {
       if (i < 4) await copy(button, 'n27 skill ' + commands[i]);
       else {
         expect(code.textContent.startsWith(prefix), 'agent prefix');
-        expect(code.textContent.includes(['demo --json', '--report-reuse', './projects', '--include-store'][i - 4]), 'prompt scope');
+        const scopes = ['demo --json', '--report-reuse', './projects', '--project-sharing', '--include-store'];
+        expect(code.textContent.includes(scopes[i - 4]), 'prompt scope');
         await copy(button, code.textContent);
       }
     }
   }
   const folder = one('#agent-scan blockquote');
+  const pair = one('#agent-projects blockquote').textContent.slice('$n27 '.length);
+  expect(pair.endsWith('audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api'),
+    'redacted two-project command');
   const store = one('#agent-store blockquote').textContent.slice('$n27 '.length);
   expect(store.endsWith('audit --links-only --allocation --include-store ./store --redact --json ./web ./api'),
     'redacted store command');
@@ -106,6 +116,7 @@ async function check() {
     expect(folder.textContent === prompt, 'agent scan matches the selected scope');
     expect(!/--paths|--package-names|--apply|--volume/.test(prompt), 'private read-only prompt');
     await copy(copyScan, prompt);
+    await copy(one('#agent-projects button'), who + ' ' + pair);
     await copy(one('#agent-store button'), who + ' ' + store);
   }
   // A restored page retains exclusions but needs fresh consent to hash.

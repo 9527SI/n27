@@ -34,7 +34,7 @@ npm install -g --ignore-scripts @9527si/n27@0.3.0
 
 The [N27 skill](docs/agents.md) guides new projects toward shared installs and respects existing lockfiles and package manager choices. [Choose Codex or Claude Code](https://9527si.github.io/n27/#agents) to copy the setup commands and try the skill on temporary apps before opening a project.
 
-Already using pnpm? [Measure how much space the store adds](docs/agents.md#how-much-space-does-the-pnpm-store-add) without counting shared files twice.
+[Compare two projects](https://9527si.github.io/n27/#agent-projects) to see how much space their unshared files occupy without scanning the pnpm store. You can also [measure the store separately](docs/agents.md#how-much-space-does-the-pnpm-store-add) without counting shared files twice.
 
 With the full CLI, preview the Codex installation first. For Claude Code, add `--agent claude` to both commands.
 

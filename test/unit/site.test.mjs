@@ -20,6 +20,7 @@ const npmUrl = 'https://www.npmjs.com/package/@9527si/n27/v/' + npm.version;
 const command = 'npm install -g --ignore-scripts @9527si/n27@' + npm.version;
 const marketplace = 'https://github.com/marketplace/actions/n27-dependency-disk-audit';
 const agentScan = 'scan ./projects --summary --json --measure --largest-packages 5';
+const agentProjects = 'audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api';
 const agentStore = 'audit --links-only --allocation --include-store ./store --redact --json ./web ./api';
 
 test('the site ships only a fixed set of small static assets, without private paths or remote scripts', () => {
@@ -719,7 +720,8 @@ test('the first skill prompt uses only the offline demo and matches both launche
     const t = prefix ? text.zh : text.en;
     const panel = files.get(prefix + 'index.html').split('id="agents"')[1].split('</section>')[0];
     const prompts = [...panel.matchAll(/<blockquote>([^<]+)<\/blockquote>/g)].map(match => match[1]);
-    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope + ' ' + agentScan, t.storeScope + ' ' + agentStore]);
+    assert.deepEqual(prompts, [t.demoPrompt, t.prompt, t.agentScope + ' ' + agentScan,
+      t.projectScope + ' ' + agentProjects, t.storeScope + ' ' + agentStore]);
     assert.match(t.demoPrompt, /demo --json.*runtimeResult.*uniqueFileDifferenceBytes.*null/);
     assert.doesNotMatch(t.demoPrompt, /--apply|--report-reuse|\.\/projects|--share/);
     assert.match(t.demoResult, /42.*ID.*null/);
@@ -759,6 +761,27 @@ test('agent folder prompts start with metadata and only offer bounded content re
       }
       assert.deepEqual(parseScanArgs([...args, '--exclude', 'archive']), { ...parsed, exclude: [['archive']] });
       assert(guide.includes('n27 ' + scan + ' --exclude archive'));
+    }
+  }
+});
+
+test('the two-project prompt compares link scope and allocated blocks without inspecting a store', () => {
+  const args = parseAuditArgs(agentProjects.split(' ').slice(1));
+  assert.deepEqual(args.paths, ['./web', './api']);
+  assert(args.linksOnly && args.allocation && args.projectSharing && args.linkScope && args.redact && args.json);
+  assert(!args.includeStore && !args.lookupStore && !args.compareStore && !args.children && !args.package);
+  assert(read('scripts/check-registry.mjs').includes("'" + agentProjects + "'"));
+  for (const prefix of ['', 'zh-CN/']) {
+    const t = prefix ? text.zh : text.en;
+    const panel = files.get(prefix + 'index.html').split('id="agent-projects"')[1].split('</details>')[0];
+    assert(panel.includes('<p class="fine">' + t.projectPaths + '</p>'));
+    assert.match(t.projectPaths, /0\.3\.0.*\.\/web.*\.\/api/);
+    assert.match(t.projectScope, /sharing\.onlyHereLinks\.withinScanBytes.*sharing\.withinProjectAllocatedBytes/);
+    assert(panel.includes('<blockquote>' + t.projectScope + ' ' + agentProjects + '</blockquote>'));
+    const guide = read('docs/' + prefix + 'agents.md');
+    assert(guide.includes('n27 ' + agentProjects));
+    for (const doc of [guide, read(prefix ? 'docs/i18n/zh-CN.md' : 'README.md')]) {
+      assert(doc.includes(root + prefix + '#agent-projects'));
     }
   }
 });

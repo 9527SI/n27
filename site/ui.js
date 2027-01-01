@@ -160,6 +160,8 @@ for (const button of choices) {
   });
 }
 function openExample() {
+  const prompt = document.getElementById(location.hash.slice(1));
+  if (prompt?.matches('#agents details')) prompt.open = true;
   const button = [...choices].find(option => '#' + option.id === location.hash);
   if (!button) return;
   button.click();

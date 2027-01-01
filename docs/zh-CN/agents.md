@@ -138,11 +138,13 @@ n27 scan ./projects --summary --json --duplicates --top-packages 5 --max-read-by
 
 ## 哪些文件的所有链接都在单个项目内？
 
-使用 N27 0.3.0 或更新版本，[检查启动器](#检查安装状态)后可在 Codex 或 Claude Code 中试用。把两条路径换成要比较的项目。
+使用 N27 0.3.0 或更新版本。[检查启动器](#检查安装状态)后，为 Codex 或 Claude Code [复制双项目对比提示词](https://9527si.github.io/n27/zh-CN/#agent-projects)。替换两条路径。报告按输入顺序标为 `project-1` 和 `project-2`。检查通过硬链接数量判断文件是否还有外部链接，无需扫描仓库。
 
 > 用已安装的 N27 技能，仅对这两个项目执行 `n27 audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api`。逐个对比 `sharing` 里的 `onlyHereLinks.withinScanBytes` 和 `withinProjectAllocatedBytes`，单列共享文件，注明缺失的数据。只读元数据，保留项目原样。
 
-前者按文件长度统计，后者按磁盘分配块统计。即使项目里有完整的编译器，它的文件也可能全部与仓库共享。[查看实测示例](performance.md#单个项目内的文件分配量)。
+在已核对的 N27 源码目录运行 `npm run test:registry`，可用两个启动器复现以下示例。测试环境为 Windows x64、NTFS、Node.js 24.22.3 和 N27 0.3.0。web 项目里同一个文件有两个名字，长度只计一次，为 **16,385 字节**，磁盘分配量为 **20,480 字节**。另一个文件在项目外还有硬链接，两项都不计入。api 项目唯一的文件与 web 和仓库共享，因此两项都是 **0**。
+
+缺失值和 null 表示未知。不能用这两个数字预测删除项目后能释放的空间。[查看 TypeScript 实测对比](performance.md#单个项目内的文件分配量)。
 
 ## 算上 pnpm 仓库，额外占多少空间？
 

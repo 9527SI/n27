@@ -54,7 +54,7 @@ function checkTrial(scratch, env, spec) {
   }
 }
 
-function checkStorePrompt(scratch, agent, runFrom, version) {
+function checkAuditPrompts(scratch, agent, runFrom, version) {
   // One ID in both projects and the store, one project-only ID and one
   // store-only ID. Check the launcher against the filesystem's block counts.
   const root = join(scratch, agent + ' example');
@@ -84,10 +84,26 @@ function checkStorePrompt(scratch, agent, runFrom, version) {
   assert.equal(a.combinedBytes, String(projects + extra));
   const [major, minor] = version.split('.').map(Number);
   if (major > 0 || minor >= 3) {
-    const localOnly = runFrom(root, 'audit', '--links-only', '--allocation', '--project-sharing',
-      '--link-scope', '--redact', '--json', './web', './api');
-    assert.deepEqual(JSON.parse(localOnly).projects.map(p => p.sharing.withinProjectAllocatedBytes),
-      [String(allocated(local)), '0']);
+    // Two names for one local ID. Another file looks unique to web, but
+    // its link count reveals a name outside both projects.
+    linkSync(local, join(web, 'alias'));
+    const external = join(web, 'external');
+    writeFileSync(external, Buffer.alloc(4097, 4), { flag: 'wx' });
+    linkSync(external, join(store, 'files', 'outside'));
+    const projectCommand = 'audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api';
+    const raw = runFrom(root, ...projectCommand.split(' '));
+    assert.doesNotMatch(raw, /n27-registry-|private-pkg|\.\/web|\.\/api/);
+    const pair = JSON.parse(raw);
+    assert.deepEqual(pair.projects.map(p => p.root), ['project-1', 'project-2']);
+    assert(!('store' in pair || 'storeLookup' in pair));
+    assert.equal(pair.sameVolumeDuplicateBytes, null);
+    const rows = pair.projects.map(p => p.sharing);
+    assert.deepEqual(rows.map(row => row.sharedBytes), ['8193', '8193']);
+    assert.deepEqual(rows.map(row => row.onlyHereLinks.alsoOutsideBytes), ['4097', '0']);
+    assert.deepEqual(rows.map(row => row.onlyHereLinks.withinScanBytes), ['16385', '0']);
+    const blocks = rows.map(row => row.withinProjectAllocatedBytes);
+    assert.deepEqual(blocks, [String(allocated(local)), '0']);
+    console.log(agent, 'allocated bytes linked only within each project:', ...blocks);
   }
   console.log(agent, 'allocated bytes with store:', a.combinedBytes, 'added by store:', String(extra));
 }
@@ -193,7 +209,7 @@ try {
       assert.equal(report.partial, false);
       assert.deepEqual(report.projects, []);
       if (!version.startsWith('0.1.')) {
-        checkStorePrompt(scratch, agent, (dir, ...args) => expectExitAt(dir, 0, ...readOnly, launcher, ...args), version);
+        checkAuditPrompts(scratch, agent, (dir, ...args) => expectExitAt(dir, 0, ...readOnly, launcher, ...args), version);
       }
 
       // The offline demo runs the bundled engine on generated apps only.

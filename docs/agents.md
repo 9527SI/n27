@@ -136,11 +136,13 @@ With the full CLI from alpha.14, ask your agent to add [`--report-reuse`](migrat
 
 ## Which files are linked only inside one project?
 
-With N27 0.3.0 or later, try this in Codex or Claude Code after [checking the launcher](#check-the-installation). Replace both paths with the projects you want to compare.
+With N27 0.3.0 or later, [check the launcher](#check-the-installation), then [copy the two-project prompt](https://9527si.github.io/n27/#agent-projects) for Codex or Claude Code. Replace both paths. The report labels them `project-1` and `project-2` in the order supplied. It uses link counts without scanning the store.
 
 > Use the installed N27 skill. Run `n27 audit --links-only --allocation --project-sharing --link-scope --redact --json ./web ./api` only on these two projects. Compare `onlyHereLinks.withinScanBytes` with `withinProjectAllocatedBytes` under each project's `sharing`. Keep shared files separate and flag missing measurements. Read metadata only. Leave the projects unchanged.
 
-The first figure measures length and the second measures allocated blocks. A project can have a large compiler with all of its files linked to the store. [See a measured example](performance.md#allocation-within-one-project).
+Run `npm run test:registry` in a reviewed N27 checkout to reproduce this example with both launchers. On Windows x64 with NTFS, Node.js 24.22.3 and N27 0.3.0, the web app has two names for one local file. Its length counts once (**16,385 bytes**), and its allocated blocks total **20,480 bytes**. A second file has a link outside the projects and contributes to neither figure. The API shares its only file with the web app and the store, so both figures are **0**.
+
+Treat missing or null values as unknown. These figures cannot predict how much space deleting a project would free. [See the TypeScript comparison](performance.md#allocation-within-one-project).
 
 ## How much space does the pnpm store add?
 
